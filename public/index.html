@@ -14,17 +14,18 @@
 <link rel="apple-touch-icon" href="/assets/icons/app-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="modulepreload" href="/js/pawns3d.js?v=7.4.7">
 
-<link rel="stylesheet" href="/css/style.css?v=7.4.2">
-<link rel="stylesheet" href="/css/tokens.css?v=7.4.2">
-<link rel="stylesheet" href="/css/ui.css?v=7.4.2">
-<link rel="stylesheet" href="/css/boot.css?v=7.4.2">
-<link rel="stylesheet" href="/css/menu.css?v=7.4.2">
-<link rel="stylesheet" href="/css/screens.css?v=7.4.2">
+<link rel="stylesheet" href="/css/style.css?v=7.4.7">
+<link rel="stylesheet" href="/css/tokens.css?v=7.4.7">
+<link rel="stylesheet" href="/css/ui.css?v=7.4.7">
+<link rel="stylesheet" href="/css/boot.css?v=7.4.7">
+<link rel="stylesheet" href="/css/menu.css?v=7.4.7">
+<link rel="stylesheet" href="/css/screens.css?v=7.4.7">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="ludo-version" content="7.4.2">
-<link rel="stylesheet" href="/css/party.css?v=7.4.2">
-<link rel="stylesheet" href="/css/reference.css?v=7.4.2">
+<meta name="ludo-version" content="7.4.7">
+<link rel="stylesheet" href="/css/party.css?v=7.4.7">
+<link rel="stylesheet" href="/css/reference.css?v=7.4.7">
 </head>
 <body data-screen="menu">
 <h1 class="sr-only">Ludo Party — لودو بارتي</h1>
@@ -53,7 +54,7 @@
     <p class="boot-status" id="boot-status" data-i18n="loadingFiles">جارٍ تحميل الملفات…</p>
   </div>
   <div class="boot-meta">
-    <span class="boot-ver"><span data-i18n="versionWord">الإصدار</span> <b id="boot-version">7.4.2</b></span>
+    <span class="boot-ver"><span data-i18n="versionWord">الإصدار</span> <b id="boot-version">7.4.7</b></span>
     <span class="boot-sep" aria-hidden="true">•</span>
     <span><span data-i18n="credit">تصميم وتطوير</span>: <b>ليث الكبيسي</b></span>
     <span class="boot-sep" aria-hidden="true">•</span>
@@ -172,7 +173,7 @@
           <span class="pill-plus" aria-hidden="true">+</span>
         </div>
         <button class="n-icon bell" id="btn-bell" aria-label="المكافآت" data-i18n-aria="rewards"><svg class="ic"><use href="#i-bell"/></svg><span class="dot"></span></button>
-        <button class="n-icon" id="btn-admin" aria-label="حساب الإدارة" data-i18n-aria="adminAccount"><svg class="ic"><use href="#i-crown"/></svg></button>
+        <button class="n-icon" id="btn-admin" hidden aria-label="حساب الإدارة" data-i18n-aria="adminAccount"><svg class="ic"><use href="#i-crown"/></svg></button>
         <button class="n-icon" id="btn-settings" aria-label="الإعدادات" data-i18n-aria="settings"><svg class="ic"><use href="#i-gear"/></svg></button>
         <button class="n-icon" id="btn-sound" aria-label="الصوت" data-i18n-aria="sound"><svg class="ic"><use href="#i-sound"/></svg></button>
         <button class="n-icon" id="btn-help" aria-label="طريقة اللعب" data-i18n-aria="help"><svg class="ic"><use href="#i-help"/></svg></button>
@@ -523,9 +524,9 @@
     <div class="set-row"><span><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg> <b data-i18n="devProfile"></b></span><button class="switch" id="tg-dev" role="switch" aria-checked="false" data-i18n-aria="devProfile" aria-label="حساب المطوّر"><i></i></button></div>
     <button class="btn secondary" data-close data-i18n="close"></button></div></div>
 
-  <!-- Local admin account: one login path, one unlock flag, cosmetic gifts only. -->
-  <div class="modal" id="modal-admin" hidden><div class="sheet">
-    <h3 data-i18n="adminAccount"></h3>
+  <!-- Hidden local admin panel: cosmetic only, never touches server game state. -->
+  <div class="modal" id="modal-admin" hidden><div class="sheet tall admin-sheet">
+    <h3 data-i18n="adminPanelTitle"></h3>
     <div id="admin-login">
       <label class="admin-field"><span data-i18n="adminUser"></span><input id="admin-user" maxlength="16" autocomplete="username" dir="auto"></label>
       <label class="admin-field"><span data-i18n="adminCode"></span><input id="admin-code" type="password" maxlength="24" autocomplete="current-password"></label>
@@ -534,8 +535,30 @@
     </div>
     <div id="admin-panel" hidden>
       <p class="admin-hint" data-i18n="adminOn"></p>
-      <div class="row2"><button class="btn primary" id="btn-admin-gifts" data-i18n="adminGifts"></button><button class="btn danger" id="btn-admin-logout" data-i18n="adminLogout"></button></div>
-      <button class="btn secondary" data-close data-i18n="close"></button>
+
+      <h4 class="admin-sub" data-i18n="adminMembers"></h4>
+      <div class="member-list" id="member-list"></div>
+      <div class="member-form">
+        <label class="admin-field"><span data-i18n="memberName"></span><input id="member-name" maxlength="14" dir="auto"></label>
+        <label class="admin-field"><span data-i18n="memberTitle"></span><input id="member-title" maxlength="18" dir="auto" list="title-suggestions"><datalist id="title-suggestions"></datalist></label>
+        <div class="row2">
+          <label class="admin-field"><span data-i18n="memberBadge"></span><select id="member-badge"></select></label>
+          <label class="admin-field"><span data-i18n="memberColor"></span><select id="member-color"></select></label>
+        </div>
+        <div class="row2"><button class="btn secondary" id="btn-member-clear" type="button" data-i18n="memberClear"></button><button class="btn primary" id="btn-member-save" type="button" data-i18n="memberSave"></button></div>
+      </div>
+
+      <h4 class="admin-sub" data-i18n="progressTitle"></h4>
+      <div class="progress-grid">
+        <label class="admin-field"><span data-i18n="progGames"></span><input id="prog-games" type="number" min="0" max="99999" inputmode="numeric"></label>
+        <label class="admin-field"><span data-i18n="progWins"></span><input id="prog-wins" type="number" min="0" max="99999" inputmode="numeric"></label>
+        <label class="admin-field"><span data-i18n="progCoins"></span><input id="prog-coins" type="number" min="0" max="999999" inputmode="numeric"></label>
+        <label class="admin-field"><span data-i18n="progGems"></span><input id="prog-gems" type="number" min="0" max="99999" inputmode="numeric"></label>
+      </div>
+      <button class="btn primary" id="btn-progress-save" type="button" data-i18n="progressSave"></button>
+
+      <div class="row2"><button class="btn secondary" id="btn-admin-gifts" type="button" data-i18n="adminGifts"></button><button class="btn danger" id="btn-member-reset" type="button" data-i18n="memberReset"></button></div>
+      <div class="row2"><button class="btn secondary" data-close data-i18n="close"></button><button class="btn danger" id="btn-admin-logout" type="button" data-i18n="adminLogout"></button></div>
     </div>
   </div></div>
 
@@ -569,13 +592,13 @@
 </div>
 
 <script defer src="/socket.io/socket.io.js"></script>
-<script defer src="/shared/ludo.js?v=7.4.2"></script>
-<script defer src="/shared/catalog.js?v=7.4.2"></script>
-<script defer src="/js/i18n.js?v=7.4.2"></script>
-<script defer src="/js/sound.js?v=7.4.2"></script>
-<script defer src="/js/ui.js?v=7.4.2"></script>
-<script defer src="/js/board.js?v=7.4.2"></script>
-<script defer src="/js/app.js?v=7.4.2"></script>
-<script defer src="/js/menu.js?v=7.4.2"></script>
+<script defer src="/shared/ludo.js?v=7.4.7"></script>
+<script defer src="/shared/catalog.js?v=7.4.7"></script>
+<script defer src="/js/i18n.js?v=7.4.7"></script>
+<script defer src="/js/sound.js?v=7.4.7"></script>
+<script defer src="/js/ui.js?v=7.4.7"></script>
+<script defer src="/js/board.js?v=7.4.7"></script>
+<script defer src="/js/app.js?v=7.4.7"></script>
+<script defer src="/js/menu.js?v=7.4.7"></script>
 </body>
 </html>

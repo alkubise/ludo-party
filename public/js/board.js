@@ -35,10 +35,11 @@
   };
   function themeOf(id) { return THEMES[id] || THEMES.classic; }
 
-  /* One SVG shell for every pawn: animated flat body, selection ring and hit
-     target. Shape data below is the only thing that varies. Characters are
-     drawn by the same parametric parts table, so no shape repeats the shell. */
+  /* One SVG shell for every pawn: shaded body, contact patch, selection ring
+     and hit target. Shape data below is the only thing that varies. Characters
+     are drawn by the same parametric parts table, so no shape repeats the shell. */
   var PAWN_SHELL = {
+    ground: '<ellipse class="ground" cx="0" cy="3.5" rx="4.3" ry="1.7" fill="GROUND"/>',
     ring: '<circle class="ring" r="6" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 1.5"/>',
     hit: '<circle class="hit" r="6.6" fill="transparent"/>'
   };
@@ -55,65 +56,65 @@
   var PAWN_ART = {
     classic: {
       body: '<ellipse cx="0" cy="3.1" rx="3.7" ry="1.5" fill="DARK"/>' +
-        '<ellipse cx="0" cy="2.6" rx="3.7" ry="1.45" fill="MAIN" stroke="#fff" stroke-width=".45"/>' +
-        '<path d="M-2.7 2.4C-2.5.5-1.4-.2-1.2-1.3L1.2-1.3C1.4-.2 2.5.5 2.7 2.4Z" fill="MAIN" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
+        '<ellipse cx="0" cy="2.6" rx="3.7" ry="1.45" fill="GRAD" stroke="#fff" stroke-width=".45"/>' +
+        '<path d="M-2.7 2.4C-2.5.5-1.4-.2-1.2-1.3L1.2-1.3C1.4-.2 2.5.5 2.7 2.4Z" fill="GRAD" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
         '<ellipse cx="0" cy="-1.3" rx="2" ry=".75" fill="DARK" opacity=".55"/>',
-      head: '<circle cx="0" cy="-3" r="2.5" fill="MAIN" stroke="#fff" stroke-width=".5"/>',
+      head: '<circle cx="0" cy="-3" r="2.5" fill="GRAD" stroke="#fff" stroke-width=".5"/>',
       face: '<ellipse cx="-.85" cy="-3.9" rx=".85" ry=".5" fill="#fff" opacity=".85"/>'
     },
     crown: {
-      body: '<path d="M0,-5.5 L-2,-1.5 L-2.5,-2.5 L-1.5,0 L-2.5,2.5 L-2,3.5 L0,0.5 L2,3.5 L2.5,2.5 L1.5,0 L2.5,-2.5 L2,-1.5 Z" fill="MAIN" stroke="#fff" stroke-width=".4"/>',
-      head: '<circle cx="0" cy="-5.5" r="1.2" fill="MAIN" stroke="#fff" stroke-width=".4"/>',
+      body: '<path d="M0,-5.5 L-2,-1.5 L-2.5,-2.5 L-1.5,0 L-2.5,2.5 L-2,3.5 L0,0.5 L2,3.5 L2.5,2.5 L1.5,0 L2.5,-2.5 L2,-1.5 Z" fill="GRAD" stroke="#fff" stroke-width=".4"/>',
+      head: '<circle cx="0" cy="-5.5" r="1.2" fill="GRAD" stroke="#fff" stroke-width=".4"/>',
       face: '<circle cx="-2.5" cy="-2.5" r="0.8" fill="#fff" opacity=".8"/><circle cx="2.5" cy="-2.5" r="0.8" fill="#fff" opacity=".8"/>' +
         '<circle cx="-1.5" cy="0" r="0.6" fill="#fff" opacity=".6"/><circle cx="1.5" cy="0" r="0.6" fill="#fff" opacity=".6"/>' +
         '<circle cx="-2" cy="3.5" r="0.5" fill="#fff" opacity=".5"/><circle cx="2" cy="3.5" r="0.5" fill="#fff" opacity=".5"/>'
     },
     gem: {
-      body: '<polygon points="0,-4.5 -3.5,-0.5 0,3.5 3.5,-0.5" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+      body: '<polygon points="0,-4.5 -3.5,-0.5 0,3.5 3.5,-0.5" fill="GRAD" stroke="#fff" stroke-width=".4"/>' +
         '<polygon points="0,-3.5 -2.5,0 0,2.5 2.5,0" fill="#fff" opacity=".3"/>' +
         '<ellipse cx="0" cy="-0.5" rx="1.5" ry="0.8" fill="#fff" opacity=".2"/>'
     },
     orb: {
-      body: '<circle cx="0" cy="0" r="3.8" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+      body: '<circle cx="0" cy="0" r="3.8" fill="GRAD" stroke="#fff" stroke-width=".4"/>' +
         '<ellipse cx="-1" cy="-1.5" rx="1.8" ry="1" fill="#fff" opacity=".3"/>' +
         '<ellipse cx="1" cy="1.5" rx="1" ry="0.6" fill="#fff" opacity=".15"/>'
     },
     rook: {
-      body: '<rect x="-3" y="-3" width="6" height="5.5" rx="0.5" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+      body: '<rect x="-3" y="-3" width="6" height="5.5" rx="0.5" fill="GRAD" stroke="#fff" stroke-width=".4"/>' +
         '<rect x="-3.5" y="-4.5" width="7" height="1.5" fill="DARK"/>' +
         '<rect x="-2.5" y="-6" width="1.5" height="1.5" fill="DARK"/><rect x="1" y="-6" width="1.5" height="1.5" fill="DARK"/>' +
         '<rect x="-2.5" y="2.5" width="5" height="1" fill="#fff" opacity=".2"/>'
     },
     king: {
-      body: '<path d="M-3.2 3.3C-3 .5-2-.7-1.4-1.6L1.4-1.6C2-.7 3 .5 3.2 3.3Z" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+      body: '<path d="M-3.2 3.3C-3 .5-2-.7-1.4-1.6L1.4-1.6C2-.7 3 .5 3.2 3.3Z" fill="GRAD" stroke="#fff" stroke-width=".4"/>' +
         '<path d="M-3.3 -2.4 L-2.7 -5.3 L0 -3.4 L2.7 -5.3 L3.3 -2.4 Z" fill="#F6C445" stroke="#8A4E04" stroke-width=".35" stroke-linejoin="round"/>' +
         '<circle cx="0" cy="-3.5" r=".6" fill="#E5524F"/>',
-      head: '<circle cx="0" cy="-0.2" r="2.85" fill="MAIN" stroke="#fff" stroke-width=".45"/>',
+      head: '<circle cx="0" cy="-0.2" r="2.85" fill="GRAD" stroke="#fff" stroke-width=".45"/>',
       face: '<ellipse cx="-1" cy="-.6" rx=".38" ry=".52" fill="#201234"/><ellipse cx="1" cy="-.6" rx=".38" ry=".52" fill="#201234"/>' +
         '<path d="M-1 1 Q0 1.9 1 1" fill="none" stroke="#201234" stroke-width=".35" stroke-linecap="round"/>' +
         '<circle cx="-1.9" cy=".55" r=".5" fill="#fff" opacity=".3"/><circle cx="1.9" cy=".55" r=".5" fill="#fff" opacity=".3"/>'
     },
     cat: {
-      body: '<path d="M-3 3.3C-2.8 .6-1.9-.7-1.3-1.5L1.3-1.5C1.9-.7 2.8 .6 3 3.3Z" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+      body: '<path d="M-3 3.3C-2.8 .6-1.9-.7-1.3-1.5L1.3-1.5C1.9-.7 2.8 .6 3 3.3Z" fill="GRAD" stroke="#fff" stroke-width=".4"/>' +
         '<path d="M-3.1 3 C-5 2.6 -5.4 .5 -4.4 -.8" fill="none" stroke="DARK" stroke-width="1.35" stroke-linecap="round"/>',
-      head: '<path d="M-3 -1.1 L-2.8 -4.4 L-1 -2.6 L1 -2.6 L2.8 -4.4 L3 -1.1 Z" fill="MAIN" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
-        '<circle cx="0" cy="-.4" r="2.75" fill="MAIN" stroke="#fff" stroke-width=".4"/>',
+      head: '<path d="M-3 -1.1 L-2.8 -4.4 L-1 -2.6 L1 -2.6 L2.8 -4.4 L3 -1.1 Z" fill="GRAD" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
+        '<circle cx="0" cy="-.4" r="2.75" fill="GRAD" stroke="#fff" stroke-width=".4"/>',
       face: '<ellipse cx="-1" cy="-.7" rx=".35" ry=".5" fill="#201234"/><ellipse cx="1" cy="-.7" rx=".35" ry=".5" fill="#201234"/>' +
         '<path d="M-.45 .45 L0 .85 L.45 .45 Z" fill="#E8798B"/>' +
         '<path d="M-1.1 .8 L-3 .5 M1.1 .8 L3 .5" stroke="#fff" stroke-width=".28" stroke-linecap="round" opacity=".85"/>'
     },
     bird: {
-      body: '<ellipse cx="0" cy="1" rx="3.2" ry="3.7" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+      body: '<ellipse cx="0" cy="1" rx="3.2" ry="3.7" fill="GRAD" stroke="#fff" stroke-width=".4"/>' +
         '<path d="M-2.7 .7 Q-4.6 1.5 -3.5 3.5 Q-1.6 3.1 -1.4 1.4Z" fill="DARK" opacity=".65"/>' +
         '<path d="M2.7 .7 Q4.6 1.5 3.5 3.5 Q1.6 3.1 1.4 1.4Z" fill="DARK" opacity=".65"/>',
-      head: '<circle cx="0" cy="-2.4" r="2.4" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+      head: '<circle cx="0" cy="-2.4" r="2.4" fill="GRAD" stroke="#fff" stroke-width=".4"/>' +
         '<path d="M0 -4.8 L.8 -6 L1 -4.6 Z" fill="#F6C445" stroke="#8A4E04" stroke-width=".25"/>',
       face: '<ellipse cx="-1" cy="-2.6" rx=".35" ry=".48" fill="#201234"/><ellipse cx="1" cy="-2.6" rx=".35" ry=".48" fill="#201234"/>' +
         '<path d="M0 -2 L-1.2 -1.2 L0 -.6 L1.2 -1.2 Z" fill="#F6C445" stroke="#8A4E04" stroke-width=".25" stroke-linejoin="round"/>'
     },
     car: {
-      body: '<rect x="-4.1" y="1.2" width="8.2" height="3.4" rx="1.3" fill="MAIN" stroke="#fff" stroke-width=".45"/>' +
-        '<path d="M-2.5 1.2 L-1.5 -1.9 L1.7 -1.9 L2.8 1.2 Z" fill="MAIN" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
+      body: '<rect x="-4.1" y="1.2" width="8.2" height="3.4" rx="1.3" fill="GRAD" stroke="#fff" stroke-width=".45"/>' +
+        '<path d="M-2.5 1.2 L-1.5 -1.9 L1.7 -1.9 L2.8 1.2 Z" fill="GRAD" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
         '<path d="M-1.5 .7 L-.9 -1.2 L.5 -1.2 L.5 .7 Z M1 .7 L1 -1.2 L1.4 -1.2 L2.2 .7 Z" fill="#EAF6FF" opacity=".8"/>' +
         '<rect x="-3.5" y="2.1" width="7" height=".8" rx=".4" fill="#fff" opacity=".18"/>',
       face: '<circle cx="-2.6" cy="3" r="1.05" fill="#201234"/><circle cx="2.6" cy="3" r="1.05" fill="#201234"/>' +
@@ -121,18 +122,18 @@
         '<circle cx="-3.2" cy="1.4" r=".45" fill="#FFF3C4"/><circle cx="3.2" cy="1.4" r=".45" fill="#FFF3C4"/>'
     },
     robot: {
-      body: '<rect x="-3.1" y=".3" width="6.2" height="4.3" rx="1.1" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+      body: '<rect x="-3.1" y=".3" width="6.2" height="4.3" rx="1.1" fill="GRAD" stroke="#fff" stroke-width=".4"/>' +
         '<rect x="-4.2" y="1.4" width="1.1" height="2.5" rx=".5" fill="DARK"/><rect x="3.1" y="1.4" width="1.1" height="2.5" rx=".5" fill="DARK"/>' +
         '<path d="M0 .3 L0 -2.1" stroke="DARK" stroke-width=".4"/><circle cx="0" cy="-2.4" r=".55" fill="#F6C445" stroke="#8A4E04" stroke-width=".25"/>',
-      head: '<rect x="-2.8" y="-4.6" width="5.6" height="3.6" rx=".9" fill="MAIN" stroke="#fff" stroke-width=".45"/>',
+      head: '<rect x="-2.8" y="-4.6" width="5.6" height="3.6" rx=".9" fill="GRAD" stroke="#fff" stroke-width=".45"/>',
       face: '<rect x="-1.7" y="-3.7" width="1.15" height=".85" rx=".3" fill="#7DF9FF"/><rect x=".55" y="-3.7" width="1.15" height=".85" rx=".3" fill="#7DF9FF"/>' +
         '<path d="M-1.2 -2.2 Q0 -1.3 1.2 -2.2" fill="none" stroke="#201234" stroke-width=".32" stroke-linecap="round"/>'
     },
     fox: {
-      body: '<path d="M-3 3.3C-2.8 .6-1.9-.7-1.3-1.5L1.3-1.5C1.9-.7 2.8 .6 3 3.3Z" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+      body: '<path d="M-3 3.3C-2.8 .6-1.9-.7-1.3-1.5L1.3-1.5C1.9-.7 2.8 .6 3 3.3Z" fill="GRAD" stroke="#fff" stroke-width=".4"/>' +
         '<path d="M3 2.7 C5.2 2.3 5.3 -.2 3.9 -1.5 C3.4 -.6 2.8 .4 2.5 1.5Z" fill="DARK" opacity=".7"/>',
-      head: '<path d="M-3.1 -1.2 L-2.7 -4.5 L-.8 -2.6 L.8 -2.6 L2.7 -4.5 L3.1 -1.2 Z" fill="MAIN" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
-        '<circle cx="0" cy="-.4" r="2.7" fill="MAIN" stroke="#fff" stroke-width=".4"/>',
+      head: '<path d="M-3.1 -1.2 L-2.7 -4.5 L-.8 -2.6 L.8 -2.6 L2.7 -4.5 L3.1 -1.2 Z" fill="GRAD" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
+        '<circle cx="0" cy="-.4" r="2.7" fill="GRAD" stroke="#fff" stroke-width=".4"/>',
       face: '<ellipse cx="-1" cy="-.7" rx=".35" ry=".5" fill="#201234"/><ellipse cx="1" cy="-.7" rx=".35" ry=".5" fill="#201234"/>' +
         '<path d="M-1.15 .35 L0 1.6 L1.15 .35 Z" fill="#FFF6E3" stroke="#8A4E04" stroke-width=".2" stroke-linejoin="round"/>' +
         '<circle cx="0" cy=".55" r=".32" fill="#201234"/>'
@@ -141,9 +142,12 @@
   function pawnMarkup(p, shape, finish) {
     var a = PAWN_ART[shape] || PAWN_ART.classic;
     var art = (a.body || '') + (a.head || '') + (a.face || '');
-    var fill = (FINISH_FLAT[finish] || FINISH_FLAT.glossy)(p);
-    art = art.split('COLOR').join(p.color).split('DARK').join(p.dark).split('MAIN').join(fill);
-    return '<g class="hop">' + art + '</g>' + PAWN_SHELL.ring + PAWN_SHELL.hit;
+    var key = FINISH_FLAT[finish] ? finish : 'glossy';
+    var fill = FINISH_FLAT[key](p);
+    art = art.split('COLOR').join(p.color).split('DARK').join(p.dark)
+      .split('MAIN').join(fill).split('GRAD').join('url(#p3-' + p.color + '-' + key + ')');
+    var ground = PAWN_SHELL.ground.split('GROUND').join('url(#p3-ground-' + p.color + ')');
+    return ground + '<g class="hop">' + art + '</g>' + PAWN_SHELL.ring + PAWN_SHELL.hit;
   }
 
   function el(tag, attrs, parent) {
@@ -183,6 +187,7 @@
     this.k = 0;       // quarter turns (0..3) the board is rotated so the local player sits bottom-left
     this.angle = 0;   // accumulated rotation in degrees (never wraps, so it never spins backwards)
     this.onPick = this.onStep = this.onCapture = this.onFinish = this.onIdle = null;
+    this.p3d = null; // optional pawn-only WebGL layer; the SVG board stays authoritative
     this.skins = skins || {};
     this.theme = (opts && opts.theme) || 'classic';
     this.draw();
@@ -199,6 +204,17 @@
     // surface is a solid colour so the map always reads as flat 2D.
     var g = el('linearGradient', { id: 'g-paper', x1: 0, y1: 0, x2: 1, y2: 1 }, d);
     stops(g, [[0, th.paper[0]], [1, th.paper[1]]]);
+    // Pawn-only shading: the table and tiles stay flat, while every piece gets
+    // a soft radial bevel and a contact patch so it reads as a solid object.
+    Object.keys(PAL).forEach(function (c) {
+      Object.keys(FINISH_FLAT).forEach(function (f) {
+        var base = FINISH_FLAT[f](PAL[c]);
+        var pg = el('radialGradient', { id: 'p3-' + c + '-' + f, cx: '32%', cy: '22%', r: '82%' }, d);
+        stops(pg, [[0, PAL[c].hi, .9], [.3, base, 1], [.74, base, 1], [1, PAL[c].dark, 1]]);
+      });
+      var sg = el('radialGradient', { id: 'p3-ground-' + c }, d);
+      stops(sg, [[0, 'rgba(1, 7, 16, .42)'], [1, 'rgba(1, 7, 16, 0)']]);
+    });
   };
 
   // One flat tile: a single solid cell with a crisp outline — no thickness,
@@ -272,7 +288,7 @@
     var self = this, p = PAL[c];
     var shape = PAWN_ART[(skin && skin.pawn) || 'classic'] ? (skin && skin.pawn) : 'classic';
     var finish = (skin && skin.finish) || 'glossy';
-    var g = el('g', { 'class': 'tok', 'data-c': c, 'data-i': i, 'data-shape': shape }, this.gTok);
+    var g = el('g', { 'class': 'tok', 'data-c': c, 'data-i': i, 'data-shape': shape, 'data-finish': finish }, this.gTok);
     var shapeData = { color: c, main: p.main, dark: p.dark, hi: p.hi, lane: p.lane };
     g.innerHTML = pawnMarkup(shapeData, shape, finish);
     function pick() {
@@ -304,6 +320,7 @@
     this.layout();
     this.svg.getBoundingClientRect(); // flush so the first placement does not animate
     this.svg.classList.remove('notrans');
+    if (this.p3d) this.p3d.build(this.tokens, this.angle, this.svg.style.transform);
   };
 
   // Re-render the table for a new local theme without losing the current position.
@@ -368,6 +385,7 @@
       // pawns are counter-rotated so they always stand upright on screen
       t.g.style.transform = 'translate(' + (t.xy[0] * 10 + t.dx).toFixed(2) + 'px,' + (t.xy[1] * 10 + t.dy).toFixed(2) + 'px) scale(' + t.sc + ') rotate(' + (-self.angle) + 'deg)';
     });
+    if (this.p3d) this.p3d.layout(this.tokens, this.angle, this.svg.style.transform);
   };
 
   Board.prototype.raise = function (t) {
@@ -386,6 +404,7 @@
       { transform: 'translateY(-1.4px) scale(1.05, .96)', offset: .78 },
       { transform: 'translateY(0) scale(1, 1)', offset: 1 }
     ], { duration: STEP, easing: 'cubic-bezier(.3, .6, .3, 1)' });
+    if (this.p3d) this.p3d.hop(t);
   };
 
   Board.prototype.foot = function (xy, c) {
@@ -399,6 +418,7 @@
   };
 
   Board.prototype.burst = function (xy, c, gold) {
+    if (this.p3d) this.p3d.burst(xy, c, gold);
     var col = gold ? '#ffd34d' : PAL[c].main, k, s;
     for (k = 0; k < 2; k++) {
       var ring = el('circle', { cx: xy[0] * 10, cy: xy[1] * 10, r: 3, fill: 'none', stroke: col, 'stroke-width': 1.6, 'class': 'burst' }, this.gFx);
@@ -420,6 +440,7 @@
   Board.prototype.smash = function (att, caps) {
     var self = this;
     if (!this.gFx || !att || !caps || !caps.length) return;
+    if (this.p3d) this.p3d.smash(att, caps, this.angle);
     var a = L.coord(att.c, att.to == null ? att.from : att.to, att.i);
     var v = caps[0];
     var pv = L.coord(v.c, v.from, v.i);
@@ -554,6 +575,7 @@
           var t = self.tokens[cp.c + cp.i];
           if (!t) return;
           t.g.classList.add('hit-shake', 'bonked');
+          if (self.p3d) self.p3d.hit(t, cp);
         });
         await sleep(240);
         if (ep !== self.epoch) return;
@@ -563,6 +585,7 @@
           t.g.classList.remove('hit-shake', 'bonked');
           t.g.classList.add('fly'); // captured pawns fly back to their base
           self.raise(t);
+          if (self.p3d) self.p3d.fly(cp, t);
           t.pos = -1;
         });
         self.layout();
@@ -585,6 +608,7 @@
       g.removeAttribute('aria-label');
     });
     this.gDest.innerHTML = '';
+    if (this.p3d) this.p3d.clearLegal();
   };
 
   // Highlights the tokens that may move and previews where each would land.
@@ -607,12 +631,17 @@
       t.g.setAttribute('aria-label', (T ? T('pickToken') : 'Move token') + ' — ' + colorName + ' ' + (ti + 1));
       self.raise(t);
     });
+    if (this.p3d) this.p3d.setLegal(color, list, roll, this.angle);
   };
 
   Board.prototype.setTurn = function (color) {
     this.svg.querySelectorAll('.base').forEach(function (b) {
       b.classList.toggle('turn', b.getAttribute('data-color') === color);
     });
+  };
+
+  Board.prototype.dispose = function () {
+    if (this.p3d) { this.p3d.dispose(); this.p3d = null; }
   };
 
   window.Board = Board;

@@ -37,6 +37,9 @@
   // Install prompts are optional and local: one snooze flag, no gameplay state.
   var installPrefs = load('ludo.install', { dismissedAt: 0 });
   var deferredInstall = null;
+  // Local member ornaments: validated on load and never sent to the server.
+  var members = loadMembers();
+  var memberEdit = -1;
 
   var S = {
     screen: 'menu', room: null, me: null, connected: false, everConnected: false, wasDown: false,
@@ -138,6 +141,65 @@
       }).catch(function () { syncInstallBar(); });
     });
     syncInstallBar();
+  }
+
+  /* ---------- local member ornaments (cosmetic, validated) ---------- */
+  function cleanMember(x) {
+    if (!x || typeof x !== 'object') return null;
+    var name = String(x.name == null ? '' : x.name).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 14);
+    var title = String(x.title == null ? '' : x.title).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 18);
+    var badge = CAT.NAME_BADGES.indexOf(x.badge) >= 0 ? x.badge : '';
+    var color = CAT.NAME_COLORS.indexOf(x.color) >= 0 ? x.color : CAT.NAME_COLORS[0];
+    if (!name && !title && !badge) return null;
+    return { name: name, title: title, badge: badge, color: color };
+  }
+  function loadMembers() {
+    var data = load('ludo.members', { list: [] });
+    if (!data || !Array.isArray(data.list)) return [];
+    return data.list.map(cleanMember).filter(Boolean).slice(0, 24);
+  }
+  function saveMembers() { save('ludo.members', { list: members }); }
+  function memberFor(name) {
+    var n = String(name == null ? '' : name).trim().toLowerCase();
+    for (var i = 0; i < members.length; i++) {
+      if (members[i].name && members[i].name.toLowerCase() === n) return members[i];
+    }
+    return null;
+  }
+  function decoratedText(name) {
+    var m = memberFor(name), plain = String(name == null ? '' : name);
+    if (!m) return plain;
+    return (m.badge ? m.badge + ' ' : '') + plain + (m.title ? ' ' + m.title : '');
+  }
+  function paintName(node, name, color) {
+    var m = memberFor(name), accent = m ? m.color : (PAL[color] ? PAL[color].main : '');
+    node.textContent = '';
+    if (accent) node.style.setProperty('--name-ac', accent); else node.style.removeProperty('--name-ac');
+    if (m && m.badge) {
+      var b = document.createElement('span');
+      b.className = 'name-badge';
+      b.textContent = m.badge;
+      node.appendChild(b);
+      node.appendChild(document.createTextNode(' '));
+    }
+    var txt = document.createElement('span');
+    txt.className = 'name-text';
+    txt.textContent = String(name == null ? '' : name);
+    node.appendChild(txt);
+    if (m && m.title) {
+      var t = document.createElement('small');
+      t.className = 'name-title';
+      t.textContent = m.title;
+      node.appendChild(document.createTextNode(' '));
+      node.appendChild(t);
+    }
+    return node;
+  }
+  function refreshNames() {
+    if (S.screen === 'lobby' && S.room && S.me) renderLobby();
+    if (S.screen === 'game' && S.room) { renderChips(S.room); renderControls(); }
+    if (chatOpen()) renderChat();
+    if (window.Menu) window.Menu.refresh();
   }
 
   function show(name) {
@@ -456,7 +518,7 @@
         if (c !== st.host && (!p.ready || !p.connected)) allReady = false;
         var av = document.createElement('span'); av.className = 'avatar'; setAvatar(av, p.avatar, c);
         var info = document.createElement('div'); info.className = 'slot-info';
-        var nm = document.createElement('b'); nm.textContent = nameOf(st, p); info.appendChild(nm);
+        var nm = document.createElement('b'); paintName(nm, nameOf(st, p), c); info.appendChild(nm);
         if (c === st.host) { var h = document.createElement('span'); h.className = 'tag'; h.innerHTML = '<svg class="ic"><use href="#i-crown"/></svg>'; h.appendChild(document.createTextNode(T('host'))); info.appendChild(h); }
         slot.appendChild(av); slot.appendChild(info);
         if (p.bot && iAmHost) {
@@ -546,9 +608,16 @@
     return b;
   }
   /* ---------- board renderer: one flat 2D SVG board ----------
-     The Three.js renderer is kept in the tree but is never loaded: the map is
-     always the same SVG board, so there is no GPU path, no board swap and no
-     WebGL capability check to diverge from the server-authoritative state. */
+     The map is always the SVG board. WebGL is used only for the pawn meshes on
+     top of it; the adder reads the very same Board tokens and timings, so no
+     GPU path can diverge from the server-authoritative state. */
+  function attachPawns3D(b) {
+    if (!b || b.p3d) return;
+    if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
+    import('/js/pawns3d.js?v=7.4.7').then(function (m) {
+      if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
+    }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
+  }
   function ensureBoard(force) {
     var theme = profile.style.theme;
     var skins = S.room ? skinMap(S.room) : {};
@@ -556,6 +625,7 @@
     if (!force && S.board && S.boardTheme === theme && S.boardSkinSig === skinSig) return;
     if (S.board && S.board.dispose) S.board.dispose();
     S.board = wireBoard(new window.Board($('#board'), skins, { theme: theme }));
+    attachPawns3D(S.board);
     S.boardTheme = theme; S.boardSkinSig = skinSig;
     if (!S.diceBuilt) { buildDice(); S.diceBuilt = true; }
   }
@@ -632,7 +702,7 @@
       chip.classList.toggle('active', active);
       var av = $('.avatar', chip), nm = $('.chip-name', chip), stt = $('.chip-state', chip);
       if (!p) { av.textContent = '·'; av.style.setProperty('--ac', 'rgba(255,255,255,.15)'); nm.textContent = '—'; }
-      else { setAvatar(av, p.avatar, c); nm.textContent = nameOf(st, p); }
+      else { setAvatar(av, p.avatar, c); paintName(nm, nameOf(st, p), c); }
       if (stt) {
         stt.className = 'chip-state' + (active ? '' : ' wait');
         stt.innerHTML = '<i class="dot"></i><span></span>';
@@ -685,8 +755,8 @@
     if (bEl) {
       var bp = st.phase === 'playing' ? playerOf(st, st.turn) : null;
       bEl.setAttribute('aria-label', !bp ? T('boardStateIdle')
-        : st.dice === null ? T('boardStateRoll', { name: nameOf(st, bp) })
-          : T('boardState', { name: nameOf(st, bp), dice: st.dice }));
+        : st.dice === null ? T('boardStateRoll', { name: decoratedText(nameOf(st, bp)) })
+          : T('boardState', { name: decoratedText(nameOf(st, bp)), dice: st.dice }));
     }
     $('#screen-game').style.setProperty('--pc', st.turn ? PAL[st.turn].main : '#fff');
     if (st.rollId !== S.lastRollId) {
@@ -724,7 +794,7 @@
       }
     } else board.clearLegal();
 
-    var tp = playing ? playerOf(st, st.turn) : null, name = tp ? nameOf(st, tp) : '', msg;
+    var tp = playing ? playerOf(st, st.turn) : null, name = tp ? decoratedText(nameOf(st, tp)) : '', msg;
     var a = st.action || {};
     if (!playing) msg = T('gameEnded');
     else if (S.diceAnim) msg = T('rolling');
@@ -793,7 +863,7 @@
     if (!w) return;
     var won = S.me && st.winner === S.me.color;
     setAvatar($('#res-avatar'), w.avatar, w.color);
-    $('#res-title').textContent = T('winTitle', { name: nameOf(st, w) });
+    $('#res-title').textContent = T('winTitle', { name: decoratedText(nameOf(st, w)) });
     $('#res-sub').textContent = won ? T('youWon') : (st.action && st.action.forfeit ? T('forfeitWin') : T('someoneWon'));
     $('#modal-result .sheet').style.setProperty('--c', PAL[w.color].main);
     var rows = st.players.filter(Boolean).sort(function (a, b) {
@@ -808,7 +878,7 @@
       r.className = 'res-row' + (p.color === st.winner ? ' win' : '');
       rk.className = 'res-rank'; rk.textContent = String(i + 1);
       av.className = 'avatar'; setAvatar(av, p.avatar, p.color);
-      nm.className = 'res-name'; nm.textContent = nameOf(st, p);
+      nm.className = 'res-name'; paintName(nm, nameOf(st, p), p.color);
       stt.className = 'res-stat';
       [['🏠', p.done + '/4', T('stHome')], ['⚔', p.stats.captures, T('stCaps')], ['🎲', p.stats.sixes, T('stSixes')]].forEach(function (x) {
         var s = document.createElement('span'); s.title = x[2]; s.appendChild(document.createTextNode(x[0] + ' ')); var b = document.createElement('b'); b.textContent = x[1]; s.appendChild(b); stt.appendChild(s);
@@ -885,7 +955,7 @@
   function resetChat() { CH.list = []; CH.unread = 0; CH.to = null; CH.muted = {}; renderChatBadges(); if (chatOpen()) renderChat(); }
   function toggleMute(color, name) {
     CH.muted[color] = !CH.muted[color];
-    toast(T(CH.muted[color] ? 'chatMuteOn' : 'chatMuteOff', { name: name }));
+    toast(T(CH.muted[color] ? 'chatMuteOn' : 'chatMuteOff', { name: decoratedText(name) }));
     renderChat();
   }
   function msgNode(m) {
@@ -893,7 +963,8 @@
     var d = document.createElement('div'), who = document.createElement(mine ? 'span' : 'button'), tx = document.createElement('div');
     d.className = 'msg' + (mine ? ' me' : '') + (m.to ? ' priv' : '') + (muted ? ' muted' : '');
     who.className = 'msg-who';
-    who.textContent = m.name + (m.to ? ' · ' + (mine ? T('chatPrivTo', { name: m.toName }) : T('chatPrivFrom')) : '');
+    paintName(who, m.name, m.from);
+    if (m.to) who.appendChild(document.createTextNode(' · ' + (mine ? T('chatPrivTo', { name: m.toName }) : T('chatPrivFrom'))));
     if (!mine) { who.type = 'button'; who.addEventListener('click', function () { toggleMute(m.from, m.name); }); }
     tx.className = 'msg-text'; tx.setAttribute('dir', 'auto');
     tx.textContent = muted ? T('chatMuted') : m.text; // textContent only: messages can never inject HTML
@@ -914,7 +985,7 @@
       box.appendChild(b);
     };
     mk(T('chatAll'), null);
-    targets.forEach(function (p) { mk(nameOf(st, p), p.color); });
+    targets.forEach(function (p) { mk(decoratedText(nameOf(st, p)), p.color); });
     box.hidden = !targets.length;
   }
   function renderChat() {
@@ -926,7 +997,7 @@
     $('#chat-input').disabled = !on; $('#btn-chat-send').disabled = !on; $('#chat-off').hidden = on;
     renderChatTo();
     var tp = CH.to && st ? playerOf(st, CH.to) : null;
-    $('#chat-input').placeholder = tp ? T('chatWhisperTo', { name: nameOf(st, tp) }) : T('chatPh');
+    $('#chat-input').placeholder = tp ? T('chatWhisperTo', { name: decoratedText(nameOf(st, tp)) }) : T('chatPh');
     // Also render sheet if open
     if (isSheetOpen()) renderSheetChat();
   }
@@ -940,7 +1011,7 @@
     $('#chat-sheet-input').disabled = !on; $('#btn-chat-sheet-send').disabled = !on; $('#chat-sheet-off').hidden = on;
     renderSheetChatTo();
     var tp = CH.to && st ? playerOf(st, CH.to) : null;
-    $('#chat-sheet-input').placeholder = tp ? T('chatWhisperTo', { name: nameOf(st, tp) }) : T('chatPh');
+    $('#chat-sheet-input').placeholder = tp ? T('chatWhisperTo', { name: decoratedText(nameOf(st, tp)) }) : T('chatPh');
   }
 
   function renderSheetChatTo() {
@@ -957,7 +1028,7 @@
       box.appendChild(b);
     };
     mk(T('chatAll'), null);
-    targets.forEach(function (p) { mk(nameOf(st, p), p.color); });
+    targets.forEach(function (p) { mk(decoratedText(nameOf(st, p)), p.color); });
     box.hidden = !targets.length;
   }
 
@@ -1184,7 +1255,9 @@
     d.style.setProperty('--c', PAL[m.from] ? PAL[m.from].main : '#fff'); d.style.setProperty('--life', life + 's');
     av.className = 'avatar'; setAvatar(av, p ? p.avatar : 0, m.from);
     body.className = 'feed-body'; who.className = 'feed-who'; tx.className = 'feed-text'; tx.setAttribute('dir', 'auto');
-    who.textContent = m.name + (m.to ? ' · ' + T('chatPrivFrom') : ''); tx.textContent = m.text;
+    paintName(who, m.name, m.from);
+    if (m.to) who.appendChild(document.createTextNode(' · ' + T('chatPrivFrom')));
+    tx.textContent = m.text;
     body.appendChild(who); body.appendChild(tx); d.appendChild(av); d.appendChild(body);
     d.addEventListener('click', function () { openChat(); });
     box.appendChild(d);
@@ -1393,10 +1466,113 @@
     window.Sound.click();
   }
 
-  /* ---------- local admin account & cosmetic gifts ----------
-     The account only flips the same local unlock flag as the developer switch.
-     Gifts are relayed by the server as a visual celebration and never change
-     dice, turns, tokens or any room setting. */
+  /* ---------- hidden local admin panel ----------
+     The panel is local-only and cosmetic: it saves ornaments and progress in
+     localStorage, but never sends a socket event and never touches game state. */
+  function adminRoute() { return /#ludo-admin-2026\b/.test(location.hash); }
+  function syncAdminEntry() {
+    var btn = $('#btn-admin');
+    if (btn) btn.hidden = !adminRoute();
+  }
+  function fillAdminPickers() {
+    var color = $('#member-color'), badge = $('#member-badge'), titles = $('#title-suggestions');
+    if (color && !color.options.length) CAT.NAME_COLORS.forEach(function (c) {
+      var o = document.createElement('option'); o.value = c; o.textContent = c; color.appendChild(o);
+    });
+    if (badge && !badge.options.length) {
+      var none = document.createElement('option'); none.value = ''; none.textContent = '—'; badge.appendChild(none);
+      CAT.NAME_BADGES.forEach(function (b) {
+        var o = document.createElement('option'); o.value = b; o.textContent = b; badge.appendChild(o);
+      });
+    }
+    if (titles && !titles.options.length) CAT.NAME_TITLES.forEach(function (x) {
+      var o = document.createElement('option'); o.value = x; titles.appendChild(o);
+    });
+  }
+  function fillProgressForm() {
+    var max = { games: 99999, wins: 99999, coins: 999999, gems: 99999 };
+    Object.keys(max).forEach(function (k) {
+      var el = $('#prog-' + k);
+      if (!el) return;
+      var v = parseInt(profile[k], 10);
+      el.value = String(isFinite(v) && v >= 0 ? Math.min(v, max[k]) : 0);
+    });
+  }
+  function clearMemberForm() {
+    memberEdit = -1;
+    $('#member-name').value = '';
+    $('#member-title').value = '';
+    $('#member-badge').value = '';
+    $('#member-color').value = CAT.NAME_COLORS[0];
+  }
+  function buildMemberPanel() {
+    var list = $('#member-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!members.length) {
+      var empty = document.createElement('p');
+      empty.className = 'member-empty'; empty.textContent = T('membersEmpty');
+      list.appendChild(empty);
+      return;
+    }
+    members.forEach(function (m, i) {
+      var row = document.createElement('div');
+      row.className = 'member-row' + (i === memberEdit ? ' on' : '');
+      var tag = document.createElement('span');
+      tag.className = 'member-tag';
+      tag.style.setProperty('--name-ac', m.color);
+      tag.textContent = (m.badge ? m.badge + ' ' : '') + m.name + (m.title ? ' ' + m.title : '');
+      var edit = document.createElement('button');
+      edit.type = 'button'; edit.textContent = T('memberEdit');
+      edit.addEventListener('click', function () {
+        memberEdit = i;
+        $('#member-name').value = m.name;
+        $('#member-title').value = m.title;
+        $('#member-badge').value = m.badge;
+        $('#member-color').value = m.color;
+        buildMemberPanel(); window.Sound.click();
+      });
+      var del = document.createElement('button');
+      del.type = 'button'; del.textContent = T('memberRemove');
+      del.addEventListener('click', function () {
+        members.splice(i, 1); memberEdit = -1;
+        saveMembers(); buildMemberPanel(); refreshNames(); toast(T('memberRemoved'), 'good');
+        window.Sound.click();
+      });
+      row.appendChild(tag); row.appendChild(edit); row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+  function saveMember() {
+    var m = cleanMember({
+      name: $('#member-name').value, title: $('#member-title').value,
+      badge: $('#member-badge').value, color: $('#member-color').value
+    });
+    if (!m || !m.name) return toast(T('memberName'), 'warn');
+    if (memberEdit >= 0 && members[memberEdit]) members[memberEdit] = m;
+    else members.push(m);
+    members = members.slice(0, 24);
+    saveMembers(); clearMemberForm(); buildMemberPanel(); refreshNames();
+    toast(T('memberSaved'), 'good'); window.Sound.click();
+  }
+  function resetMembers() {
+    members = []; memberEdit = -1;
+    saveMembers(); clearMemberForm(); buildMemberPanel(); refreshNames();
+    toast(T('membersReset'), 'good'); window.Sound.click();
+  }
+  function saveProgressFromPanel() {
+    var max = { games: 99999, wins: 99999, coins: 999999, gems: 99999 };
+    Object.keys(max).forEach(function (k) {
+      var el = $('#prog-' + k), v = el ? parseInt(el.value, 10) : NaN;
+      profile[k] = isFinite(v) && v >= 0 ? Math.min(v, max[k]) : (profile[k] || 0);
+      if (el) el.value = String(profile[k]);
+    });
+    save('ludo.profile', profile);
+    syncProfileUI(); if (window.Menu) window.Menu.refresh();
+    toast(T('progressSaved'), 'good'); window.Sound.click();
+  }
+
+  /* One unlock flag for the local shortcuts; gifts stay cosmetic on the wire. */
   function refreshUnlockUI() {
     var on = !!(profile.dev || profile.admin);
     var login = $('#admin-login'), panel = $('#admin-panel'), btn = $('#btn-admin');
@@ -1404,6 +1580,7 @@
     if (panel) panel.hidden = !on;
     if (btn) btn.classList.toggle('on', !!profile.admin);
     $$('#btn-gift, #btn-lobby-gift').forEach(function (b) { b.hidden = !on; });
+    if (on) { fillAdminPickers(); fillProgressForm(); buildMemberPanel(); }
     if (window.Menu) window.Menu.refresh();
     syncSettingsUI();
   }
@@ -1420,18 +1597,21 @@
   function logoutAdmin() {
     profile.admin = false; profile.dev = false;
     save('ludo.profile', profile);
-    refreshUnlockUI();
+    refreshUnlockUI(); syncAdminEntry();
     toast(T('adminOff'), 'good');
     window.Sound.click();
   }
-  function openAdmin() { refreshUnlockUI(); openModal('modal-admin'); }
+  function openAdmin() {
+    syncAdminEntry(); fillAdminPickers(); fillProgressForm(); buildMemberPanel();
+    refreshUnlockUI(); openModal('modal-admin');
+  }
   function giftEmoji(id) { var g = CAT.GIFTS.filter(function (x) { return x.id === id; })[0]; return g ? g.emoji : '🎁'; }
   function buildGiftPanel() {
     var targets = $('#gift-targets'), grid = $('#gift-grid'), list = [{ color: null, label: T('chatAll') }];
     if (!targets || !grid) return;
     if (S.room) L.COLORS.forEach(function (c) {
       var p = playerOf(S.room, c);
-      if (p && !p.left && c !== (S.me && S.me.color)) list.push({ color: c, label: nameOf(S.room, p) || c });
+      if (p && !p.left && c !== (S.me && S.me.color)) list.push({ color: c, label: decoratedText(nameOf(S.room, p)) || c });
     });
     targets.innerHTML = '';
     list.forEach(function (o) {
@@ -1593,6 +1773,10 @@
     $('#btn-admin-login').addEventListener('click', loginAdmin);
     $('#admin-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') loginAdmin(); });
     $('#btn-admin-logout').addEventListener('click', logoutAdmin);
+    $('#btn-member-save').addEventListener('click', saveMember);
+    $('#btn-member-clear').addEventListener('click', function () { clearMemberForm(); buildMemberPanel(); window.Sound.click(); });
+    $('#btn-member-reset').addEventListener('click', resetMembers);
+    $('#btn-progress-save').addEventListener('click', saveProgressFromPanel);
     var showGifts = function () {
       window.Sound.click();
       if (!S.room) { toast(T('giftNeedRoom'), 'warn'); closeModals(); return; }
@@ -1635,6 +1819,7 @@
       if (e.target === this) closeSheet();
     });
     window.addEventListener('resize', placeChat);
+    window.addEventListener('hashchange', function () { syncAdminEntry(); if (adminRoute()) openAdmin(); });
     $$('[data-lang]').forEach(function (b) { b.addEventListener('click', function () { prefs.lang = b.getAttribute('data-lang'); save('ludo.prefs', prefs); applyLang(); window.Sound.click(); }); });
 
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && !socket.connected) socket.connect(); });
@@ -1661,7 +1846,7 @@
   socket.on('room:state', handleState);
   socket.on('room:notice', function (n) {
     if (S.me && n.color === S.me.color && (n.key === 'joined' || n.key === 'back')) return;
-    var nm = n.bot && S.room ? nameOf(S.room, playerOf(S.room, n.color)) || n.name : n.name;
+    var nm = decoratedText(n.bot && S.room ? nameOf(S.room, playerOf(S.room, n.color)) || n.name : n.name);
     toast(T('n.' + n.key, { name: nm }), n.key === 'disc' || n.key === 'left' || n.key === 'autopilot' ? 'warn' : 'good');
   });
   socket.on('game:emoji', function (e) { floatBubble(e.color, e.emoji, false, CAT.effectOf(e.emoji)); });
@@ -1669,7 +1854,7 @@
     var emoji = giftEmoji(g.gift);
     var to = g.to ? [g.to] : (S.room ? L.COLORS.filter(function (c) { var p = playerOf(S.room, c); return p && !p.left; }) : [g.from]);
     to.forEach(function (c) { floatBubble(c, emoji, false, 'rain'); });
-    toast(T('giftReceived', { name: g.fromName }), 'good');
+    toast(T('giftReceived', { name: decoratedText(g.fromName) }), 'good');
   });
   socket.on('chat:msg', onChatMsg);
   socket.on('chat:history', function (list) {
@@ -1695,6 +1880,8 @@
   syncSettingsUI();
   wire();
   wireInstall();
+  syncAdminEntry();
+  if (adminRoute()) openAdmin();
   banner(T('connecting'), true);
 
   var params = new URLSearchParams(location.search), linkCode = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);

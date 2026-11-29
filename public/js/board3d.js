@@ -16,16 +16,16 @@ const CELL = 1;                    // one board cell = one world unit
 const STEP = 190;                  // ms per cell, matches the SVG renderer
 const BASE_Y = 0.075;              // top of a tile
 
-const PAL = {
+export const PAL = {
   red: 0xef4444, green: 0x22c55e, yellow: 0xfbbf24, blue: 0x3b82f6
 };
-const DARK = {
+export const DARK = {
   red: 0x9d1717, green: 0x0f7433, yellow: 0xb3800a, blue: 0x1a47b8
 };
 
 /* One descriptor per character. makePawn builds the meshes from these flags so
    the 3D family stays in step with the 2D catalog without cloning model code. */
-const CHARACTER_MODELS = {
+export const CHARACTER_MODELS = {
   king:  { body: 'robe', head: 'round', crown: true, face: true },
   cat:   { body: 'robe', head: 'round', ears: true, whiskers: true, tail: true, tailSide: -1, face: true },
   bird:  { body: 'oval', head: 'round', crest: true, beak: true, wings: true, face: true },
@@ -61,6 +61,144 @@ function lowEndDevice() {
   const c = navigator.hardwareConcurrency || 4;
   const m = navigator.deviceMemory || 4;
   return c <= 4 || m <= 2;
+}
+
+/* Shared pawn builders. The dormant full-board renderer and the pawn-only WebGL
+   layer both call these, so every character keeps exactly one 3D model table. */
+export function addCharacter(THREE, g, m, material, trim, mat) {
+  const ink = mat('chInk', 0x1a1030, { roughness: 0.5 });
+  const gold = mat('chGold', 0xf6c445, { roughness: 0.32, metalness: 0.45 });
+  const cream = mat('chCream', 0xfff6e3, { roughness: 0.5 });
+  const cyan = mat('chCyan', 0x7df9ff, { roughness: 0.25, emissive: 0x0a2b33 });
+  const tyre = mat('chTyre', 0x141226, { roughness: 0.9 });
+  const add = (mesh, x, y, z) => {
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    g.add(mesh);
+    return mesh;
+  };
+  let primary;
+
+  if (m.body === 'car') {
+    primary = add(new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.34, 0.62), material), 0, 0.35, 0);
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.28, 0.56), material), 0, 0.62, 0);
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.02), cyan), 0, 0.64, 0.29);
+    [-0.44, 0.44].forEach((x) => [-0.28, 0.28].forEach((z) => {
+      const wheel = add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.09, 14), tyre), x, 0.22, z);
+      wheel.rotation.z = Math.PI / 2;
+    }));
+    [-0.3, 0.3].forEach((x) => add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), gold), x, 0.38, 0.33));
+    return primary;
+  }
+
+  if (m.body === 'box') primary = add(new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.64, 0.52), material), 0, 0.5, 0);
+  else if (m.body === 'oval') {
+    primary = add(new THREE.Mesh(new THREE.SphereGeometry(0.44, 18, 14), material), 0, 0.53, 0);
+    primary.scale.set(1, 1.12, 1);
+  } else primary = add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.4, 0.62, 18), material), 0, 0.47, 0);
+
+  const headY = m.head === 'box' ? 1.12 : 1;
+  let head = null;
+  if (m.head === 'box') head = add(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.5, 0.46), material), 0, headY, 0);
+  else if (m.head === 'round') head = add(new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 14), material), 0, headY, 0);
+
+  if (m.ears) [-1, 1].forEach((side) => {
+    const ear = add(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 4), material), side * 0.24, headY + 0.33, -0.02);
+    ear.rotation.z = side * -0.22;
+  });
+  if (m.crown) {
+    add(new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.3, 6), gold), 0, headY + 0.39, 0);
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), gold), 0, headY + 0.57, 0);
+  }
+  if (m.crest) add(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 6), gold), 0, headY + 0.4, 0);
+  if (m.beak) {
+    const beak = add(new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 8), gold), 0, headY - 0.02, 0.31);
+    beak.rotation.x = Math.PI / 2;
+  }
+  if (m.snout) {
+    const snout = add(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 8), cream), 0, headY - 0.12, 0.31);
+    snout.rotation.x = Math.PI / 2;
+  }
+  if (m.tail) {
+    const side = m.tailSide || -1;
+    const tail = add(new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.62, 10), trim), side * 0.52, 0.48, -0.08);
+    tail.rotation.z = side === 1 ? -1.05 : 1.15;
+  }
+  if (m.wings) [-1, 1].forEach((side) => {
+    const wing = add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), material), side * 0.44, 0.62, 0.04);
+    wing.scale.set(0.55, 1, 0.8);
+    wing.rotation.z = side * 0.35;
+  });
+  if (m.arms) [-1, 1].forEach((side) => add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.36, 0.2), trim), side * 0.52, 0.5, 0));
+  if (m.antenna) {
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 8), trim), 0, headY + 0.48, 0);
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), gold), 0, headY + 0.7, 0);
+  }
+  if (m.face) {
+    const eyeMat = m.head === 'box' ? cyan : ink;
+    [-1, 1].forEach((side) => {
+      if (m.head === 'box') add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.02), eyeMat), side * 0.14, headY + 0.06, 0.24);
+      else add(new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), eyeMat), side * 0.12, headY + 0.06, 0.28);
+    });
+  }
+  if (m.whiskers) [-1, 1].forEach((side) => {
+    [-0.06, 0.06].forEach((dy) => {
+      const whisker = add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.012, 0.012), cream), side * 0.3, headY - 0.07 + dy, 0.27);
+      whisker.rotation.z = side * dy * 3;
+    });
+  });
+  return head || primary;
+}
+
+export function createPawn(THREE, c, i, skin, mat, opts) {
+  const shape = (skin && skin.pawn) || 'classic';
+  const finish = (skin && skin.finish) || 'glossy';
+  const material = mat('pawn' + c + finish, PAL[c], {
+    roughness: finish === 'matte' ? 0.85 : finish === 'chrome' ? 0.18 : 0.32,
+    metalness: finish === 'chrome' ? 0.9 : finish === 'gold' ? 0.7 : 0.06,
+    emissive: finish === 'neon' ? PAL[c] : 0x000000,
+    emissiveIntensity: finish === 'neon' ? 0.35 : 0
+  });
+  const trim = mat('pawnTrim' + c, DARK[c], { roughness: 0.5 });
+
+  const g = new THREE.Group();
+  g.userData.ludo = { c, i };
+
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.16, 20), trim);
+  base.position.y = 0.08;
+  base.castShadow = true;
+  g.add(base);
+
+  let head;
+  const model = CHARACTER_MODELS[shape];
+  if (model) {
+    head = opts.addCharacter
+      ? opts.addCharacter(g, model, material, trim)
+      : addCharacter(THREE, g, model, material, trim, mat);
+  } else {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.34, 0.62, 18), material);
+    body.position.y = 0.47;
+    body.castShadow = true;
+    g.add(body);
+
+    if (shape === 'gem') head = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), material);
+    else if (shape === 'rook') head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.4, 0.44), material);
+    else if (shape === 'orb') head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), material);
+    else if (shape === 'crown') head = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.38, 6), material);
+    else head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), material);
+    head.position.y = shape === 'crown' ? 0.98 : 0.94;
+    head.castShadow = true;
+    g.add(head);
+
+    if (shape === 'classic' || shape === 'orb') {
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.05, 8, 20), trim);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = 0.76;
+      g.add(collar);
+    }
+  }
+
+  return { c, i, pos: opts.pos, g, head, scale: opts.pos === opts.finish ? 0.72 : 1 };
 }
 
 export class Board3D {
@@ -545,135 +683,14 @@ export class Board3D {
 
   /* ---------------- pawns ---------------- */
   _addCharacter(g, m, material, trim) {
-    const ink = this.mat('chInk', 0x1a1030, { roughness: 0.5 });
-    const gold = this.mat('chGold', 0xf6c445, { roughness: 0.32, metalness: 0.45 });
-    const cream = this.mat('chCream', 0xfff6e3, { roughness: 0.5 });
-    const cyan = this.mat('chCyan', 0x7df9ff, { roughness: 0.25, emissive: 0x0a2b33 });
-    const tyre = this.mat('chTyre', 0x141226, { roughness: 0.9 });
-    const add = (mesh, x, y, z) => {
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      g.add(mesh);
-      return mesh;
-    };
-    let primary;
-
-    if (m.body === 'car') {
-      primary = add(new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.34, 0.62), material), 0, 0.35, 0);
-      add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.28, 0.56), material), 0, 0.62, 0);
-      add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.02), cyan), 0, 0.64, 0.29);
-      [-0.44, 0.44].forEach((x) => [-0.28, 0.28].forEach((z) => {
-        const wheel = add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.09, 14), tyre), x, 0.22, z);
-        wheel.rotation.z = Math.PI / 2;
-      }));
-      [-0.3, 0.3].forEach((x) => add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), gold), x, 0.38, 0.33));
-      return primary;
-    }
-
-    if (m.body === 'box') primary = add(new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.64, 0.52), material), 0, 0.5, 0);
-    else if (m.body === 'oval') {
-      primary = add(new THREE.Mesh(new THREE.SphereGeometry(0.44, 18, 14), material), 0, 0.53, 0);
-      primary.scale.set(1, 1.12, 1);
-    } else primary = add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.4, 0.62, 18), material), 0, 0.47, 0);
-
-    const headY = m.head === 'box' ? 1.12 : 1;
-    let head = null;
-    if (m.head === 'box') head = add(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.5, 0.46), material), 0, headY, 0);
-    else if (m.head === 'round') head = add(new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 14), material), 0, headY, 0);
-
-    if (m.ears) [-1, 1].forEach((side) => {
-      const ear = add(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 4), material), side * 0.24, headY + 0.33, -0.02);
-      ear.rotation.z = side * -0.22;
-    });
-    if (m.crown) {
-      add(new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.3, 6), gold), 0, headY + 0.39, 0);
-      add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), gold), 0, headY + 0.57, 0);
-    }
-    if (m.crest) add(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 6), gold), 0, headY + 0.4, 0);
-    if (m.beak) {
-      const beak = add(new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 8), gold), 0, headY - 0.02, 0.31);
-      beak.rotation.x = Math.PI / 2;
-    }
-    if (m.snout) {
-      const snout = add(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 8), cream), 0, headY - 0.12, 0.31);
-      snout.rotation.x = Math.PI / 2;
-    }
-    if (m.tail) {
-      const side = m.tailSide || -1;
-      const tail = add(new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.62, 10), trim), side * 0.52, 0.48, -0.08);
-      tail.rotation.z = side === 1 ? -1.05 : 1.15;
-    }
-    if (m.wings) [-1, 1].forEach((side) => {
-      const wing = add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), material), side * 0.44, 0.62, 0.04);
-      wing.scale.set(0.55, 1, 0.8);
-      wing.rotation.z = side * 0.35;
-    });
-    if (m.arms) [-1, 1].forEach((side) => add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.36, 0.2), trim), side * 0.52, 0.5, 0));
-    if (m.antenna) {
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 8), trim), 0, headY + 0.48, 0);
-      add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), gold), 0, headY + 0.7, 0);
-    }
-    if (m.face) {
-      const eyeMat = m.head === 'box' ? cyan : ink;
-      [-1, 1].forEach((side) => {
-        if (m.head === 'box') add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.02), eyeMat), side * 0.14, headY + 0.06, 0.24);
-        else add(new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), eyeMat), side * 0.12, headY + 0.06, 0.28);
-      });
-    }
-    if (m.whiskers) [-1, 1].forEach((side) => {
-      [-0.06, 0.06].forEach((dy) => {
-        const whisker = add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.012, 0.012), cream), side * 0.3, headY - 0.07 + dy, 0.27);
-        whisker.rotation.z = side * dy * 3;
-      });
-    });
-    return head || primary;
+    return addCharacter(THREE, g, m, material, trim, this.mat.bind(this));
   }
 
   makePawn(c, i, pos, skin) {
-    const shape = (skin && skin.pawn) || 'classic';
-    const finish = (skin && skin.finish) || 'glossy';
-    const material = this.mat('pawn' + c + finish, PAL[c], {
-      roughness: finish === 'matte' ? 0.85 : finish === 'chrome' ? 0.18 : 0.32,
-      metalness: finish === 'chrome' ? 0.9 : finish === 'gold' ? 0.7 : 0.06,
-      emissive: finish === 'neon' ? PAL[c] : 0x000000,
-      emissiveIntensity: finish === 'neon' ? 0.35 : 0
+    const p = createPawn(THREE, c, i, skin, this.mat.bind(this), {
+      pos, finish: window.Ludo.FINISH, addCharacter: this._addCharacter.bind(this)
     });
-    const trim = this.mat('pawnTrim' + c, DARK[c], { roughness: 0.5 });
-
-    const g = new THREE.Group();
-    g.userData.ludo = { c, i };
-
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.16, 20), trim);
-    base.position.y = 0.08;
-    base.castShadow = true;
-    g.add(base);
-
-    let head;
-    const model = CHARACTER_MODELS[shape];
-    if (model) head = this._addCharacter(g, model, material, trim);
-    else {
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.34, 0.62, 18), material);
-      body.position.y = 0.47;
-      body.castShadow = true;
-      g.add(body);
-
-      if (shape === 'gem') head = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), material);
-      else if (shape === 'rook') head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.4, 0.44), material);
-      else if (shape === 'orb') head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), material);
-      else if (shape === 'crown') head = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.38, 6), material);
-      else head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), material);
-      head.position.y = shape === 'crown' ? 0.98 : 0.94;
-      head.castShadow = true;
-      g.add(head);
-
-      if (shape === 'classic' || shape === 'orb') {
-        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.05, 8, 20), trim);
-        collar.rotation.x = Math.PI / 2;
-        collar.position.y = 0.76;
-        g.add(collar);
-      }
-    }
-
+    this.tokenGroup.add(p.g);
     const shadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.46, 20),
       new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false })
@@ -682,10 +699,9 @@ export class Board3D {
     shadow.position.y = BASE_Y + 0.005;
     shadow.renderOrder = 1;
     this.root.add(shadow);
-    this.tokenGroup.add(g);
-    g.position.y = BASE_Y;
-
-    return { c, i, pos, g, head, shadow, scale: pos === window.Ludo.FINISH ? 0.72 : 1 };
+    p.shadow = shadow;
+    p.g.position.y = BASE_Y;
+    return p;
   }
 
   layout() {

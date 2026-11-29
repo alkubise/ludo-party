@@ -10,7 +10,7 @@
   display: grid;
   grid-template-rows: 1fr auto;
   justify-items: center;
-  background: var(--ink-0);
+  background: var(--bg-texture);
   overflow: hidden;
   opacity: 1;
   transition: opacity .6s var(--ease-out), visibility .6s;
@@ -25,17 +25,11 @@
 .boot-scene {
   position: absolute;
   inset: -3%;
-  background: url("/assets/bg/menu.jpg") center / cover no-repeat;
-  filter: blur(2px) saturate(1.05) brightness(.82);
-  transform: scale(1.04);
+  background: var(--bg-texture);
 }
 
 #boot::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 62% 52% at 50% 44%, rgba(7, 5, 26, .05), rgba(7, 5, 26, .78) 66%, #07051a 94%);
+  content: none;
 }
 
 .boot-inner {
@@ -62,8 +56,8 @@
   padding: 12px 26px 12px 18px;
   border: 3px solid var(--gold-1);
   border-radius: var(--r-lg);
-  background: linear-gradient(180deg, var(--amber-0), var(--amber-1) 58%, var(--amber-2));
-  box-shadow: 0 20px 44px rgba(0, 0, 0, .55), inset 0 2px 0 rgba(255, 255, 255, .5), inset 0 -4px 0 rgba(0, 0, 0, .28);
+  background: linear-gradient(180deg, var(--g1), var(--g2) 58%, var(--g4));
+  box-shadow: 0 20px 44px rgba(1, 7, 16, .2), inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -4px 0 rgba(111, 74, 6, .28);
 }
 
 .boot-dice { display: block; line-height: 0; }
@@ -71,7 +65,7 @@
   width: clamp(58px, 7.6vw, 92px);
   height: auto;
   transform: rotate(-8deg);
-  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .5));
+  filter: drop-shadow(0 10px 16px rgba(1, 7, 16, .5));
 }
 
 .boot-word { text-align: start; }
@@ -80,8 +74,7 @@
   font-size: clamp(1.7rem, 3.6vw, 2.9rem);
   font-weight: 900;
   line-height: 1;
-  color: #fff;
-  text-shadow: 0 3px 0 rgba(140, 52, 6, .9), 0 8px 18px rgba(0, 0, 0, .55);
+  color: var(--ink-0);
 }
 
 .boot-word i {
@@ -91,8 +84,7 @@
   font-size: clamp(.72rem, 1.1vw, .95rem);
   font-weight: 800;
   letter-spacing: .26em;
-  color: #fff5d6;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, .45);
+  color: var(--gold-3);
 }
 
 .boot-tag {
@@ -100,7 +92,6 @@
   font-size: clamp(.85rem, 1.3vw, 1.05rem);
   font-weight: 700;
   color: var(--muted);
-  text-shadow: 0 2px 6px rgba(0, 0, 0, .8);
 }
 
 .boot-bar {
@@ -127,8 +118,8 @@
   font-size: .82rem;
   color: var(--muted-2);
   text-align: center;
-  border-top: 1px solid rgba(247, 206, 91, .18);
-  background: linear-gradient(180deg, rgba(7, 5, 26, 0), rgba(7, 5, 26, .85));
+  border-top: 1px solid var(--line);
+  background: var(--panel-texture);
   width: 100%;
 }
 

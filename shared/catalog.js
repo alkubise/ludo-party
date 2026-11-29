@@ -20,6 +20,10 @@
     { id: 'chest', emoji: '🎁' }, { id: 'crown', emoji: '👑' }, { id: 'gem', emoji: '💎' },
     { id: 'trophy', emoji: '🏆' }, { id: 'coins', emoji: '💰' }, { id: 'heart', emoji: '💖' }
   ];
+  // Local member ornaments: whitelisted so admin edits can never inject markup.
+  var NAME_COLORS = ['#a16207', '#15803d', '#2563eb', '#be123c', '#7c3aed', '#0f766e'];
+  var NAME_BADGES = ['👑', '🏆', '🎖️', '⭐', '🌟', '💎', '🔥', '🎩', '🛡️', '🧠', '🎯', '🏅'];
+  var NAME_TITLES = ['البطل', 'أسطورة', 'مستشار', 'VIP', 'نجم', 'حارس', 'فائز', 'متميز'];
   var DEFAULT_SKIN = { pawn: 'classic', finish: 'glossy', dice: 'ivory' };
   var DEFAULT_STYLE = { theme: 'classic', pawn: 'classic', finish: 'glossy', dice: 'ivory' };
 
@@ -70,6 +74,7 @@
   return {
     THEMES: THEMES, CLASSIC_PAWNS: CLASSIC_PAWNS, CHARACTERS: CHARACTERS, PAWNS: PAWNS,
     FINISHES: FINISHES, DICES: DICES, GIFTS: GIFTS, UNLOCK: UNLOCK,
+    NAME_COLORS: NAME_COLORS, NAME_BADGES: NAME_BADGES, NAME_TITLES: NAME_TITLES,
     DEFAULT_SKIN: DEFAULT_SKIN, DEFAULT_STYLE: DEFAULT_STYLE,
     EMOJI_CATS: EMOJI_CATS, EMOJIS: EMOJIS, EFFECTS: EFFECTS, effectOf: effectOf, giftOf: giftOf, cleanSkin: cleanSkin,
     QUICK_CHAT: 12, AVATAR_COUNT: 40, BOT_AVATAR: 11
