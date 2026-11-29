@@ -1,10 +1,10 @@
-/* Ludo Party — shared UI layer: boot/loading screen + landscape gate.
+/* Ludo Party — shared UI layer: boot/loading screen + screen transitions.
  * Loaded before app.js so the loading screen exists while the game scripts parse.
  */
 (function () {
   'use strict';
 
-  var VERSION = '7.1.0';
+  var VERSION = '7.4.1';
   var DESIGNER = 'ليث الكبيسي';
 
   /* ---------------- loading screen ---------------- */
@@ -75,63 +75,6 @@
   // safety net: never trap the player behind the loader
   setTimeout(closeBoot, 9000);
 
-  /* ---------------- landscape gate ---------------- */
-  /* Presentation only: the game is playable in portrait, so this is a suggestion
-     shown over live gameplay. Nothing is locked or made fullscreen automatically. */
-  var gate = document.getElementById('rotate-gate');
-  var gateBtn = document.getElementById('rg-try');
-  var gateSkip = document.getElementById('rg-skip');
-  var gateHint = document.getElementById('rg-hint');
-
-  function isPortraitPhone() {
-    return window.matchMedia('(orientation: portrait) and (max-width: 1180px)').matches;
-  }
-
-  function hint(text) {
-    if (gateHint) gateHint.textContent = text;
-  }
-
-  function tryLock() {
-    var root = document.documentElement;
-    var chain = Promise.resolve();
-
-    if (root.requestFullscreen) {
-      chain = root.requestFullscreen().catch(function () { /* user or browser refused */ });
-    }
-
-    chain.then(function () {
-      if (screen.orientation && screen.orientation.lock) {
-        return screen.orientation.lock('landscape');
-      }
-      throw new Error('no-orientation-lock');
-    }).then(function () {
-      hint('تم تثبيت الوضع الأفقي');
-    }).catch(function () {
-      hint('جهازك لا يسمح بالقفل التلقائي — أدر الجهاز يدوياً.');
-    });
-  }
-
-  if (gateBtn) gateBtn.addEventListener('click', tryLock);
-
-  if (gateSkip) {
-    gateSkip.addEventListener('click', function () {
-      document.body.setAttribute('data-gate', 'off');
-      syncGate();
-    });
-  }
-
-  // The gate only covers live gameplay, never the menus, and can be dismissed.
-  function syncGate() {
-    if (!gate) return;
-    var live = document.body.getAttribute('data-screen') === 'game';
-    var dismissed = document.body.getAttribute('data-gate') === 'off';
-    var show = live && !dismissed && isPortraitPhone();
-    gate.setAttribute('aria-hidden', show ? 'false' : 'true');
-  }
-  window.addEventListener('orientationchange', syncGate);
-  window.addEventListener('resize', syncGate);
-  syncGate();
-
   /* ---------------- cinematic screen transition ---------------- */
   var wipe = null;
   var lastScreen = null;
@@ -163,7 +106,7 @@
     new MutationObserver(function (records) {
       for (var i = 0; i < records.length; i++) {
         var t = records[i].target;
-        if (t && t.classList && t.classList.contains('screen')) { flashScreen(); syncGate(); return; }
+        if (t && t.classList && t.classList.contains('screen')) { flashScreen(); return; }
       }
     }).observe(appRoot, { subtree: true, attributes: true, attributeFilter: ['class'] });
   }
@@ -181,8 +124,6 @@
     designer: DESIGNER,
     setBoot: setBoot,
     bootDone: closeBoot,
-    isPortraitPhone: isPortraitPhone,
-    syncGate: syncGate,
     flashScreen: flashScreen
   };
 })();

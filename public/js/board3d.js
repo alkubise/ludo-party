@@ -23,6 +23,17 @@ const DARK = {
   red: 0x9d1717, green: 0x0f7433, yellow: 0xb3800a, blue: 0x1a47b8
 };
 
+/* One descriptor per character. makePawn builds the meshes from these flags so
+   the 3D family stays in step with the 2D catalog without cloning model code. */
+const CHARACTER_MODELS = {
+  king:  { body: 'robe', head: 'round', crown: true, face: true },
+  cat:   { body: 'robe', head: 'round', ears: true, whiskers: true, tail: true, tailSide: -1, face: true },
+  bird:  { body: 'oval', head: 'round', crest: true, beak: true, wings: true, face: true },
+  car:   { body: 'car',  wheels: true },
+  robot: { body: 'box',  head: 'box', antenna: true, arms: true, face: true },
+  fox:   { body: 'robe', head: 'round', ears: true, snout: true, tail: true, tailSide: 1, face: true }
+};
+
 /* Table looks. Player colours never change — only the table, tiles and frame. */
 const THEMES = {
   classic: { tile: 0xfff6e3, tileDark: 0xe9dcc0, felt: 0x1b2350, frame: 0x9a6a3c, edge: 0xe8b34a },
@@ -68,6 +79,7 @@ export class Board3D {
     this.turnColor = null;
     this.anims = [];
     this.disposed = false;
+    this._dragged = false;
     this.low = lowEndDevice();
 
     this.onPick = this.onStep = this.onCapture = this.onFinish = this.onIdle = null;
@@ -109,11 +121,14 @@ export class Board3D {
     const w = this.host.clientWidth || 600;
     const h = this.host.clientHeight || 600;
     const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 200);
-    camera.position.set(0, 23, 21.5);
-    camera.lookAt(0, 0.6, 0);
     scene.add(camera);
     this.scene = scene;
     this.camera = camera;
+    // Showcase-style orbit: one camera, driven by a small spherical state.
+    this.camDist = Math.hypot(23, 21.5);
+    this.camElev = Math.atan2(23, 21.5);
+    this.camAngle = 0;
+    this._setCamera();
 
     scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x1a2340, 0.85));
 
@@ -133,6 +148,7 @@ export class Board3D {
     const rim = new THREE.PointLight(0x7aa2ff, 26, 40, 2);
     rim.position.set(-10, 9, -9);
     scene.add(rim);
+    this.rim = rim;
 
     this.root = new THREE.Group();          // rotates so the local player sits bottom-left
     scene.add(this.root);
@@ -145,7 +161,19 @@ export class Board3D {
     this.root.add(this.fxGroup);
 
     this.matCache = new Map();
+    this.glowMat = null;
     this._resize();
+  }
+
+  // One camera placement path: gameplay shake and user drag both use it.
+  _setCamera(dx, dy) {
+    const h = Math.cos(this.camElev) * this.camDist;
+    this.camera.position.set(
+      Math.sin(this.camAngle) * h + (dx || 0),
+      Math.sin(this.camElev) * this.camDist + (dy || 0),
+      Math.cos(this.camAngle) * h
+    );
+    this.camera.lookAt(0, 0.6, 0);
   }
 
   _observeSize() {
@@ -169,7 +197,7 @@ export class Board3D {
   }
 
   _bindPointer() {
-    this._down = null;
+    let drag = null;
     const pick = (ev) => {
       if (!this.onPick) return;
       const r = this.canvas.getBoundingClientRect();
@@ -196,7 +224,39 @@ export class Board3D {
         if (o && o.userData.dest) { this.onPick(o.userData.dest.c, o.userData.dest.i); return; }
       }
     };
-    this._onPointer = (ev) => { if (ev.isPrimary !== false) pick(ev); };
+    // Drag orbits the showcase camera; a tap still picks a token.
+    this._onPointerDown = (ev) => {
+      if (ev.isPrimary === false) return;
+      drag = { x: ev.clientX, y: ev.clientY, a: this.camAngle, e: this.camElev, moved: false };
+      if (this.canvas.setPointerCapture) this.canvas.setPointerCapture(ev.pointerId);
+    };
+    this._onPointerMove = (ev) => {
+      if (!drag) return;
+      const dx = ev.clientX - drag.x;
+      const dy = ev.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+      drag.moved = true;
+      this.camAngle = Math.max(-0.6, Math.min(0.6, drag.a - dx * 0.004));
+      this.camElev = Math.max(0.62, Math.min(1.05, drag.e + dy * 0.003));
+      this._setCamera();
+      this.dirty = true;
+    };
+    // Capture phase marks a drag before the bubble-phase tap handler runs.
+    this._onPointerUpCapture = () => {
+      if (!drag) return;
+      this._dragged = drag.moved;
+      drag = null;
+    };
+    this._onPointerCancel = () => { drag = null; };
+    this.canvas.addEventListener('pointerup', this._onPointerUpCapture, true);
+    this.canvas.addEventListener('pointercancel', this._onPointerCancel);
+    this.canvas.addEventListener('pointerdown', this._onPointerDown);
+    this.canvas.addEventListener('pointermove', this._onPointerMove);
+    this._onPointer = (ev) => {
+      if (ev.isPrimary === false) return;
+      if (this._dragged) { this._dragged = false; return; }
+      pick(ev);
+    };
     this.canvas.addEventListener('pointerup', this._onPointer);
   }
 
@@ -213,8 +273,78 @@ export class Board3D {
 
   themeOf(id) { return THEMES[id] || THEMES.classic; }
 
+  /* Bevelled tile: one geometry reused by every instanced cell. */
+  _tileGeometry() {
+    const s = 0.47, r = 0.07;
+    const shape = new THREE.Shape();
+    shape.moveTo(-s + r, -s);
+    shape.lineTo(s - r, -s);
+    shape.quadraticCurveTo(s, -s, s, -s + r);
+    shape.lineTo(s, s - r);
+    shape.quadraticCurveTo(s, s, s - r, s);
+    shape.lineTo(-s + r, s);
+    shape.quadraticCurveTo(-s, s, -s, s - r);
+    shape.lineTo(-s, -s + r);
+    shape.quadraticCurveTo(-s, -s, -s + r, -s);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.08, bevelEnabled: true, bevelThickness: 0.02,
+      bevelSize: 0.02, bevelSegments: 2, curveSegments: 4
+    });
+    geo.rotateX(-Math.PI / 2);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  /* Procedural emissive outline: a glowing rim on every tile, no image assets. */
+  _gridTexture() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const x = c.getContext('2d');
+    x.clearRect(0, 0, 128, 128);
+    x.shadowColor = '#fff';
+    x.shadowBlur = 12;
+    x.strokeStyle = 'rgba(255,255,255,.95)';
+    x.lineWidth = 7;
+    x.beginPath();
+    x.roundRect(12, 12, 104, 104, 16);
+    x.stroke();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  _glowTexture() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.35, 'rgba(255,255,255,.45)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  _sprite(color, size, x, y, z, opacity) {
+    if (!this.glowMat) {
+      this.glowMat = new THREE.SpriteMaterial({
+        map: this._glowTexture(), color: color, transparent: true,
+        opacity: opacity, blending: THREE.AdditiveBlending, depthWrite: false
+      });
+    }
+    const s = new THREE.Sprite(this.glowMat);
+    s.scale.set(size, size, 1);
+    s.position.set(x, y, z);
+    this.staticGroup.add(s);
+    return s;
+  }
+
   /* ---------------- static board ---------------- */
   draw() {
+    if (this.glowMat) { this.glowMat.dispose(); this.glowMat = null; }
     while (this.staticGroup.children.length) {
       const c = this.staticGroup.children.pop();
       this._kill(c);
@@ -222,6 +352,10 @@ export class Board3D {
     const th = this.themeOf(this.theme);
     const L = window.Ludo;
     const add = (mesh) => { this.staticGroup.add(mesh); return mesh; };
+    // Neon showcase finish: the table rim and safe stars catch the theme colour.
+    const neon = this.theme === 'neon' || this.theme === 'cyberpunk' || this.theme === 'space';
+    this.rim.color.setHex(th.edge);
+    this.rim.intensity = neon ? 34 : 26;
 
     // table
     const table = new THREE.Mesh(
@@ -249,9 +383,13 @@ export class Board3D {
     paper.receiveShadow = true;
     add(paper);
 
-    const tileGeo = new THREE.BoxGeometry(0.94 * CELL, 0.09, 0.94 * CELL);
-    const ivory = this.mat('tile', th.tile, { roughness: 0.55, metalness: 0.02 });
-    const darkTile = this.mat('tileDark', th.tileDark, { roughness: 0.6 });
+    const tileGeo = this._tileGeometry();
+    const grid = this.gridTex = this._gridTexture();
+    const glow = neon ? 0.55 : 0.08;
+    const ivory = this.mat('tile' + this.theme, th.tile, {
+      roughness: 0.55, metalness: 0.02,
+      emissive: th.edge, emissiveMap: grid, emissiveIntensity: glow
+    });
 
     // Tiles are batched per material into InstancedMesh: one draw call per colour
     // instead of one per cell (the board is mostly tiles).
@@ -265,7 +403,7 @@ export class Board3D {
       for (const b of batches.values()) {
         const inst = new THREE.InstancedMesh(tileGeo, b.material, b.spots.length);
         b.spots.forEach((p, idx) => {
-          m4.makeTranslation(p[0], BASE_Y - 0.045, p[1]);
+          m4.makeTranslation(p[0], BASE_Y - 0.10, p[1]);
           inst.setMatrixAt(idx, m4);
         });
         inst.instanceMatrix.needsUpdate = true;
@@ -311,11 +449,16 @@ export class Board3D {
     const startOf = {};
     L.COLORS.forEach((c) => { startOf[L.START[c]] = c; });
     const chevronMat = this.mat('chev', 0xffffff, { roughness: 0.5, transparent: true, opacity: 0.9 });
-    const safeMat = this.mat('safe', 0xe8b34a, { roughness: 0.3, metalness: 0.75 });
+    const safeMat = this.mat('safe' + this.theme, th.edge, {
+      roughness: 0.3, metalness: 0.75,
+      emissive: th.edge, emissiveIntensity: neon ? 0.5 : 0.12
+    });
     L.TRACK.forEach((cell, i) => {
       const owner = startOf[i];
       cellMesh(cell[0] + 0.5, cell[1] + 0.5,
-        owner ? this.mat('cell' + owner, PAL[owner], { roughness: 0.5 }) : ivory,
+        owner ? this.mat('cell' + this.theme + owner, PAL[owner], {
+          roughness: 0.5, emissive: th.edge, emissiveMap: grid, emissiveIntensity: glow
+        }) : ivory,
         owner ? 'cell' + owner : 'track');
       if (owner) {
         const nx = L.TRACK[(i + 1) % L.TRACK_LEN];
@@ -330,13 +473,16 @@ export class Board3D {
         star.position.set(cell[0] + 0.5 - 7.5, BASE_Y + 0.1, cell[1] + 0.5 - 7.5);
         star.rotation.y = Math.PI / 4;
         add(star);
+        if (neon) this._sprite(th.edge, 1.6, star.position.x, star.position.y + 0.1, star.position.z, 0.45);
       }
     });
 
     // home lanes
     L.COLORS.forEach((c) => {
       L.LANES[c].forEach((cell) => {
-        cellMesh(cell[0] + 0.5, cell[1] + 0.5, this.mat('lane' + c, PAL[c], { roughness: 0.45 }), 'lane' + c);
+        cellMesh(cell[0] + 0.5, cell[1] + 0.5, this.mat('lane' + this.theme + c, PAL[c], {
+          roughness: 0.45, emissive: th.edge, emissiveMap: grid, emissiveIntensity: glow
+        }), 'lane' + c);
       });
     });
     flushTiles();
@@ -364,10 +510,14 @@ export class Board3D {
     );
     medal.position.set(0, BASE_Y + 0.1, 0);
     add(medal);
+    if (neon) this._sprite(th.edge, 3.1, 0, BASE_Y + 0.32, 0, 0.45);
 
     // frame: four bars + gold trim
     const frameMat = this.mat('frame', th.frame, { roughness: 0.7 });
-    const trimMat = this.mat('trim', th.edge, { roughness: 0.24, metalness: 0.85 });
+    const trimMat = this.mat('trim', th.edge, {
+      roughness: 0.24, metalness: 0.85,
+      emissive: th.edge, emissiveIntensity: neon ? 0.45 : 0.1
+    });
     const bar = (w, d, x, z) => {
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.62, d), frameMat);
       b.position.set(x, 0.08, z);
@@ -394,13 +544,99 @@ export class Board3D {
   }
 
   /* ---------------- pawns ---------------- */
+  _addCharacter(g, m, material, trim) {
+    const ink = this.mat('chInk', 0x1a1030, { roughness: 0.5 });
+    const gold = this.mat('chGold', 0xf6c445, { roughness: 0.32, metalness: 0.45 });
+    const cream = this.mat('chCream', 0xfff6e3, { roughness: 0.5 });
+    const cyan = this.mat('chCyan', 0x7df9ff, { roughness: 0.25, emissive: 0x0a2b33 });
+    const tyre = this.mat('chTyre', 0x141226, { roughness: 0.9 });
+    const add = (mesh, x, y, z) => {
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      g.add(mesh);
+      return mesh;
+    };
+    let primary;
+
+    if (m.body === 'car') {
+      primary = add(new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.34, 0.62), material), 0, 0.35, 0);
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.28, 0.56), material), 0, 0.62, 0);
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.02), cyan), 0, 0.64, 0.29);
+      [-0.44, 0.44].forEach((x) => [-0.28, 0.28].forEach((z) => {
+        const wheel = add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.09, 14), tyre), x, 0.22, z);
+        wheel.rotation.z = Math.PI / 2;
+      }));
+      [-0.3, 0.3].forEach((x) => add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), gold), x, 0.38, 0.33));
+      return primary;
+    }
+
+    if (m.body === 'box') primary = add(new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.64, 0.52), material), 0, 0.5, 0);
+    else if (m.body === 'oval') {
+      primary = add(new THREE.Mesh(new THREE.SphereGeometry(0.44, 18, 14), material), 0, 0.53, 0);
+      primary.scale.set(1, 1.12, 1);
+    } else primary = add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.4, 0.62, 18), material), 0, 0.47, 0);
+
+    const headY = m.head === 'box' ? 1.12 : 1;
+    let head = null;
+    if (m.head === 'box') head = add(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.5, 0.46), material), 0, headY, 0);
+    else if (m.head === 'round') head = add(new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 14), material), 0, headY, 0);
+
+    if (m.ears) [-1, 1].forEach((side) => {
+      const ear = add(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 4), material), side * 0.24, headY + 0.33, -0.02);
+      ear.rotation.z = side * -0.22;
+    });
+    if (m.crown) {
+      add(new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.3, 6), gold), 0, headY + 0.39, 0);
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), gold), 0, headY + 0.57, 0);
+    }
+    if (m.crest) add(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 6), gold), 0, headY + 0.4, 0);
+    if (m.beak) {
+      const beak = add(new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 8), gold), 0, headY - 0.02, 0.31);
+      beak.rotation.x = Math.PI / 2;
+    }
+    if (m.snout) {
+      const snout = add(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 8), cream), 0, headY - 0.12, 0.31);
+      snout.rotation.x = Math.PI / 2;
+    }
+    if (m.tail) {
+      const side = m.tailSide || -1;
+      const tail = add(new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.62, 10), trim), side * 0.52, 0.48, -0.08);
+      tail.rotation.z = side === 1 ? -1.05 : 1.15;
+    }
+    if (m.wings) [-1, 1].forEach((side) => {
+      const wing = add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), material), side * 0.44, 0.62, 0.04);
+      wing.scale.set(0.55, 1, 0.8);
+      wing.rotation.z = side * 0.35;
+    });
+    if (m.arms) [-1, 1].forEach((side) => add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.36, 0.2), trim), side * 0.52, 0.5, 0));
+    if (m.antenna) {
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 8), trim), 0, headY + 0.48, 0);
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), gold), 0, headY + 0.7, 0);
+    }
+    if (m.face) {
+      const eyeMat = m.head === 'box' ? cyan : ink;
+      [-1, 1].forEach((side) => {
+        if (m.head === 'box') add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.02), eyeMat), side * 0.14, headY + 0.06, 0.24);
+        else add(new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), eyeMat), side * 0.12, headY + 0.06, 0.28);
+      });
+    }
+    if (m.whiskers) [-1, 1].forEach((side) => {
+      [-0.06, 0.06].forEach((dy) => {
+        const whisker = add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.012, 0.012), cream), side * 0.3, headY - 0.07 + dy, 0.27);
+        whisker.rotation.z = side * dy * 3;
+      });
+    });
+    return head || primary;
+  }
+
   makePawn(c, i, pos, skin) {
     const shape = (skin && skin.pawn) || 'classic';
     const finish = (skin && skin.finish) || 'glossy';
     const material = this.mat('pawn' + c + finish, PAL[c], {
       roughness: finish === 'matte' ? 0.85 : finish === 'chrome' ? 0.18 : 0.32,
       metalness: finish === 'chrome' ? 0.9 : finish === 'gold' ? 0.7 : 0.06,
-      emissive: 0x000000
+      emissive: finish === 'neon' ? PAL[c] : 0x000000,
+      emissiveIntensity: finish === 'neon' ? 0.35 : 0
     });
     const trim = this.mat('pawnTrim' + c, DARK[c], { roughness: 0.5 });
 
@@ -412,26 +648,30 @@ export class Board3D {
     base.castShadow = true;
     g.add(base);
 
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.34, 0.62, 18), material);
-    body.position.y = 0.47;
-    body.castShadow = true;
-    g.add(body);
-
     let head;
-    if (shape === 'gem') head = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), material);
-    else if (shape === 'rook') head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.4, 0.44), material);
-    else if (shape === 'orb') head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), material);
-    else if (shape === 'crown') head = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.38, 6), material);
-    else head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), material);
-    head.position.y = shape === 'crown' ? 0.98 : 0.94;
-    head.castShadow = true;
-    g.add(head);
+    const model = CHARACTER_MODELS[shape];
+    if (model) head = this._addCharacter(g, model, material, trim);
+    else {
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.34, 0.62, 18), material);
+      body.position.y = 0.47;
+      body.castShadow = true;
+      g.add(body);
 
-    if (shape === 'classic' || shape === 'orb') {
-      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.05, 8, 20), trim);
-      collar.rotation.x = Math.PI / 2;
-      collar.position.y = 0.76;
-      g.add(collar);
+      if (shape === 'gem') head = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), material);
+      else if (shape === 'rook') head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.4, 0.44), material);
+      else if (shape === 'orb') head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), material);
+      else if (shape === 'crown') head = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.38, 6), material);
+      else head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), material);
+      head.position.y = shape === 'crown' ? 0.98 : 0.94;
+      head.castShadow = true;
+      g.add(head);
+
+      if (shape === 'classic' || shape === 'orb') {
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.05, 8, 20), trim);
+        collar.rotation.x = Math.PI / 2;
+        collar.position.y = 0.76;
+        g.add(collar);
+      }
     }
 
     const shadow = new THREE.Mesh(
@@ -584,14 +824,12 @@ export class Board3D {
     if (this._shake > 0) {
       this._shake = Math.max(0, this._shake - 0.012);
       const s = this._shake;
-      this.camera.position.x = (Math.random() - 0.5) * s;
-      this.camera.position.y = 23 + (Math.random() - 0.5) * s;
+      this._setCamera((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
       this._shaking = true;
       this.dirty = true;
     } else if (this._shaking) {
       this._shaking = false;
-      this.camera.position.set(0, 23, 21.5);
-      this.camera.lookAt(0, 0.6, 0);
+      this._setCamera();
       this.dirty = true;
     }
     if (this.dirty || this.anims.length) {
@@ -623,7 +861,9 @@ export class Board3D {
       if (this.onStep) this.onStep(mv, step);
     }
     if (mv.to === window.Ludo.FINISH) {
-      this._burst(A().coord(mv.c, window.Ludo.FINISH, mv.i), 0xffe9a6, 10);
+      const home = A().coord(mv.c, window.Ludo.FINISH, mv.i);
+      this._burst(home, 0xffe9a6, 10);
+      this._shockwave(home, 0x00e5ff);
       if (this.onFinish) this.onFinish(mv);
     }
   }
@@ -647,6 +887,21 @@ export class Board3D {
         m.scale.setScalar(1 - p * 0.6);
       }).then(() => this._kill(m));
     }
+  }
+
+  _shockwave(xy, color) {
+    const mat = new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity: 0.85, side: THREE.DoubleSide,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.34, 32), mat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(xy[0] - 7.5, BASE_Y + 0.14, xy[1] - 7.5);
+    this.fxGroup.add(ring);
+    this._tween(420, (p) => {
+      ring.scale.setScalar(1 + p * 4);
+      mat.opacity = 0.85 * (1 - p);
+    }).then(() => { this._kill(ring); mat.dispose(); });
   }
 
   /* Cartoon mallet: anticipation, swing, impact squash, victim sent home. */
@@ -688,6 +943,7 @@ export class Board3D {
 
     if (this.onCapture) this.onCapture(caps, att);
     this._burst(vv, 0xfff2a8, 12);
+    this._shockwave(vv, PAL[att.c] || 0x00e5ff);
     this._shake = 0.18;
     await this._tween(160, (p) => { pivot.rotation.z = 0.15 - 0.1 * p; pivot.scale.setScalar(1 - 0.25 * p); });
     await sleep(60);
@@ -789,7 +1045,13 @@ export class Board3D {
     if (this.ro) this.ro.disconnect();
     else window.removeEventListener('resize', this._onResize);
     this.canvas.removeEventListener('pointerup', this._onPointer);
+    this.canvas.removeEventListener('pointerup', this._onPointerUpCapture, true);
+    this.canvas.removeEventListener('pointercancel', this._onPointerCancel);
+    this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+    this.canvas.removeEventListener('pointermove', this._onPointerMove);
     this.matCache.forEach((m) => m.dispose());
+    if (this.glowMat) this.glowMat.dispose();
+    if (this.gridTex) this.gridTex.dispose();
     this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     this.renderer.dispose();
     if (this.canvas.parentNode) this.canvas.parentNode.removeChild(this.canvas);

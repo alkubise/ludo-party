@@ -573,13 +573,13 @@ io.on('connection', (socket) => {
     broadcast(c.r);
   });
 
-  // Pawn / finish / dice skins are visible to the whole room, so they can only change in the lobby.
+  // Pawn / finish / dice skins are cosmetic only: changing them mid-match
+  // repaints the pawns and never touches dice, turns, legality or captures.
   socket.on('room:skin', (d, cb) => {
     cb = ack(cb);
     if (rateLimited(socket, 'skin', 200)) return cb({ ok: false, error: 'RATE' });
     const c = ctxOf(socket);
     if (!c) return cb({ ok: false, error: 'NOT_IN_ROOM' });
-    if (c.r.phase !== 'lobby') return cb({ ok: false, error: 'BAD_STATE' });
     const skin = C.cleanSkin(d && d.skin);
     if (!skin) return cb({ ok: false, error: 'BAD_INPUT' });
     c.p.skin = skin;
@@ -721,6 +721,28 @@ io.on('connection', (socket) => {
     if (!EMOJIS.includes(e)) return cb({ ok: false, error: 'BAD_INPUT' });
     if (throttled(c)) return cb({ ok: false, error: 'RATE' });
     io.to(c.r.code).emit('game:emoji', { color: c.p.color, emoji: e, id: Date.now() + ':' + c.p.color });
+    cb({ ok: true });
+  });
+
+  // Admin gifts are cosmetic: validate and relay them, but never touch room state,
+  // dice, turns or token positions. The client renders them as a celebration.
+  socket.on('game:gift', (d, cb) => {
+    cb = ack(cb);
+    if (rateLimited(socket, 'gift', 30)) return cb({ ok: false, error: 'RATE' });
+    const c = ctxOf(socket);
+    if (!c) return cb({ ok: false, error: 'NOT_IN_ROOM' });
+    const g = C.giftOf(d && d.gift);
+    if (!g) return cb({ ok: false, error: 'BAD_INPUT' });
+    const to = d && d.to;
+    let target = null;
+    if (to != null) {
+      target = L.COLORS.includes(to) ? c.r.players[to] : null;
+      if (!target || target === c.p || target.left) return cb({ ok: false, error: 'BAD_INPUT' });
+    }
+    io.to(c.r.code).emit('game:gift', {
+      id: Date.now() + ':' + c.p.color, from: c.p.color, fromName: c.p.name,
+      to: target ? target.color : null, gift: g.id, emoji: g.emoji
+    });
     cb({ ok: true });
   });
 

@@ -1,7 +1,8 @@
-/* Ludo Party – SVG board renderer.
+/* Ludo Party – flat 2D SVG board renderer.
  * Draws the board from the shared geometry (shared/ludo.js) in a fixed 150x150
  * viewBox (1 cell = 10 units) so proportions are identical on every screen.
- * Visual style: beveled tiles, recessed bases, glossy 3D pawns, gold medal centre. */
+ * Visual style: flat tiles, solid player colours, flat pawns and a flat centre
+ * medallion — no perspective, bevels, gloss or contact shadows. */
 (function () {
   'use strict';
   var L = window.Ludo;
@@ -15,100 +16,134 @@
     blue: { main: '#3b82f6', dark: '#1a47b8', hi: '#9cc4ff', lane: '#60a5fa' }
   };
 
-  // Board themes (local to each player). Player colours stay constant so the game
-  // remains readable; only the table, tiles and frame change.
+  // Board themes (local to each player). Player colours stay constant so the
+  // game remains readable; only the table and tiles change. White is the
+  // default: a crisp paper surface with ink trim and warm gold accents.
   var THEMES = {
-    classic: { paper: ['#fffaf0', '#f1e4c4'], tile: ['#ffffff', '#f0e7d0'], home: '#fffaf0', stroke: '#dccfae', edge: 'rgba(0,0,0,.35)' },
-    wood: { paper: ['#f6e7c4', '#d9b98a'], tile: ['#fff6e0', '#e8cfa4'], home: '#fff6e0', stroke: '#c9a877', edge: 'rgba(70,40,10,.5)' },
-    neon: { paper: ['#141a44', '#070a20'], tile: ['#222a63', '#121838'], home: '#121838', stroke: '#3a4aa0', edge: 'rgba(0,229,255,.55)' },
-    royal: { paper: ['#7a1428', '#3a0712'], tile: ['#96203a', '#5a0d1e'], home: '#5a0d1e', stroke: '#c9a227', edge: 'rgba(212,160,23,.6)' },
-    ocean: { paper: ['#0f6375', '#062f3a'], tile: ['#147f92', '#0a4a58'], home: '#0a4a58', stroke: '#39c7d3', edge: 'rgba(53,214,221,.5)' },
-    desert: { paper: ['#e8b06a', '#b97b34'], tile: ['#f5cf94', '#cf9a55'], home: '#f5cf94', stroke: '#b07a3a', edge: 'rgba(90,50,10,.5)' },
-    cyberpunk: { paper: ['#320b56', '#12042a'], tile: ['#52147c', '#2a0a48'], home: '#2a0a48', stroke: '#ff2f92', edge: 'rgba(255,0,110,.55)' },
-    sunset: { paper: ['#ff7a45', '#c2410c'], tile: ['#ffa46c', '#e2551f'], home: '#e2551f', stroke: '#b03a10', edge: 'rgba(80,20,0,.45)' },
-    forest: { paper: ['#2f7355', '#123d2c'], tile: ['#46996f', '#28674a'], home: '#28674a', stroke: '#1d5a3e', edge: 'rgba(10,40,20,.5)' },
-    space: { paper: ['#1e144a', '#07051c'], tile: ['#2f1d68', '#170e3a'], home: '#170e3a', stroke: '#5b3fb0', edge: 'rgba(114,9,183,.6)' },
-    halloween: { paper: ['#420c0c', '#160303'], tile: ['#641414', '#2e0606'], home: '#2e0606', stroke: '#ff7a1a', edge: 'rgba(255,111,0,.55)' },
-    ice: { paper: ['#0d4466', '#062238'], tile: ['#116a96', '#0a3d5c'], home: '#0a3d5c', stroke: '#38c6f4', edge: 'rgba(0,191,255,.5)' }
+    classic: { paper: ['#ffffff', '#ffffff'], tile: ['#ffffff', '#f8fafc'], home: '#ffffff', stroke: '#cbd5e1', edge: '#0f172a' },
+    wood: { paper: ['#fffaf2', '#f3e3c8'], tile: ['#ffffff', '#f7ecd8'], home: '#fffaf2', stroke: '#d6b98f', edge: '#7c4a1e' },
+    neon: { paper: ['#111a3a', '#070b1c'], tile: ['#1c2954', '#101733'], home: '#101733', stroke: '#3a4aa0', edge: '#00e5ff' },
+    royal: { paper: ['#ffffff', '#fdf6e3'], tile: ['#ffffff', '#fbf1d6'], home: '#fffaf0', stroke: '#d9b45c', edge: '#8a6117' },
+    ocean: { paper: ['#f0f9ff', '#dff2f8'], tile: ['#ffffff', '#e6f6fa'], home: '#f0fbff', stroke: '#9ed7e2', edge: '#0e7490' },
+    desert: { paper: ['#fff8ed', '#f4e3c6'], tile: ['#ffffff', '#f9edd8'], home: '#fff8ed', stroke: '#d9b98f', edge: '#92400e' },
+    cyberpunk: { paper: ['#160b2e', '#090418'], tile: ['#2a144d', '#160a30'], home: '#160a30', stroke: '#ff2f92', edge: '#ff2f92' },
+    sunset: { paper: ['#fff5ee', '#ffe0cd'], tile: ['#ffffff', '#ffead9'], home: '#fff5ee', stroke: '#efb195', edge: '#9a3412' },
+    forest: { paper: ['#f2f8f3', '#e2efe4'], tile: ['#ffffff', '#eaf4ec'], home: '#f2f8f3', stroke: '#b6d6bc', edge: '#166534' },
+    space: { paper: ['#0f0b2a', '#050314'], tile: ['#211453', '#0f0a2a'], home: '#0f0a2a', stroke: '#5b3fb0', edge: '#8b5cf6' },
+    halloween: { paper: ['#fff6eb', '#fde5cc'], tile: ['#ffffff', '#fff1e0'], home: '#fff6eb', stroke: '#f0ad6e', edge: '#9a3412' },
+    ice: { paper: ['#f5fcff', '#e2f4fb'], tile: ['#ffffff', '#eaf8fd'], home: '#f5fcff', stroke: '#a9dced', edge: '#0369a1' }
   };
   function themeOf(id) { return THEMES[id] || THEMES.classic; }
 
-  // Pawn shapes for 2D rendering
-  var PAWN_SHAPES = {
-    classic: function (p) {
-      return '<ellipse cx="0.5" cy="3.9" rx="4.2" ry="1.5" fill="rgba(30,20,0,.38)"/>' +
-        '<g class="hop">' +
-        '<ellipse cx="0" cy="3.1" rx="3.7" ry="1.5" fill="' + p.dark + '"/>' +
-        '<ellipse cx="0" cy="2.6" rx="3.7" ry="1.45" fill="url(#g-body-' + p.color + ')" stroke="#fff" stroke-width=".45"/>' +
-        '<path d="M-2.7 2.4C-2.5.5-1.4-.2-1.2-1.3L1.2-1.3C1.4-.2 2.5.5 2.7 2.4Z" fill="url(#g-body-' + p.color + ')" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
-        '<ellipse cx="0" cy="-1.3" rx="2" ry=".75" fill="' + p.dark + '" opacity=".55"/>' +
-        '<circle cx="0" cy="-3" r="2.5" fill="url(#g-head-' + p.color + ')" stroke="#fff" stroke-width=".5"/>' +
-        '<ellipse cx="-.85" cy="-3.9" rx=".85" ry=".5" fill="#fff" opacity=".85"/></g>' +
-        '<circle class="ring" r="6" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 1.5"/>' +
-        '<circle class="hit" r="6.6" fill="transparent"/>';
+  /* One SVG shell for every pawn: animated flat body, selection ring and hit
+     target. Shape data below is the only thing that varies. Characters are
+     drawn by the same parametric parts table, so no shape repeats the shell. */
+  var PAWN_SHELL = {
+    ring: '<circle class="ring" r="6" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 1.5"/>',
+    hit: '<circle class="hit" r="6.6" fill="transparent"/>'
+  };
+  // Flat fills for the cosmetic finishes: a finish changes the colour only,
+  // never adds shading that would read as a raised or glossy 3D piece.
+  var FINISH_FLAT = {
+    glossy: function (p) { return p.main; },
+    matte: function (p) { return p.dark; },
+    gold: function () { return '#f0b92a'; },
+    chrome: function () { return '#dbe3f0'; },
+    glass: function (p) { return p.hi; },
+    neon: function (p) { return p.hi; }
+  };
+  var PAWN_ART = {
+    classic: {
+      body: '<ellipse cx="0" cy="3.1" rx="3.7" ry="1.5" fill="DARK"/>' +
+        '<ellipse cx="0" cy="2.6" rx="3.7" ry="1.45" fill="MAIN" stroke="#fff" stroke-width=".45"/>' +
+        '<path d="M-2.7 2.4C-2.5.5-1.4-.2-1.2-1.3L1.2-1.3C1.4-.2 2.5.5 2.7 2.4Z" fill="MAIN" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
+        '<ellipse cx="0" cy="-1.3" rx="2" ry=".75" fill="DARK" opacity=".55"/>',
+      head: '<circle cx="0" cy="-3" r="2.5" fill="MAIN" stroke="#fff" stroke-width=".5"/>',
+      face: '<ellipse cx="-.85" cy="-3.9" rx=".85" ry=".5" fill="#fff" opacity=".85"/>'
     },
-    crown: function (p) {
-      return '<ellipse cx="0.5" cy="3.9" rx="4.2" ry="1.5" fill="rgba(30,20,0,.38)"/>' +
-        '<g class="hop">' +
-        '<path d="M0,-5.5 L-2,-1.5 L-2.5,-2.5 L-1.5,0 L-2.5,2.5 L-2,3.5 L0,0.5 L2,3.5 L2.5,2.5 L1.5,0 L2.5,-2.5 L2,-1.5 Z" fill="url(#g-body-' + p.color + ')" stroke="#fff" stroke-width=".4"/>' +
-        '<circle cx="0" cy="-5.5" r="1.2" fill="url(#g-head-' + p.color + ')" stroke="#fff" stroke-width=".4"/>' +
-        '<circle cx="-2.5" cy="-2.5" r="0.8" fill="#fff" opacity=".8"/><circle cx="2.5" cy="-2.5" r="0.8" fill="#fff" opacity=".8"/>' +
+    crown: {
+      body: '<path d="M0,-5.5 L-2,-1.5 L-2.5,-2.5 L-1.5,0 L-2.5,2.5 L-2,3.5 L0,0.5 L2,3.5 L2.5,2.5 L1.5,0 L2.5,-2.5 L2,-1.5 Z" fill="MAIN" stroke="#fff" stroke-width=".4"/>',
+      head: '<circle cx="0" cy="-5.5" r="1.2" fill="MAIN" stroke="#fff" stroke-width=".4"/>',
+      face: '<circle cx="-2.5" cy="-2.5" r="0.8" fill="#fff" opacity=".8"/><circle cx="2.5" cy="-2.5" r="0.8" fill="#fff" opacity=".8"/>' +
         '<circle cx="-1.5" cy="0" r="0.6" fill="#fff" opacity=".6"/><circle cx="1.5" cy="0" r="0.6" fill="#fff" opacity=".6"/>' +
-        '<circle cx="-2" cy="3.5" r="0.5" fill="#fff" opacity=".5"/><circle cx="2" cy="3.5" r="0.5" fill="#fff" opacity=".5"/></g>' +
-        '<circle class="ring" r="6" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 1.5"/>' +
-        '<circle class="hit" r="6.6" fill="transparent"/>';
+        '<circle cx="-2" cy="3.5" r="0.5" fill="#fff" opacity=".5"/><circle cx="2" cy="3.5" r="0.5" fill="#fff" opacity=".5"/>'
     },
-    gem: function (p) {
-      return '<ellipse cx="0.5" cy="3.9" rx="4.2" ry="1.5" fill="rgba(30,20,0,.38)"/>' +
-        '<g class="hop">' +
-        '<polygon points="0,-4.5 -3.5,-0.5 0,3.5 3.5,-0.5" fill="url(#g-body-' + p.color + ')" stroke="#fff" stroke-width=".4"/>' +
+    gem: {
+      body: '<polygon points="0,-4.5 -3.5,-0.5 0,3.5 3.5,-0.5" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
         '<polygon points="0,-3.5 -2.5,0 0,2.5 2.5,0" fill="#fff" opacity=".3"/>' +
-        '<ellipse cx="0" cy="-0.5" rx="1.5" ry="0.8" fill="#fff" opacity=".2"/></g>' +
-        '<circle class="ring" r="6" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 1.5"/>' +
-        '<circle class="hit" r="6.6" fill="transparent"/>';
+        '<ellipse cx="0" cy="-0.5" rx="1.5" ry="0.8" fill="#fff" opacity=".2"/>'
     },
-    orb: function (p) {
-      return '<ellipse cx="0.5" cy="3.9" rx="4.2" ry="1.5" fill="rgba(30,20,0,.38)"/>' +
-        '<g class="hop">' +
-        '<circle cx="0" cy="0" r="3.8" fill="url(#g-body-' + p.color + ')" stroke="#fff" stroke-width=".4"/>' +
+    orb: {
+      body: '<circle cx="0" cy="0" r="3.8" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
         '<ellipse cx="-1" cy="-1.5" rx="1.8" ry="1" fill="#fff" opacity=".3"/>' +
-        '<ellipse cx="1" cy="1.5" rx="1" ry="0.6" fill="#fff" opacity=".15"/></g>' +
-        '<circle class="ring" r="6" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 1.5"/>' +
-        '<circle class="hit" r="6.6" fill="transparent"/>';
+        '<ellipse cx="1" cy="1.5" rx="1" ry="0.6" fill="#fff" opacity=".15"/>'
     },
-    rook: function (p) {
-      return '<ellipse cx="0.5" cy="3.9" rx="4.2" ry="1.5" fill="rgba(30,20,0,.38)"/>' +
-        '<g class="hop">' +
-        '<rect x="-3" y="-3" width="6" height="5.5" rx="0.5" fill="url(#g-body-' + p.color + ')" stroke="#fff" stroke-width=".4"/>' +
-        '<rect x="-3.5" y="-4.5" width="7" height="1.5" fill="' + p.dark + '"/>' +
-        '<rect x="-2.5" y="-6" width="1.5" height="1.5" fill="' + p.dark + '"/><rect x="1" y="-6" width="1.5" height="1.5" fill="' + p.dark + '"/>' +
-        '<rect x="-2.5" y="2.5" width="5" height="1" fill="#fff" opacity=".2"/></g>' +
-        '<circle class="ring" r="6" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 1.5"/>' +
-        '<circle class="hit" r="6.6" fill="transparent"/>';
+    rook: {
+      body: '<rect x="-3" y="-3" width="6" height="5.5" rx="0.5" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+        '<rect x="-3.5" y="-4.5" width="7" height="1.5" fill="DARK"/>' +
+        '<rect x="-2.5" y="-6" width="1.5" height="1.5" fill="DARK"/><rect x="1" y="-6" width="1.5" height="1.5" fill="DARK"/>' +
+        '<rect x="-2.5" y="2.5" width="5" height="1" fill="#fff" opacity=".2"/>'
+    },
+    king: {
+      body: '<path d="M-3.2 3.3C-3 .5-2-.7-1.4-1.6L1.4-1.6C2-.7 3 .5 3.2 3.3Z" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+        '<path d="M-3.3 -2.4 L-2.7 -5.3 L0 -3.4 L2.7 -5.3 L3.3 -2.4 Z" fill="#F6C445" stroke="#8A4E04" stroke-width=".35" stroke-linejoin="round"/>' +
+        '<circle cx="0" cy="-3.5" r=".6" fill="#E5524F"/>',
+      head: '<circle cx="0" cy="-0.2" r="2.85" fill="MAIN" stroke="#fff" stroke-width=".45"/>',
+      face: '<ellipse cx="-1" cy="-.6" rx=".38" ry=".52" fill="#201234"/><ellipse cx="1" cy="-.6" rx=".38" ry=".52" fill="#201234"/>' +
+        '<path d="M-1 1 Q0 1.9 1 1" fill="none" stroke="#201234" stroke-width=".35" stroke-linecap="round"/>' +
+        '<circle cx="-1.9" cy=".55" r=".5" fill="#fff" opacity=".3"/><circle cx="1.9" cy=".55" r=".5" fill="#fff" opacity=".3"/>'
+    },
+    cat: {
+      body: '<path d="M-3 3.3C-2.8 .6-1.9-.7-1.3-1.5L1.3-1.5C1.9-.7 2.8 .6 3 3.3Z" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+        '<path d="M-3.1 3 C-5 2.6 -5.4 .5 -4.4 -.8" fill="none" stroke="DARK" stroke-width="1.35" stroke-linecap="round"/>',
+      head: '<path d="M-3 -1.1 L-2.8 -4.4 L-1 -2.6 L1 -2.6 L2.8 -4.4 L3 -1.1 Z" fill="MAIN" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
+        '<circle cx="0" cy="-.4" r="2.75" fill="MAIN" stroke="#fff" stroke-width=".4"/>',
+      face: '<ellipse cx="-1" cy="-.7" rx=".35" ry=".5" fill="#201234"/><ellipse cx="1" cy="-.7" rx=".35" ry=".5" fill="#201234"/>' +
+        '<path d="M-.45 .45 L0 .85 L.45 .45 Z" fill="#E8798B"/>' +
+        '<path d="M-1.1 .8 L-3 .5 M1.1 .8 L3 .5" stroke="#fff" stroke-width=".28" stroke-linecap="round" opacity=".85"/>'
+    },
+    bird: {
+      body: '<ellipse cx="0" cy="1" rx="3.2" ry="3.7" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+        '<path d="M-2.7 .7 Q-4.6 1.5 -3.5 3.5 Q-1.6 3.1 -1.4 1.4Z" fill="DARK" opacity=".65"/>' +
+        '<path d="M2.7 .7 Q4.6 1.5 3.5 3.5 Q1.6 3.1 1.4 1.4Z" fill="DARK" opacity=".65"/>',
+      head: '<circle cx="0" cy="-2.4" r="2.4" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+        '<path d="M0 -4.8 L.8 -6 L1 -4.6 Z" fill="#F6C445" stroke="#8A4E04" stroke-width=".25"/>',
+      face: '<ellipse cx="-1" cy="-2.6" rx=".35" ry=".48" fill="#201234"/><ellipse cx="1" cy="-2.6" rx=".35" ry=".48" fill="#201234"/>' +
+        '<path d="M0 -2 L-1.2 -1.2 L0 -.6 L1.2 -1.2 Z" fill="#F6C445" stroke="#8A4E04" stroke-width=".25" stroke-linejoin="round"/>'
+    },
+    car: {
+      body: '<rect x="-4.1" y="1.2" width="8.2" height="3.4" rx="1.3" fill="MAIN" stroke="#fff" stroke-width=".45"/>' +
+        '<path d="M-2.5 1.2 L-1.5 -1.9 L1.7 -1.9 L2.8 1.2 Z" fill="MAIN" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
+        '<path d="M-1.5 .7 L-.9 -1.2 L.5 -1.2 L.5 .7 Z M1 .7 L1 -1.2 L1.4 -1.2 L2.2 .7 Z" fill="#EAF6FF" opacity=".8"/>' +
+        '<rect x="-3.5" y="2.1" width="7" height=".8" rx=".4" fill="#fff" opacity=".18"/>',
+      face: '<circle cx="-2.6" cy="3" r="1.05" fill="#201234"/><circle cx="2.6" cy="3" r="1.05" fill="#201234"/>' +
+        '<circle cx="-2.6" cy="3" r=".42" fill="#fff" opacity=".55"/><circle cx="2.6" cy="3" r=".42" fill="#fff" opacity=".55"/>' +
+        '<circle cx="-3.2" cy="1.4" r=".45" fill="#FFF3C4"/><circle cx="3.2" cy="1.4" r=".45" fill="#FFF3C4"/>'
+    },
+    robot: {
+      body: '<rect x="-3.1" y=".3" width="6.2" height="4.3" rx="1.1" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+        '<rect x="-4.2" y="1.4" width="1.1" height="2.5" rx=".5" fill="DARK"/><rect x="3.1" y="1.4" width="1.1" height="2.5" rx=".5" fill="DARK"/>' +
+        '<path d="M0 .3 L0 -2.1" stroke="DARK" stroke-width=".4"/><circle cx="0" cy="-2.4" r=".55" fill="#F6C445" stroke="#8A4E04" stroke-width=".25"/>',
+      head: '<rect x="-2.8" y="-4.6" width="5.6" height="3.6" rx=".9" fill="MAIN" stroke="#fff" stroke-width=".45"/>',
+      face: '<rect x="-1.7" y="-3.7" width="1.15" height=".85" rx=".3" fill="#7DF9FF"/><rect x=".55" y="-3.7" width="1.15" height=".85" rx=".3" fill="#7DF9FF"/>' +
+        '<path d="M-1.2 -2.2 Q0 -1.3 1.2 -2.2" fill="none" stroke="#201234" stroke-width=".32" stroke-linecap="round"/>'
+    },
+    fox: {
+      body: '<path d="M-3 3.3C-2.8 .6-1.9-.7-1.3-1.5L1.3-1.5C1.9-.7 2.8 .6 3 3.3Z" fill="MAIN" stroke="#fff" stroke-width=".4"/>' +
+        '<path d="M3 2.7 C5.2 2.3 5.3 -.2 3.9 -1.5 C3.4 -.6 2.8 .4 2.5 1.5Z" fill="DARK" opacity=".7"/>',
+      head: '<path d="M-3.1 -1.2 L-2.7 -4.5 L-.8 -2.6 L.8 -2.6 L2.7 -4.5 L3.1 -1.2 Z" fill="MAIN" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
+        '<circle cx="0" cy="-.4" r="2.7" fill="MAIN" stroke="#fff" stroke-width=".4"/>',
+      face: '<ellipse cx="-1" cy="-.7" rx=".35" ry=".5" fill="#201234"/><ellipse cx="1" cy="-.7" rx=".35" ry=".5" fill="#201234"/>' +
+        '<path d="M-1.15 .35 L0 1.6 L1.15 .35 Z" fill="#FFF6E3" stroke="#8A4E04" stroke-width=".2" stroke-linejoin="round"/>' +
+        '<circle cx="0" cy=".55" r=".32" fill="#201234"/>'
     }
   };
-
-  // Finish gradients for 2D rendering
-  function addFinishGradients(defs, color) {
-    var p = PAL[color];
-    // Glossy (default)
-    var g = el('radialGradient', { id: 'g-fin-glossy-' + color, cx: '0.35', cy: '0.3', r: '0.85' }, defs);
-    stops(g, [[0, '#fff', 0.3], [0.18, p.hi], [0.55, p.main], [1, p.dark]]);
-    // Matte
-    g = el('linearGradient', { id: 'g-fin-matte-' + color, x1: '0', y1: '0', x2: '1', y2: '1' }, defs);
-    stops(g, [[0, p.hi], [0.35, p.main], [1, p.dark]]);
-    // Gold
-    g = el('linearGradient', { id: 'g-fin-gold-' + color, x1: '0', y1: '0', x2: '1', y2: '1' }, defs);
-    stops(g, [[0, '#fff2a8'], [0.3, '#f0b92a'], [0.6, '#b8800a'], [1, '#9a6a05']]);
-    // Chrome
-    g = el('linearGradient', { id: 'g-fin-chrome-' + color, x1: '0', y1: '0', x2: '1', y2: '1' }, defs);
-    stops(g, [[0, '#fff', 0.8], [0.3, '#e8e8f0'], [0.5, '#9aa3b8'], [0.7, '#e8e8f0'], [1, '#fff', 0.8]]);
-    // Glass
-    g = el('radialGradient', { id: 'g-fin-glass-' + color, cx: '0.5', cy: '0.5', r: '0.6' }, defs);
-    stops(g, [[0, p.main, 0.15], [0.4, p.main, 0.4], [0.7, '#fff', 0.6], [1, p.hi, 0.3]]);
-    // Neon
-    g = el('radialGradient', { id: 'g-fin-neon-' + color, cx: '0.5', cy: '0.5', r: '0.7' }, defs);
-    stops(g, [[0, '#fff', 0.5], [0.3, p.main, 0.8], [1, p.dark, 0.9]]);
+  function pawnMarkup(p, shape, finish) {
+    var a = PAWN_ART[shape] || PAWN_ART.classic;
+    var art = (a.body || '') + (a.head || '') + (a.face || '');
+    var fill = (FINISH_FLAT[finish] || FINISH_FLAT.glossy)(p);
+    art = art.split('COLOR').join(p.color).split('DARK').join(p.dark).split('MAIN').join(fill);
+    return '<g class="hop">' + art + '</g>' + PAWN_SHELL.ring + PAWN_SHELL.hit;
   }
 
   function el(tag, attrs, parent) {
@@ -157,33 +192,19 @@
 
   Board.prototype.defs = function (svg) {
     var th = themeOf(this.theme);
-    var d = el('defs', null, svg), g;
+    var d = el('defs', null, svg);
     var cp = el('clipPath', { id: 'bclip' }, d);
     el('rect', { x: 0, y: 0, width: 150, height: 150, rx: 7 }, cp);
-    g = el('linearGradient', { id: 'g-paper', x1: 0, y1: 0, x2: 1, y2: 1 }, d); stops(g, [[0, th.paper[0]], [1, th.paper[1]]]);
-    g = el('linearGradient', { id: 'g-tile', x1: 0, y1: 0, x2: 0, y2: 1 }, d); stops(g, [[0, th.tile[0]], [1, th.tile[1]]]);
-    g = el('linearGradient', { id: 'g-gold', x1: 0, y1: 0, x2: 1, y2: 1 }, d); stops(g, [[0, '#fff2a8'], [0.5, '#f0b92a'], [1, '#b8800a']]);
-    g = el('linearGradient', { id: 'g-gloss', x1: 0, y1: 0, x2: 0, y2: 1 }, d); stops(g, [[0, '#fff', 0.22], [1, '#fff', 0]]);
-    g = el('radialGradient', { id: 'g-medal', cx: 0.4, cy: 0.35, r: 0.8 }, d); stops(g, [[0, '#fff7c2'], [0.6, '#f2bd2e'], [1, '#9a6a05']]);
-    L.COLORS.forEach(function (c) {
-      var p = PAL[c];
-      g = el('linearGradient', { id: 'g-base-' + c, x1: 0, y1: 0, x2: 1, y2: 1 }, d); stops(g, [[0, p.hi], [0.35, p.main], [1, p.dark]]);
-      g = el('linearGradient', { id: 'g-cell-' + c, x1: 0, y1: 0, x2: 0, y2: 1 }, d); stops(g, [[0, p.hi], [0.45, p.main], [1, p.dark]]);
-      g = el('linearGradient', { id: 'g-lane-' + c, x1: 0, y1: 0, x2: 0, y2: 1 }, d); stops(g, [[0, p.hi], [1, p.lane]]);
-      g = el('radialGradient', { id: 'g-pad-' + c, cx: 0.5, cy: 0.55, r: 0.6 }, d); stops(g, [[0, p.dark, 0.5], [0.7, p.main, 0.22], [1, p.hi, 0.3]]);
-      g = el('radialGradient', { id: 'g-head-' + c, cx: 0.35, cy: 0.3, r: 0.85 }, d); stops(g, [[0, '#fff'], [0.18, p.hi], [0.55, p.main], [1, p.dark]]);
-      g = el('linearGradient', { id: 'g-body-' + c, x1: 0, y1: 0, x2: 1, y2: 0 }, d); stops(g, [[0, p.hi], [0.35, p.main], [1, p.dark]]);
-      g = el('linearGradient', { id: 'g-tri-' + c, x1: 0, y1: 0, x2: 1, y2: 1 }, d); stops(g, [[0, p.hi], [0.5, p.main], [1, p.dark]]);
-      // Add finish gradients for 2D skin rendering
-      addFinishGradients(d, c);
-    });
+    // Only the table background keeps a gentle two-tone wash. Every playing
+    // surface is a solid colour so the map always reads as flat 2D.
+    var g = el('linearGradient', { id: 'g-paper', x1: 0, y1: 0, x2: 1, y2: 1 }, d);
+    stops(g, [[0, th.paper[0]], [1, th.paper[1]]]);
   };
 
-  // One beveled tile: a darker "thickness" under a lit face with a glossy top edge.
+  // One flat tile: a single solid cell with a crisp outline — no thickness,
+  // no bevel and no glossy top edge.
   function tile(g, x, y, fill, stroke) {
-    el('rect', { x: x + 0.6, y: y + 1.35, width: 8.8, height: 8.8, rx: 1.9, fill: 'rgba(60,40,0,.28)' }, g);
-    el('rect', { x: x + 0.6, y: y + 0.6, width: 8.8, height: 8.8, rx: 1.9, fill: fill, stroke: stroke, 'stroke-width': 0.45 }, g);
-    el('rect', { x: x + 1.5, y: y + 1.2, width: 7, height: 2.6, rx: 1.2, fill: '#fff', opacity: 0.35 }, g);
+    el('rect', { x: x + 0.6, y: y + 0.6, width: 8.8, height: 8.8, rx: 1.6, fill: fill, stroke: stroke, 'stroke-width': 0.6 }, g);
   }
 
   Board.prototype.draw = function () {
@@ -195,16 +216,14 @@
     var g = el('g', { 'clip-path': 'url(#bclip)' }, svg);
     el('rect', { x: 0, y: 0, width: 150, height: 150, fill: 'url(#g-paper)' }, g);
 
-    // recessed home bases
+    // flat home bases: a solid colour field with four solid parking spots
     L.COLORS.forEach(function (c) {
       var o = L.BASE_ORIGIN[c], ox = o[0] * 10, oy = o[1] * 10, bg = el('g', { 'class': 'base', 'data-color': c }, g);
-      el('rect', { 'class': 'base-bg', x: ox, y: oy, width: 60, height: 60, fill: 'url(#g-base-' + c + ')' }, bg);
-      el('rect', { x: ox + 7, y: oy + 7.8, width: 46, height: 46, rx: 9, fill: 'rgba(0,0,0,.25)' }, bg);
-      el('rect', { x: ox + 7, y: oy + 7, width: 46, height: 46, rx: 9, fill: th.home, stroke: PAL[c].dark, 'stroke-opacity': 0.35, 'stroke-width': 0.7 }, bg);
-      el('rect', { x: ox + 9, y: oy + 8.6, width: 42, height: 7, rx: 5, fill: '#fff', opacity: 0.55 }, bg);
+      el('rect', { 'class': 'base-bg', x: ox, y: oy, width: 60, height: 60, fill: PAL[c].dark }, bg);
+      el('rect', { x: ox + 7, y: oy + 7, width: 46, height: 46, rx: 9, fill: th.home, stroke: PAL[c].dark, 'stroke-width': 0.7 }, bg);
       L.BASE_SPOTS.forEach(function (s) {
         var cx = ox + s[0] * 10, cy = oy + s[1] * 10;
-        el('circle', { cx: cx, cy: cy, r: 7.6, fill: 'url(#g-pad-' + c + ')', stroke: PAL[c].main, 'stroke-width': 1, 'stroke-opacity': 0.7 }, bg);
+        el('circle', { cx: cx, cy: cy, r: 7.6, fill: PAL[c].main, stroke: PAL[c].dark, 'stroke-width': 1 }, bg);
         el('circle', { cx: cx, cy: cy, r: 5.4, fill: 'none', stroke: '#fff', 'stroke-width': 0.8, opacity: 0.55 }, bg);
       });
     });
@@ -214,12 +233,12 @@
     L.COLORS.forEach(function (c) { startOf[L.START[c]] = c; });
     L.TRACK.forEach(function (cell, i) {
       var x = cell[0] * 10, y = cell[1] * 10, owner = startOf[i];
-      tile(g, x, y, owner ? 'url(#g-cell-' + owner + ')' : 'url(#g-tile)', owner ? PAL[owner].dark : th.stroke);
+      tile(g, x, y, owner ? PAL[owner].main : th.tile[0], owner ? PAL[owner].dark : th.stroke);
       if (owner) {
         var nx = L.TRACK[(i + 1) % 52];
         chevron(g, x + 5, y + 5.2, Math.atan2(nx[1] - cell[1], nx[0] - cell[0]) * 180 / Math.PI, 1, 1.6);
       } else if (L.SAFE.has(i)) {
-        el('polygon', { points: starPoints(x + 5, y + 5.3, 3.7, 1.6), fill: 'url(#g-gold)', stroke: '#9a6a05', 'stroke-width': 0.35, 'stroke-linejoin': 'round' }, g);
+        el('polygon', { points: starPoints(x + 5, y + 5.3, 3.7, 1.6), fill: '#f0b92a', stroke: '#9a6a05', 'stroke-width': 0.35, 'stroke-linejoin': 'round' }, g);
       }
     });
 
@@ -228,22 +247,20 @@
     L.COLORS.forEach(function (c) {
       L.LANES[c].forEach(function (cell) {
         var x = cell[0] * 10, y = cell[1] * 10;
-        tile(g, x, y, 'url(#g-lane-' + c + ')', PAL[c].dark);
+        tile(g, x, y, PAL[c].lane, PAL[c].dark);
         chevron(g, x + 5, y + 5.2, ang[c], 0.75, 1.2);
       });
     });
 
-    // centre: four colour triangles and a gold medal
+    // centre: four flat colour triangles and a flat gold medallion
     [['red', '60,60 60,90 75,75'], ['green', '60,60 90,60 75,75'], ['yellow', '90,60 90,90 75,75'], ['blue', '60,90 90,90 75,75']].forEach(function (p) {
-      el('polygon', { points: p[1], fill: 'url(#g-tri-' + p[0] + ')', stroke: '#fff8e8', 'stroke-width': 0.7, 'stroke-linejoin': 'round' }, g);
+      el('polygon', { points: p[1], fill: PAL[p[0]].main, stroke: '#fff8e8', 'stroke-width': 0.7, 'stroke-linejoin': 'round' }, g);
     });
-    el('circle', { cx: 75, cy: 75.9, r: 4.8, fill: 'rgba(0,0,0,.3)' }, g);
-    el('circle', { cx: 75, cy: 75, r: 4.8, fill: 'url(#g-medal)', stroke: '#fff8e8', 'stroke-width': 0.8 }, g);
+    el('circle', { cx: 75, cy: 75, r: 4.8, fill: '#f2bd2e', stroke: '#fff8e8', 'stroke-width': 0.8 }, g);
     el('polygon', { points: starPoints(75, 75, 3.1, 1.3), fill: '#fff', opacity: 0.92 }, g);
 
-    // board edge and a soft gloss highlight
-    el('rect', { x: 0.5, y: 0.5, width: 149, height: 149, rx: 6.6, fill: 'none', stroke: th.edge, 'stroke-width': 1 }, g);
-    el('rect', { x: 0, y: 0, width: 150, height: 70, fill: 'url(#g-gloss)', 'pointer-events': 'none' }, g);
+    // one crisp flat outline around the map
+    el('rect', { x: 0.5, y: 0.5, width: 149, height: 149, rx: 6.6, fill: 'none', stroke: th.edge, 'stroke-width': 1.6 }, g);
 
     this.gFoot = el('g', { 'class': 'foot-layer', 'pointer-events': 'none' }, svg);
     this.gDest = el('g', { 'class': 'dest-layer' }, svg);
@@ -253,19 +270,11 @@
 
   Board.prototype.makeToken = function (c, i, pos, skin) {
     var self = this, p = PAL[c];
-    var shape = (skin && skin.pawn) || 'classic';
+    var shape = PAWN_ART[(skin && skin.pawn) || 'classic'] ? (skin && skin.pawn) : 'classic';
     var finish = (skin && skin.finish) || 'glossy';
-    var g = el('g', { 'class': 'tok', 'data-c': c, 'data-i': i }, this.gTok);
-    var shapeFn = PAWN_SHAPES[shape] || PAWN_SHAPES.classic;
-    // Pass color info to shape function
+    var g = el('g', { 'class': 'tok', 'data-c': c, 'data-i': i, 'data-shape': shape }, this.gTok);
     var shapeData = { color: c, main: p.main, dark: p.dark, hi: p.hi, lane: p.lane };
-    g.innerHTML =
-      shapeFn(shapeData).replace(/url\(#g-body-/g, 'url(#g-body-').replace(/url\(#g-head-/g, 'url(#g-head-').replace(/url\(#g-fin-/g, 'url(#g-fin-');
-    // Apply finish by replacing the main body fill
-    var finishGrad = 'url(#g-fin-' + finish + '-' + c + ')';
-    var bodyFill = 'url(#g-body-' + c + ')';
-    g.innerHTML = g.innerHTML.replace(new RegExp(bodyFill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), finishGrad);
-    g.innerHTML = g.innerHTML.replace(new RegExp('url\\(#g-head-' + c + '\\)', 'g'), finishGrad);
+    g.innerHTML = pawnMarkup(shapeData, shape, finish);
     function pick() {
       if (g.classList.contains('legal') && self.onPick) self.onPick(c, i);
     }
@@ -367,14 +376,26 @@
   };
 
   Board.prototype.hop = function (t) {
-    if (t.hop && t.hop.animate) {
-      t.hop.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-3.6px)' }, { transform: 'translateY(0)' }], { duration: STEP - 30, easing: 'ease-out' });
-    }
+    if (!t.hop || !t.hop.animate) return;
+    // A small squash, stretch and landing gives each cell a real step without
+    // changing the authoritative cell timing or the server-approved path.
+    t.hop.animate([
+      { transform: 'translateY(0) scale(1, 1)', offset: 0 },
+      { transform: 'translateY(1px) scale(1.12, .86)', offset: .18 },
+      { transform: 'translateY(-5.2px) scale(.94, 1.08)', offset: .5 },
+      { transform: 'translateY(-1.4px) scale(1.05, .96)', offset: .78 },
+      { transform: 'translateY(0) scale(1, 1)', offset: 1 }
+    ], { duration: STEP, easing: 'cubic-bezier(.3, .6, .3, 1)' });
   };
 
   Board.prototype.foot = function (xy, c) {
-    var dot = el('circle', { cx: xy[0] * 10, cy: xy[1] * 10, r: 1.5, fill: PAL[c].main, 'class': 'foot' }, this.gFoot);
-    setTimeout(function () { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 1300);
+    // A little dust puff on each landing keeps the walk lively without adding
+    // any new render layer — it lives in the existing footprint group.
+    var puff = el('g', { transform: 'translate(' + (xy[0] * 10).toFixed(2) + ',' + (xy[1] * 10).toFixed(2) + ')', 'class': 'foot' }, this.gFoot);
+    el('ellipse', { cx: 0, cy: 0, rx: 2.3, ry: .9, fill: PAL[c].lane, opacity: .55 }, puff);
+    el('circle', { cx: -2.5, cy: -.7, r: .42, fill: PAL[c].main }, puff);
+    el('circle', { cx: 2.4, cy: -.5, r: .38, fill: PAL[c].main }, puff);
+    setTimeout(function () { if (puff.parentNode) puff.parentNode.removeChild(puff); }, 1300);
   };
 
   Board.prototype.burst = function (xy, c, gold) {
@@ -394,59 +415,79 @@
   };
 
   // Diff-based update: animates token movement towards the new server state.
-  // Cinematic capture: the attacker raises a golden mallet, swings at the opponent,
-  // and the captured pawn shatters into shards while the board takes the hit.
+  // A friendly capture: the attacker leans in holding a little wooden stick,
+  // taps the opponent, and the opponent spins home in a puff of soft sparkles.
   Board.prototype.smash = function (att, caps) {
     var self = this;
     if (!this.gFx || !att || !caps || !caps.length) return;
     var a = L.coord(att.c, att.to == null ? att.from : att.to, att.i);
     var v = caps[0];
     var pv = L.coord(v.c, v.from, v.i);
-    var ax = a[0] * 10, ay = a[1] * 10, vx = pv[0] * 10, vy = pv[1] * 10;
-    var aim = Math.atan2(vy - ay, vx - ax) * 180 / Math.PI;
+    // The token groups cancel the board rotation, so turn the board-space vector
+    // by the same angle to get a direction in the pawn's own screen-aligned space.
+    var rad = (this.angle || 0) * Math.PI / 180;
+    var dx = pv[0] - a[0], dy = pv[1] - a[1];
+    var lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+    var ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+    var aim = Math.atan2(ly, lx) * 180 / Math.PI;
+    var len = Math.sqrt(lx * lx + ly * ly) || 1;
+    var ux = lx / len, uy = ly / len;
+    var lunge = Math.min(5.2, Math.max(2.6, len * .2));
+    var atk = this.tokens[att.c + att.i];
 
-    var wrap = el('g', { transform: 'translate(' + ax.toFixed(2) + ',' + ay.toFixed(2) + ')' }, this.gFx);
-    var stick = el('g', { 'class': 'smash-mallet' }, wrap);
-    stick.innerHTML = '<g transform="scale(1.45)">' +
-      '<rect x="-1.05" y="-11" width="2.1" height="12" rx="1.05" fill="#a97a3c"/>' +
-      '<rect x="-1.05" y="-11" width=".9" height="12" fill="#f0d9a4" opacity=".65"/>' +
-      '<circle cx="0" cy="-12.6" r="3.7" fill="url(#g-gold)" stroke="#7d5200" stroke-width=".7"/>' +
-      '<circle cx="-1.1" cy="-13.7" r="1.1" fill="#fff" opacity=".7"/>' +
-      '</g>';
-    var from = aim - 108, to = aim - 12;
-    stick.animate([
-      { transform: 'rotate(' + from + 'deg) scale(.7)', opacity: 0 },
-      { transform: 'rotate(' + (from + 10) + 'deg) scale(1)', opacity: 1, offset: .3 },
-      { transform: 'rotate(' + to + 'deg) scale(1.1)', opacity: 1, offset: .62 },
-      { transform: 'rotate(' + (to + 7) + 'deg) scale(1)', opacity: 1, offset: .8 },
-      { transform: 'rotate(' + (to + 7) + 'deg) scale(1)', opacity: 0 }
-    ], { duration: 520, easing: 'cubic-bezier(.35,.05,.25,1)', fill: 'forwards' });
-    setTimeout(function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 640);
+    // One temporary grip on the attacker itself — no floating weapon layer.
+    if (atk && atk.hop) {
+      var grip = el('g', { 'class': 'smash-grip' }, atk.hop);
+      grip.innerHTML =
+        '<circle cx="0" cy="0" r="1.5" fill="' + PAL[att.c].main + '" stroke="#fff" stroke-width=".5"/>' +
+        '<rect x="1.1" y="-.55" width="9.2" height="1.1" rx=".55" fill="#a97a3c"/>' +
+        '<rect x="1.6" y="-.5" width="8.2" height=".3" rx=".15" fill="#f2d9a8" opacity=".75"/>' +
+        '<circle cx="10.6" cy="0" r="1.25" fill="#f6c445" stroke="#8a4e04" stroke-width=".35"/>' +
+        '<path d="M10.6 -2.2 L11 -3.3 M12.1 -1.6 L13 -2.4" stroke="#fff3b0" stroke-width=".5" stroke-linecap="round"/>';
+      var swing = grip.animate([
+        { transform: 'rotate(' + (aim - 76) + 'deg) scale(.82)', opacity: 0, offset: 0 },
+        { transform: 'rotate(' + (aim - 68) + 'deg) scale(1)', opacity: 1, offset: .26 },
+        { transform: 'rotate(' + (aim + 8) + 'deg) scale(1.04)', opacity: 1, offset: .56 },
+        { transform: 'rotate(' + (aim + 16) + 'deg) scale(1)', opacity: 1, offset: .76 },
+        { transform: 'rotate(' + (aim + 16) + 'deg) scale(1)', opacity: 0, offset: 1 }
+      ], { duration: 520, easing: 'cubic-bezier(.32,.05,.25,1)', fill: 'forwards' });
+      var dropGrip = function () { if (grip.parentNode) grip.parentNode.removeChild(grip); };
+      swing.onfinish = dropGrip;
+      setTimeout(dropGrip, 700);
+
+      atk.hop.animate([
+        { transform: 'translate(0,0) scale(1)', offset: 0 },
+        { transform: 'translate(' + (-ux * 1.2).toFixed(2) + 'px,' + (-uy * 1.2).toFixed(2) + 'px) scale(1.08,.92)', offset: .24 },
+        { transform: 'translate(' + (ux * lunge).toFixed(2) + 'px,' + (uy * lunge).toFixed(2) + 'px) scale(1.1,.9)', offset: .56 },
+        { transform: 'translate(' + (ux * lunge * .75).toFixed(2) + 'px,' + (uy * lunge * .75).toFixed(2) + 'px) scale(1,.98)', offset: .76 },
+        { transform: 'translate(0,0) scale(1)', offset: 1 }
+      ], { duration: 520, easing: 'cubic-bezier(.3,.65,.25,1)' });
+    }
 
     caps.forEach(function (cp) {
       var c = L.coord(cp.c, cp.from, cp.i);
       var cx = c[0] * 10, cy = c[1] * 10;
-      for (var k = 0; k < 10; k++) {
-        var ang = (Math.PI * 2 * k) / 10 + Math.random() * .5;
-        var dist = 5 + Math.random() * 9;
+      for (var k = 0; k < 8; k++) {
+        var ang = (Math.PI * 2 * k) / 8 + Math.random() * .4;
+        var dist = 4 + Math.random() * 7;
         var holder = el('g', { transform: 'translate(' + cx.toFixed(2) + ',' + cy.toFixed(2) + ')' }, self.gFx);
-        var shard = el('rect', { x: -1.3, y: -1.3, width: 2.6, height: 2.6, rx: .5, fill: PAL[cp.c].main, stroke: PAL[cp.c].dark, 'stroke-width': .35 }, holder);
-        var anim = shard.animate([
-          { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
-          { transform: 'translate(' + (Math.cos(ang) * dist * .6).toFixed(2) + 'px,' + (Math.sin(ang) * dist * .6 - 5).toFixed(2) + 'px) rotate(' + Math.round(140 * Math.random()) + 'deg)', opacity: .95, offset: .55 },
-          { transform: 'translate(' + (Math.cos(ang) * dist).toFixed(2) + 'px,' + (Math.sin(ang) * dist + 12).toFixed(2) + 'px) rotate(' + Math.round(380 * Math.random()) + 'deg)', opacity: 0 }
-        ], { duration: 760, easing: 'cubic-bezier(.2,.55,.35,1)', fill: 'forwards' });
+        var spark = el('circle', { cx: 0, cy: 0, r: (.85 + Math.random() * .5).toFixed(2), fill: k % 2 ? '#fff4c2' : PAL[cp.c].hi }, holder);
+        var anim = spark.animate([
+          { transform: 'translate(0,0) scale(.6)', opacity: 0 },
+          { transform: 'translate(' + (Math.cos(ang) * dist * .5).toFixed(2) + 'px,' + (Math.sin(ang) * dist * .5 - 3).toFixed(2) + 'px) scale(1)', opacity: 1, offset: .45 },
+          { transform: 'translate(' + (Math.cos(ang) * dist).toFixed(2) + 'px,' + (Math.sin(ang) * dist + 8).toFixed(2) + 'px) scale(.5)', opacity: 0 }
+        ], { duration: 620, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'forwards' });
         anim.onfinish = function () { if (holder.parentNode) holder.parentNode.removeChild(holder); };
       }
       var rg = el('g', { transform: 'translate(' + cx.toFixed(2) + ',' + cy.toFixed(2) + ')' }, self.gFx);
       var flashG = el('g', { transform: 'translate(' + cx.toFixed(2) + ',' + cy.toFixed(2) + ')' }, self.gFx);
-      var flash = el('circle', { cx: 0, cy: 0, r: 7, fill: '#fff9e0' }, flashG);
-      var fla = flash.animate([{ opacity: 0 }, { opacity: .8, offset: .35 }, { opacity: 0 }], { duration: 300, delay: 120 });
+      var flash = el('circle', { cx: 0, cy: 0, r: 6, fill: '#fff9e0' }, flashG);
+      var fla = flash.animate([{ opacity: 0 }, { opacity: .7, offset: .35 }, { opacity: 0 }], { duration: 300, delay: 120 });
       fla.onfinish = function () { if (flashG.parentNode) flashG.parentNode.removeChild(flashG); };
       var ring = el('circle', { cx: 0, cy: 0, r: 3, fill: 'none', stroke: '#fff7c2', 'stroke-width': 2 }, rg);
       ring.style.transformBox = 'fill-box';
       ring.style.transformOrigin = 'center';
-      var ra = ring.animate([{ transform: 'scale(.4)', opacity: 1 }, { transform: 'scale(4.2)', opacity: 0 }], { duration: 430, easing: 'ease-out' });
+      var ra = ring.animate([{ transform: 'scale(.4)', opacity: 1 }, { transform: 'scale(3.6)', opacity: 0 }], { duration: 430, easing: 'ease-out' });
       ra.onfinish = function () { if (rg.parentNode) rg.parentNode.removeChild(rg); };
     });
 
@@ -512,14 +553,14 @@
         caps.forEach(function (cp) {
           var t = self.tokens[cp.c + cp.i];
           if (!t) return;
-          t.g.classList.add('hit-shake');
+          t.g.classList.add('hit-shake', 'bonked');
         });
         await sleep(240);
         if (ep !== self.epoch) return;
         caps.forEach(function (cp) {
           var t = self.tokens[cp.c + cp.i];
           if (!t) return;
-          t.g.classList.remove('hit-shake');
+          t.g.classList.remove('hit-shake', 'bonked');
           t.g.classList.add('fly'); // captured pawns fly back to their base
           self.raise(t);
           t.pos = -1;

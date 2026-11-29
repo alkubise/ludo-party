@@ -505,7 +505,9 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px clamp(14px, 2vw, 30px) 16px;
-  overflow: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   isolation: isolate;
 }
 
@@ -1317,7 +1319,7 @@
   .chip-info { gap: 0; }
   .chip.off .chip-off { width: 11px; height: 11px; }
   .board-wrap { width: min(100%, 68vh, 290px); }
-  .board-frame { padding: 6px; border-radius: 14px; transform: rotateX(7deg); }
+  .board-frame { padding: 6px; border-radius: 14px; }
   .dice { width: 46px; height: 46px; }
   .dice .tilt, .dice .cube { width: 34px; height: 34px; }
   .dock-mid { gap: 8px; }
@@ -1357,10 +1359,10 @@
    ========================================================================== */
 
 .game-screen {
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden;
-  overscroll-behavior: none;
+  min-height: 100dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: auto;
   gap: 6px;
   padding:
     calc(env(safe-area-inset-top, 0px) + 6px)
@@ -1592,6 +1594,18 @@
 
 @media (max-width: 1179px), (max-height: 619px) {
   #chat-dock { display: none; }
+
+  /* The board keeps the centre column, so the tray switches to compact icons
+     instead of letting the dice and roll button overlap the side shortcuts. */
+  .game-screen .dock { padding: 4px 8px; gap: 26px; border-radius: 16px; }
+  .dock-side { gap: 4px; }
+  .dock-side .dock-labelled { min-width: 36px; padding: 8px; justify-content: center; }
+  .dock-side .dock-labelled b { display: none; }
+  .dock-side .n-icon { width: 36px; height: 36px; border-radius: 10px; }
+  .game-screen .dice { width: 48px; height: 48px; border-radius: 12px; }
+  .game-screen .dice .tilt, .game-screen .dice .cube { width: 38px; height: 38px; }
+  .game-screen .btn.roll { min-width: clamp(120px, 26vw, 200px); min-height: 42px; font-size: .82rem; border-width: 2px; }
+  .game-screen .dock-mid .status { font-size: .62rem; max-width: 26vw; }
 }
 
 /* ==========================================================================
@@ -1643,17 +1657,7 @@
 
   .board-frame { width: min(100%, calc(100dvh - 126px), 760px); padding: 5px; border-radius: 14px; }
 
-  .game-screen .dock {
-    padding: 4px 8px;
-    gap: 8px;
-    border-radius: 16px;
-  }
-  .dock-side .n-icon { width: 38px; height: 38px; border-radius: 11px; }
   .dock-side .btn.icon.round.lg { width: 34px; height: 34px; border-radius: 10px; }
-  .game-screen .dice { width: 48px; height: 48px; border-radius: 12px; }
-  .game-screen .dice .tilt, .game-screen .dice .cube { width: 38px; height: 38px; }
-  .game-screen .btn.roll { min-width: clamp(120px, 26vw, 200px); min-height: 42px; font-size: .82rem; border-width: 2px; }
-  .game-screen .dock-mid .status { font-size: .62rem; max-width: 26vw; }
 }
 
 /* Wide, short screens (phone landscape 2:1): move the tray beside the table so
@@ -1697,6 +1701,95 @@
   .game-screen .dock { padding: 4px; }
 }
 
+/* Portrait phones and tablets: player cards, table and controls become three
+   separate stacked bands. Nothing is absolutely positioned over the board, so
+   buttons can never sit on top of each other or hide the dice. */
+@media (orientation: portrait) and (max-width: 900px) {
+  .game-screen { height: auto; max-height: none; }
+  .game-screen .game-bar {
+    width: min(100%, 620px);
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 5px 8px;
+  }
+  .game-bar .game-logo { display: none; }
+  .game-bar .game-info { justify-content: flex-start; min-width: 0; gap: 4px; }
+  .game-bar .code-pill { min-width: 0; max-width: 100%; padding: 4px 6px; gap: 4px; font-size: .7rem; }
+  .game-bar .gc-label { display: none; }
+  .game-bar .gp-count { display: none; }
+  .game-bar .bar-right { gap: 4px; }
+  .game-bar .btn.icon { width: 34px; height: 34px; border-radius: 9px; }
+  .game-bar .btn.icon .ic { width: 16px; height: 16px; }
+
+  .game-screen .stage {
+    flex: 0 0 auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, auto);
+    grid-template-areas:
+      "tl tr"
+      "bl br"
+      "board board"
+      "dock dock";
+    align-content: start;
+    row-gap: 6px;
+    column-gap: 8px;
+  }
+  .game-screen .pods { display: contents; position: static; inset: auto; z-index: auto; pointer-events: auto; }
+  .game-screen .pod,
+  .game-screen .pod[data-corner] {
+    position: static;
+    inset: auto;
+    width: 100%;
+    max-width: none;
+    align-self: auto;
+    justify-self: auto;
+  }
+  .game-screen .pod[data-corner="tl"] { grid-area: tl; }
+  .game-screen .pod[data-corner="tr"] { grid-area: tr; }
+  .game-screen .pod[data-corner="bl"] { grid-area: bl; }
+  .game-screen .pod[data-corner="br"] { grid-area: br; }
+  .game-screen .chip { max-width: 100%; }
+
+  .game-screen .board-wrap { grid-area: board; }
+  .game-screen .board-frame { width: min(100%, 620px); }
+
+  .game-screen .dock {
+    width: min(100%, 620px);
+    grid-area: dock;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    column-gap: 8px;
+    row-gap: 6px;
+    padding: 8px;
+  }
+  .game-screen .dock > .dock-side:first-child {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: stretch;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .game-screen .dock > .dock-mid {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    gap: 8px;
+  }
+  .game-screen .dock > .dock-side:nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    flex-direction: row;
+    gap: 6px;
+  }
+  .game-screen .dock-mid .status { display: none; }
+  .game-screen .dice { width: 48px; height: 48px; border-radius: 12px; }
+  .game-screen #btn-roll { width: clamp(104px, 38%, 170px); min-width: 104px; }
+  .game-screen .hudrow { width: min(100%, 620px); flex-wrap: wrap; }
+}
+
 /* WebGL board: the canvas fills the wooden frame, the SVG board steps aside. */
 .board-canvas {
   position: absolute;
@@ -1708,16 +1801,12 @@
   touch-action: none;
 }
 .board-frame.gl-board {
-  background: linear-gradient(165deg, #241c4e, #0d0b22);
+  background: linear-gradient(165deg, var(--ink-3), var(--neon-bg));
   transform: none;
 }
 .board-frame.gl-board #board { visibility: hidden; }
-
-/* A shallow table perspective: the board reads as a physical object on a table
-   without distorting the cell grid enough to hurt reading the board. */
-@media (min-width: 1000px) and (min-height: 640px) {
-  .board-frame { transform: perspective(2000px) rotateX(5deg); }
-}
+.board-canvas { cursor: grab; }
+.board-canvas:active { cursor: grabbing; }
 
 /* The table sits on a night-palace hall: the photo is graded down so the flat
    board art never competes with a photographic backdrop. */
@@ -1813,25 +1902,6 @@
   font-family: var(--font-display);
   letter-spacing: .01em;
 }
-
-/* ---- gate: suggestion, dismissible, only over live gameplay ---- */
-.rg-skip {
-  appearance: none;
-  border: 0;
-  background: none;
-  color: rgba(255, 246, 227, .72);
-  font-family: var(--font);
-  font-size: .82rem;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  padding: 10px 12px;
-  min-height: 44px;
-  cursor: pointer;
-}
-.rg-skip:hover { color: var(--ivory); }
-body:not([data-screen="game"]) #rotate-gate { display: none; }
-body[data-gate="off"] #rotate-gate { display: none !important; }
 
 /* ---- motion: honour the OS preference across the last-loaded sheet ---- */
 @media (prefers-reduced-motion: reduce) {

@@ -6,10 +6,10 @@
 
 /* ---------- panels ---------- */
 .n-panel {
-  background: linear-gradient(180deg, rgba(36, 28, 99, .96), rgba(12, 10, 36, .96));
-  border: 2px solid rgba(247, 206, 91, .38);
+  background: linear-gradient(180deg, var(--panel), var(--felt-2));
+  border: 2px solid var(--gold-2);
   border-radius: var(--r-lg);
-  box-shadow: var(--sh-md), inset 0 1px 0 rgba(255, 255, 255, .12);
+  box-shadow: var(--sh-md), var(--sh-inset);
   color: var(--text);
 }
 
@@ -51,8 +51,8 @@
   background: var(--btn-bg);
   border: 2px solid var(--btn-edge);
   border-radius: var(--r-pill);
-  box-shadow: var(--sh-sm), inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -3px 0 rgba(0, 0, 0, .3);
-  text-shadow: 0 2px 3px rgba(0, 0, 0, .45);
+  box-shadow: var(--sh-sm), var(--sh-inset), inset 0 -3px 0 rgba(15, 23, 42, .16);
+  text-shadow: none;
   cursor: pointer;
   transition: transform .12s var(--ease-out), filter .18s var(--ease-out), box-shadow .18s var(--ease-out);
   -webkit-tap-highlight-color: transparent;
@@ -73,6 +73,7 @@
 .n-btn--play {
   --btn-bg: linear-gradient(180deg, var(--green-0), var(--green-1) 46%, var(--green-2));
   --btn-edge: var(--gold-1);
+  --btn-text: #ffffff;
   font-size: 1.5rem;
   letter-spacing: .01em;
   padding: .7em 1.6em;
@@ -122,6 +123,9 @@
 .n-icon:active { transform: translateY(2px) scale(.97); }
 .n-icon svg { width: 26px; height: 26px; stroke: var(--gold-0); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .n-icon img { width: 76%; height: 76%; object-fit: contain; }
+/* admin / gift affordances reuse the same icon button shell */
+.n-icon.gift-button, .btn.icon.gift-button { font-size: 22px; line-height: 1; }
+.n-icon.on { border-color: var(--neon); box-shadow: 0 0 14px color-mix(in srgb, var(--neon) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, .3); }
 
 /* absolute badge (unread messages / notifications) */
 .n-badge {

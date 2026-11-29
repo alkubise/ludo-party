@@ -189,6 +189,10 @@ async function main() {
       assert.strictEqual((await req(d1.s, 'room:skin', { skin: { dice: 'lava' } })).error, 'BAD_INPUT');
       await sleep(80);
       assert.strictEqual(k.state.players[1].skin.pawn, 'gem', 'skin can be changed in the lobby and everyone sees it');
+      const heroPawn = C.CHARACTERS[0];
+      assert((await req(d1.s, 'room:skin', { skin: { pawn: heroPawn, finish: 'glossy', dice: 'ivory' } })).ok, 'character pawn accepted by server');
+      await sleep(80);
+      assert.strictEqual(k.state.players[1].skin.pawn, heroPawn, 'character pawn is shared with everyone');
       // every catalog emoji is accepted, anything else is not
       const e1 = client(); all.push(e1); await e1.ready; e1.em = [];
       e1.s.on('game:emoji', (m) => e1.em.push(m));
@@ -204,11 +208,52 @@ async function main() {
       assert((await req(e1.s, 'game:chat', { id: C.QUICK_CHAT - 1 })).ok, 'all 12 quick phrases usable');
       await sleep(720);
       assert.strictEqual((await req(e1.s, 'game:chat', { id: C.QUICK_CHAT })).error, 'BAD_INPUT');
-      // skins cannot change once the game started
+      // cosmetics can repaint a live match without touching server-authoritative play
       for (const x of [d1, e1]) await req(x.s, 'room:ready', { ready: true });
       assert((await req(k.s, 'game:start', {})).ok);
-      assert.strictEqual((await req(d1.s, 'room:skin', { skin: { pawn: 'orb' } })).error, 'BAD_STATE', 'no skin change mid-game');
-      console.log('ok  skins validated + shared, 40 avatars, full emoji catalog, 12 phrases, lobby-only skin changes');
+      await sleep(80);
+      const core = (st) => JSON.stringify({
+        phase: st.phase, turn: st.turn, dice: st.dice, rollId: st.rollId, legal: st.legal, winner: st.winner,
+        players: st.players.map((p) => p && ({ color: p.color, ready: p.ready, tokens: p.tokens, done: p.done, stats: p.stats }))
+      });
+      const beforePlay = core(k.state);
+      assert((await req(d1.s, 'room:skin', { skin: { pawn: 'orb' } })).ok, 'skin can change mid-game');
+      await sleep(80);
+      assert.strictEqual(k.state.players[1].skin.pawn, 'orb', 'mid-game skin is shared with everyone');
+      assert.strictEqual(core(k.state), beforePlay, 'a cosmetic change never alters dice, turns, legality, moves or captures');
+      console.log('ok  skins validated + shared (including characters), 40 avatars, full emoji catalog, 12 phrases, live cosmetic changes');
+    }
+
+    // --- admin gifts: cosmetic relay only; never a game-state change
+    {
+      const C = require('../shared/catalog');
+      const g1 = client(); all.push(g1); await g1.ready; g1.gifts = [];
+      g1.s.on('game:gift', (m) => g1.gifts.push(m));
+      const g2 = client(); all.push(g2); await g2.ready; g2.gifts = [];
+      g2.s.on('game:gift', (m) => g2.gifts.push(m));
+      const gm = await req(g1.s, 'room:create', { name: 'Gifter', avatar: 0, color: 'red' });
+      assert(gm.ok);
+      assert((await req(g2.s, 'room:join', { code: gm.code, name: 'Guest', avatar: 2, color: 'green' })).ok);
+      await sleep(80);
+      const before = JSON.stringify(g1.state);
+      assert((await req(g1.s, 'game:gift', { gift: C.GIFTS[0].id, to: 'green' })).ok);
+      await sleep(80);
+      assert.strictEqual(g1.gifts.length, 1, 'sender sees the gift');
+      assert.strictEqual(g2.gifts.length, 1, 'recipient sees the gift');
+      assert.strictEqual(g2.gifts[0].emoji, C.GIFTS[0].emoji);
+      assert.strictEqual(g2.gifts[0].to, 'green');
+      assert.strictEqual(JSON.stringify(g1.state), before, 'gifts never change game state');
+      assert.strictEqual((await req(g1.s, 'game:gift', { gift: 'nuke' })).error, 'BAD_INPUT');
+      assert.strictEqual((await req(g1.s, 'game:gift', { gift: C.GIFTS[0].id, to: 'red' })).error, 'BAD_INPUT', 'cannot gift yourself');
+      const outsider = client(); all.push(outsider); await outsider.ready;
+      assert.strictEqual((await req(outsider.s, 'game:gift', { gift: C.GIFTS[0].id })).error, 'NOT_IN_ROOM');
+      assert((await req(g1.s, 'game:gift', { gift: C.GIFTS[1].id })).ok);
+      await sleep(80);
+      assert(g2.gifts.length === 2 && g2.gifts[1].to === null, 'room-wide gift reaches everyone');
+      let limited = false;
+      for (let i = 0; i < 40; i++) { const r = await req(g1.s, 'game:gift', { gift: C.GIFTS[0].id }); if (r.error === 'RATE') limited = true; }
+      assert(limited, 'gift flood is rate limited');
+      console.log('ok  gifts: validated, shared, rate limited, no state change');
     }
 
     // --- bonus rules: with bonuses off a capture must pass the turn; verify via a simulated sequence of many games

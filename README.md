@@ -44,10 +44,10 @@ npm test
 - If nobody can move, the turn passes automatically.
 
 ## Features
-- **Polished 2D SVG board**: beveled tiles, recessed bases, glossy pawns and a gold medal centre, tilted slightly with CSS for depth. The board rotates so **your colour is always bottom-left**.
+- **Crisp flat 2D SVG board**: solid white paper, clean player colours, flat character pawns and a flat gold medallion — no 3D, bevels or tilt. The board rotates so **your colour is always bottom-left**.
 - **Animated dice**: a CSS cube that tumbles and settles on the exact value rolled by the server. Tap the dice or the Roll button.
 - **Cinematic moments**: pawns hop cell by cell with squash & stretch, captured pawns are launched back to their base with a burst and a board shake, and pawns finishing release gold sparks.
-- **12 local board themes**: Classic, Wood, Night neon, Royal, Ocean, Desert, Cyberpunk, Sunset, Forest, Space, Halloween and Ice — applied live and seen only by you.
+- **12 local board themes**: Classic (pure white), Wood, Neon, Royal, Ocean, Desert, Cyberpunk, Sunset, Forest, Space, Halloween and Ice — all unlocked from the first match, applied live and seen only by you.
 - **Board rotation**: your colour is always at the bottom-left, like commercial Ludo games (toggle in settings).
 - **Bots**: the host can fill empty seats with bots (play alone or with fewer friends). Bots use a simple strategy (capture, finish, stay safe).
 - **Turn timer** (off / 15 / 30 / 45 s) with a countdown ring around the avatar. If a player times out twice they are put on auto-pilot until they act again.
@@ -56,7 +56,7 @@ npm test
 - **Emoji pack**: 5 categories (faces, love, hands, fun, animals) with **animated reactions** – burst, rain of hearts, shake and spin effects – plus **12 quick phrases** (Arabic / English), all in one tabbed panel.
 - **Skins & styles** (Menu → *Customize*, or from the lobby) with a **live 2D preview**:
   - **12 board themes** (local to each player, applied instantly);
-  - **5 pawn shapes** (pawn, crown, gem, orb, rook) × **6 finishes** (glossy, matte, gold, chrome, glass, glow) – every player sees everyone's pawns;
+  - **11 pawn shapes** (5 classic + 6 cartoon characters) × **6 finishes** (glossy, matte, gold, chrome, glass, neon), changeable even during a match – every player sees everyone's pawns;
   - **6 dice skins** (ivory, ruby, onyx & gold, ice, neon, wood) – the dice shows the skin of the player who rolls;
   - **40 avatars**.
 - **Chat visible while you play**: new messages pop up on screen as a feed pill (avatar, name, text – private ones marked) without leaving the board; tap a pill to open the chat; switch it off in Settings. On wide screens (desktop/tablet landscape) the chat is **docked beside the board** and always visible.
@@ -96,13 +96,16 @@ re-joins its seat automatically. If the player on turn is offline, the server au
 so the match never stalls. Abandoned rooms are cleaned up automatically.
 
 ## Rendering & performance
-By default the game renders a single SVG board — no WebGL and no GPU requirement. Movement, hops and captures are CSS/DOM animations, so it also runs on low-end phones and in battery-saver modes. Themes and dice skins are plain colours and gradients, and `prefers-reduced-motion` is respected. An experimental Three.js preview can be enabled with `?gl=1` (it falls back to the SVG board automatically when WebGL is unavailable).
+The map is a flat 2D SVG board on every device: solid white paper, solid player colours, flat pawns and a flat centre medallion, with no 3D scene, perspective tilt, bevels, gloss or contact shadows. The full cartoon character family is drawn from one parametric SVG builder, and capture/finish effects are 2D animations. Tap a token to move; the server state is unchanged. The light palette, themes and dice skins come from `tokens.css`; cosmetics never affect dice, turns or move validation. There is no WebGL path, renderer swap or `?gl=` flag.
+
+## Mobile browser (no install)
+Open the URL on any phone or tablet — the game runs as a normal browser tab in portrait or landscape. There is no install prompt, no fullscreen lock and no rotate gate. Every screen scrolls with native touch momentum, including the game screen on short displays; the board takes the full width and the dice, HUD and chat sit below it where they can always be reached. The service worker only caches the shell for offline reloads.
 
 ## Accessibility
 Arabic RTL is the default, every screen has an accessible name, modals trap focus and close with `Escape`, switches expose their state with `role="switch"`, and movable tokens are reachable with Tab + Enter/Space. `prefers-reduced-motion` is honoured and live regions announce turn/dice/chat changes.
 
 ## Third-party code
-- No frontend framework: the default board is hand-built SVG. A vendored Three.js build lives in `public/vendor/` only for the opt-in `?gl=1` preview.
+- No frontend framework: the board is hand-built flat SVG. A Three.js renderer and a board adapter still live in the tree as dormant source files but are never loaded or used by the game.
 - All textures are generated procedurally at runtime and all sounds are synthesised – no image or audio files are used for the game itself (UI icons live in `public/assets`).
 
 ## Security notes
@@ -118,6 +121,16 @@ Arabic RTL is the default, every screen has an accessible name, modals trap focu
 
 ## How skins are shared
 Pawn shape, finish and dice skin are validated against the catalog on the server, stored per player and broadcast with the room state, so everyone sees them; they can only change in the lobby. The board theme never leaves your device.
+
+The pawn catalog includes the classic abstract shapes and a cartoon character family (king, cat, bird, car, robot, fox). Both renderers draw each character from one parametric model, and the server accepts the same ids because both sides read `shared/catalog.js`.
+
+## Developer profile
+The Settings screen has a local **Developer profile** switch. It sets the profile to level 99, shows a full wallet, opens every board theme / pawn character / finish / dice skin, and marks all local quests and achievements complete. It is entirely cosmetic and stored in `localStorage` (`ludo.profile.dev`); it sends no privileged event, grants no server authority, and never changes dice, turns or move rules. Turn it off to return to normal progress.
+
+## Admin account and gifts
+The crown button in the menu header opens a local **admin account**. Sign in with user `admin` and code `ludo2026` (both are one client-side constant; this is a cosmetic shortcut, not server authentication). A successful login sets the exact same local unlock flag as the developer switch — level 99, full wallet, every theme, pawn, finish and dice skin, and all quests and achievements complete — and shows an `ADMIN` badge. Signing out (or turning the developer switch off) clears it.
+
+While in a room, admin players get a 🎁 gift button in the game dock and the lobby header. Gifts come from the shared catalog, can be sent to one player or the whole room, and are relayed with `game:gift` as a visual celebration. The server validates the gift, the recipient and a rate limit, but writes nothing to the room: dice, turns, token positions, settings and results are untouched. Gifts are not purchases and have no wallet cost.
 
 ## Limitations
 - Skins and themes are cosmetic only and never affect the rules.

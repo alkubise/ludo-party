@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Ludo Party — boot (loading) screen + landscape gate
+   Ludo Party — boot (loading) screen
    ========================================================================== */
 
 /* ---------------- loading screen ---------------- */
@@ -135,81 +135,6 @@
 .boot-meta b { color: var(--gold-1); }
 .boot-sep { opacity: .45; }
 
-/* ---------------- landscape gate (phones + tablets only) ---------------- */
-#rotate-gate {
-  position: fixed;
-  inset: 0;
-  z-index: 9500;
-  display: none;
-  place-items: center;
-  padding: 24px;
-  background: url("/assets/bg/menu.jpg") center / cover no-repeat;
-}
-
-#rotate-gate::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 40%, rgba(7, 5, 26, .55), rgba(7, 5, 26, .93) 70%);
-  backdrop-filter: blur(6px);
-}
-
-/* portrait phone / tablet => ask the player to rotate (desktop portrait windows are left alone) */
-@media (orientation: portrait) and (max-width: 1180px) {
-  #rotate-gate { display: grid; }
-}
-
-.rg-card {
-  position: relative;
-  max-width: 380px;
-  padding: 28px 24px 24px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.rg-phone {
-  font-size: 0;
-  animation: rgTilt 2.6s var(--ease-out) infinite;
-}
-
-.rg-phone svg {
-  width: 74px;
-  height: 74px;
-  fill: none;
-  stroke: var(--gold-1);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-@keyframes rgTilt {
-  0%, 18% { transform: rotate(-90deg); }
-  55%, 100% { transform: rotate(0deg); }
-}
-
-.rg-card h2 {
-  margin: 6px 0 0;
-  font-size: 1.3rem;
-  font-weight: 900;
-  color: #fff;
-}
-
-.rg-card p {
-  margin: 0;
-  font-size: .92rem;
-  line-height: 1.65;
-  color: var(--muted);
-}
-
-.rg-hint {
-  min-height: 1.1em;
-  font-size: .8rem !important;
-  color: var(--gold-1) !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .rg-phone, .boot-inner { animation: none !important; }
+  .boot-inner { animation: none !important; }
 }

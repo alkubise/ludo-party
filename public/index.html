@@ -3,25 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B0A24">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffffff">
 <title>Ludo Party | لودو بارتي</title>
 <meta name="description" content="لودو بارتي — العب لودو أونلاين مع أصدقائك: غرف خاصة، روبوتات، دردشة وتخصيص القطع واللوحة. ابدأ من هاتفك خلال ثوانٍ.">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="/css/style.css?v=7.1.0">
-<link rel="stylesheet" href="/css/tokens.css?v=7.1.0">
-<link rel="stylesheet" href="/css/ui.css?v=7.1.0">
-<link rel="stylesheet" href="/css/boot.css?v=7.1.0">
-<link rel="stylesheet" href="/css/menu.css?v=7.1.0">
-<link rel="stylesheet" href="/css/screens.css?v=7.1.0">
+<link rel="stylesheet" href="/css/style.css?v=7.4.1">
+<link rel="stylesheet" href="/css/tokens.css?v=7.4.1">
+<link rel="stylesheet" href="/css/ui.css?v=7.4.1">
+<link rel="stylesheet" href="/css/boot.css?v=7.4.1">
+<link rel="stylesheet" href="/css/menu.css?v=7.4.1">
+<link rel="stylesheet" href="/css/screens.css?v=7.4.1">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="ludo-version" content="7.1.0">
-<link rel="stylesheet" href="/css/party.css?v=7.1.0">
-<link rel="stylesheet" href="/css/reference.css?v=7.1.0">
+<meta name="ludo-version" content="7.4.1">
+<link rel="stylesheet" href="/css/party.css?v=7.4.1">
+<link rel="stylesheet" href="/css/reference.css?v=7.4.1">
 </head>
 <body data-screen="menu">
 <h1 class="sr-only">Ludo Party — لودو بارتي</h1>
@@ -50,7 +48,7 @@
     <p class="boot-status" id="boot-status" data-i18n="loadingFiles">جارٍ تحميل الملفات…</p>
   </div>
   <div class="boot-meta">
-    <span class="boot-ver"><span data-i18n="versionWord">الإصدار</span> <b id="boot-version">7.1.0</b></span>
+    <span class="boot-ver"><span data-i18n="versionWord">الإصدار</span> <b id="boot-version">7.4.1</b></span>
     <span class="boot-sep" aria-hidden="true">•</span>
     <span><span data-i18n="credit">تصميم وتطوير</span>: <b>ليث الكبيسي</b></span>
     <span class="boot-sep" aria-hidden="true">•</span>
@@ -58,23 +56,6 @@
   </div>
 </div>
 
-<!-- LANDSCAPE GATE (phones / tablets in portrait) -->
-<div id="rotate-gate" aria-hidden="true">
-  <div class="rg-card n-panel">
-    <span class="rg-phone" aria-hidden="true">
-      <svg viewBox="0 0 64 64" role="presentation">
-        <rect x="17" y="6" width="30" height="52" rx="7"/>
-        <path d="M27 12h10"/>
-        <circle cx="32" cy="51" r="1.6" fill="currentColor" stroke="none"/>
-      </svg>
-    </span>
-    <h2 data-i18n="rotateTitle">أدر جهازك أفقياً</h2>
-    <p data-i18n="rotateText">لودو بارتي على الهاتف والآيباد تعمل بالوضع الأفقي، مثل طاولة اللعب الحقيقية. أدر جهازك لتكملة اللعب.</p>
-    <button class="n-btn n-btn--gold n-btn--sm" id="rg-try" type="button" data-i18n="rotateBtn">تثبيت الوضع الأفقي</button>
-    <button class="rg-skip" id="rg-skip" type="button" data-i18n="rotateSkip">متابعة بالوضع العمودي</button>
-    <p class="rg-hint" id="rg-hint" aria-live="polite"></p>
-  </div>
-</div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <linearGradient id="bdFace" x1="0" y1="0" x2="0" y2="1">
@@ -136,6 +117,7 @@
         <div class="pl-meta">
           <div class="pl-line">
             <input id="inp-name" class="pl-name" maxlength="14" autocomplete="off" dir="auto" data-i18n-ph="nickPh" data-i18n-aria="nickname" aria-label="اسمك" placeholder="اسمك">
+            <span class="dev-badge" id="dev-badge" hidden>مطوّر</span>
             <svg class="pl-crown" aria-hidden="true"><use href="#i-crown"/></svg>
           </div>
           <div class="pl-progress">
@@ -179,6 +161,7 @@
           <span class="pill-plus" aria-hidden="true">+</span>
         </div>
         <button class="n-icon bell" id="btn-bell" aria-label="المكافآت" data-i18n-aria="rewards"><svg class="ic"><use href="#i-bell"/></svg><span class="dot"></span></button>
+        <button class="n-icon" id="btn-admin" aria-label="حساب الإدارة" data-i18n-aria="adminAccount"><svg class="ic"><use href="#i-crown"/></svg></button>
         <button class="n-icon" id="btn-settings" aria-label="الإعدادات" data-i18n-aria="settings"><svg class="ic"><use href="#i-gear"/></svg></button>
         <button class="n-icon" id="btn-sound" aria-label="الصوت" data-i18n-aria="sound"><svg class="ic"><use href="#i-sound"/></svg></button>
         <button class="n-icon" id="btn-help" aria-label="طريقة اللعب" data-i18n-aria="help"><svg class="ic"><use href="#i-help"/></svg></button>
@@ -370,6 +353,7 @@
       <h2 data-i18n="lobbyTitle"></h2>
       <div class="bar-right">
         <button class="btn icon" id="btn-lobby-chat" aria-label="Chat" data-i18n-aria="chatTitle"><svg class="ic"><use href="#i-chat"/></svg><span class="chat-badge" hidden></span></button>
+        <button class="btn icon gift-button" id="btn-lobby-gift" aria-label="الهدايا" data-i18n-aria="gifts" hidden>🎁</button>
         <button class="btn icon" id="btn-lobby-settings" aria-label="Settings" data-i18n-aria="settings"><svg class="ic"><use href="#i-gear"/></svg></button>
       </div>
     </header>
@@ -431,10 +415,11 @@
       <div class="board-wrap"><div class="board-frame"><svg id="board" viewBox="0 0 150 150" role="group" tabindex="0" data-i18n-aria="boardLabel" aria-label="لوحة اللعب"></svg></div></div>
       <div class="dock">
         <div class="dock-side">
-          <button class="dock-labelled" id="btn-surrender" type="button"><svg class="ic" aria-hidden="true"><use href="#i-exit"/></svg><b data-i18n="surrender">استسلام</b></button>
+          <button class="dock-labelled" id="btn-surrender" type="button" data-i18n-aria="surrender" aria-label="استسلام"><svg class="ic" aria-hidden="true"><use href="#i-exit"/></svg><b data-i18n="surrender">استسلام</b></button>
           <button class="n-icon" id="btn-g-rewards" type="button" data-i18n-aria="rewards" aria-label="المكافآت"><img src="/assets/icons/chest.png" alt=""></button>
           <button class="n-icon" id="btn-g-skins" type="button" data-i18n-aria="pawnsLabel" aria-label="السكنات"><img src="/assets/icons/pawn.png" alt=""></button>
           <button class="n-icon" id="btn-g-themes" type="button" data-i18n-aria="themesLabel" aria-label="الثيمات"><img src="/assets/icons/themes.png" alt=""></button>
+          <button class="n-icon gift-button" id="btn-gift" type="button" data-i18n-aria="gifts" aria-label="الهدايا" hidden>🎁</button>
         </div>
         <div class="dock-mid">
           <button class="dice" id="dice" data-i18n-aria="diceLabel" aria-label="النرد"><div class="tilt"><div class="cube" id="cube"></div></div></button>
@@ -444,8 +429,8 @@
           </div>
         </div>
         <div class="dock-side">
-          <button class="dock-labelled" id="btn-chat-g" type="button"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><b data-i18n="chatTab">الدردشة</b><span class="chat-badge" hidden></span></button>
-          <button class="dock-labelled" id="btn-emoji" type="button"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg><b data-i18n="emojiTab">الوجوه</b><span class="chat-badge" hidden></span></button>
+          <button class="dock-labelled" id="btn-chat-g" type="button" data-i18n-aria="chatTab" aria-label="الدردشة"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><b data-i18n="chatTab">الدردشة</b><span class="chat-badge" hidden></span></button>
+          <button class="dock-labelled" id="btn-emoji" type="button" data-i18n-aria="emojiTab" aria-label="الوجوه"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg><b data-i18n="emojiTab">الوجوه</b><span class="chat-badge" hidden></span></button>
         </div>
         <div class="emoji-panel" id="emoji-panel" hidden></div>
       </div>
@@ -517,7 +502,32 @@
     <div class="set-row"><span><b data-i18n="autoMove"></b></span><button class="switch" id="tg-auto" role="switch" aria-checked="true" data-i18n-aria="autoMove" aria-label="تحريك تلقائي عند وجود خيار واحد"><i></i></button></div>
     <div class="set-row"><span><b data-i18n="chatFeedToggle"></b></span><button class="switch" id="tg-feed" role="switch" aria-checked="true" data-i18n-aria="chatFeedToggle" aria-label="إظهار الرسائل على الشاشة أثناء اللعب"><i></i></button></div>
     <div class="set-row"><span><b data-i18n="rotateBoard"></b></span><button class="switch" id="tg-rot" role="switch" aria-checked="true" data-i18n-aria="rotateBoard" aria-label="تدوير اللوحة ليكون لونك أسفل اليسار"><i></i></button></div>
+    <div class="set-row"><span><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg> <b data-i18n="devProfile"></b></span><button class="switch" id="tg-dev" role="switch" aria-checked="false" data-i18n-aria="devProfile" aria-label="حساب المطوّر"><i></i></button></div>
     <button class="btn secondary" data-close data-i18n="close"></button></div></div>
+
+  <!-- Local admin account: one login path, one unlock flag, cosmetic gifts only. -->
+  <div class="modal" id="modal-admin" hidden><div class="sheet">
+    <h3 data-i18n="adminAccount"></h3>
+    <div id="admin-login">
+      <label class="admin-field"><span data-i18n="adminUser"></span><input id="admin-user" maxlength="16" autocomplete="username" dir="auto"></label>
+      <label class="admin-field"><span data-i18n="adminCode"></span><input id="admin-code" type="password" maxlength="24" autocomplete="current-password"></label>
+      <p class="admin-hint" data-i18n="adminHint"></p>
+      <div class="row2"><button class="btn secondary" data-close data-i18n="close"></button><button class="btn primary" id="btn-admin-login" data-i18n="adminLogin"></button></div>
+    </div>
+    <div id="admin-panel" hidden>
+      <p class="admin-hint" data-i18n="adminOn"></p>
+      <div class="row2"><button class="btn primary" id="btn-admin-gifts" data-i18n="adminGifts"></button><button class="btn danger" id="btn-admin-logout" data-i18n="adminLogout"></button></div>
+      <button class="btn secondary" data-close data-i18n="close"></button>
+    </div>
+  </div></div>
+
+  <div class="modal" id="modal-gifts" hidden><div class="sheet">
+    <h3 data-i18n="gifts"></h3>
+    <p class="admin-hint" data-i18n="giftTo"></p>
+    <div class="gift-targets" id="gift-targets"></div>
+    <div class="gift-grid" id="gift-grid"></div>
+    <button class="btn secondary" data-close data-i18n="close"></button>
+  </div></div>
 
   <div class="modal" id="modal-help" hidden><div class="sheet tall">
     <h3 data-i18n="helpTitle"></h3>
@@ -541,14 +551,13 @@
 </div>
 
 <script defer src="/socket.io/socket.io.js"></script>
-<script defer src="/shared/ludo.js?v=7.1.0"></script>
-<script defer src="/shared/catalog.js?v=7.1.0"></script>
-<script defer src="/js/i18n.js?v=7.1.0"></script>
-<script defer src="/js/sound.js?v=7.1.0"></script>
-<script defer src="/js/ui.js?v=7.1.0"></script>
-<script defer src="/js/board-adapter.js?v=7.1.0"></script>
-<script defer src="/js/board.js?v=7.1.0"></script>
-<script defer src="/js/app.js?v=7.1.0"></script>
-<script defer src="/js/menu.js?v=7.1.0"></script>
+<script defer src="/shared/ludo.js?v=7.4.1"></script>
+<script defer src="/shared/catalog.js?v=7.4.1"></script>
+<script defer src="/js/i18n.js?v=7.4.1"></script>
+<script defer src="/js/sound.js?v=7.4.1"></script>
+<script defer src="/js/ui.js?v=7.4.1"></script>
+<script defer src="/js/board.js?v=7.4.1"></script>
+<script defer src="/js/app.js?v=7.4.1"></script>
+<script defer src="/js/menu.js?v=7.4.1"></script>
 </body>
 </html>

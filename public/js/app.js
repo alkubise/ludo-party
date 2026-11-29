@@ -14,6 +14,9 @@
   var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   // cube orientation [rotateX, rotateY] that brings each face towards the player
   var ORI = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
+  // Local-only demo credentials. This is a cosmetic shortcut, not server auth.
+  var ADMIN = { user: 'admin', code: 'ludo2026' };
+  var giftTo = null;
 
   /* ---------- storage ---------- */
   function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? Object.assign({}, d, v) : d; } catch (e) { return d; } }
@@ -23,7 +26,7 @@
   function clearSession() { try { sessionStorage.removeItem('ludo.session'); } catch (e) { /* ignore */ } }
 
   var prefs = load('ludo.prefs', { lang: 'ar', sfx: true, music: false, autoMove: true, rotate: true, feed: true });
-  var profile = load('ludo.profile', { name: '', avatar: randAvatar(), color: 'red', games: 0, wins: 0 });
+  var profile = load('ludo.profile', { name: '', avatar: randAvatar(), color: 'red', games: 0, wins: 0, coins: 0, gems: 0, dev: false });
   if (!(profile.avatar >= 0 && profile.avatar < AVATARS.length && profile.avatar !== CAT.BOT_AVATAR)) profile.avatar = 0;
   profile.style = (function (st) {
     var d = CAT.DEFAULT_STYLE, ok = function (list, v, def) { return list.indexOf(v) >= 0 ? v : def; };
@@ -81,7 +84,6 @@
     if (fade) { fade.classList.remove('run'); void fade.offsetWidth; fade.classList.add('run'); }
     S.screen = name;
     document.body.setAttribute('data-screen', name);
-    if (window.UI && window.UI.syncGate) window.UI.syncGate();
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.id === 'screen-' + name); });
     closeModals();
     $('#emoji-panel').hidden = true;
@@ -191,6 +193,8 @@
     $$('#inp-name, .name-input').forEach(function (i) { if (i.value !== profile.name) i.value = profile.name; });
     setAvatar($('#menu-avatar'), profile.avatar, profile.color);
     $$('[data-avatar-view]').forEach(function (n) { setAvatar(n, profile.avatar, profile.color); });
+    var badge = $('#dev-badge');
+    if (badge) badge.hidden = !profile.dev;
     renderMenuStats();
   }
   function renderColors(box, selected, taken, onPick) {
@@ -343,6 +347,17 @@
   function handleState(st) {
     S.room = st;
     if (st.now) S.clockOffset = st.now - Date.now();
+    // Cosmetic skins may change in any phase. Repaint the live board as soon as
+    // the server echoes them, even while the style screen is open, so a shape or
+    // finish choice is visible immediately and never waits for the next match.
+    if (S.board && st.players) {
+      var skins = skinMap(st), sig = JSON.stringify(skins);
+      if (S.boardSkinSig !== sig) {
+        S.board.setSkins(skins);
+        S.boardSkinSig = sig;
+        applyDiceSkin();
+      }
+    }
     if (!S.me || S.me.code !== st.code) return;
     if (S.screen === 'style') return; // keep browsing skins while the match carries on
     if (chatOpen()) { renderChatTo(); $('#chat-input').disabled = !chatOn(); $('#btn-chat-send').disabled = !chatOn(); $('#chat-off').hidden = chatOn(); }
@@ -468,66 +483,17 @@
     b.onDiceTap = function () { roll(); };
     return b;
   }
-  /* ---------- board renderer: lazy Three.js, SVG is the fallback ---------- */
-  var GL = { mod: null, loading: false, failed: false };
-  function glAllowed() {
-    // The approved look is a flat 2D board with a very slight tilt; the Three.js
-    // renderer stays available behind ?gl=1 for review and future 3D work.
-    if (!/[?&]gl=1\b/.test(location.search)) return false;
-    if (/[?&]gl=0\b/.test(location.search)) return false; // debug switch
-    try {
-      var c = document.createElement('canvas');
-      return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
-    } catch (e) { return false; }
-  }
-  function loadBoard3D() {
-    if (GL.mod || GL.loading || GL.failed || !glAllowed() || !window.BoardAdapter) return;
-    GL.loading = true;
-    import('/js/board3d.js?v=7.1.0').then(function (m) {
-      GL.mod = m.Board3D || m.default;
-      GL.loading = false;
-      upgradeBoard();
-    }).catch(function (err) {
-      GL.failed = true; GL.loading = false;
-      if (window.console) console.warn('3D board unavailable — staying on the SVG board.', err && err.message);
-    });
-  }
-  // Swap the live game onto the 3D renderer with the exact state it is showing.
-  function upgradeBoard() {
-    if (!GL.mod || !S.room || S.screen !== 'game' || S.boardKind === 'gl') return;
-    ensureBoard(true);
-    if (!S.board || S.boardKind !== 'gl') return;
-    S.rot = rotationFor();
-    S.board.setRotation(S.rot, false);
-    S.board.update(snapshot(S.room), true);
-    S.board.setTurn(S.room.phase === 'playing' ? S.room.turn : null);
-    renderChips(S.room);
-    renderControls();
-  }
-
+  /* ---------- board renderer: one flat 2D SVG board ----------
+     The Three.js renderer is kept in the tree but is never loaded: the map is
+     always the same SVG board, so there is no GPU path, no board swap and no
+     WebGL capability check to diverge from the server-authoritative state. */
   function ensureBoard(force) {
     var theme = profile.style.theme;
     var skins = S.room ? skinMap(S.room) : {};
     var skinSig = JSON.stringify(skins);
-    var kind = GL.mod ? 'gl' : 'svg';
-    if (!force && S.board && S.boardTheme === theme && S.boardSkinSig === skinSig && S.boardKind === kind) return;
+    if (!force && S.board && S.boardTheme === theme && S.boardSkinSig === skinSig) return;
     if (S.board && S.board.dispose) S.board.dispose();
-    S.boardKind = kind;
-    if (kind === 'gl') {
-      var frame = $('#board').closest('.board-frame') || $('#board').parentNode;
-      try {
-        S.board = wireBoard(new GL.mod(frame, skins, { theme: theme }));
-      } catch (err) {
-        // a broken GPU path must never cost the player their board
-        GL.failed = true;
-        S.boardKind = 'svg';
-        if (window.console) console.warn('3D board failed — falling back to SVG.', err && err.message);
-        S.board = wireBoard(new window.Board($('#board'), skins, { theme: theme }));
-      }
-    } else {
-      S.board = wireBoard(new window.Board($('#board'), skins, { theme: theme }));
-      loadBoard3D();
-    }
+    S.board = wireBoard(new window.Board($('#board'), skins, { theme: theme }));
     S.boardTheme = theme; S.boardSkinSig = skinSig;
     if (!S.diceBuilt) { buildDice(); S.diceBuilt = true; }
   }
@@ -1182,21 +1148,24 @@
   /* ---------- customize: board themes, pawn skins, dice skins (live 2D preview) ---------- */
   var ST = { tab: 'board', from: 'menu', timer: null, preview: null };
   var THEME_SW = {
-    classic: ['#4c3fc0', '#fffaf0'],
-    wood: ['#8b5a2b', '#f6e7c4'],
-    neon: ['#00e5ff', '#0a0c28'],
-    royal: ['#d4a017', '#6d1022'],
-    ocean: ['#35d6dd', '#0e5a6b'],
-    desert: ['#e0a458', '#8a5a2b'],
-    cyberpunk: ['#ff006e', '#8338ec'],
-    sunset: ['#ff6b35', '#f7b731'],
-    forest: ['#2d6a4f', '#40916c'],
-    space: ['#7209b7', '#4361ee'],
-    halloween: ['#ff6f00', '#8b0000'],
-    ice: ['#00bfff', '#1e90ff']
+    classic: ['#0f172a', '#ffffff'],
+    wood: ['#7c4a1e', '#fffaf2'],
+    neon: ['#00e5ff', '#070b1c'],
+    royal: ['#b8860b', '#ffffff'],
+    ocean: ['#0e7490', '#f0f9ff'],
+    desert: ['#92400e', '#fff8ed'],
+    cyberpunk: ['#ff2f92', '#160b2e'],
+    sunset: ['#9a3412', '#fff5ee'],
+    forest: ['#166534', '#f2f8f3'],
+    space: ['#8b5cf6', '#0f0b2a'],
+    halloween: ['#9a3412', '#fff6eb'],
+    ice: ['#0369a1', '#f5fcff']
   };
-  var DICE_SW = { ivory: ['#ffffff', '#2a2550'], ruby: ['#c91f33', '#ffffff'], onyx: ['#17171f', '#ffd36a'], ice: ['#bfe6ff', '#2d6fa8'], neon: ['#0a0a22', '#7df9ff'], wood: ['#a66a2f', '#fff2d2'] };
-  var PAWN_GLYPH = { classic: '\u265F\uFE0E', crown: '\u265B\uFE0E', gem: '\u25C6', orb: '\u25CF', rook: '\u265C\uFE0E' };
+  var DICE_SW = { ivory: ['#ffffff', '#0f172a'], ruby: ['#c91f33', '#ffffff'], onyx: ['#17171f', '#ffd36a'], ice: ['#bfe6ff', '#2d6fa8'], neon: ['#0a0a22', '#7df9ff'], wood: ['#a66a2f', '#fff2d2'] };
+  var PAWN_GLYPH = {
+    classic: '\u265F\uFE0E', crown: '\u265B\uFE0E', gem: '\u25C6', orb: '\u25CF', rook: '\u265C\uFE0E',
+    king: '\uD83D\uDC51', cat: '\uD83D\uDC31', bird: '\uD83D\uDC26', car: '\uD83D\uDE97', robot: '\uD83E\uDD16', fox: '\uD83E\uDD8A'
+  };
   var DEMO_SNAP = { red: [-1, 5, 12, 20], green: [-1, -1, 18, 30], yellow: [3, -1, 40, 26], blue: [-1, 51, 16, 33] };
   function mySkin() { return { pawn: profile.style.pawn, finish: profile.style.finish, dice: profile.style.dice }; }
   function skinMap(st) {
@@ -1204,7 +1173,7 @@
     st.players.forEach(function (p) { if (p) m[p.color] = p.skin || CAT.DEFAULT_SKIN; });
     return m;
   }
-  function syncSkin() { if (S.me && S.room && S.room.phase === 'lobby') request('room:skin', { skin: mySkin() }, { noLoader: true }); }
+  function syncSkin() { if (S.me && S.room) request('room:skin', { skin: mySkin() }, { noLoader: true }); }
   function optCard(label, sw, on, fn) {
     var b = document.createElement('button'), l = document.createElement('span');
     b.type = 'button'; b.className = 'opt' + (on ? ' on' : '');
@@ -1236,10 +1205,13 @@
   }
   function renderStyle() {
     $$('#style-tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === ST.tab); });
-    var wallet = String(profile.coins || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    var sc = $('#store-coins'), sp = $('#store-price-num');
+    var menu = window.Menu;
+    var wallet = String(menu && menu.coinsOf ? menu.coinsOf(profile) : (profile.coins || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    var gems = menu && menu.gemsOf ? menu.gemsOf(profile) : (profile.gems || 0);
+    var sc = $('#store-coins'), sp = $('#store-price-num'), sg = $('#store-gems');
     if (sc) sc.textContent = wallet;
     if (sp) sp.textContent = wallet;
+    if (sg) sg.textContent = String(gems);
     var box = $('#style-options'), grid, label;
     box.innerHTML = '';
     var group = function (title) { if (title) { label = document.createElement('div'); label.className = 'opt-group'; label.textContent = title; box.appendChild(label); } grid = document.createElement('div'); grid.className = 'opt-grid'; box.appendChild(grid); };
@@ -1247,8 +1219,13 @@
       group(null);
       CAT.THEMES.forEach(function (id) { grid.appendChild(optCardL(T('t.' + id), mkSwatch('sw-theme', '', { '--a': THEME_SW[id][0], '--b': THEME_SW[id][1] }), profile.style.theme === id, function () { setStyle('theme', id); }, CAT.UNLOCK.theme[id])); });
     } else if (ST.tab === 'pawn') {
-      group(T('groupShape'));
-      CAT.PAWNS.forEach(function (id) { grid.appendChild(optCardL(T('p.' + id), mkSwatch('sw-pawn', PAWN_GLYPH[id]), profile.style.pawn === id, function () { setStyle('pawn', id); }, CAT.UNLOCK.pawn[id])); });
+      [
+        { title: T('groupShape'), ids: CAT.CLASSIC_PAWNS },
+        { title: T('groupChar'), ids: CAT.CHARACTERS }
+      ].forEach(function (section) {
+        group(section.title);
+        section.ids.forEach(function (id) { grid.appendChild(optCardL(T('p.' + id), mkSwatch('sw-pawn', PAWN_GLYPH[id]), profile.style.pawn === id, function () { setStyle('pawn', id); }, CAT.UNLOCK.pawn[id])); });
+      });
       group(T('groupFinish'));
       CAT.FINISHES.forEach(function (id) { grid.appendChild(optCardL(T('f.' + id), mkSwatch('circle fin-' + id), profile.style.finish === id, function () { setStyle('finish', id); }, CAT.UNLOCK.finish[id])); });
     } else {
@@ -1316,12 +1293,14 @@
     $('#tg-auto').setAttribute('aria-checked', String(prefs.autoMove));
     $('#tg-rot').setAttribute('aria-checked', String(prefs.rotate));
     $('#tg-feed').setAttribute('aria-checked', String(prefs.feed));
+    $('#tg-dev').setAttribute('aria-checked', String(!!(profile.dev || profile.admin)));
     $('#lang-ar').classList.toggle('on', prefs.lang === 'ar');
     $('#lang-en').classList.toggle('on', prefs.lang === 'en');
   }
   function applyLang() {
     window.I18N.setLang(prefs.lang);
     syncSettingsUI(); renderMenuStats(); buildEmojiPanel();
+    if (window.Menu) window.Menu.refresh();
     if (S.screen === 'style') renderStyle();
     if (chatOpen()) renderChat();
     renderCreateColors(); renderJoinColors();
@@ -1337,6 +1316,84 @@
     window.Sound.click();
   }
   function toggleSfx() { togglePref('sfx', function () { window.Sound.setSfx(prefs.sfx); }); }
+  /* Developer profile is a local cosmetic mode: it opens the whole catalog and
+     shows a full wallet. It never changes game state or talks to the server. */
+  function toggleDev() {
+    // One effective switch: turning it off also ends a local admin session.
+    var on = !(profile.dev || profile.admin);
+    profile.dev = on; profile.admin = false;
+    save('ludo.profile', profile);
+    refreshUnlockUI();
+    syncProfileUI();
+    if (S.screen === 'style') renderStyle();
+    toast(T(on ? 'devOn' : 'devOff'), 'good');
+    window.Sound.click();
+  }
+
+  /* ---------- local admin account & cosmetic gifts ----------
+     The account only flips the same local unlock flag as the developer switch.
+     Gifts are relayed by the server as a visual celebration and never change
+     dice, turns, tokens or any room setting. */
+  function refreshUnlockUI() {
+    var on = !!(profile.dev || profile.admin);
+    var login = $('#admin-login'), panel = $('#admin-panel'), btn = $('#btn-admin');
+    if (login) login.hidden = on;
+    if (panel) panel.hidden = !on;
+    if (btn) btn.classList.toggle('on', !!profile.admin);
+    $$('#btn-gift, #btn-lobby-gift').forEach(function (b) { b.hidden = !on; });
+    if (window.Menu) window.Menu.refresh();
+    syncSettingsUI();
+  }
+  function loginAdmin() {
+    var u = ($('#admin-user').value || '').trim().toLowerCase(), c = ($('#admin-code').value || '').trim();
+    if (u !== ADMIN.user || c !== ADMIN.code) { toast(T('adminWrong'), 'bad'); return; }
+    profile.admin = true; profile.dev = true;
+    save('ludo.profile', profile);
+    $('#admin-code').value = '';
+    refreshUnlockUI();
+    toast(T('adminOn'), 'good');
+    window.Sound.click();
+  }
+  function logoutAdmin() {
+    profile.admin = false; profile.dev = false;
+    save('ludo.profile', profile);
+    refreshUnlockUI();
+    toast(T('adminOff'), 'good');
+    window.Sound.click();
+  }
+  function openAdmin() { refreshUnlockUI(); openModal('modal-admin'); }
+  function giftEmoji(id) { var g = CAT.GIFTS.filter(function (x) { return x.id === id; })[0]; return g ? g.emoji : '🎁'; }
+  function buildGiftPanel() {
+    var targets = $('#gift-targets'), grid = $('#gift-grid'), list = [{ color: null, label: T('chatAll') }];
+    if (!targets || !grid) return;
+    if (S.room) L.COLORS.forEach(function (c) {
+      var p = playerOf(S.room, c);
+      if (p && !p.left && c !== (S.me && S.me.color)) list.push({ color: c, label: nameOf(S.room, p) || c });
+    });
+    targets.innerHTML = '';
+    list.forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'gift-target' + (o.color === giftTo ? ' on' : '');
+      b.textContent = o.label; b.setAttribute('aria-pressed', String(o.color === giftTo));
+      b.addEventListener('click', function () { giftTo = o.color; buildGiftPanel(); window.Sound.click(); });
+      targets.appendChild(b);
+    });
+    grid.innerHTML = '';
+    CAT.GIFTS.forEach(function (g) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'gift-opt'; b.textContent = g.emoji;
+      b.setAttribute('aria-label', T('gift.' + g.id));
+      b.addEventListener('click', function () { sendGift(g.id); });
+      grid.appendChild(b);
+    });
+  }
+  function sendGift(id) {
+    if (!S.room) { toast(T('giftNeedRoom'), 'warn'); closeModals(); return; }
+    request('game:gift', { gift: id, to: giftTo }, { noLoader: true }).then(function (r) {
+      if (r.ok) { toast(T('giftSent'), 'good'); closeModals(); }
+      else if (r.error !== 'RATE') toast(errText(r.error), 'bad');
+    });
+  }
 
   /* ---------- wiring ---------- */
   function wire() {
@@ -1468,6 +1525,18 @@
     $('#tg-auto').addEventListener('click', function () { togglePref('autoMove', function () { renderControls(); }); });
     $('#tg-rot').addEventListener('click', function () { togglePref('rotate', function () { if (S.screen === 'game' && S.room) renderGame(S.room, false); }); });
     $('#tg-feed').addEventListener('click', function () { togglePref('feed'); });
+    $('#tg-dev').addEventListener('click', toggleDev);
+    $('#btn-admin').addEventListener('click', function () { window.Sound.click(); openAdmin(); });
+    $('#btn-admin-login').addEventListener('click', loginAdmin);
+    $('#admin-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') loginAdmin(); });
+    $('#btn-admin-logout').addEventListener('click', logoutAdmin);
+    var showGifts = function () {
+      window.Sound.click();
+      if (!S.room) { toast(T('giftNeedRoom'), 'warn'); closeModals(); return; }
+      buildGiftPanel(); openModal('modal-gifts');
+    };
+    $('#btn-admin-gifts').addEventListener('click', function () { closeModals(); showGifts(); });
+    $$('#btn-gift, #btn-lobby-gift').forEach(function (b) { b.addEventListener('click', showGifts); });
     $('#btn-style').addEventListener('click', function () { window.Sound.click(); openStyle('menu'); });
     $('#btn-lobby-style').addEventListener('click', function () { window.Sound.click(); openStyle('lobby'); });
     $('#btn-style-back').addEventListener('click', function () { window.Sound.click(); closeStyle(); });
@@ -1475,7 +1544,7 @@
     var styleApply = $('#btn-style-apply');
     if (styleApply) styleApply.addEventListener('click', function () { window.Sound.click(); closeStyle(); });
     var styleCoins = $('#store-coins');
-    if (styleCoins) styleCoins.textContent = String(profile.coins || 0);
+    if (styleCoins) styleCoins.textContent = String(window.Menu && window.Menu.coinsOf ? window.Menu.coinsOf(profile) : (profile.coins || 0));
     $('#btn-chat-g').addEventListener('click', function () { window.Sound.click(); openChat(); });
     $('#btn-chat-emoji').addEventListener('click', function () { window.Sound.click(); var ce = $('#chat-emoji'); ce.hidden = !ce.hidden; });
     // Chat sheet mobile events
@@ -1533,6 +1602,12 @@
     toast(T('n.' + n.key, { name: nm }), n.key === 'disc' || n.key === 'left' || n.key === 'autopilot' ? 'warn' : 'good');
   });
   socket.on('game:emoji', function (e) { floatBubble(e.color, e.emoji, false, CAT.effectOf(e.emoji)); });
+  socket.on('game:gift', function (g) {
+    var emoji = giftEmoji(g.gift);
+    var to = g.to ? [g.to] : (S.room ? L.COLORS.filter(function (c) { var p = playerOf(S.room, c); return p && !p.left; }) : [g.from]);
+    to.forEach(function (c) { floatBubble(c, emoji, false, 'rain'); });
+    toast(T('giftReceived', { name: g.fromName }), 'good');
+  });
   socket.on('chat:msg', onChatMsg);
   socket.on('chat:history', function (list) {
     if (!S.me || !Array.isArray(list)) return;
@@ -1551,16 +1626,12 @@
   buildEmojiPanel();
   buildChatEmoji();
   syncProfileUI();
+  refreshUnlockUI();
   renderCreateColors();
   renderJoinColors();
   syncSettingsUI();
   wire();
   banner(T('connecting'), true);
-
-  // Warm the 3D renderer while the player is still in the menus: lazy, never
-  // blocks first paint, and skipped entirely when WebGL is unavailable.
-  if ('requestIdleCallback' in window) requestIdleCallback(loadBoard3D, { timeout: 2500 });
-  else setTimeout(loadBoard3D, 1500);
 
   var params = new URLSearchParams(location.search), linkCode = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
   if (linkCode.length === 5 && !loadSession()) {
