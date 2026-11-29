@@ -1,0 +1,202 @@
+/* ==========================================================================
+   Ludo Party — shared UI primitives
+   Every new component is prefixed with n- so the legacy stylesheet can stay
+   in place, untouched, until the old screens are retired.
+   ========================================================================== */
+
+/* ---------- panels ---------- */
+.n-panel {
+  background: linear-gradient(180deg, rgba(36, 28, 99, .96), rgba(12, 10, 36, .96));
+  border: 2px solid rgba(247, 206, 91, .38);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-md), inset 0 1px 0 rgba(255, 255, 255, .12);
+  color: var(--text);
+}
+
+.n-panel--wood {
+  background: linear-gradient(180deg, var(--wood-1), var(--wood-3));
+  border-color: var(--gold-2);
+}
+
+/* gold rim wrapper: the black-velvet + brass plate of the reference */
+.n-plate {
+  position: relative;
+  padding: 6px;
+  border-radius: var(--r-xl);
+  background: linear-gradient(160deg, var(--gold-0), var(--gold-2) 42%, var(--gold-3));
+  box-shadow: var(--sh-lg), var(--sh-inset);
+}
+
+.n-plate > * {
+  border-radius: calc(var(--r-xl) - 6px);
+}
+
+/* ---------- buttons ---------- */
+.n-btn {
+  --btn-bg: linear-gradient(180deg, var(--ink-3), var(--ink-1));
+  --btn-edge: var(--gold-2);
+  --btn-text: var(--text);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  padding: .62em 1.15em;
+  min-height: 44px;
+  font-family: var(--font);
+  font-weight: 900;
+  font-size: 1rem;
+  line-height: 1.1;
+  color: var(--btn-text);
+  background: var(--btn-bg);
+  border: 2px solid var(--btn-edge);
+  border-radius: var(--r-pill);
+  box-shadow: var(--sh-sm), inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -3px 0 rgba(0, 0, 0, .3);
+  text-shadow: 0 2px 3px rgba(0, 0, 0, .45);
+  cursor: pointer;
+  transition: transform .12s var(--ease-out), filter .18s var(--ease-out), box-shadow .18s var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.n-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.n-btn:active:not(:disabled) { transform: translateY(2px) scale(.985); box-shadow: var(--sh-xs), inset 0 2px 6px rgba(0, 0, 0, .45); }
+.n-btn:disabled { opacity: .5; cursor: not-allowed; filter: grayscale(.35); }
+
+.n-btn:focus-visible,
+.n-icon:focus-visible {
+  outline: 3px solid var(--gold-0);
+  outline-offset: 3px;
+}
+
+/* primary play button — candy green with gold rim (reference) */
+.n-btn--play {
+  --btn-bg: linear-gradient(180deg, var(--green-0), var(--green-1) 46%, var(--green-2));
+  --btn-edge: var(--gold-1);
+  font-size: 1.5rem;
+  letter-spacing: .01em;
+  padding: .7em 1.6em;
+  border-radius: var(--r-pill);
+  box-shadow: 0 14px 30px rgba(29, 138, 18, .45), var(--sh-inset), inset 0 -5px 0 rgba(0, 0, 0, .28);
+}
+
+.n-btn--gold {
+  --btn-bg: linear-gradient(180deg, var(--gold-0), var(--gold-1) 55%, var(--gold-2));
+  --btn-edge: var(--gold-3);
+  --btn-text: #3b2405;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+}
+
+.n-btn--amber {
+  --btn-bg: linear-gradient(180deg, var(--amber-0), var(--amber-1) 55%, var(--amber-2));
+  --btn-edge: var(--gold-1);
+}
+
+.n-btn--ghost {
+  --btn-bg: linear-gradient(180deg, rgba(36, 28, 99, .9), rgba(12, 10, 36, .9));
+  --btn-edge: rgba(255, 255, 255, .22);
+  font-weight: 700;
+}
+
+.n-btn--sm { font-size: .88rem; min-height: 36px; padding: .45em .9em; }
+.n-btn--block { display: flex; width: 100%; }
+
+/* ---------- icon buttons (sound / bell / gear / exit) ---------- */
+.n-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: var(--r-md);
+  border: 2px solid rgba(247, 206, 91, .5);
+  background: linear-gradient(180deg, var(--ink-4), var(--ink-1));
+  box-shadow: var(--sh-sm), inset 0 1px 0 rgba(255, 255, 255, .22);
+  cursor: pointer;
+  transition: transform .12s var(--ease-out), filter .18s var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.n-icon:hover { filter: brightness(1.12); }
+.n-icon:active { transform: translateY(2px) scale(.97); }
+.n-icon svg { width: 26px; height: 26px; stroke: var(--gold-0); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.n-icon img { width: 76%; height: 76%; object-fit: contain; }
+
+/* absolute badge (unread messages / notifications) */
+.n-badge {
+  position: absolute;
+  inset-inline-end: -4px;
+  inset-block-start: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  font-size: .68rem;
+  font-weight: 900;
+  color: #3b1400;
+  background: linear-gradient(180deg, #ff8a5c, #e5362b);
+  border: 2px solid #fff3c4;
+  border-radius: var(--r-pill);
+  box-shadow: var(--sh-xs);
+}
+
+/* ---------- pills / chips ---------- */
+.n-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  padding: .35em .8em;
+  font-weight: 800;
+  font-size: .9rem;
+  color: var(--text);
+  background: rgba(7, 5, 26, .62);
+  border: 1px solid rgba(247, 206, 91, .4);
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+
+/* ---------- progress bars (XP, loading) ---------- */
+.n-bar {
+  position: relative;
+  height: 14px;
+  border-radius: var(--r-pill);
+  background: rgba(4, 3, 18, .82);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .7), 0 0 0 2px rgba(247, 206, 91, .55);
+  overflow: hidden;
+}
+
+.n-bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #b6ff9a, var(--green-1) 55%, var(--green-2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+  transition: width .35s var(--ease-out);
+}
+
+.n-bar--gold > i {
+  background: linear-gradient(180deg, var(--gold-0), var(--gold-1) 55%, var(--gold-2));
+}
+
+/* ---------- misc ---------- */
+.n-muted { color: var(--muted); }
+.n-center { text-align: center; }
+.n-row { display: flex; align-items: center; gap: 10px; }
+.n-col { display: flex; flex-direction: column; gap: 10px; }
+.n-spacer { flex: 1 1 auto; }
+
+.n-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n-btn, .n-icon, .n-bar > i { transition: none !important; }
+}

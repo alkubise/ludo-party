@@ -1,0 +1,108 @@
+/* ==========================================================================
+   Ludo Party — design tokens · single source of truth
+   Art direction: PREMIUM ROYAL PALACE — CARTOON 3D
+   Night palace (midnight blue) · felt table · brass trim · ivory cells ·
+   candy-green actions. Player colours mirror shared/ludo.js and never change.
+   ========================================================================== */
+:root {
+  /* ---- art-direction primitives (reference palette) ---- */
+  --night: #0B0A24;   /* page / sky */
+  --night-2: #12102F; /* second sky stop */
+  --felt: #1B2350;    /* table felt, panels */
+  --felt-2: #232C63;  /* raised felt */
+  --brass: #E8B34A;   /* metallic gold trim */
+  --ivory: #FFF6E3;   /* cells, paper, type */
+  --candy: #6EDB3A;   /* primary action green */
+
+  /* ---- deep navy surfaces (panels, HUD, chat) ---- */
+  --ink-0: #070519;
+  --ink-1: var(--night);
+  --ink-2: var(--night-2);
+  --ink-3: #191646;
+  --ink-4: var(--felt);
+  --ink-plate: #061626; /* matches the icon sheet background exactly */
+
+  /* ---- gold / brass (borders, rims, XP) ---- */
+  --gold-0: #FFF3C4;
+  --gold-1: var(--brass);
+  --gold-2: #C9962F;
+  --gold-3: #8A6117;
+
+  /* ---- orange (logo plate, section headers) ---- */
+  --amber-0: #FFBB63;
+  --amber-1: #EE7C22;
+  --amber-2: #AD450C;
+
+  /* ---- candy green (play / roll) ---- */
+  --green-0: #B6FF8E;
+  --green-1: var(--candy);
+  --green-2: #24860F;
+
+  /* ---- board colours (mirror shared/ludo.js, never change gameplay) ---- */
+  --red: #ef4444;
+  --red-d: #9d1717;
+  --blue: #3b82f6;
+  --blue-d: #1a47b8;
+  --green: #22c55e;
+  --green-d: #0f7433;
+  --yellow: #facc15;
+  --yellow-d: #b3800a;
+  --ivory-cell: var(--ivory);
+
+  /* ---- wood (table + board frame) ---- */
+  --wood-0: #DCA369;
+  --wood-1: #B87340;
+  --wood-2: #7E4C23;
+  --wood-3: #46260F;
+
+  /* ---- text ---- */
+  --text: #ffffff;
+  --muted: #c8c5ee;
+  --muted-2: #9791c9;
+
+  /* ---- radii ---- */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 26px;
+  --r-xl: 34px;
+  --r-pill: 999px;
+
+  /* ---- shadows & glows ---- */
+  --sh-xs: 0 2px 5px rgba(0, 0, 0, .35);
+  --sh-sm: 0 6px 14px rgba(0, 0, 0, .38);
+  --sh-md: 0 12px 26px rgba(0, 0, 0, .45);
+  --sh-lg: 0 22px 48px rgba(0, 0, 0, .55);
+  --sh-inset: inset 0 1px 0 rgba(255, 255, 255, .35);
+  --glow-gold: 0 0 18px rgba(232, 179, 74, .55);
+  --glow-green: 0 0 22px rgba(110, 219, 58, .55);
+
+  /* ---- motion ---- */
+  --ease-out: cubic-bezier(.2, .8, .25, 1);
+  --ease-back: cubic-bezier(.34, 1.56, .64, 1);
+  --dur-1: .16s;
+  --dur-2: .28s;
+  --dur-3: .45s;
+
+  /* ---- type ---- */
+  /* IBM Plex Sans Arabic = interface text · Baloo Bhaijaan 2 = display.
+     Both load with display=swap; the system stack is the guaranteed fallback. */
+  --font: 'IBM Plex Sans Arabic', 'Tajawal', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Arabic', Arial, sans-serif;
+  --font-display: 'Baloo Bhaijaan 2', 'IBM Plex Sans Arabic', 'Tajawal', system-ui, 'Segoe UI', sans-serif;
+}
+
+/* Numerals must never jitter: scores, coins, room codes, timers. */
+.coin-pill b,
+#g-code-text,
+#g-count,
+.pl-lvl b,
+.chip-pips,
+.res-stat b,
+#res-prize,
+#lobby-code,
+.room-code,
+.timer,
+[data-num] {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}

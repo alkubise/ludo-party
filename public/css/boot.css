@@ -1,0 +1,215 @@
+/* ==========================================================================
+   Ludo Party — boot (loading) screen + landscape gate
+   ========================================================================== */
+
+/* ---------------- loading screen ---------------- */
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  background: var(--ink-0);
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity .6s var(--ease-out), visibility .6s;
+}
+
+#boot.boot--done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.boot-scene {
+  position: absolute;
+  inset: -3%;
+  background: url("/assets/bg/menu.jpg") center / cover no-repeat;
+  filter: blur(2px) saturate(1.05) brightness(.82);
+  transform: scale(1.04);
+}
+
+#boot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 62% 52% at 50% 44%, rgba(7, 5, 26, .05), rgba(7, 5, 26, .78) 66%, #07051a 94%);
+}
+
+.boot-inner {
+  position: relative;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  text-align: center;
+  animation: bootIn .7s var(--ease-back) both;
+}
+
+@keyframes bootIn {
+  from { opacity: 0; transform: translateY(18px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.boot-logo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 26px 12px 18px;
+  border: 3px solid var(--gold-1);
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, var(--amber-0), var(--amber-1) 58%, var(--amber-2));
+  box-shadow: 0 20px 44px rgba(0, 0, 0, .55), inset 0 2px 0 rgba(255, 255, 255, .5), inset 0 -4px 0 rgba(0, 0, 0, .28);
+}
+
+.boot-dice { display: block; line-height: 0; }
+.boot-dice svg {
+  width: clamp(58px, 7.6vw, 92px);
+  height: auto;
+  transform: rotate(-8deg);
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .5));
+}
+
+.boot-word { text-align: start; }
+.boot-word b {
+  display: block;
+  font-size: clamp(1.7rem, 3.6vw, 2.9rem);
+  font-weight: 900;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 3px 0 rgba(140, 52, 6, .9), 0 8px 18px rgba(0, 0, 0, .55);
+}
+
+.boot-word i {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: clamp(.72rem, 1.1vw, .95rem);
+  font-weight: 800;
+  letter-spacing: .26em;
+  color: #fff5d6;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, .45);
+}
+
+.boot-tag {
+  margin: 0;
+  font-size: clamp(.85rem, 1.3vw, 1.05rem);
+  font-weight: 700;
+  color: var(--muted);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .8);
+}
+
+.boot-bar {
+  width: min(440px, 66vw);
+  height: 16px;
+}
+
+.boot-status {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: .88rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.boot-meta {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 16px 22px calc(22px + env(safe-area-inset-bottom));
+  font-size: .82rem;
+  color: var(--muted-2);
+  text-align: center;
+  border-top: 1px solid rgba(247, 206, 91, .18);
+  background: linear-gradient(180deg, rgba(7, 5, 26, 0), rgba(7, 5, 26, .85));
+  width: 100%;
+}
+
+.boot-meta b { color: var(--gold-1); }
+.boot-sep { opacity: .45; }
+
+/* ---------------- landscape gate (phones + tablets only) ---------------- */
+#rotate-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: none;
+  place-items: center;
+  padding: 24px;
+  background: url("/assets/bg/menu.jpg") center / cover no-repeat;
+}
+
+#rotate-gate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 40%, rgba(7, 5, 26, .55), rgba(7, 5, 26, .93) 70%);
+  backdrop-filter: blur(6px);
+}
+
+/* portrait phone / tablet => ask the player to rotate (desktop portrait windows are left alone) */
+@media (orientation: portrait) and (max-width: 1180px) {
+  #rotate-gate { display: grid; }
+}
+
+.rg-card {
+  position: relative;
+  max-width: 380px;
+  padding: 28px 24px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.rg-phone {
+  font-size: 0;
+  animation: rgTilt 2.6s var(--ease-out) infinite;
+}
+
+.rg-phone svg {
+  width: 74px;
+  height: 74px;
+  fill: none;
+  stroke: var(--gold-1);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes rgTilt {
+  0%, 18% { transform: rotate(-90deg); }
+  55%, 100% { transform: rotate(0deg); }
+}
+
+.rg-card h2 {
+  margin: 6px 0 0;
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: #fff;
+}
+
+.rg-card p {
+  margin: 0;
+  font-size: .92rem;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.rg-hint {
+  min-height: 1.1em;
+  font-size: .8rem !important;
+  color: var(--gold-1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-phone, .boot-inner { animation: none !important; }
+}

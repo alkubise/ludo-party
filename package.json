@@ -1,0 +1,23 @@
+{
+  "name": "ludo-party",
+  "version": "7.1.0",
+  "description": "Ludo Party – premium mobile-first multiplayer Ludo (Arabic RTL first) built with Express and Socket.IO",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node test/rules.test.js && node test/e2e.test.js && node test/features.test.js && node test/catalog.test.js && node test/adapter.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.7.5"
+  }
+}

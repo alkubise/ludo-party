@@ -1,0 +1,13 @@
+node_modules/
+.env
+*.log
+.DS_Store
+*.zip
+
+# local review artefacts / agent scratch space
+review/
+.cloud-attachments/
+.freebuff/
+.claude/
+.agents/
+skills-lock.json
