@@ -5,7 +5,7 @@
  */
 'use strict';
 
-var VERSION = '7.4.1';
+var VERSION = '7.4.2';
 var V = 'ludo-shell-' + VERSION;
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
 // Precache the whole UI shell: an offline reload then looks identical to online.

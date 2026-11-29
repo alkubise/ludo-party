@@ -34,6 +34,9 @@
     return { theme: ok(CAT.THEMES, st.theme, d.theme), pawn: ok(CAT.PAWNS, st.pawn, d.pawn), finish: ok(CAT.FINISHES, st.finish, d.finish), dice: ok(CAT.DICES, st.dice, d.dice) };
   })(profile.style);
   if (L.COLORS.indexOf(profile.color) < 0) profile.color = 'red';
+  // Install prompts are optional and local: one snooze flag, no gameplay state.
+  var installPrefs = load('ludo.install', { dismissedAt: 0 });
+  var deferredInstall = null;
 
   var S = {
     screen: 'menu', room: null, me: null, connected: false, everConnected: false, wasDown: false,
@@ -44,6 +47,15 @@
   };
 
   var socket = io({ reconnectionDelayMax: 3000 });
+
+  // Capture the native prompt before the browser consumes it, then present our
+  // own in-page bar. Safari has no event, so it gets a short instructions sheet.
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstall = e;
+    syncInstallBar();
+  });
+  window.addEventListener('appinstalled', onInstalled);
 
   /* ---------- ui helpers ---------- */
   function playerOf(st, color) { return st && st.players[L.COLORS.indexOf(color)] || null; }
@@ -77,6 +89,56 @@
   }
   function errText(code) { return T('err.' + code) === 'err.' + code ? T('err.BAD_INPUT') : T('err.' + code); }
   function setLoader(on) { $('#loader').hidden = !on; }
+
+  /* ---------- optional install bar (cosmetic, never gameplay) ---------- */
+  function standaloneMode() {
+    return !!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+  }
+  function iosDevice() {
+    var p = navigator.platform || '';
+    return /iPad|iPhone|iPod/.test(p) || (p === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function installSnoozed() {
+    return Date.now() - (installPrefs.dismissedAt || 0) < 7 * 24 * 60 * 60 * 1000;
+  }
+  function syncInstallBar() {
+    var bar = $('#install-bar');
+    if (!bar) return;
+    var ios = iosDevice();
+    if (standaloneMode() || installSnoozed() || (!ios && !deferredInstall)) { bar.hidden = true; return; }
+    $('#install-hint').textContent = T(ios ? 'installIos' : 'installAndroid');
+    $('#btn-install').textContent = T(ios ? 'installHow' : 'installBtn');
+    bar.hidden = false;
+  }
+  function snoozeInstall() {
+    installPrefs.dismissedAt = Date.now();
+    save('ludo.install', installPrefs);
+    var bar = $('#install-bar');
+    if (bar) bar.hidden = true;
+  }
+  function onInstalled() {
+    deferredInstall = null;
+    snoozeInstall();
+    toast(T('installDone'), 'good');
+  }
+  function wireInstall() {
+    $('#btn-install-close').addEventListener('click', function () { window.Sound.click(); snoozeInstall(); });
+    $('#btn-install').addEventListener('click', function () {
+      window.Sound.click();
+      if (iosDevice()) return openModal('modal-install');
+      if (!deferredInstall) return toast(T('installAndroid'), 'warn');
+      var evt = deferredInstall;
+      deferredInstall = null;
+      evt.prompt();
+      var choice = evt.userChoice;
+      if (!choice || !choice.then) return syncInstallBar();
+      choice.then(function (r) {
+        if (r && r.outcome === 'accepted') snoozeInstall();
+        else syncInstallBar();
+      }).catch(function () { syncInstallBar(); });
+    });
+    syncInstallBar();
+  }
 
   function show(name) {
     if (name !== 'style') stopPreview();
@@ -1299,6 +1361,7 @@
   }
   function applyLang() {
     window.I18N.setLang(prefs.lang);
+    syncInstallBar();
     syncSettingsUI(); renderMenuStats(); buildEmojiPanel();
     if (window.Menu) window.Menu.refresh();
     if (S.screen === 'style') renderStyle();
@@ -1631,6 +1694,7 @@
   renderJoinColors();
   syncSettingsUI();
   wire();
+  wireInstall();
   banner(T('connecting'), true);
 
   var params = new URLSearchParams(location.search), linkCode = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);

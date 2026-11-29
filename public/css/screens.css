@@ -140,7 +140,7 @@
 
 /* -------------------------------------------------------------------- forms */
 .form-body {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -150,10 +150,7 @@
   max-width: 520px;
   margin: 0 auto;
   padding: 4px 0 calc(14px + env(safe-area-inset-bottom));
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-  overscroll-behavior: contain;
+  overflow: visible;
 }
 
 .card {

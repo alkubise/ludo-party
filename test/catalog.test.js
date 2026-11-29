@@ -77,8 +77,9 @@ assert(/\.dock \.dice\s*\{[^}]*background:#ffffff/.test(referenceSrc), 'dice tra
 console.log('ok  dice is fully opaque in every state and skin');
 
 // tall create/join/lobby forms must scroll from the top, never clip it via centring
-assert(/\.form-body \{[^}]*flex: 0 1 auto[^}]*justify-content: flex-start[^}]*touch-action: pan-y/.test(screensSrc), 'form bodies scroll from the top when taller than the viewport');
-assert(/#screen-create \.form-body,\s*#screen-join \.form-body,\s*#screen-lobby \.form-body/.test(screensSrc), 'waiting room shares the safe form scroll container');
+assert(/\.form-body \{[^}]*flex: 0 0 auto[^}]*justify-content: flex-start[^}]*overflow: visible/.test(screensSrc), 'forms do not create a nested touch-scroll trap');
+assert(/\.screen \{[^}]*overflow-y: auto[^}]*touch-action: pan-y/.test(styleSrc), 'the whole screen is the single touch-scroll container');
+assert(/#screen-create \.form-body,\s*#screen-join \.form-body,\s*#screen-lobby \.form-body/.test(screensSrc), 'waiting room shares the safe form layout');
 console.log('ok  create-room and waiting-room lists scroll fully on short screens');
 
 // capture is a friendly stick tap from the attacker, not a detached weapon
@@ -112,21 +113,26 @@ console.log('ok  local admin account + cosmetic gifts share one unlock path');
 const swSrc = fs.readFileSync(path.join(__dirname, '../public/sw.js'), 'utf8');
 const uiJsSrc = fs.readFileSync(path.join(__dirname, '../public/js/ui.js'), 'utf8');
 const pkg = require('../package.json');
-assert.strictEqual(pkg.version, '7.4.1', 'package version matches this shell');
+assert.strictEqual(pkg.version, '7.4.2', 'package version matches this shell');
 assert(swSrc.includes("var VERSION = '" + pkg.version + "';"), 'service worker cache version matches');
 assert(uiJsSrc.includes("var VERSION = '" + pkg.version + "';"), 'boot version matches');
 assert(html.includes('?v=' + pkg.version) && html.includes('content="' + pkg.version + '"'), 'asset URLs and meta version match');
 assert(!html.includes('?v=7.1.0'), 'no stale asset URLs');
 console.log('ok  one cache-busting version across shell, service worker and client shell');
 
-// a mobile browser must open straight into the game: no install gate, no rotation lock
+// install is optional and local: normal tab still works, rotation stays free
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/manifest.webmanifest'), 'utf8'));
-assert.strictEqual(manifest.display, 'browser', 'the game runs as a normal mobile tab');
+const uiCssSrc = fs.readFileSync(path.join(__dirname, '../public/css/ui.css'), 'utf8');
+assert.strictEqual(manifest.display, 'standalone', 'installed app opens without browser chrome');
 assert.strictEqual(manifest.orientation, 'any', 'portrait and landscape both work');
 assert(!/rotate-gate|rg-skip|rg-try/.test(html), 'no landscape gate covers the game');
-assert(!/mobile-web-app-capable|apple-mobile-web-app-capable/.test(html), 'no install-only meta tags');
+assert(/mobile-web-app-capable/.test(html) && /apple-mobile-web-app-capable/.test(html), 'install meta tags are back');
+assert(/apple-touch-icon/.test(html), 'iOS gets a home-screen icon');
+assert(html.includes('id="install-bar"') && html.includes('id="btn-install"') && html.includes('id="modal-install"'), 'in-page install bar and iOS steps exist');
+assert(/beforeinstallprompt/.test(src) && /appinstalled/.test(src) && /iosDevice/.test(src), 'Android prompt and iOS fallback share one client path');
+assert(/\.n-install\s*\{[^}]*background: #fff/.test(uiCssSrc), 'install bar uses the crisp white palette');
 assert(/\.screen\s*\{[^}]*touch-action: pan-y/.test(fs.readFileSync(path.join(__dirname, '../public/css/style.css'), 'utf8')), 'screens scroll by touch on every device');
-console.log('ok  browser-first mobile shell with touch scrolling in every orientation');
+console.log('ok  optional install bar with Android prompt and iOS steps; rotation stays free');
 
 // maps, shapes and finishes are selectable from the first match, and skins can change mid-game
 Object.keys(C.UNLOCK).forEach((k) => Object.keys(C.UNLOCK[k]).forEach((id) => {
@@ -158,6 +164,7 @@ C.FINISHES.forEach((x) => keys.push('f.' + x)); C.DICES.forEach((x) => keys.push
 for (let i = 0; i < C.QUICK_CHAT; i++) keys.push('chat' + i);
 ['styleTitle', 'tabBoard', 'tabPawn', 'tabDice', 'btnStyle', 'lobbyStyle', 'groupShape', 'groupChar', 'groupFinish', 'chatFeedToggle', 'phrasesTab', 'developer', 'devProfile', 'devOn', 'devOff'].forEach((x) => keys.push(x));
 ['admin', 'adminAccount', 'adminLogin', 'adminUser', 'adminCode', 'adminHint', 'adminOn', 'adminOff', 'adminWrong', 'adminLogout', 'adminGifts', 'gifts', 'giftTo', 'giftSent', 'giftReceived', 'giftNeedRoom'].forEach((x) => keys.push(x));
+['installTitle', 'installAndroid', 'installIos', 'installBtn', 'installHow', 'installClose', 'installModalTitle', 'installStep1', 'installStep2', 'installStep3', 'installNote', 'installDone'].forEach((x) => keys.push(x));
 C.GIFTS.forEach((g) => keys.push('gift.' + g.id));
 ['ar', 'en'].forEach((lang) => {
   I.setLang(lang);

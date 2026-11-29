@@ -4,22 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ludo Party">
 <title>Ludo Party | لودو بارتي</title>
 <meta name="description" content="لودو بارتي — العب لودو أونلاين مع أصدقائك: غرف خاصة، روبوتات، دردشة وتخصيص القطع واللوحة. ابدأ من هاتفك خلال ثوانٍ.">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icons/app-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="/css/style.css?v=7.4.1">
-<link rel="stylesheet" href="/css/tokens.css?v=7.4.1">
-<link rel="stylesheet" href="/css/ui.css?v=7.4.1">
-<link rel="stylesheet" href="/css/boot.css?v=7.4.1">
-<link rel="stylesheet" href="/css/menu.css?v=7.4.1">
-<link rel="stylesheet" href="/css/screens.css?v=7.4.1">
+<link rel="stylesheet" href="/css/style.css?v=7.4.2">
+<link rel="stylesheet" href="/css/tokens.css?v=7.4.2">
+<link rel="stylesheet" href="/css/ui.css?v=7.4.2">
+<link rel="stylesheet" href="/css/boot.css?v=7.4.2">
+<link rel="stylesheet" href="/css/menu.css?v=7.4.2">
+<link rel="stylesheet" href="/css/screens.css?v=7.4.2">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="ludo-version" content="7.4.1">
-<link rel="stylesheet" href="/css/party.css?v=7.4.1">
-<link rel="stylesheet" href="/css/reference.css?v=7.4.1">
+<meta name="ludo-version" content="7.4.2">
+<link rel="stylesheet" href="/css/party.css?v=7.4.2">
+<link rel="stylesheet" href="/css/reference.css?v=7.4.2">
 </head>
 <body data-screen="menu">
 <h1 class="sr-only">Ludo Party — لودو بارتي</h1>
@@ -48,7 +53,7 @@
     <p class="boot-status" id="boot-status" data-i18n="loadingFiles">جارٍ تحميل الملفات…</p>
   </div>
   <div class="boot-meta">
-    <span class="boot-ver"><span data-i18n="versionWord">الإصدار</span> <b id="boot-version">7.4.1</b></span>
+    <span class="boot-ver"><span data-i18n="versionWord">الإصدار</span> <b id="boot-version">7.4.2</b></span>
     <span class="boot-sep" aria-hidden="true">•</span>
     <span><span data-i18n="credit">تصميم وتطوير</span>: <b>ليث الكبيسي</b></span>
     <span class="boot-sep" aria-hidden="true">•</span>
@@ -106,6 +111,12 @@
   <!-- MENU -->
   <section id="screen-menu" class="screen menu-screen active">
     <div class="menu-bg" aria-hidden="true"></div>
+    <div class="n-install" id="install-bar" hidden>
+      <span class="n-install-ic" aria-hidden="true"><svg class="ic"><use href="#i-share"/></svg></span>
+      <div class="n-install-copy"><b data-i18n="installTitle"></b><span id="install-hint" data-i18n="installAndroid"></span></div>
+      <button class="n-install-go" id="btn-install" type="button" data-i18n="installBtn"></button>
+      <button class="n-install-x" id="btn-install-close" type="button" data-i18n-aria="installClose" aria-label="إخفاء">&times;</button>
+    </div>
     <button id="btn-style" hidden type="button" aria-hidden="true"></button>
 
     <header class="menu-top">
@@ -493,6 +504,13 @@
     <h3 data-i18n="chooseAvatar"></h3><div class="avatar-grid" id="avatar-grid"></div>
     <button class="btn secondary" data-close data-i18n="close"></button></div></div>
 
+  <div class="modal" id="modal-install" hidden><div class="sheet">
+    <h3 data-i18n="installModalTitle"></h3>
+    <ol class="install-steps"><li data-i18n="installStep1"></li><li data-i18n="installStep2"></li><li data-i18n="installStep3"></li></ol>
+    <p class="muted small center" data-i18n="installNote"></p>
+    <button class="btn secondary" data-close data-i18n="close"></button>
+  </div></div>
+
   <div class="modal" id="modal-settings" hidden><div class="sheet">
     <h3 data-i18n="settingsTitle"></h3>
     <div class="set-row"><span data-i18n="language"></span>
@@ -551,13 +569,13 @@
 </div>
 
 <script defer src="/socket.io/socket.io.js"></script>
-<script defer src="/shared/ludo.js?v=7.4.1"></script>
-<script defer src="/shared/catalog.js?v=7.4.1"></script>
-<script defer src="/js/i18n.js?v=7.4.1"></script>
-<script defer src="/js/sound.js?v=7.4.1"></script>
-<script defer src="/js/ui.js?v=7.4.1"></script>
-<script defer src="/js/board.js?v=7.4.1"></script>
-<script defer src="/js/app.js?v=7.4.1"></script>
-<script defer src="/js/menu.js?v=7.4.1"></script>
+<script defer src="/shared/ludo.js?v=7.4.2"></script>
+<script defer src="/shared/catalog.js?v=7.4.2"></script>
+<script defer src="/js/i18n.js?v=7.4.2"></script>
+<script defer src="/js/sound.js?v=7.4.2"></script>
+<script defer src="/js/ui.js?v=7.4.2"></script>
+<script defer src="/js/board.js?v=7.4.2"></script>
+<script defer src="/js/app.js?v=7.4.2"></script>
+<script defer src="/js/menu.js?v=7.4.2"></script>
 </body>
 </html>

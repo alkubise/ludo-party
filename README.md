@@ -98,8 +98,8 @@ so the match never stalls. Abandoned rooms are cleaned up automatically.
 ## Rendering & performance
 The map is a flat 2D SVG board on every device: solid white paper, solid player colours, flat pawns and a flat centre medallion, with no 3D scene, perspective tilt, bevels, gloss or contact shadows. The full cartoon character family is drawn from one parametric SVG builder, and capture/finish effects are 2D animations. Tap a token to move; the server state is unchanged. The light palette, themes and dice skins come from `tokens.css`; cosmetics never affect dice, turns or move validation. There is no WebGL path, renderer swap or `?gl=` flag.
 
-## Mobile browser (no install)
-Open the URL on any phone or tablet — the game runs as a normal browser tab in portrait or landscape. There is no install prompt, no fullscreen lock and no rotate gate. Every screen scrolls with native touch momentum, including the game screen on short displays; the board takes the full width and the dice, HUD and chat sit below it where they can always be reached. The service worker only caches the shell for offline reloads.
+## Mobile browser (optional install)
+Open the URL on any phone or tablet — the game runs straight into the browser tab in portrait or landscape. There is no fullscreen lock and no rotate gate. A compact in-page install bar uses the native install prompt on Chrome/Android and shows short Safari steps on iPhone/iPad; it can be hidden and never touches gameplay state. Every screen scrolls with native touch momentum, including the game screen on short displays; the board takes the full width and the dice, HUD and chat sit below it where they can always be reached. The service worker only caches the shell for offline reloads.
 
 ## Accessibility
 Arabic RTL is the default, every screen has an accessible name, modals trap focus and close with `Escape`, switches expose their state with `role="switch"`, and movable tokens are reachable with Tab + Enter/Space. `prefers-reduced-motion` is honoured and live regions announce turn/dice/chat changes.

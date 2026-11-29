@@ -201,6 +201,84 @@
   white-space: nowrap;
 }
 
+/* ---------- optional install bar ---------- */
+.n-install {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  margin: calc(6px + var(--st)) 12px 0;
+  padding: 8px 10px;
+  border: 1.5px solid var(--gold-2);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--text);
+  box-shadow: var(--sh-sm), inset 0 1px 0 #fff;
+}
+
+.n-install[hidden] { display: none; }
+
+.n-install-ic {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: var(--gold-0);
+  color: #5b3b00;
+}
+
+.n-install-ic .ic { width: 18px; height: 18px; stroke: currentColor; fill: none; }
+
+.n-install-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.n-install-copy b { font-size: .9rem; }
+.n-install-copy span { font-size: .75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.n-install-go {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--gold-1), var(--gold-3));
+  color: #2a1d00;
+  font-size: .82rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.n-install-x {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.n-install-x:hover { background: #f3f4f6; color: var(--text); }
+.install-steps { margin: 0 0 10px; padding-inline-start: 22px; line-height: 1.7; }
+
+@media (max-width: 420px) {
+  .n-install { margin-inline: 8px; gap: 7px; padding: 7px 8px; }
+  .n-install-ic { width: 30px; height: 30px; }
+  .n-install-go { padding-inline: 10px; }
+  .n-install-copy span { white-space: normal; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .n-btn, .n-icon, .n-bar > i { transition: none !important; }
 }

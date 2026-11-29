@@ -196,7 +196,19 @@
       quickPlay: 'اللعب السريع',
       boardLabel: 'لوحة اللعب',
       diceLabel: 'النرد',
-      emojiLabel: 'الإيموجي'
+      emojiLabel: 'الإيموجي',
+      installTitle: 'ثبّت لودو بارتي',
+      installAndroid: 'أضف اللعبة إلى الشاشة الرئيسية لفتحها بسرعة',
+      installIos: 'من زر المشاركة اختر «إضافة إلى الشاشة الرئيسية»',
+      installBtn: 'تثبيت',
+      installHow: 'الطريقة',
+      installClose: 'إخفاء شريط التثبيت',
+      installModalTitle: 'التثبيت على iPhone وiPad',
+      installStep1: 'افتح زر المشاركة في متصفح Safari.',
+      installStep2: 'اختر «إضافة إلى الشاشة الرئيسية».',
+      installStep3: 'اضغط «إضافة» وستفتح اللعبة كتطبيق.',
+      installNote: 'يمكنك التثبيت لاحقاً من قائمة المتصفح في أي وقت.',
+      installDone: 'تم تثبيت اللعبة'
     },
     en: {
       modeTitle: 'Choose game mode',
@@ -239,7 +251,19 @@
       quickPlay: 'Quick play',
       boardLabel: 'Ludo board',
       diceLabel: 'Dice',
-      emojiLabel: 'Emoji'
+      emojiLabel: 'Emoji',
+      installTitle: 'Install Ludo Party',
+      installAndroid: 'Add the game to your home screen for quick access',
+      installIos: 'Tap Share, then “Add to Home Screen”',
+      installBtn: 'Install',
+      installHow: 'How to',
+      installClose: 'Hide install bar',
+      installModalTitle: 'Install on iPhone or iPad',
+      installStep1: 'Open the Share button in Safari.',
+      installStep2: 'Choose “Add to Home Screen”.',
+      installStep3: 'Tap “Add” and the game opens like an app.',
+      installNote: 'You can install later from the browser menu at any time.',
+      installDone: 'Game installed'
     }
   };
   Object.keys(EXTRA).forEach(function (l) {

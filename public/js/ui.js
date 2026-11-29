@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '7.4.1';
+  var VERSION = '7.4.2';
   var DESIGNER = 'ليث الكبيسي';
 
   /* ---------------- loading screen ---------------- */
