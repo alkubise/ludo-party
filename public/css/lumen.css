@@ -2557,3 +2557,597 @@ body {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
   }
 }
+
+/* ==========================================================================
+   11 · PAPER EDITION — every screen on the same stock
+   ========================================================================== */
+
+/* ---- 11.1 · screen shell -------------------------------------------- */
+#screen-local,
+#screen-style,
+#screen-create,
+#screen-join,
+#screen-lobby,
+#screen-game {
+  color: var(--paper-ink) !important;
+  background: var(--paper-1) !important;
+  background-image:
+    radial-gradient(120% 72% at 50% -14%, rgba(255, 255, 255, .7), transparent 62%),
+    repeating-linear-gradient(90deg, rgba(29, 25, 19, .035) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(0deg, rgba(29, 25, 19, .035) 0 1px, transparent 1px 26px),
+    linear-gradient(168deg, var(--paper-0) 0%, var(--paper-1) 52%, var(--paper-2) 100%) !important;
+  background-attachment: fixed !important;
+  text-shadow: none !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(29, 25, 19, .24) transparent;
+}
+#screen-local *,
+#screen-style *,
+#screen-create *,
+#screen-join *,
+#screen-lobby *,
+#screen-game * { text-shadow: none !important; }
+#screen-local :focus-visible,
+#screen-style :focus-visible,
+#screen-create :focus-visible,
+#screen-join :focus-visible,
+#screen-lobby :focus-visible,
+#screen-game :focus-visible {
+  outline: 2px solid var(--paper-red) !important;
+  outline-offset: 2px !important;
+}
+#screen-local::after,
+#screen-style::after,
+#screen-create::after,
+#screen-join::after,
+#screen-lobby::after,
+#screen-game::after {
+  content: '' !important;
+  position: fixed !important;
+  inset: 10px !important;
+  border: 1px solid var(--paper-rule) !important;
+  outline: 1px solid var(--paper-ink-faint);
+  outline-offset: 3px;
+  pointer-events: none !important;
+  z-index: 1 !important;
+  background: none !important;
+}
+
+/* ---- 11.2 · header bar ---------------------------------------------- */
+#screen-local .bar,
+#screen-style .bar,
+#screen-create .bar,
+#screen-join .bar,
+#screen-lobby .bar,
+#screen-game .bar,
+#screen-game .game-bar {
+  border: 1px solid var(--paper-ink) !important;
+  border-radius: 2px !important;
+  background: var(--paper-0) !important;
+  box-shadow: 3px 3px 0 rgba(29, 25, 19, .1) !important;
+  clip-path: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#screen-local .bar h2,
+#screen-style .bar h2,
+#screen-create .bar h2,
+#screen-join .bar h2,
+#screen-lobby .bar h2,
+#screen-game .bar h2,
+#screen-game .game-bar .game-logo b { color: var(--paper-ink) !important; }
+#screen-local .bar h2,
+#screen-style .bar h2,
+#screen-create .bar h2,
+#screen-join .bar h2,
+#screen-lobby .bar h2 {
+  font-family: var(--font-display) !important;
+  font-weight: 800 !important;
+}
+#screen-game .game-logo b { font-family: var(--font-display) !important; letter-spacing: .01em !important; }
+#screen-game .game-logo i { color: var(--paper-ink-soft) !important; letter-spacing: .22em !important; }
+#screen-game .game-info,
+#screen-game .code-pill {
+  background: transparent !important;
+  border: 1px solid var(--paper-ink-faint) !important;
+  border-radius: 2px !important;
+  color: var(--paper-ink) !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+}
+#screen-game .gp-count { color: var(--paper-ink-soft) !important; }
+#screen-game .gp-count b { color: var(--paper-ink) !important; }
+#screen-game .bar-right .btn.icon,
+#screen-game .bar-right .n-icon {
+  border: 1px solid var(--paper-ink-faint) !important;
+  border-radius: 2px !important;
+  background: transparent !important;
+  color: var(--paper-ink) !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+}
+#screen-game .bar-right .btn.icon:hover,
+#screen-game .bar-right .n-icon:hover {
+  background: var(--paper-ink) !important;
+  color: var(--paper-0) !important;
+  border-color: var(--paper-ink) !important;
+}
+
+/* ---- 11.3 · cards ----------------------------------------------------- */
+#screen-local .card,
+#screen-style .card,
+#screen-create .card,
+#screen-join .card,
+#screen-lobby .card,
+#screen-lobby .code-card,
+#screen-lobby .room-rules,
+#screen-lobby .echo-rules,
+#screen-game .pass-card {
+  border: 1px solid var(--paper-ink) !important;
+  border-radius: 2px !important;
+  background: var(--paper-0) !important;
+  box-shadow: 4px 4px 0 rgba(29, 25, 19, .1) !important;
+  color: var(--paper-ink) !important;
+  clip-path: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#screen-lobby .code-card .muted.small,
+#screen-lobby .room-rules .muted.small { color: var(--paper-ink-soft) !important; }
+
+/* ---- 11.4 · buttons -------------------------------------------------- */
+#screen-local .btn,
+#screen-style .btn,
+#screen-create .btn,
+#screen-join .btn,
+#screen-lobby .btn,
+#screen-game .btn {
+  border: 1px solid var(--paper-ink) !important;
+  border-radius: 2px !important;
+  background: transparent !important;
+  color: var(--paper-ink) !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  transition: background .16s, color .16s, transform .16s var(--ease-out);
+}
+#screen-local .btn.icon,
+#screen-style .btn.icon,
+#screen-create .btn.icon,
+#screen-join .btn.icon,
+#screen-lobby .btn.icon,
+#screen-game .btn.icon {
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  border: 1px solid var(--paper-ink-faint) !important;
+  border-radius: 2px !important;
+}
+#screen-local .btn.primary,
+#screen-style .btn.primary,
+#screen-create .btn.primary,
+#screen-join .btn.primary,
+#screen-lobby .btn.primary,
+#screen-game .btn.primary {
+  background: var(--paper-ink) !important;
+  color: var(--paper-0) !important;
+  border-color: var(--paper-ink) !important;
+  box-shadow: 4px 4px 0 var(--paper-red) !important;
+}
+#screen-local .btn.primary:hover,
+#screen-style .btn.primary:hover,
+#screen-create .btn.primary:hover,
+#screen-join .btn.primary:hover,
+#screen-lobby .btn.primary:hover,
+#screen-game .btn.primary:hover {
+  background: var(--paper-red) !important;
+  box-shadow: 5px 5px 0 var(--paper-ink) !important;
+}
+#screen-local .btn.secondary,
+#screen-style .btn.secondary,
+#screen-create .btn.secondary,
+#screen-join .btn.secondary,
+#screen-lobby .btn.secondary {
+  background: transparent !important;
+  color: var(--paper-ink) !important;
+  border-color: var(--paper-ink) !important;
+}
+@media (hover: hover) {
+  #screen-local .btn.secondary:hover,
+  #screen-style .btn.secondary:hover,
+  #screen-create .btn.secondary:hover,
+  #screen-join .btn.secondary:hover,
+  #screen-lobby .btn.secondary:hover,
+  #screen-local .btn:hover,
+  #screen-style .btn:hover,
+  #screen-create .btn:hover,
+  #screen-join .btn:hover,
+  #screen-lobby .btn:hover {
+    background: var(--paper-ink) !important;
+    color: var(--paper-0) !important;
+  }
+}
+#screen-local .btn.xl,
+#screen-style .btn.xl,
+#screen-create .btn.xl,
+#screen-join .btn.xl,
+#screen-lobby .btn.xl { min-height: 56px !important; font-size: 1.05rem !important; }
+
+/* ---- 11.5 · inputs & fields ----------------------------------------- */
+#screen-local .field label,
+#screen-style .field label,
+#screen-create .field label,
+#screen-join .field label,
+#screen-lobby .field label {
+  color: var(--paper-ink-soft) !important;
+  font-weight: 700 !important;
+  font-size: .78rem !important;
+  letter-spacing: .06em !important;
+}
+#screen-local input,
+#screen-style input,
+#screen-create input,
+#screen-join input,
+#screen-lobby input {
+  border: 1px solid var(--paper-rule) !important;
+  border-radius: 2px !important;
+  background: var(--paper-0) !important;
+  color: var(--paper-ink) !important;
+  box-shadow: none !important;
+  font-family: var(--font) !important;
+}
+#screen-local input:focus,
+#screen-style input:focus,
+#screen-create input:focus,
+#screen-join input:focus,
+#screen-lobby input:focus {
+  border-color: var(--paper-ink) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(29, 25, 19, .08) !important;
+}
+#screen-join .code-input { font-family: var(--font-display) !important; font-weight: 800 !important; letter-spacing: .18em !important; text-align: center !important; }
+#screen-create .name-input,
+#screen-join .name-input { font-weight: 700 !important; }
+
+/* ---- 11.6 · segments, switches, colors ------------------------------- */
+#screen-local .seg button,
+#screen-style .seg button,
+#screen-create .seg button,
+#screen-join .seg button,
+#screen-lobby .seg button {
+  border: 1px solid var(--paper-ink-faint) !important;
+  border-radius: 2px !important;
+  background: transparent !important;
+  color: var(--paper-ink) !important;
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+}
+#screen-local .seg button.on,
+#screen-style .seg button.on,
+#screen-create .seg button.on,
+#screen-join .seg button.on,
+#screen-lobby .seg button.on {
+  background: var(--paper-ink) !important;
+  color: var(--paper-0) !important;
+  border-color: var(--paper-ink) !important;
+}
+#screen-lobby .switch { background: var(--paper-2) !important; border: 1px solid var(--paper-rule) !important; }
+#screen-lobby .switch[aria-checked="true"] { background: var(--paper-ink) !important; }
+#screen-lobby .switch i { background: var(--paper-0) !important; }
+
+/* ---- 11.7 · lobby: code card, slots, bench --------------------------- */
+#screen-lobby .code-card { padding: 14px !important; }
+#screen-lobby .room-code {
+  font-family: var(--font-display) !important;
+  font-size: clamp(22px, 5vw, 34px) !important;
+  font-weight: 800 !important;
+  letter-spacing: .16em !important;
+  color: var(--paper-ink) !important;
+  background: var(--paper-1) !important;
+  border: 1px dashed var(--paper-rule) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+#screen-lobby .slot {
+  border: 1px solid var(--paper-rule) !important;
+  border-radius: 2px !important;
+  background: var(--paper-0) !important;
+  box-shadow: none !important;
+  color: var(--paper-ink) !important;
+}
+#screen-lobby .slot.empty { background: var(--paper-1) !important; color: var(--paper-ink-soft) !important; }
+#screen-lobby .slot.me { border-color: var(--paper-ink) !important; }
+#screen-lobby .slot .avatar { background: var(--paper-2) !important; color: var(--paper-ink) !important; }
+#screen-lobby .slot-dot { background: var(--paper-red) !important; }
+#screen-lobby .lobby-bench .bench-actions .btn { min-height: 40px !important; }
+#screen-lobby .lobby-actions .muted { color: var(--paper-ink-soft) !important; }
+
+/* ---- 11.8 · customize (store) screen --------------------------------- */
+#screen-style .store-bar { border: 0 !important; border-bottom: 1px solid var(--paper-rule) !important; box-shadow: none !important; background: none !important; }
+#screen-style .store-wallet .coin-pill,
+#screen-style .store-wallet .gem-pill {
+  height: 34px !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--paper-ink-faint) !important;
+  border-radius: 2px !important;
+  background: transparent !important;
+  color: var(--paper-ink) !important;
+  box-shadow: none !important;
+}
+#screen-style .store-wallet .coin-pill img { display: none !important; }
+#screen-style .store-wallet .coin-pill::before {
+  content: ''; flex: 0 0 auto; width: 12px; height: 12px;
+  border: 2px solid var(--paper-ochre); border-radius: 50%;
+}
+#screen-style .store-wallet .gem-pill .gem {
+  width: 9px !important; height: 9px !important;
+  border-radius: 1px !important;
+  background: var(--paper-blue) !important;
+  transform: rotate(45deg);
+  box-shadow: none !important;
+}
+#screen-style .store-rail button {
+  border: 1px solid var(--paper-ink-faint) !important;
+  border-radius: 2px !important;
+  background: transparent !important;
+  color: var(--paper-ink) !important;
+  box-shadow: none !important;
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+}
+#screen-style .store-rail button.on {
+  background: var(--paper-ink) !important;
+  color: var(--paper-0) !important;
+  border-color: var(--paper-ink) !important;
+}
+#screen-style .store-rail button .ic { stroke: currentColor !important; }
+#screen-style .store-main { background: var(--paper-0) !important; border: 1px solid var(--paper-ink) !important; border-radius: 2px !important; box-shadow: 4px 4px 0 rgba(29,25,19,.1) !important; }
+#screen-style .store-preview { background: var(--paper-1) !important; border: 1px solid var(--paper-rule) !important; border-radius: 2px !important; }
+#screen-style .store-items { background: transparent !important; }
+#screen-style .store-bottom { border-top: 1px solid var(--paper-rule) !important; background: none !important; }
+#screen-style .store-price { color: var(--paper-ink) !important; font-family: var(--font-display) !important; font-weight: 700 !important; }
+#screen-style .store-price b { color: var(--paper-ink) !important; }
+#screen-style .store-apply {
+  border: 1px solid var(--paper-ink) !important;
+  border-radius: 2px !important;
+  background: var(--paper-ink) !important;
+  color: var(--paper-0) !important;
+  box-shadow: 4px 4px 0 var(--paper-red) !important;
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+}
+#screen-style .store-apply:hover { background: var(--paper-red) !important; box-shadow: 5px 5px 0 var(--paper-ink) !important; }
+
+/* ---- 11.9 · game screen chrome (board untouched) --------------------- */
+#screen-game .stage { background: none !important; }
+#screen-game .pods { background: none !important; }
+#screen-game .pod { border: 1px solid var(--paper-rule) !important; background: var(--paper-0) !important; box-shadow: none !important; border-radius: 2px !important; }
+#screen-game .board-wrap { filter: drop-shadow(0 12px 20px rgba(29, 25, 19, .18)) !important; }
+#screen-game .board-frame {
+  border: 1px solid var(--paper-ink) !important;
+  border-radius: 2px !important;
+  background: var(--paper-0) !important;
+  box-shadow: 4px 4px 0 rgba(29, 25, 19, .1) !important;
+  clip-path: none !important;
+}
+#screen-game .board-frame::before,
+#screen-game .board-frame::after { display: none !important; }
+#screen-game .table-rail { display: none !important; }
+#screen-game .pass-gate .pass-card { padding: 24px !important; }
+#screen-game .dock { background: none !important; }
+#screen-game .dock-side .dock-labelled,
+#screen-game .dock-side .n-icon {
+  border: 1px solid var(--paper-ink-faint) !important;
+  border-radius: 2px !important;
+  background: transparent !important;
+  color: var(--paper-ink) !important;
+  box-shadow: none !important;
+}
+#screen-game .dock-side .dock-labelled:hover,
+#screen-game .dock-side .n-icon:hover {
+  background: var(--paper-ink) !important;
+  color: var(--paper-0) !important;
+  border-color: var(--paper-ink) !important;
+}
+#screen-game .dock-side .dock-labelled b { color: inherit !important; }
+#screen-game .dice-well { background: var(--paper-2) !important; border: 1px solid var(--paper-rule) !important; border-radius: 2px !important; box-shadow: none !important; }
+#screen-game .chat-docked .chat-panel { background: var(--paper-0) !important; border: 1px solid var(--paper-ink) !important; border-radius: 2px !important; box-shadow: 4px 4px 0 rgba(29,25,19,.1) !important; color: var(--paper-ink) !important; }
+
+/* ---- 11.10 · muted text & tags -------------------------------------- */
+#screen-local .muted,
+#screen-style .muted,
+#screen-create .muted,
+#screen-join .muted,
+#screen-lobby .muted,
+#screen-game .muted { color: var(--paper-ink-soft) !important; }
+#screen-local .tag,
+#screen-style .tag,
+#screen-create .tag,
+#screen-join .tag,
+#screen-lobby .tag,
+#screen-game .tag { border: 1px solid var(--paper-rule) !important; border-radius: 2px !important; background: var(--paper-0) !important; color: var(--paper-ink) !important; box-shadow: none !important; }
+#screen-lobby .echo-tag { color: var(--paper-red) !important; border-color: var(--paper-red) !important; }
+
+/* ---- 11.11 · modals / dialogs / sheets -------------------------------- */
+.modal,
+.dialog,
+.sheet,
+.overlay-card {
+  background: var(--paper-0) !important;
+  border: 1px solid var(--paper-ink) !important;
+  border-radius: 2px !important;
+  box-shadow: 6px 6px 0 rgba(29, 25, 19, .14) !important;
+  color: var(--paper-ink) !important;
+  clip-path: none !important;
+}
+.modal .modal-head,
+.dialog .dialog-head { border-bottom: 1px solid var(--paper-rule) !important; background: none !important; }
+.modal .modal-foot,
+.dialog .dialog-foot { border-top: 1px solid var(--paper-rule) !important; background: none !important; }
+
+/* ---- 11.12 · narrow phones ------------------------------------------- */
+@media (max-width: 380px) {
+  #screen-local .bar,
+  #screen-style .bar,
+  #screen-create .bar,
+  #screen-join .bar,
+  #screen-lobby .bar,
+  #screen-game .bar { min-height: 52px !important; padding: 4px 8px !important; }
+  #screen-local .btn.icon,
+  #screen-style .btn.icon,
+  #screen-create .btn.icon,
+  #screen-join .btn.icon,
+  #screen-lobby .btn.icon,
+  #screen-game .btn.icon { width: 36px !important; height: 36px !important; }
+}
+
+/* ---- 11.13 · game board frame: paper, no dark court ------------------ */
+#screen-game .board-frame.gl-board {
+  background: var(--paper-0) !important;
+  border: 1px solid var(--paper-ink) !important;
+  border-radius: 2px !important;
+  box-shadow: 4px 4px 0 rgba(29, 25, 19, .1) !important;
+}
+#screen-game .board-frame.gl-board > svg#board { background: transparent !important; }
+#screen-game .board-frame { background: var(--paper-0) !important; }
+#screen-game .board-wrap { background: none !important; }
+/* keep the die's ivory face; drop the red offset shadow I added earlier */
+#screen-game .dice { box-shadow: none !important; }
+#screen-game .dice.mine { filter: none !important; }
+/* body behind every screen is stock, not the old dark navy */
+html, body { background-color: var(--paper-1) !important; }
+body { background: var(--paper-1) !important; }
+
+/* ---- 11.14 · game buttons: override neon's cyan/pink leftovers ------- */
+#screen-game #btn-surrender {
+  border: 1px solid var(--paper-red) !important;
+  background: transparent !important;
+  color: var(--paper-red) !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  border-radius: 2px !important;
+}
+#screen-game #btn-surrender .ic { stroke: var(--paper-red) !important; }
+#screen-game #btn-surrender:hover { background: var(--paper-red) !important; color: var(--paper-0) !important; }
+#screen-game #btn-surrender:hover .ic { stroke: var(--paper-0) !important; }
+
+/* dice: keep the ivory lacquer face, drop the cyan neon glow */
+#screen-game .dock .dice,
+#screen-game .dice {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  border-radius: 0 !important;
+}
+#screen-game .dice .cube .face {
+  border: 1px solid var(--paper-ink-faint) !important;
+  border-radius: 8px !important;
+  background: var(--paper-0) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .85), inset 0 -4px 0 rgba(29, 25, 19, .12) !important;
+}
+#screen-game .dice .cube .face i.on { background: var(--paper-ink) !important; box-shadow: none !important; }
+
+/* roll button stays the primary ink ticket */
+#screen-game #btn-roll,
+#screen-game .btn.roll {
+  background: var(--paper-ink) !important;
+  color: var(--paper-0) !important;
+  border: 1px solid var(--paper-ink) !important;
+  border-radius: 2px !important;
+  box-shadow: 4px 4px 0 var(--paper-red) !important;
+  clip-path: none !important;
+}
+#screen-game #btn-roll:hover:not(:disabled),
+#screen-game .btn.roll:hover:not(:disabled) { background: var(--paper-red) !important; box-shadow: 5px 5px 0 var(--paper-ink) !important; }
+#screen-game #btn-roll:disabled,
+#screen-game .btn.roll:disabled { background: var(--paper-2) !important; color: var(--paper-ink-soft) !important; box-shadow: none !important; border-color: var(--paper-rule) !important; }
+
+/* dock n-icons / labelled (chat, emoji, rewards, skins, themes, gifts) */
+#screen-game .dock-side .n-icon {
+  border: 1px solid var(--paper-ink-faint) !important;
+  background: transparent !important;
+  color: var(--paper-ink) !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  border-radius: 2px !important;
+}
+#screen-game .dock-side .n-icon:hover {
+  background: var(--paper-ink) !important;
+  color: var(--paper-0) !important;
+  border-color: var(--paper-ink) !important;
+}
+#screen-game .dock-side .n-icon .ic { stroke: currentColor !important; }
+
+/* ---- 11.15 · result modal on paper ----------------------------------- */
+#modal-result .sheet.result {
+  background: var(--paper-0) !important;
+  border: 1px solid var(--paper-ink) !important;
+  border-radius: 2px !important;
+  box-shadow: 6px 6px 0 rgba(29, 25, 19, .14) !important;
+  color: var(--paper-ink) !important;
+  clip-path: none !important;
+}
+#modal-result .res-hero .avatar.xl {
+  border: 2px solid var(--paper-ink) !important;
+  box-shadow: none !important;
+  background: var(--paper-2) !important;
+  color: var(--paper-ink) !important;
+}
+#modal-result .res-laurel { background: none !important; }
+#modal-result .res-place {
+  background: var(--paper-ink) !important;
+  color: var(--paper-0) !important;
+  border: 1px solid var(--paper-ink) !important;
+  box-shadow: none !important;
+}
+#modal-result #res-title {
+  background: var(--paper-ink) !important;
+  color: var(--paper-0) !important;
+  border: 1px solid var(--paper-ink) !important;
+  box-shadow: 3px 3px 0 var(--paper-red) !important;
+  transform: none !important;
+}
+#modal-result #res-title::before,
+#modal-result #res-title::after { display: none !important; }
+#modal-result .res-sub { color: var(--paper-ink-soft) !important; }
+#modal-result .res-row {
+  background: var(--paper-1) !important;
+  border: 1px solid var(--paper-rule) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  color: var(--paper-ink) !important;
+}
+#modal-result .res-row.win { border-color: var(--paper-ink) !important; box-shadow: 2px 2px 0 var(--paper-red) !important; }
+#modal-result .res-rank {
+  background: var(--paper-ink) !important;
+  color: var(--paper-0) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#modal-result .res-name { color: var(--paper-ink) !important; }
+#modal-result .res-coins { color: var(--paper-ochre) !important; }
+#modal-result .res-coins::before { content: '🪙 '; }
+#modal-result .prize-chip { background: var(--paper-0) !important; border: 1px solid var(--paper-ink) !important; color: var(--paper-ink) !important; border-radius: 2px !important; box-shadow: none !important; }
+#modal-result .prize-chip.level { background: var(--paper-red) !important; color: var(--paper-0) !important; border-color: var(--paper-red) !important; }
+#modal-result #btn-again,
+#modal-result .btn.primary {
+  background: var(--paper-ink) !important;
+  color: var(--paper-0) !important;
+  border: 1px solid var(--paper-ink) !important;
+  border-radius: 2px !important;
+  box-shadow: 4px 4px 0 var(--paper-red) !important;
+  clip-path: none !important;
+}
+#modal-result #btn-recap,
+#modal-result #btn-res-exit,
+#modal-result .btn.secondary {
+  background: transparent !important;
+  color: var(--paper-ink) !important;
+  border: 1px solid var(--paper-ink) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+}
+#modal-result .res-hero .avatar.xl { background: var(--paper-2) !important; }
