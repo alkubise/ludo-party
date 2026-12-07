@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c1012">
+<meta name="description" content="Operation Iron District — a mobile-first 3D tactical shooter prototype.">
+<title>Operation Iron District</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<div id="boot-veil"><span>ESTABLISHING UPLINK</span></div>
+
+<div id="hud">
+  <div class="hud-top">
+    <div class="panel vitals">
+      <div class="panel-label">VITALS</div>
+      <div class="bar"><div id="health-fill"></div></div>
+      <div class="vitals-row">
+        <span id="health-value">100</span><span class="unit">HP</span>
+        <span class="callsign">SGT. ROURKE</span>
+      </div>
+    </div>
+
+    <div class="objective">
+      <div class="obj-row">
+        <span class="obj-label">WAVE</span><span id="wave-value" class="obj-num">01</span>
+        <span class="obj-sep"></span>
+        <span class="obj-label">HOSTILES</span><span id="hostiles-value" class="obj-num hostile">0</span>
+        <span class="obj-sep"></span>
+        <span class="obj-label">KILLS</span><span id="kills-value" class="obj-num">0</span>
+      </div>
+      <div id="wave-name" class="wave-name">FIRST CONTACT</div>
+      <div id="wave-banner">
+        <div id="wave-banner-title">WAVE 01</div>
+        <div id="wave-banner-sub">HOSTILES INBOUND</div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="panel ammo">
+        <div class="panel-label" id="weapon-name">MK4 CARBINE</div>
+        <div class="ammo-row">
+          <span id="ammo-mag">30</span><span class="ammo-slash">/</span><span id="ammo-reserve">240</span>
+        </div>
+        <div class="ammo-sub">
+          <span class="frag-chip"><i></i>FRAG <b id="grenade-count">3</b></span>
+          <span class="ammo-hint"><kbd>R</kbd> RELOAD</span>
+        </div>
+      </div>
+      <div class="map-wrap">
+        <canvas id="minimap" width="224" height="224" aria-label="District minimap"></canvas>
+        <span class="map-tag">DISTRICT 07</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="weapon-slots">
+    <button class="wslot" data-slot="1"><span class="ws-key">1</span><span class="ws-name">MK4</span></button>
+    <button class="wslot locked" data-slot="2"><span class="ws-key">2</span><span class="ws-name">—</span></button>
+    <button class="wslot locked" data-slot="3"><span class="ws-key">3</span><span class="ws-name">—</span></button>
+    <button class="wslot locked" data-slot="4"><span class="ws-key">4</span><span class="ws-name">—</span></button>
+    <button class="wslot locked" data-slot="5"><span class="ws-key">5</span><span class="ws-name">—</span></button>
+  </div>
+
+  <div id="crosshair">
+    <span class="ch-dot"></span>
+    <span class="ch-line ch-up"></span>
+    <span class="ch-line ch-down"></span>
+    <span class="ch-line ch-left"></span>
+    <span class="ch-line ch-right"></span>
+  </div>
+  <div id="hitmarker"><span></span><span></span></div>
+  <div id="toast"></div>
+</div>
+
+<div id="damage"></div>
+<div id="vignette"></div>
+<div id="film-grain"></div>
+
+<div id="touch-controls">
+  <div class="stick-zone left">
+    <div id="stick-move" class="stick">
+      <div class="stick-ring"></div>
+      <div class="knob"></div>
+      <span class="stick-tag">MOVE</span>
+    </div>
+  </div>
+  <button id="btn-sprint" class="action-btn sprint">SPRINT</button>
+  <button id="btn-grenade" class="action-btn grenade">FRAG</button>
+  <button id="btn-swap" class="action-btn swap">SWAP</button>
+  <div class="stick-zone right">
+    <div id="stick-aim" class="stick aim">
+      <div class="stick-ring"></div>
+      <div class="knob"></div>
+      <span class="stick-tag">AIM / FIRE</span>
+    </div>
+  </div>
+  <button id="btn-reload" class="action-btn reload">RELOAD</button>
+</div>
+
+<div id="start-screen" class="overlay">
+  <div class="frame">
+    <div class="brush"></div>
+    <div class="start-inner">
+      <div class="eyebrow"><span class="dot"></span> PHASE 02 — TACTICAL COMBAT</div>
+      <h1>OPERATION<br><em>IRON DISTRICT</em></h1>
+      <p class="lede">A single contested block. Two storeys, a walkable rooftop, endless waves.
+        Own the street, breach the house, take the high ground.</p>
+
+      <div class="brief-grid">
+        <div class="brief-col">
+          <div class="brief-label">DESKTOP</div>
+          <div class="brief-line"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</div>
+          <div class="brief-line"><span class="mouse"></span> aim · <b>LMB</b> fire</div>
+          <div class="brief-line"><kbd>R</kbd> reload · <kbd>SHIFT</kbd> sprint</div>
+          <div class="brief-line"><kbd>1</kbd>–<kbd>5</kbd> weapons · <kbd>G</kbd> frag</div>
+        </div>
+        <div class="brief-col">
+          <div class="brief-label">MOBILE</div>
+          <div class="brief-line">Left thumb — move</div>
+          <div class="brief-line">Right thumb — aim &amp; fire</div>
+          <div class="brief-line"><b>FRAG</b> · <b>SWAP</b> · <b>RELOAD</b></div>
+        </div>
+        <div class="brief-col">
+          <div class="brief-label">TACTICS</div>
+          <div class="brief-line">Enter the house — the roof opens up</div>
+          <div class="brief-line">Weapon crates sit at the landmarks</div>
+          <div class="brief-line">Minimap: top right · loot blinks on it</div>
+        </div>
+      </div>
+
+      <div class="start-foot">
+        <button id="btn-deploy" class="deploy">DEPLOY</button>
+        <div class="quality-pick">
+          <span class="q-label">GRAPHICS</span>
+          <button data-quality="low">LOW</button>
+          <button data-quality="medium">MED</button>
+          <button data-quality="high">HIGH</button>
+        </div>
+      </div>
+      <div id="start-stats" class="start-stats"></div>
+      <div id="boot-error" class="boot-error"></div>
+    </div>
+  </div>
+</div>
+
+<div id="gameover-screen" class="overlay hidden">
+  <div class="frame small">
+    <div class="start-inner">
+      <div class="eyebrow danger"><span class="dot"></span> SIGNAL LOST</div>
+      <h1>MISSION<br><em>FAILED</em></h1>
+      <p class="lede">The district holds. Regroup and deploy again.</p>
+      <div id="death-stats" class="start-stats"></div>
+      <div class="start-foot">
+        <button id="btn-restart" class="deploy">REDEPLOY</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

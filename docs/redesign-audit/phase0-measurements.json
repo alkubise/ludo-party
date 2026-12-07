@@ -1,0 +1,3729 @@
+{
+  "capturedAt": "2026-12-03T12:25:44.277Z",
+  "menu": {
+    "mobile-portrait": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "doc": {
+        "sw": 390,
+        "cw": 390,
+        "sh": 844,
+        "ch": 844
+      },
+      "overflowX": false,
+      "overflowY": false,
+      "rects": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "right": 390,
+          "bottom": 844
+        },
+        "screen": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "right": 390,
+          "bottom": 844
+        },
+        "menu": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "right": 390,
+          "bottom": 844
+        },
+        "game": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "bar": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "stage": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "pods": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardWrap": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardFrame": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "board": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dockMid": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dice": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "roll": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "status": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "menuHero": {
+          "x": 12,
+          "y": 349.5,
+          "w": 366,
+          "h": 218.6,
+          "right": 378,
+          "bottom": 568.1
+        },
+        "play": {
+          "x": 12,
+          "y": 582.5,
+          "w": 366,
+          "h": 72.6,
+          "right": 378,
+          "bottom": 655
+        },
+        "join": {
+          "x": 230.9,
+          "y": 665,
+          "w": 103.1,
+          "h": 50.6,
+          "right": 334,
+          "bottom": 715.7
+        },
+        "settings": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTL": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTR": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podBR": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podBL": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      "boardAreaRatio": 0,
+      "boardWidthRatio": 0,
+      "boardSquare": null,
+      "boardInViewport": true,
+      "boardOverlapPods": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "boardOverlapDock": false,
+      "boardOverlapBar": false,
+      "podOverlapEachOther": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "visibleButtonCount": 10,
+      "smallButtonCount": 2,
+      "smallButtons": [
+        {
+          "id": "btn-install",
+          "cls": "n-install-go",
+          "w": 49.5,
+          "h": 38,
+          "label": "تثبيت"
+        },
+        {
+          "id": "btn-install-close",
+          "cls": "n-install-x",
+          "w": 30,
+          "h": 30,
+          "label": "إخفاء شريط التثبيت"
+        }
+      ],
+      "clippedText": [
+        {
+          "tag": "B",
+          "id": "",
+          "cls": "",
+          "sw": 202,
+          "cw": 202,
+          "sh": 19,
+          "ch": 17,
+          "text": "ثبّت لودو بارتي"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "btn-avatar-menu",
+          "cls": "pl-av",
+          "sw": 54,
+          "cw": 52,
+          "sh": 54,
+          "ch": 52,
+          "text": "🦇"
+        },
+        {
+          "tag": "B",
+          "id": "menu-coins",
+          "cls": "",
+          "sw": 9,
+          "cw": 9,
+          "sh": 22,
+          "ch": 20,
+          "text": "0"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 28,
+          "cw": 26,
+          "sh": 28,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 28,
+          "cw": 26,
+          "sh": 28,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 28,
+          "cw": 26,
+          "sh": 28,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "pp-die",
+          "sw": 40,
+          "cw": 38,
+          "sh": 40,
+          "ch": 38,
+          "text": ""
+        }
+      ]
+    },
+    "mobile-landscape": {
+      "viewport": {
+        "w": 844,
+        "h": 390
+      },
+      "doc": {
+        "sw": 844,
+        "cw": 844,
+        "sh": 390,
+        "ch": 390
+      },
+      "overflowX": false,
+      "overflowY": false,
+      "rects": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 844,
+          "h": 390,
+          "right": 844,
+          "bottom": 390
+        },
+        "screen": {
+          "x": 0,
+          "y": 0,
+          "w": 844,
+          "h": 390,
+          "right": 844,
+          "bottom": 390
+        },
+        "menu": {
+          "x": 0,
+          "y": 0,
+          "w": 844,
+          "h": 390,
+          "right": 844,
+          "bottom": 390
+        },
+        "game": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "bar": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "stage": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "pods": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardWrap": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardFrame": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "board": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dockMid": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dice": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "roll": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "status": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "menuHero": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "play": {
+          "x": 212,
+          "y": 180.5,
+          "w": 420,
+          "h": 54,
+          "right": 632,
+          "bottom": 234.5
+        },
+        "join": {
+          "x": 457.9,
+          "y": 244.5,
+          "w": 87.1,
+          "h": 40,
+          "right": 545,
+          "bottom": 284.5
+        },
+        "settings": {
+          "x": 595.3,
+          "y": 10,
+          "w": 44,
+          "h": 44,
+          "right": 639.3,
+          "bottom": 54
+        },
+        "podTL": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTR": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podBR": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podBL": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      "boardAreaRatio": 0,
+      "boardWidthRatio": 0,
+      "boardSquare": null,
+      "boardInViewport": true,
+      "boardOverlapPods": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "boardOverlapDock": false,
+      "boardOverlapBar": false,
+      "podOverlapEachOther": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "visibleButtonCount": 11,
+      "smallButtonCount": 5,
+      "smallButtons": [
+        {
+          "id": "btn-themes",
+          "cls": "side-btn",
+          "w": 132,
+          "h": 40,
+          "label": "المتجر"
+        },
+        {
+          "id": "btn-skins",
+          "cls": "side-btn",
+          "w": 132,
+          "h": 40,
+          "label": "المهام"
+        },
+        {
+          "id": "btn-rewards",
+          "cls": "side-btn",
+          "w": 132,
+          "h": 40,
+          "label": "المكافآت"
+        },
+        {
+          "id": "btn-join",
+          "cls": "pp-sub",
+          "w": 87.1,
+          "h": 40,
+          "label": "الغرف"
+        },
+        {
+          "id": "btn-quick",
+          "cls": "pp-sub",
+          "w": 150.8,
+          "h": 40,
+          "label": "اللعب مع الأصدقاء"
+        }
+      ],
+      "clippedText": [
+        {
+          "tag": "BUTTON",
+          "id": "btn-avatar-menu",
+          "cls": "pl-av",
+          "sw": 54,
+          "cw": 52,
+          "sh": 54,
+          "ch": 52,
+          "text": "🦇"
+        },
+        {
+          "tag": "B",
+          "id": "menu-coins",
+          "cls": "",
+          "sw": 9,
+          "cw": 9,
+          "sh": 22,
+          "ch": 20,
+          "text": "0"
+        },
+        {
+          "tag": "B",
+          "id": "menu-gems",
+          "cls": "",
+          "sw": 9,
+          "cw": 9,
+          "sh": 22,
+          "ch": 20,
+          "text": "0"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 28,
+          "cw": 28,
+          "sh": 28,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 28,
+          "cw": 28,
+          "sh": 28,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 28,
+          "cw": 28,
+          "sh": 28,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "pp-die",
+          "sw": 34,
+          "cw": 32,
+          "sh": 34,
+          "ch": 32,
+          "text": ""
+        }
+      ]
+    },
+    "tablet-portrait": {
+      "viewport": {
+        "w": 768,
+        "h": 1024
+      },
+      "doc": {
+        "sw": 768,
+        "cw": 768,
+        "sh": 1024,
+        "ch": 1024
+      },
+      "overflowX": false,
+      "overflowY": false,
+      "rects": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 768,
+          "h": 1024,
+          "right": 768,
+          "bottom": 1024
+        },
+        "screen": {
+          "x": 0,
+          "y": 0,
+          "w": 768,
+          "h": 1024,
+          "right": 768,
+          "bottom": 1024
+        },
+        "menu": {
+          "x": 0,
+          "y": 0,
+          "w": 768,
+          "h": 1024,
+          "right": 768,
+          "bottom": 1024
+        },
+        "game": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "bar": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "stage": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "pods": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardWrap": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardFrame": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "board": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dockMid": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dice": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "roll": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "status": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "menuHero": {
+          "x": 104,
+          "y": 408.5,
+          "w": 560,
+          "h": 257.6,
+          "right": 664,
+          "bottom": 666
+        },
+        "play": {
+          "x": 154,
+          "y": 683.4,
+          "w": 460,
+          "h": 84,
+          "right": 614,
+          "bottom": 767.4
+        },
+        "join": {
+          "x": 419.9,
+          "y": 777.4,
+          "w": 103.1,
+          "h": 56,
+          "right": 523,
+          "bottom": 833.4
+        },
+        "settings": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTL": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTR": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podBR": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podBL": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      "boardAreaRatio": 0,
+      "boardWidthRatio": 0,
+      "boardSquare": null,
+      "boardInViewport": true,
+      "boardOverlapPods": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "boardOverlapDock": false,
+      "boardOverlapBar": false,
+      "podOverlapEachOther": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "visibleButtonCount": 10,
+      "smallButtonCount": 2,
+      "smallButtons": [
+        {
+          "id": "btn-install",
+          "cls": "n-install-go",
+          "w": 57.5,
+          "h": 38,
+          "label": "تثبيت"
+        },
+        {
+          "id": "btn-install-close",
+          "cls": "n-install-x",
+          "w": 30,
+          "h": 30,
+          "label": "إخفاء شريط التثبيت"
+        }
+      ],
+      "clippedText": [
+        {
+          "tag": "B",
+          "id": "",
+          "cls": "",
+          "sw": 537,
+          "cw": 537,
+          "sh": 19,
+          "ch": 17,
+          "text": "ثبّت لودو بارتي"
+        },
+        {
+          "tag": "SPAN",
+          "id": "install-hint",
+          "cls": "",
+          "sw": 537,
+          "cw": 537,
+          "sh": 16,
+          "ch": 14,
+          "text": "أضف اللعبة إلى الشاشة الرئيسية لفتحها بس"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "btn-avatar-menu",
+          "cls": "pl-av",
+          "sw": 54,
+          "cw": 52,
+          "sh": 54,
+          "ch": 52,
+          "text": "🦇"
+        },
+        {
+          "tag": "B",
+          "id": "menu-coins",
+          "cls": "",
+          "sw": 9,
+          "cw": 9,
+          "sh": 22,
+          "ch": 20,
+          "text": "0"
+        },
+        {
+          "tag": "B",
+          "id": "menu-gems",
+          "cls": "",
+          "sw": 9,
+          "cw": 9,
+          "sh": 22,
+          "ch": 20,
+          "text": "0"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 28,
+          "cw": 26,
+          "sh": 28,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 28,
+          "cw": 26,
+          "sh": 28,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 28,
+          "cw": 26,
+          "sh": 28,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "pp-die",
+          "sw": 40,
+          "cw": 38,
+          "sh": 40,
+          "ch": 38,
+          "text": ""
+        }
+      ]
+    },
+    "tablet-landscape": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "doc": {
+        "sw": 1024,
+        "cw": 1024,
+        "sh": 768,
+        "ch": 768
+      },
+      "overflowX": false,
+      "overflowY": false,
+      "rects": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 768,
+          "right": 1024,
+          "bottom": 768
+        },
+        "screen": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 768,
+          "right": 1024,
+          "bottom": 768
+        },
+        "menu": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 768,
+          "right": 1024,
+          "bottom": 768
+        },
+        "game": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "bar": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "stage": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "pods": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardWrap": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardFrame": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "board": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dockMid": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dice": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "roll": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "status": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "menuHero": {
+          "x": 232,
+          "y": 280.5,
+          "w": 560,
+          "h": 221.1,
+          "right": 792,
+          "bottom": 501.6
+        },
+        "play": {
+          "x": 276.5,
+          "y": 514.7,
+          "w": 471,
+          "h": 66,
+          "right": 747.5,
+          "bottom": 580.7
+        },
+        "join": {
+          "x": 551.7,
+          "y": 590.7,
+          "w": 106.7,
+          "h": 46.1,
+          "right": 658.4,
+          "bottom": 636.8
+        },
+        "settings": {
+          "x": 771.3,
+          "y": 86.3,
+          "w": 44,
+          "h": 44,
+          "right": 815.3,
+          "bottom": 130.3
+        },
+        "podTL": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTR": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podBR": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podBL": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      "boardAreaRatio": 0,
+      "boardWidthRatio": 0,
+      "boardSquare": null,
+      "boardInViewport": true,
+      "boardOverlapPods": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "boardOverlapDock": false,
+      "boardOverlapBar": false,
+      "podOverlapEachOther": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "visibleButtonCount": 13,
+      "smallButtonCount": 2,
+      "smallButtons": [
+        {
+          "id": "btn-install",
+          "cls": "n-install-go",
+          "w": 57.5,
+          "h": 38,
+          "label": "تثبيت"
+        },
+        {
+          "id": "btn-install-close",
+          "cls": "n-install-x",
+          "w": 30,
+          "h": 30,
+          "label": "إخفاء شريط التثبيت"
+        }
+      ],
+      "clippedText": [
+        {
+          "tag": "B",
+          "id": "",
+          "cls": "",
+          "sw": 782,
+          "cw": 782,
+          "sh": 19,
+          "ch": 17,
+          "text": "ثبّت لودو بارتي"
+        },
+        {
+          "tag": "SPAN",
+          "id": "install-hint",
+          "cls": "",
+          "sw": 782,
+          "cw": 782,
+          "sh": 16,
+          "ch": 14,
+          "text": "أضف اللعبة إلى الشاشة الرئيسية لفتحها بس"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "btn-avatar-menu",
+          "cls": "pl-av",
+          "sw": 54,
+          "cw": 52,
+          "sh": 54,
+          "ch": 52,
+          "text": "🦇"
+        },
+        {
+          "tag": "B",
+          "id": "",
+          "cls": "",
+          "sw": 75,
+          "cw": 75,
+          "sh": 47,
+          "ch": 44,
+          "text": "لودو"
+        },
+        {
+          "tag": "B",
+          "id": "menu-coins",
+          "cls": "",
+          "sw": 9,
+          "cw": 9,
+          "sh": 22,
+          "ch": 20,
+          "text": "0"
+        },
+        {
+          "tag": "B",
+          "id": "menu-gems",
+          "cls": "",
+          "sw": 9,
+          "cw": 9,
+          "sh": 22,
+          "ch": 20,
+          "text": "0"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 29,
+          "cw": 26,
+          "sh": 29,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 29,
+          "cw": 26,
+          "sh": 29,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 29,
+          "cw": 26,
+          "sh": 29,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "pp-die",
+          "sw": 40,
+          "cw": 38,
+          "sh": 40,
+          "ch": 38,
+          "text": ""
+        }
+      ]
+    },
+    "desktop": {
+      "viewport": {
+        "w": 1366,
+        "h": 768
+      },
+      "doc": {
+        "sw": 1366,
+        "cw": 1366,
+        "sh": 768,
+        "ch": 768
+      },
+      "overflowX": false,
+      "overflowY": false,
+      "rects": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 1366,
+          "h": 768,
+          "right": 1366,
+          "bottom": 768
+        },
+        "screen": {
+          "x": 0,
+          "y": 0,
+          "w": 1366,
+          "h": 768,
+          "right": 1366,
+          "bottom": 768
+        },
+        "menu": {
+          "x": 0,
+          "y": 0,
+          "w": 1366,
+          "h": 768,
+          "right": 1366,
+          "bottom": 768
+        },
+        "game": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "bar": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "stage": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "pods": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardWrap": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardFrame": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "board": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dockMid": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dice": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "roll": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "status": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "menuHero": {
+          "x": 755.2,
+          "y": 329.8,
+          "w": 384,
+          "h": 290.9,
+          "right": 1139.2,
+          "bottom": 620.7
+        },
+        "play": {
+          "x": 196.9,
+          "y": 407.7,
+          "w": 520,
+          "h": 75,
+          "right": 716.9,
+          "bottom": 482.7
+        },
+        "join": {
+          "x": 497.1,
+          "y": 492.7,
+          "w": 107.2,
+          "h": 46.1,
+          "right": 604.4,
+          "bottom": 538.8
+        },
+        "settings": {
+          "x": 1105.9,
+          "y": 86.3,
+          "w": 44,
+          "h": 44,
+          "right": 1149.9,
+          "bottom": 130.3
+        },
+        "podTL": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTR": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podBR": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podBL": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      "boardAreaRatio": 0,
+      "boardWidthRatio": 0,
+      "boardSquare": null,
+      "boardInViewport": true,
+      "boardOverlapPods": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "boardOverlapDock": false,
+      "boardOverlapBar": false,
+      "podOverlapEachOther": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "visibleButtonCount": 13,
+      "smallButtonCount": 2,
+      "smallButtons": [
+        {
+          "id": "btn-install",
+          "cls": "n-install-go",
+          "w": 57.5,
+          "h": 38,
+          "label": "تثبيت"
+        },
+        {
+          "id": "btn-install-close",
+          "cls": "n-install-x",
+          "w": 30,
+          "h": 30,
+          "label": "إخفاء شريط التثبيت"
+        }
+      ],
+      "clippedText": [
+        {
+          "tag": "B",
+          "id": "",
+          "cls": "",
+          "sw": 1109,
+          "cw": 1109,
+          "sh": 19,
+          "ch": 17,
+          "text": "ثبّت لودو بارتي"
+        },
+        {
+          "tag": "SPAN",
+          "id": "install-hint",
+          "cls": "",
+          "sw": 1109,
+          "cw": 1109,
+          "sh": 16,
+          "ch": 14,
+          "text": "أضف اللعبة إلى الشاشة الرئيسية لفتحها بس"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "btn-avatar-menu",
+          "cls": "pl-av",
+          "sw": 54,
+          "cw": 52,
+          "sh": 54,
+          "ch": 52,
+          "text": "🦇"
+        },
+        {
+          "tag": "B",
+          "id": "",
+          "cls": "",
+          "sw": 92,
+          "cw": 92,
+          "sh": 59,
+          "ch": 57,
+          "text": "لودو"
+        },
+        {
+          "tag": "B",
+          "id": "menu-coins",
+          "cls": "",
+          "sw": 9,
+          "cw": 9,
+          "sh": 22,
+          "ch": 20,
+          "text": "0"
+        },
+        {
+          "tag": "B",
+          "id": "menu-gems",
+          "cls": "",
+          "sw": 9,
+          "cw": 9,
+          "sh": 22,
+          "ch": 20,
+          "text": "0"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 38,
+          "cw": 26,
+          "sh": 38,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 38,
+          "cw": 26,
+          "sh": 38,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 38,
+          "cw": 26,
+          "sh": 38,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "pp-die",
+          "sw": 44,
+          "cw": 41,
+          "sh": 44,
+          "ch": 41,
+          "text": ""
+        }
+      ]
+    },
+    "desktop-large": {
+      "viewport": {
+        "w": 1920,
+        "h": 1080
+      },
+      "doc": {
+        "sw": 1920,
+        "cw": 1920,
+        "sh": 1080,
+        "ch": 1080
+      },
+      "overflowX": false,
+      "overflowY": false,
+      "rects": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 1920,
+          "h": 1080,
+          "right": 1920,
+          "bottom": 1080
+        },
+        "screen": {
+          "x": 0,
+          "y": 0,
+          "w": 1920,
+          "h": 1080,
+          "right": 1920,
+          "bottom": 1080
+        },
+        "menu": {
+          "x": 0,
+          "y": 0,
+          "w": 1920,
+          "h": 1080,
+          "right": 1920,
+          "bottom": 1080
+        },
+        "game": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "bar": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "stage": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "pods": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardWrap": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardFrame": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "board": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dock": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dockMid": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "dice": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "roll": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "status": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "menuHero": {
+          "x": 962,
+          "y": 416.6,
+          "w": 560,
+          "h": 424.2,
+          "right": 1522,
+          "bottom": 840.9
+        },
+        "play": {
+          "x": 368,
+          "y": 549.8,
+          "w": 520,
+          "h": 88,
+          "right": 888,
+          "bottom": 637.8
+        },
+        "join": {
+          "x": 673.6,
+          "y": 647.8,
+          "w": 112.3,
+          "h": 56,
+          "right": 785.9,
+          "bottom": 703.8
+        },
+        "settings": {
+          "x": 1659.9,
+          "y": 94,
+          "w": 44,
+          "h": 44,
+          "right": 1703.9,
+          "bottom": 138
+        },
+        "podTL": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTR": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podBR": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podBL": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        }
+      },
+      "boardAreaRatio": 0,
+      "boardWidthRatio": 0,
+      "boardSquare": null,
+      "boardInViewport": true,
+      "boardOverlapPods": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "boardOverlapDock": false,
+      "boardOverlapBar": false,
+      "podOverlapEachOther": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "visibleButtonCount": 13,
+      "smallButtonCount": 2,
+      "smallButtons": [
+        {
+          "id": "btn-install",
+          "cls": "n-install-go",
+          "w": 57.5,
+          "h": 38,
+          "label": "تثبيت"
+        },
+        {
+          "id": "btn-install-close",
+          "cls": "n-install-x",
+          "w": 30,
+          "h": 30,
+          "label": "إخفاء شريط التثبيت"
+        }
+      ],
+      "clippedText": [
+        {
+          "tag": "B",
+          "id": "",
+          "cls": "",
+          "sw": 1663,
+          "cw": 1663,
+          "sh": 19,
+          "ch": 17,
+          "text": "ثبّت لودو بارتي"
+        },
+        {
+          "tag": "SPAN",
+          "id": "install-hint",
+          "cls": "",
+          "sw": 1663,
+          "cw": 1663,
+          "sh": 16,
+          "ch": 14,
+          "text": "أضف اللعبة إلى الشاشة الرئيسية لفتحها بس"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "btn-avatar-menu",
+          "cls": "pl-av",
+          "sw": 54,
+          "cw": 52,
+          "sh": 54,
+          "ch": 52,
+          "text": "🦇"
+        },
+        {
+          "tag": "B",
+          "id": "",
+          "cls": "",
+          "sw": 92,
+          "cw": 92,
+          "sh": 59,
+          "ch": 57,
+          "text": "لودو"
+        },
+        {
+          "tag": "B",
+          "id": "menu-coins",
+          "cls": "",
+          "sw": 9,
+          "cw": 9,
+          "sh": 22,
+          "ch": 20,
+          "text": "0"
+        },
+        {
+          "tag": "B",
+          "id": "menu-gems",
+          "cls": "",
+          "sw": 9,
+          "cw": 9,
+          "sh": 22,
+          "ch": 20,
+          "text": "0"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 40,
+          "cw": 26,
+          "sh": 40,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 40,
+          "cw": 26,
+          "sh": 40,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "side-ic",
+          "sw": 40,
+          "cw": 26,
+          "sh": 40,
+          "ch": 26,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "pp-die",
+          "sw": 51,
+          "cw": 48,
+          "sh": 51,
+          "ch": 48,
+          "text": ""
+        }
+      ]
+    }
+  },
+  "game": {
+    "mobile-portrait": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "doc": {
+        "sw": 390,
+        "cw": 390,
+        "sh": 844,
+        "ch": 844
+      },
+      "overflowX": false,
+      "overflowY": false,
+      "rects": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "right": 390,
+          "bottom": 844
+        },
+        "screen": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "right": 390,
+          "bottom": 844
+        },
+        "menu": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "game": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "right": 390,
+          "bottom": 844
+        },
+        "bar": {
+          "x": 8,
+          "y": 68.5,
+          "w": 374,
+          "h": 53,
+          "right": 382,
+          "bottom": 121.5
+        },
+        "stage": {
+          "x": 8,
+          "y": 125.5,
+          "w": 374,
+          "h": 648,
+          "right": 382,
+          "bottom": 773.5
+        },
+        "pods": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardWrap": {
+          "x": 8,
+          "y": 229.5,
+          "w": 374,
+          "h": 374,
+          "right": 382,
+          "bottom": 603.5
+        },
+        "boardFrame": {
+          "x": 8,
+          "y": 229.5,
+          "w": 374,
+          "h": 374,
+          "right": 382,
+          "bottom": 603.5
+        },
+        "board": {
+          "x": 12,
+          "y": 233.5,
+          "w": 366,
+          "h": 366,
+          "right": 378,
+          "bottom": 599.5
+        },
+        "dock": {
+          "x": 8,
+          "y": 609.5,
+          "w": 374,
+          "h": 164,
+          "right": 382,
+          "bottom": 773.5
+        },
+        "dockMid": {
+          "x": 17,
+          "y": 667.5,
+          "w": 356,
+          "h": 48,
+          "right": 373,
+          "bottom": 715.5
+        },
+        "dice": {
+          "x": 17,
+          "y": 667.5,
+          "w": 48,
+          "h": 48,
+          "right": 65,
+          "bottom": 715.5
+        },
+        "roll": {
+          "x": 74,
+          "y": 677.5,
+          "w": 299,
+          "h": 38,
+          "right": 373,
+          "bottom": 715.5
+        },
+        "status": {
+          "x": 186.2,
+          "y": 671.5,
+          "w": 74.5,
+          "h": 14.9,
+          "right": 260.8,
+          "bottom": 686.4
+        },
+        "menuHero": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "play": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "join": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "settings": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTL": {
+          "x": 8,
+          "y": 125.5,
+          "w": 182,
+          "h": 46,
+          "right": 190,
+          "bottom": 171.5
+        },
+        "podTR": {
+          "x": 200,
+          "y": 125.5,
+          "w": 182,
+          "h": 46,
+          "right": 382,
+          "bottom": 171.5
+        },
+        "podBR": {
+          "x": 200,
+          "y": 177.5,
+          "w": 182,
+          "h": 46,
+          "right": 382,
+          "bottom": 223.5
+        },
+        "podBL": {
+          "x": 8,
+          "y": 177.5,
+          "w": 182,
+          "h": 46,
+          "right": 190,
+          "bottom": 223.5
+        }
+      },
+      "boardAreaRatio": 0.407,
+      "boardWidthRatio": 0.938,
+      "boardSquare": 1,
+      "boardInViewport": true,
+      "boardOverlapPods": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "boardOverlapDock": false,
+      "boardOverlapBar": false,
+      "podOverlapEachOther": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "visibleButtonCount": 13,
+      "smallButtonCount": 2,
+      "smallButtons": [
+        {
+          "id": "g-code",
+          "cls": "code-pill",
+          "w": 104.9,
+          "h": 34,
+          "label": "غرفة#RHNQLنسخ"
+        },
+        {
+          "id": "btn-roll",
+          "cls": "btn primary roll pulse",
+          "w": 299,
+          "h": 38,
+          "label": "ارمِ النرد"
+        }
+      ],
+      "clippedText": [
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "sr-only",
+          "sw": 20,
+          "cw": 1,
+          "sh": 17,
+          "ch": 1,
+          "text": "نسخ"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "dice",
+          "cls": "dice idle mine",
+          "sw": 46,
+          "cw": 46,
+          "sh": 48,
+          "ch": 46,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "dice-announce",
+          "cls": "sr-only",
+          "sw": 43,
+          "cw": 1,
+          "sh": 22,
+          "ch": 1,
+          "text": "النرد: 1"
+        }
+      ]
+    },
+    "mobile-landscape": {
+      "viewport": {
+        "w": 844,
+        "h": 390
+      },
+      "doc": {
+        "sw": 844,
+        "cw": 844,
+        "sh": 390,
+        "ch": 390
+      },
+      "overflowX": false,
+      "overflowY": false,
+      "rects": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 844,
+          "h": 390,
+          "right": 844,
+          "bottom": 390
+        },
+        "screen": {
+          "x": 0,
+          "y": 0,
+          "w": 844,
+          "h": 390,
+          "right": 844,
+          "bottom": 390
+        },
+        "menu": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "game": {
+          "x": 0,
+          "y": 0,
+          "w": 844,
+          "h": 390,
+          "right": 844,
+          "bottom": 390
+        },
+        "bar": {
+          "x": 8,
+          "y": 6,
+          "w": 828,
+          "h": 53,
+          "right": 836,
+          "bottom": 59
+        },
+        "stage": {
+          "x": 8,
+          "y": 63,
+          "w": 828,
+          "h": 319,
+          "right": 836,
+          "bottom": 382
+        },
+        "pods": {
+          "x": 8,
+          "y": 63,
+          "w": 138,
+          "h": 319,
+          "right": 146,
+          "bottom": 382
+        },
+        "boardWrap": {
+          "x": 257,
+          "y": 63,
+          "w": 318,
+          "h": 319,
+          "right": 575,
+          "bottom": 382
+        },
+        "boardFrame": {
+          "x": 257,
+          "y": 63,
+          "w": 318,
+          "h": 319,
+          "right": 575,
+          "bottom": 382
+        },
+        "board": {
+          "x": 261.1,
+          "y": 68.1,
+          "w": 309.7,
+          "h": 308.7,
+          "right": 570.9,
+          "bottom": 376.9
+        },
+        "dock": {
+          "x": 686,
+          "y": 98.8,
+          "w": 150,
+          "h": 247.4,
+          "right": 836,
+          "bottom": 346.2
+        },
+        "dockMid": {
+          "x": 756.6,
+          "y": 160.8,
+          "w": 72.7,
+          "h": 123.4,
+          "right": 829.4,
+          "bottom": 284.2
+        },
+        "dice": {
+          "x": 771,
+          "y": 160.8,
+          "w": 44,
+          "h": 44,
+          "right": 815,
+          "bottom": 204.8
+        },
+        "roll": {
+          "x": 756.6,
+          "y": 234.2,
+          "w": 72.7,
+          "h": 50,
+          "right": 829.4,
+          "bottom": 284.2
+        },
+        "status": {
+          "x": 756.6,
+          "y": 216.8,
+          "w": 72.7,
+          "h": 14.4,
+          "right": 829.4,
+          "bottom": 231.2
+        },
+        "menuHero": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "play": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "join": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "settings": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTL": {
+          "x": 8,
+          "y": 63,
+          "w": 138,
+          "h": 76,
+          "right": 146,
+          "bottom": 139
+        },
+        "podTR": {
+          "x": 8,
+          "y": 144,
+          "w": 138,
+          "h": 76,
+          "right": 146,
+          "bottom": 220
+        },
+        "podBR": {
+          "x": 8,
+          "y": 225,
+          "w": 138,
+          "h": 76,
+          "right": 146,
+          "bottom": 301
+        },
+        "podBL": {
+          "x": 8,
+          "y": 306,
+          "w": 138,
+          "h": 76,
+          "right": 146,
+          "bottom": 382
+        }
+      },
+      "boardAreaRatio": 0.29,
+      "boardWidthRatio": 0.367,
+      "boardSquare": 1.003,
+      "boardInViewport": true,
+      "boardOverlapPods": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "boardOverlapDock": false,
+      "boardOverlapBar": false,
+      "podOverlapEachOther": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "visibleButtonCount": 13,
+      "smallButtonCount": 1,
+      "smallButtons": [
+        {
+          "id": "g-code",
+          "cls": "code-pill",
+          "w": 140.1,
+          "h": 34,
+          "label": "غرفة#RHNQLنسخ"
+        }
+      ],
+      "clippedText": [
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "sr-only",
+          "sw": 23,
+          "cw": 1,
+          "sh": 19,
+          "ch": 1,
+          "text": "نسخ"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "gp-count",
+          "sw": 55,
+          "cw": 55,
+          "sh": 22,
+          "ch": 19,
+          "text": "4/4لاعبين"
+        },
+        {
+          "tag": "B",
+          "id": "g-count",
+          "cls": "",
+          "sw": 22,
+          "cw": 22,
+          "sh": 22,
+          "ch": 19,
+          "text": "4/4"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "dice",
+          "cls": "dice idle mine",
+          "sw": 42,
+          "cw": 42,
+          "sh": 44,
+          "ch": 42,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "dice-announce",
+          "cls": "sr-only",
+          "sw": 43,
+          "cw": 1,
+          "sh": 22,
+          "ch": 1,
+          "text": "النرد: 1"
+        }
+      ]
+    },
+    "tablet-portrait": {
+      "viewport": {
+        "w": 768,
+        "h": 1024
+      },
+      "doc": {
+        "sw": 768,
+        "cw": 768,
+        "sh": 1024,
+        "ch": 1024
+      },
+      "overflowX": false,
+      "overflowY": false,
+      "rects": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 768,
+          "h": 1024,
+          "right": 768,
+          "bottom": 1024
+        },
+        "screen": {
+          "x": 0,
+          "y": 0,
+          "w": 768,
+          "h": 1024,
+          "right": 768,
+          "bottom": 1024
+        },
+        "menu": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "game": {
+          "x": 0,
+          "y": 0,
+          "w": 768,
+          "h": 1024,
+          "right": 768,
+          "bottom": 1024
+        },
+        "bar": {
+          "x": 140,
+          "y": 6,
+          "w": 620,
+          "h": 53,
+          "right": 760,
+          "bottom": 59
+        },
+        "stage": {
+          "x": 8,
+          "y": 63,
+          "w": 752,
+          "h": 1014,
+          "right": 760,
+          "bottom": 1077
+        },
+        "pods": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardWrap": {
+          "x": 8,
+          "y": 183,
+          "w": 752,
+          "h": 752,
+          "right": 760,
+          "bottom": 935
+        },
+        "boardFrame": {
+          "x": 8,
+          "y": 183,
+          "w": 752,
+          "h": 752,
+          "right": 760,
+          "bottom": 935
+        },
+        "board": {
+          "x": 12.2,
+          "y": 187.2,
+          "w": 743.6,
+          "h": 743.6,
+          "right": 755.8,
+          "bottom": 930.8
+        },
+        "dock": {
+          "x": 15.4,
+          "y": 941,
+          "w": 737.3,
+          "h": 136,
+          "right": 752.6,
+          "bottom": 1077
+        },
+        "dockMid": {
+          "x": 26.4,
+          "y": 1006,
+          "w": 182.8,
+          "h": 62,
+          "right": 209.1,
+          "bottom": 1068
+        },
+        "dice": {
+          "x": 26.4,
+          "y": 1006,
+          "w": 62,
+          "h": 62,
+          "right": 88.4,
+          "bottom": 1068
+        },
+        "roll": {
+          "x": 102.8,
+          "y": 1012,
+          "w": 104,
+          "h": 50,
+          "right": 206.8,
+          "bottom": 1062
+        },
+        "status": {
+          "x": 71.7,
+          "y": 1010,
+          "w": 92.1,
+          "h": 19.5,
+          "right": 163.8,
+          "bottom": 1029.5
+        },
+        "menuHero": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "play": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "join": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "settings": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTL": {
+          "x": 8,
+          "y": 63,
+          "w": 369.9,
+          "h": 54,
+          "right": 377.9,
+          "bottom": 117
+        },
+        "podTR": {
+          "x": 390.1,
+          "y": 63,
+          "w": 369.9,
+          "h": 54,
+          "right": 760,
+          "bottom": 117
+        },
+        "podBR": {
+          "x": 390.1,
+          "y": 123,
+          "w": 369.9,
+          "h": 54,
+          "right": 760,
+          "bottom": 177
+        },
+        "podBL": {
+          "x": 8,
+          "y": 123,
+          "w": 369.9,
+          "h": 54,
+          "right": 377.9,
+          "bottom": 177
+        }
+      },
+      "boardAreaRatio": 0.703,
+      "boardWidthRatio": 0.968,
+      "boardSquare": 1,
+      "boardInViewport": true,
+      "boardOverlapPods": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "boardOverlapDock": false,
+      "boardOverlapBar": false,
+      "podOverlapEachOther": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "visibleButtonCount": 13,
+      "smallButtonCount": 1,
+      "smallButtons": [
+        {
+          "id": "g-code",
+          "cls": "code-pill",
+          "w": 104.9,
+          "h": 34,
+          "label": "غرفة#RHNQLنسخ"
+        }
+      ],
+      "clippedText": [
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "sr-only",
+          "sw": 20,
+          "cw": 1,
+          "sh": 17,
+          "ch": 1,
+          "text": "نسخ"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "dice",
+          "cls": "dice idle mine",
+          "sw": 63,
+          "cw": 60,
+          "sh": 64,
+          "ch": 60,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "dice-announce",
+          "cls": "sr-only",
+          "sw": 43,
+          "cw": 1,
+          "sh": 22,
+          "ch": 1,
+          "text": "النرد: 1"
+        }
+      ]
+    },
+    "tablet-landscape": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "doc": {
+        "sw": 1024,
+        "cw": 1024,
+        "sh": 768,
+        "ch": 768
+      },
+      "overflowX": false,
+      "overflowY": false,
+      "rects": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 768,
+          "right": 1024,
+          "bottom": 768
+        },
+        "screen": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 768,
+          "right": 1024,
+          "bottom": 768
+        },
+        "menu": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "game": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 768,
+          "right": 1024,
+          "bottom": 768
+        },
+        "bar": {
+          "x": 8,
+          "y": 6,
+          "w": 1008,
+          "h": 53,
+          "right": 1016,
+          "bottom": 59
+        },
+        "stage": {
+          "x": 8,
+          "y": 65,
+          "w": 1008,
+          "h": 695,
+          "right": 1016,
+          "bottom": 760
+        },
+        "pods": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardWrap": {
+          "x": 232.4,
+          "y": 65,
+          "w": 559.3,
+          "h": 594.5,
+          "right": 791.6,
+          "bottom": 659.5
+        },
+        "boardFrame": {
+          "x": 232.4,
+          "y": 65,
+          "w": 559.3,
+          "h": 594.5,
+          "right": 791.6,
+          "bottom": 659.5
+        },
+        "board": {
+          "x": 220.4,
+          "y": 88.3,
+          "w": 583.3,
+          "h": 548,
+          "right": 803.6,
+          "bottom": 636.3
+        },
+        "dock": {
+          "x": 232.4,
+          "y": 669.5,
+          "w": 559.3,
+          "h": 90.5,
+          "right": 791.6,
+          "bottom": 760
+        },
+        "dockMid": {
+          "x": 452,
+          "y": 678.5,
+          "w": 222,
+          "h": 72.5,
+          "right": 674,
+          "bottom": 751
+        },
+        "dice": {
+          "x": 452,
+          "y": 683.8,
+          "w": 62,
+          "h": 62,
+          "right": 514,
+          "bottom": 745.8
+        },
+        "roll": {
+          "x": 526,
+          "y": 701,
+          "w": 148,
+          "h": 50,
+          "right": 674,
+          "bottom": 751
+        },
+        "status": {
+          "x": 554,
+          "y": 678.5,
+          "w": 92.1,
+          "h": 19.5,
+          "right": 646,
+          "bottom": 698
+        },
+        "menuHero": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "play": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "join": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "settings": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTL": {
+          "x": 8,
+          "y": 65,
+          "w": 208,
+          "h": 54,
+          "right": 216,
+          "bottom": 119
+        },
+        "podTR": {
+          "x": 808,
+          "y": 65,
+          "w": 208,
+          "h": 54,
+          "right": 1016,
+          "bottom": 119
+        },
+        "podBR": {
+          "x": 808,
+          "y": 605.5,
+          "w": 208,
+          "h": 54,
+          "right": 1016,
+          "bottom": 659.5
+        },
+        "podBL": {
+          "x": 8,
+          "y": 605.5,
+          "w": 208,
+          "h": 54,
+          "right": 216,
+          "bottom": 659.5
+        }
+      },
+      "boardAreaRatio": 0.406,
+      "boardWidthRatio": 0.57,
+      "boardSquare": 1.064,
+      "boardInViewport": true,
+      "boardOverlapPods": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "boardOverlapDock": false,
+      "boardOverlapBar": false,
+      "podOverlapEachOther": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "visibleButtonCount": 13,
+      "smallButtonCount": 1,
+      "smallButtons": [
+        {
+          "id": "g-code",
+          "cls": "code-pill",
+          "w": 140.1,
+          "h": 34,
+          "label": "غرفة#RHNQLنسخ"
+        }
+      ],
+      "clippedText": [
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "gl-die",
+          "sw": 32,
+          "cw": 30,
+          "sh": 37,
+          "ch": 37,
+          "text": ""
+        },
+        {
+          "tag": "B",
+          "id": "",
+          "cls": "",
+          "sw": 87,
+          "cw": 87,
+          "sh": 21,
+          "ch": 16,
+          "text": "لودو بارتي"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "sr-only",
+          "sw": 26,
+          "cw": 1,
+          "sh": 22,
+          "ch": 1,
+          "text": "نسخ"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "gp-count",
+          "sw": 94,
+          "cw": 94,
+          "sh": 22,
+          "ch": 19,
+          "text": "4/4لاعبين"
+        },
+        {
+          "tag": "B",
+          "id": "g-count",
+          "cls": "",
+          "sw": 22,
+          "cw": 22,
+          "sh": 22,
+          "ch": 19,
+          "text": "4/4"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "dice",
+          "cls": "dice idle mine",
+          "sw": 63,
+          "cw": 60,
+          "sh": 64,
+          "ch": 60,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "dice-announce",
+          "cls": "sr-only",
+          "sw": 43,
+          "cw": 1,
+          "sh": 22,
+          "ch": 1,
+          "text": "النرد: 1"
+        }
+      ]
+    },
+    "desktop": {
+      "viewport": {
+        "w": 1366,
+        "h": 768
+      },
+      "doc": {
+        "sw": 1366,
+        "cw": 1366,
+        "sh": 768,
+        "ch": 768
+      },
+      "overflowX": false,
+      "overflowY": false,
+      "rects": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 1366,
+          "h": 768,
+          "right": 1366,
+          "bottom": 768
+        },
+        "screen": {
+          "x": 0,
+          "y": 0,
+          "w": 1366,
+          "h": 768,
+          "right": 1366,
+          "bottom": 768
+        },
+        "menu": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "game": {
+          "x": 0,
+          "y": 0,
+          "w": 1366,
+          "h": 768,
+          "right": 1366,
+          "bottom": 768
+        },
+        "bar": {
+          "x": 8,
+          "y": 6,
+          "w": 1350,
+          "h": 53,
+          "right": 1358,
+          "bottom": 59
+        },
+        "stage": {
+          "x": 8,
+          "y": 65,
+          "w": 1350,
+          "h": 695,
+          "right": 1358,
+          "bottom": 760
+        },
+        "pods": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardWrap": {
+          "x": 232,
+          "y": 65,
+          "w": 590,
+          "h": 594.5,
+          "right": 822,
+          "bottom": 659.5
+        },
+        "boardFrame": {
+          "x": 232,
+          "y": 65,
+          "w": 590,
+          "h": 594.5,
+          "right": 822,
+          "bottom": 659.5
+        },
+        "board": {
+          "x": 236.8,
+          "y": 74.3,
+          "w": 580.5,
+          "h": 576,
+          "right": 817.3,
+          "bottom": 650.3
+        },
+        "dock": {
+          "x": 232,
+          "y": 669.5,
+          "w": 590,
+          "h": 90.5,
+          "right": 822,
+          "bottom": 760
+        },
+        "dockMid": {
+          "x": 447.1,
+          "y": 678.5,
+          "w": 222,
+          "h": 72.5,
+          "right": 669.1,
+          "bottom": 751
+        },
+        "dice": {
+          "x": 447.1,
+          "y": 683.8,
+          "w": 62,
+          "h": 62,
+          "right": 509.1,
+          "bottom": 745.8
+        },
+        "roll": {
+          "x": 521.1,
+          "y": 701,
+          "w": 148,
+          "h": 50,
+          "right": 669.1,
+          "bottom": 751
+        },
+        "status": {
+          "x": 549,
+          "y": 678.5,
+          "w": 92.1,
+          "h": 19.5,
+          "right": 641.1,
+          "bottom": 698
+        },
+        "menuHero": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "play": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "join": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "settings": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTL": {
+          "x": 8,
+          "y": 65,
+          "w": 204,
+          "h": 54,
+          "right": 212,
+          "bottom": 119
+        },
+        "podTR": {
+          "x": 842,
+          "y": 65,
+          "w": 204,
+          "h": 54,
+          "right": 1046,
+          "bottom": 119
+        },
+        "podBR": {
+          "x": 842,
+          "y": 605.5,
+          "w": 204,
+          "h": 54,
+          "right": 1046,
+          "bottom": 659.5
+        },
+        "podBL": {
+          "x": 8,
+          "y": 605.5,
+          "w": 204,
+          "h": 54,
+          "right": 212,
+          "bottom": 659.5
+        }
+      },
+      "boardAreaRatio": 0.319,
+      "boardWidthRatio": 0.425,
+      "boardSquare": 1.008,
+      "boardInViewport": true,
+      "boardOverlapPods": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "boardOverlapDock": false,
+      "boardOverlapBar": false,
+      "podOverlapEachOther": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "visibleButtonCount": 15,
+      "smallButtonCount": 1,
+      "smallButtons": [
+        {
+          "id": "g-code",
+          "cls": "code-pill",
+          "w": 140.1,
+          "h": 34,
+          "label": "غرفة#RHNQLنسخ"
+        }
+      ],
+      "clippedText": [
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "gl-die",
+          "sw": 32,
+          "cw": 30,
+          "sh": 37,
+          "ch": 37,
+          "text": ""
+        },
+        {
+          "tag": "B",
+          "id": "",
+          "cls": "",
+          "sw": 87,
+          "cw": 87,
+          "sh": 21,
+          "ch": 16,
+          "text": "لودو بارتي"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "sr-only",
+          "sw": 26,
+          "cw": 1,
+          "sh": 22,
+          "ch": 1,
+          "text": "نسخ"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "gp-count",
+          "sw": 94,
+          "cw": 94,
+          "sh": 22,
+          "ch": 19,
+          "text": "4/4لاعبين"
+        },
+        {
+          "tag": "B",
+          "id": "g-count",
+          "cls": "",
+          "sw": 22,
+          "cw": 22,
+          "sh": 22,
+          "ch": 19,
+          "text": "4/4"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "dice",
+          "cls": "dice idle mine",
+          "sw": 63,
+          "cw": 60,
+          "sh": 64,
+          "ch": 60,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "dice-announce",
+          "cls": "sr-only",
+          "sw": 43,
+          "cw": 1,
+          "sh": 22,
+          "ch": 1,
+          "text": "النرد: 1"
+        }
+      ]
+    },
+    "desktop-large": {
+      "viewport": {
+        "w": 1920,
+        "h": 1080
+      },
+      "doc": {
+        "sw": 1920,
+        "cw": 1920,
+        "sh": 1080,
+        "ch": 1080
+      },
+      "overflowX": false,
+      "overflowY": false,
+      "rects": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 1920,
+          "h": 1080,
+          "right": 1920,
+          "bottom": 1080
+        },
+        "screen": {
+          "x": 0,
+          "y": 0,
+          "w": 1920,
+          "h": 1080,
+          "right": 1920,
+          "bottom": 1080
+        },
+        "menu": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "game": {
+          "x": 0,
+          "y": 0,
+          "w": 1920,
+          "h": 1080,
+          "right": 1920,
+          "bottom": 1080
+        },
+        "bar": {
+          "x": 8,
+          "y": 6,
+          "w": 1904,
+          "h": 53,
+          "right": 1912,
+          "bottom": 59
+        },
+        "stage": {
+          "x": 8,
+          "y": 65,
+          "w": 1904,
+          "h": 1007,
+          "right": 1912,
+          "bottom": 1072
+        },
+        "pods": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "boardWrap": {
+          "x": 344,
+          "y": 65,
+          "w": 920,
+          "h": 906.5,
+          "right": 1264,
+          "bottom": 971.5
+        },
+        "boardFrame": {
+          "x": 344,
+          "y": 65,
+          "w": 920,
+          "h": 906.5,
+          "right": 1264,
+          "bottom": 971.5
+        },
+        "board": {
+          "x": 357.8,
+          "y": 65.3,
+          "w": 892.5,
+          "h": 906,
+          "right": 1250.3,
+          "bottom": 971.3
+        },
+        "dock": {
+          "x": 449.7,
+          "y": 981.5,
+          "w": 708.6,
+          "h": 90.5,
+          "right": 1158.3,
+          "bottom": 1072
+        },
+        "dockMid": {
+          "x": 724.1,
+          "y": 990.5,
+          "w": 222,
+          "h": 72.5,
+          "right": 946.1,
+          "bottom": 1063
+        },
+        "dice": {
+          "x": 724.1,
+          "y": 995.8,
+          "w": 62,
+          "h": 62,
+          "right": 786.1,
+          "bottom": 1057.8
+        },
+        "roll": {
+          "x": 798.1,
+          "y": 1013,
+          "w": 148,
+          "h": 50,
+          "right": 946.1,
+          "bottom": 1063
+        },
+        "status": {
+          "x": 826,
+          "y": 990.5,
+          "w": 92.1,
+          "h": 19.5,
+          "right": 918.1,
+          "bottom": 1010
+        },
+        "menuHero": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "play": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "join": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "settings": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "podTL": {
+          "x": 8,
+          "y": 65,
+          "w": 204,
+          "h": 54,
+          "right": 212,
+          "bottom": 119
+        },
+        "podTR": {
+          "x": 1396,
+          "y": 65,
+          "w": 204,
+          "h": 54,
+          "right": 1600,
+          "bottom": 119
+        },
+        "podBR": {
+          "x": 1396,
+          "y": 917.5,
+          "w": 204,
+          "h": 54,
+          "right": 1600,
+          "bottom": 971.5
+        },
+        "podBL": {
+          "x": 8,
+          "y": 917.5,
+          "w": 204,
+          "h": 54,
+          "right": 212,
+          "bottom": 971.5
+        }
+      },
+      "boardAreaRatio": 0.39,
+      "boardWidthRatio": 0.465,
+      "boardSquare": 0.985,
+      "boardInViewport": true,
+      "boardOverlapPods": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "boardOverlapDock": false,
+      "boardOverlapBar": false,
+      "podOverlapEachOther": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "visibleButtonCount": 15,
+      "smallButtonCount": 1,
+      "smallButtons": [
+        {
+          "id": "g-code",
+          "cls": "code-pill",
+          "w": 140.1,
+          "h": 34,
+          "label": "غرفة#RHNQLنسخ"
+        }
+      ],
+      "clippedText": [
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "gl-die",
+          "sw": 32,
+          "cw": 30,
+          "sh": 37,
+          "ch": 37,
+          "text": ""
+        },
+        {
+          "tag": "B",
+          "id": "",
+          "cls": "",
+          "sw": 87,
+          "cw": 87,
+          "sh": 21,
+          "ch": 16,
+          "text": "لودو بارتي"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "sr-only",
+          "sw": 26,
+          "cw": 1,
+          "sh": 22,
+          "ch": 1,
+          "text": "نسخ"
+        },
+        {
+          "tag": "SPAN",
+          "id": "",
+          "cls": "gp-count",
+          "sw": 94,
+          "cw": 94,
+          "sh": 22,
+          "ch": 19,
+          "text": "4/4لاعبين"
+        },
+        {
+          "tag": "B",
+          "id": "g-count",
+          "cls": "",
+          "sw": 22,
+          "cw": 22,
+          "sh": 22,
+          "ch": 19,
+          "text": "4/4"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "dice",
+          "cls": "dice idle mine",
+          "sw": 63,
+          "cw": 60,
+          "sh": 64,
+          "ch": 60,
+          "text": ""
+        },
+        {
+          "tag": "SPAN",
+          "id": "dice-announce",
+          "cls": "sr-only",
+          "sw": 43,
+          "cw": 1,
+          "sh": 22,
+          "ch": 1,
+          "text": "النرد: 1"
+        }
+      ]
+    }
+  },
+  "runtime": {
+    "screen": "screen-game",
+    "boardChildren": 871,
+    "diceFaces": 6,
+    "pods": 4
+  }
+}

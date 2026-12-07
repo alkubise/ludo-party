@@ -1,0 +1,108 @@
+{
+  "phase": 0,
+  "captured_at": "2026-12-03 (six viewports) / 2026-12-04 (768x1024 added on review)",
+  "app_version": "7.9.6",
+  "commit": "5db1682",
+  "server": "PORT=3111 node server.js",
+  "browser": "Google Chrome headless (new), CDP, deviceScaleFactor 1, cache disabled, fresh profile",
+  "state_preparation": "localStorage + sessionStorage cleared before each menu capture; menu -> play -> create -> add 3 bots -> start for each gameplay capture",
+  "viewports": ["2560x1440", "1920x1080", "1366x768", "1024x768", "768x1024", "844x390", "390x844"],
+  "assumption": "The repository documents four canonical viewports (1920x1080, 1366x768, 844x390, 390x844). Phase 0 originally asked for six, so 2560x1440 and 1024x768 were added as the upper desktop and tablet extremes. On review 768x1024 (tablet portrait) was added as a seventh canonical baseline; it is distinct from the phones because its width sits above the 760px compact rules and inside the 900px portrait rules. 2560x1440 is retained as an additional stretch test.",
+  "files": [
+    "menu-2560x1440.png", "game-2560x1440.png",
+    "menu-1920x1080.png", "game-1920x1080.png",
+    "menu-1366x768.png", "game-1366x768.png",
+    "menu-1024x768.png", "game-1024x768.png",
+    "menu-768x1024.png", "game-768x1024.png",
+    "menu-844x390.png", "game-844x390.png",
+    "menu-390x844.png", "game-390x844.png"
+  ],
+  "measurements": {
+    "2560x1440": {
+      "scroll": { "scrollWidth": 2560, "innerWidth": 2560, "scrollHeight": 1440, "innerHeight": 1440 },
+      "menu": { "stage": [1220, 1139], "hero": [560, 424], "cta": [520, 88] },
+      "game": {
+        "board": [1252.5, 906], "boardAspect": 1.383,
+        "boardWrap": [920, 1266.5], "dock": [708.6, 90.5],
+        "chat": [292, 1367], "pods": 4, "status": [92.1, 19.5]
+      }
+    },
+    "1920x1080": {
+      "scroll": { "scrollWidth": 1920, "innerWidth": 1920, "scrollHeight": 1080, "innerHeight": 1080 },
+      "menu": { "stage": [1220, 780], "hero": [560, 424], "cta": [520, 88] },
+      "game": {
+        "board": [893, 906], "boardAspect": 0.986,
+        "dock": [709, 91], "pods": 4
+      }
+    },
+    "1366x768": {
+      "scroll": { "scrollWidth": 1366, "innerWidth": 1366, "scrollHeight": 768, "innerHeight": 768 },
+      "menu": { "stage": [1060, 487], "hero": [384, 291], "cta": [520, 75] },
+      "game": {
+        "board": [581, 576], "boardAspect": 1.009,
+        "dock": [590, 91], "pods": 4
+      }
+    },
+    "1024x768": {
+      "scroll": { "scrollWidth": 1024, "innerWidth": 1024, "scrollHeight": 768, "innerHeight": 768 },
+      "menu": { "stage": [560, 522], "hero": [560, 221], "cta": [471, 66] },
+      "game": {
+        "board": [583.3, 548], "boardAspect": 1.064,
+        "boardWrap": [559.3, 594.5], "dock": [559.3, 90.5],
+        "chat": "display:none", "pods": 4,
+        "pod2GapToBoard": 4.3
+      }
+    },
+    "768x1024": {
+      "scroll": { "scrollWidth": 768, "innerWidth": 768, "scrollHeight": 1024, "innerHeight": 1024 },
+      "menu": { "stage": [560, 679.9], "hero": [560, 257.6], "cta": [460, 84], "heroVisible": true },
+      "game": {
+        "board": [743.6, 743.6], "boardAspect": 1.0, "boardHeightPct": 72.6,
+        "boardWrap": [752, 752], "stage": [752, 1014], "dock": [737.3, 136],
+        "chat": "display:none", "pods": 4, "podsLayout": "2x2 at top (y=63..177)",
+        "status": [92.1, 19.5], "roll": [104, 50],
+        "statusRollOverlapPx": 17.5,
+        "dockBottomVsViewportPx": 53,
+        "rollVisibleHeightPx": 12,
+        "statusBottomVsViewportPx": 5.5
+      }
+    },
+    "844x390": {
+      "scroll": { "scrollWidth": 844, "innerWidth": 844, "scrollHeight": 390, "innerHeight": 390 },
+      "menu": { "stage": [720, 239], "hero": "display:none", "cta": [420, 54] },
+      "game": {
+        "board": [309.7, 308.7], "boardAspect": 1.003,
+        "boardWrap": [318, 319], "dock": [150, 247.4],
+        "chat": "display:none", "pods": 4
+      }
+    },
+    "390x844": {
+      "scroll": { "scrollWidth": 390, "innerWidth": 390, "scrollHeight": 844, "innerHeight": 844 },
+      "menu": { "stage": [366, 506], "hero": [366, 219], "cta": [366, 73] },
+      "game": {
+        "board": [366, 366], "boardAspect": 1.0,
+        "boardWrap": [374, 374], "dock": [374, 164],
+        "chat": "display:none", "pods": 4,
+        "statusRect": { "x": 190.4, "y": 671.5, "w": 66.2, "h": 14.9 },
+        "rollRect": { "x": 74, "y": 677.5, "w": 299, "h": 38 },
+        "statusRollOverlapPx": 8.9
+      }
+    }
+  },
+  "defects": [
+    { "id": "D1", "severity": "P0", "title": "Board box is not square at desktop/tablet and overflows its frame", "evidence": "2560: 1252.5x906 board vs 920x1266.5 wrap; 1024: 583.3x548 vs 559.3x594.5" },
+    { "id": "D2", "severity": "P1", "title": "No scaling above 1920", "evidence": "board 906px tall at both 1080 and 1440 heights; menu stage 1220 at both 1920 and 2560" },
+    { "id": "D3", "severity": "P1", "title": "Board below the 78% benchmark at 1366, 1024 and 768x1024", "evidence": "75.0%, 71.4% and 72.6% of viewport height" },
+    { "id": "D4", "severity": "P0", "title": "Turn status overlaps the roll button in portrait", "evidence": "390x844: status 671.5-686.4 vs roll starting at 677.5 (8.9px overlap); 768x1024: 17.5px overlap" },
+    { "id": "D5", "severity": "P2", "title": "Pod cards sit 4.3px from the board at 1024", "evidence": "board right edge 803.7 vs pod left 808" },
+    { "id": "D6", "severity": "P2", "title": "Menu underuses wide viewports", "evidence": "1220/2560 = 47.7% width; 560/1024 = 54.7%; 560/768 = 72.9%" },
+    { "id": "D7", "severity": "P0", "title": "Dock is clipped below the viewport at 768x1024, hiding the roll button", "evidence": "dock y=941 h=136 ends at 1077 vs viewport 1024; status ends at 1029.5; roll spans 1012-1062 so only 12px of 50px is visible; scrollHeight still reports 1024, so the control cannot be reached" }
+  ],
+  "not_verified": [
+    "shop, rewards, lobby, result and Echo screens were not captured",
+    "live token movement / capture / finish was not visually exercised",
+    "WebGL-disabled fallback and prefers-reduced-motion were not exercised",
+    "no real devices, no DPR > 1",
+    "npm test was not run in this read-only phase"
+  ]
+}

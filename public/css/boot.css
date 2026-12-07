@@ -1,0 +1,137 @@
+/* ---------------------------------------------------------------------------
+   OWNERSHIP MAP (Phase 1) — boot overlay only.
+   Owns: #boot, #boot-fill, #boot-status, #boot-version; top layer (z 9000).
+   Do not change its stacking order: nothing may cover the boot screen.
+   --------------------------------------------------------------------------- */
+
+/* ==========================================================================
+   Ludo Party — boot (loading) screen
+   ========================================================================== */
+
+/* ---------------- loading screen ---------------- */
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  background: var(--bg-texture);
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity .6s var(--ease-out), visibility .6s;
+}
+
+#boot.boot--done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.boot-scene {
+  position: absolute;
+  inset: -3%;
+  background: var(--bg-texture);
+}
+
+#boot::before {
+  content: none;
+}
+
+.boot-inner {
+  position: relative;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  text-align: center;
+  animation: bootIn .7s var(--ease-back) both;
+}
+
+@keyframes bootIn {
+  from { opacity: 0; transform: translateY(18px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.boot-logo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 26px 12px 18px;
+  border: 3px solid var(--gold-1);
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, var(--g1), var(--g2) 58%, var(--g4));
+  box-shadow: 0 20px 44px rgba(1, 7, 16, .2), inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -4px 0 rgba(111, 74, 6, .28);
+}
+
+.boot-dice { display: block; line-height: 0; }
+.boot-dice svg {
+  width: clamp(58px, 7.6vw, 92px);
+  height: auto;
+  transform: rotate(-8deg);
+  filter: drop-shadow(0 10px 16px rgba(1, 7, 16, .5));
+}
+
+.boot-word { text-align: start; }
+.boot-word b {
+  display: block;
+  font-size: clamp(1.7rem, 3.6vw, 2.9rem);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink-0);
+}
+
+.boot-word i {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: clamp(.72rem, 1.1vw, .95rem);
+  font-weight: 800;
+  letter-spacing: .26em;
+  color: var(--text-gold);
+}
+
+.boot-tag {
+  margin: 0;
+  font-size: clamp(.85rem, 1.3vw, 1.05rem);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.boot-bar {
+  width: min(440px, 66vw);
+  height: 16px;
+}
+
+.boot-status {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: .88rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.boot-meta {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 16px 22px calc(22px + env(safe-area-inset-bottom));
+  font-size: .82rem;
+  color: var(--muted-2);
+  text-align: center;
+  border-top: 1px solid var(--line);
+  background: var(--panel-texture);
+  width: 100%;
+}
+
+.boot-meta b { color: var(--text-gold); }
+.boot-sep { opacity: .45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-inner { animation: none !important; }
+}

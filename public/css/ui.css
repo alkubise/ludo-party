@@ -1,0 +1,292 @@
+/* ---------------------------------------------------------------------------
+   OWNERSHIP MAP (Phase 1) — shared UI primitives.
+   Owns: .n-* components, base buttons, bars, toasts, install bar.
+   Does not own: screen composition (screens.css) or the final finish (lumen).
+   --------------------------------------------------------------------------- */
+
+/* ==========================================================================
+   Ludo Party — shared UI primitives
+   Every new component is prefixed with n- so the legacy stylesheet can stay
+   in place, untouched, until the old screens are retired.
+   ========================================================================== */
+
+/* ---------- panels ---------- */
+.n-panel {
+  background: linear-gradient(180deg, var(--panel), var(--felt-2));
+  border: 2px solid var(--gold-2);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-md), var(--sh-inset);
+  color: var(--text);
+}
+
+.n-panel--wood {
+  background: linear-gradient(180deg, var(--gold-0), var(--surface-soft));
+  border-color: var(--gold-2);
+}
+
+/* gold rim wrapper: the black-velvet + brass plate of the reference */
+.n-plate {
+  position: relative;
+  padding: 6px;
+  border-radius: var(--r-xl);
+  background: linear-gradient(160deg, var(--gold-0), var(--gold-2) 42%, var(--gold-3));
+  box-shadow: var(--sh-lg), var(--sh-inset);
+}
+
+.n-plate > * {
+  border-radius: calc(var(--r-xl) - 6px);
+}
+
+/* ---------- buttons ---------- */
+.n-btn {
+  --btn-bg: linear-gradient(180deg, var(--surface-soft), var(--panel));
+  --btn-edge: var(--gold-2);
+  --btn-text: var(--text);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  padding: .62em 1.15em;
+  min-height: 44px;
+  font-family: var(--font);
+  font-weight: 900;
+  font-size: 1rem;
+  line-height: 1.1;
+  color: var(--btn-text);
+  background: var(--btn-bg);
+  border: 2px solid var(--btn-edge);
+  border-radius: var(--r-pill);
+  box-shadow: var(--sh-sm), var(--sh-inset), inset 0 -3px 0 rgba(1, 7, 16, .16);
+  text-shadow: none;
+  cursor: pointer;
+  transition: transform .12s var(--ease-out), filter .18s var(--ease-out), box-shadow .18s var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.n-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.n-btn:active:not(:disabled) { transform: translateY(2px) scale(.985); box-shadow: var(--sh-xs), inset 0 2px 6px rgba(1, 7, 16, .45); }
+.n-btn:disabled { opacity: .5; cursor: not-allowed; filter: grayscale(.35); }
+
+.n-btn:focus-visible,
+.n-icon:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* primary play button — candy green with gold rim (reference) */
+.n-btn--play {
+  --btn-bg: linear-gradient(180deg, var(--green-2), var(--green-d));
+  --btn-edge: var(--gold-1);
+  --btn-text: #ffffff;
+  font-size: 1.5rem;
+  letter-spacing: .01em;
+  padding: .7em 1.6em;
+  border-radius: var(--r-pill);
+  box-shadow: 0 14px 30px rgba(22, 163, 74, .45), var(--sh-inset), inset 0 -5px 0 rgba(1, 7, 16, .28);
+}
+
+.n-btn--gold {
+  --btn-bg: linear-gradient(180deg, var(--gold-0), var(--gold-1) 55%, var(--gold-2));
+  --btn-edge: var(--gold-3);
+  --btn-text: var(--ink-0);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+}
+
+.n-btn--amber {
+  --btn-bg: linear-gradient(180deg, var(--amber-0), var(--amber-1) 55%, var(--amber-2));
+  --btn-edge: var(--gold-1);
+  --btn-text: var(--ink-0);
+}
+
+.n-btn--ghost {
+  --btn-bg: linear-gradient(180deg, var(--indigo-2), var(--indigo-3));
+  --btn-edge: var(--indigo-1);
+  --btn-text: #ffffff;
+  font-weight: 700;
+}
+
+.n-btn--sm { font-size: .88rem; min-height: 36px; padding: .45em .9em; }
+.n-btn--block { display: flex; width: 100%; }
+
+/* ---------- icon buttons (sound / bell / gear / exit) ---------- */
+.n-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: var(--r-md);
+  border: 2px solid var(--gold-2);
+  background: var(--panel-texture);
+  box-shadow: var(--sh-sm), inset 0 1px 0 rgba(255,255,255,.08);
+  cursor: pointer;
+  transition: transform .12s var(--ease-out), filter .18s var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.n-icon:hover { filter: brightness(1.12); }
+.n-icon:active { transform: translateY(2px) scale(.97); }
+.n-icon svg { width: 26px; height: 26px; stroke: var(--gold-2); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.n-icon img { width: 76%; height: 76%; object-fit: contain; }
+/* admin / gift affordances reuse the same icon button shell */
+.n-icon.gift-button, .btn.icon.gift-button { font-size: 22px; line-height: 1; }
+.n-icon.on { border-color: var(--p3); box-shadow: 0 0 14px color-mix(in srgb, var(--p3) 35%, transparent), inset 0 1px 0 rgba(255, 255, 255, .3); }
+
+/* absolute badge (unread messages / notifications) */
+.n-badge {
+  position: absolute;
+  inset-inline-end: -4px;
+  inset-block-start: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  font-size: .68rem;
+  font-weight: 900;
+  color: #ffffff;
+  background: linear-gradient(180deg, var(--r1), var(--r2));
+  border: 2px solid var(--g0);
+  border-radius: var(--r-pill);
+  box-shadow: var(--sh-xs);
+}
+
+/* ---------- pills / chips ---------- */
+.n-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  padding: .35em .8em;
+  font-weight: 800;
+  font-size: .9rem;
+  color: var(--text);
+  background: var(--panel-texture);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  box-shadow: var(--sh-xs), inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+/* ---------- progress bars (XP, loading) ---------- */
+.n-bar {
+  position: relative;
+  height: 14px;
+  border-radius: var(--r-pill);
+  background: var(--line);
+  box-shadow: inset 0 1px 2px rgba(1, 7, 16, .12), 0 0 0 2px var(--gold-2);
+  overflow: hidden;
+}
+
+.n-bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--gr1), var(--green-1) 55%, var(--green-2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+  transition: width .35s var(--ease-out);
+}
+
+.n-bar--gold > i {
+  background: linear-gradient(180deg, var(--gold-0), var(--gold-1) 55%, var(--gold-2));
+}
+
+/* ---------- misc ---------- */
+.n-muted { color: var(--muted); }
+.n-center { text-align: center; }
+.n-row { display: flex; align-items: center; gap: 10px; }
+.n-col { display: flex; flex-direction: column; gap: 10px; }
+.n-spacer { flex: 1 1 auto; }
+
+.n-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- optional install bar ---------- */
+.n-install {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  margin: calc(6px + var(--st)) 12px 0;
+  padding: 8px 10px;
+  border: 1.5px solid var(--gold-2);
+  border-radius: 16px;
+  background: var(--panel-texture);
+  color: var(--text);
+  box-shadow: var(--sh-sm), inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+.n-install[hidden] { display: none; }
+
+.n-install-ic {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: var(--gold-0);
+  color: var(--text-gold);
+}
+
+.n-install-ic .ic { width: 18px; height: 18px; stroke: currentColor; fill: none; }
+
+.n-install-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.n-install-copy b { font-size: .9rem; }
+.n-install-copy span { font-size: .75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.n-install-go {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--gold-1), var(--gold-3));
+  color: var(--ink-0);
+  font-size: .82rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.n-install-x {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.n-install-x:hover { background: var(--surface-muted); color: var(--text); }
+.install-steps { margin: 0 0 10px; padding-inline-start: 22px; line-height: 1.7; }
+
+@media (max-width: 420px) {
+  .n-install { margin-inline: 8px; gap: 7px; padding: 7px 8px; }
+  .n-install-ic { width: 30px; height: 30px; }
+  .n-install-go { padding-inline: 10px; }
+  .n-install-copy span { white-space: normal; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .n-btn, .n-icon, .n-bar > i { transition: none !important; }
+}

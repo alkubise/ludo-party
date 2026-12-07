@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071322">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ludo Party">
+<title>Ludo Party | لودو بارتي</title>
+<meta name="description" content="لودو بارتي — العب لودو أونلاين مع أصدقائك: غرف خاصة، روبوتات، دردشة وتخصيص القطع واللوحة. ابدأ من هاتفك خلال ثوانٍ.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icons/app-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="modulepreload" href="/js/pawns3d.js?v=8.13.1">
+<link rel="modulepreload" href="/js/board3d.js?v=8.13.1">
+<link rel="modulepreload" href="/vendor/three.module.js">
+
+<link rel="stylesheet" href="/css/style.css?v=8.13.1">
+<link rel="stylesheet" href="/css/tokens.css?v=8.13.1">
+<link rel="stylesheet" href="/css/ui.css?v=8.13.1">
+<link rel="stylesheet" href="/css/boot.css?v=8.13.1">
+<link rel="stylesheet" href="/css/menu.css?v=8.13.1">
+<link rel="stylesheet" href="/css/screens.css?v=8.13.1">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="ludo-version" content="8.13.1">
+<link rel="stylesheet" href="/css/party.css?v=8.13.1">
+<link rel="stylesheet" href="/css/reference.css?v=8.13.1">
+<link rel="stylesheet" href="/css/tournament.css?v=8.13.1">
+<link rel="stylesheet" href="/css/neon.css?v=8.13.1">
+<link rel="stylesheet" href="/css/lumen.css?v=8.13.1">
+</head>
+<body data-screen="menu">
+<h1 class="sr-only">Ludo Party — لودو بارتي</h1>
+
+<!-- LOADING SCREEN -->
+<div id="boot" role="status" aria-live="polite" data-i18n-aria="loadingAria" aria-label="جارٍ تحميل لودو بارتي">
+  <div class="boot-scene" aria-hidden="true"></div>
+  <div class="boot-inner">
+    <div class="boot-logo">
+      <span class="boot-dice" aria-hidden="true">
+        <svg viewBox="0 0 72 72" role="presentation">
+          <rect x="3" y="3" width="66" height="66" rx="17" fill="url(#bdEdge)"/>
+          <rect x="7.5" y="7.5" width="57" height="57" rx="13" fill="url(#bdFace)"/>
+          <g fill="#241c63">
+            <circle cx="24" cy="24" r="5.6"/><circle cx="48" cy="24" r="5.6"/>
+            <circle cx="36" cy="36" r="5.6"/>
+            <circle cx="24" cy="48" r="5.6"/><circle cx="48" cy="48" r="5.6"/>
+          </g>
+          <path d="M12 15c4-4 10-6 16-5" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="boot-word"><b>لودو بارتي</b><i>Ludo Party</i></span>
+    </div>
+    <p class="boot-tag" data-i18n="tagline">العب لودو مع أصدقائك أونلاين</p>
+    <div class="boot-bar n-bar n-bar--gold"><i id="boot-fill"></i></div>
+    <p class="boot-status" id="boot-status" data-i18n="loadingFiles">جارٍ تحميل الملفات…</p>
+  </div>
+  <div class="boot-meta">
+    <span class="boot-ver"><span data-i18n="versionWord">الإصدار</span> <b id="boot-version">8.13.1</b></span>
+    <span class="boot-sep" aria-hidden="true">•</span>
+    <span><span data-i18n="credit">تصميم وتطوير</span>: <b>ليث الكبيسي</b></span>
+    <span class="boot-sep" aria-hidden="true">•</span>
+    <span data-i18n="rights">© 2026 Ludo Party — جميع الحقوق محفوظة</span>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="bdFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eadfc4"/>
+    </linearGradient>
+    <linearGradient id="bdEdge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#d9a53c"/>
+    </linearGradient>
+    <linearGradient id="lauG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4c0"/><stop offset=".45" stop-color="#f4c856"/><stop offset="1" stop-color="#b4761b"/>
+    </linearGradient>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 1112 0c0 4 1.6 5.6 2 6.2.3.4 0 1-.6 1H4.6c-.6 0-.9-.6-.6-1C4.4 14.6 6 13 6 9z"/><path d="M10 19a2 2 0 004 0"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4.5 13.4H11L10 22l8.6-11.6H12L13 2z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 006.4 0l3-3a4.5 4.5 0 10-6.4-6.4l-1.5 1.5"/><path d="M14 10a4.5 4.5 0 00-6.4 0l-3 3A4.5 4.5 0 109 19.4l1.5-1.5"/></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.6"/><path d="M3 20a6.5 6.5 0 0113 0"/><path d="M18.5 7v6M15.5 10h6"/></symbol>
+    <symbol id="i-pawn" viewBox="0 0 44 72">
+      <ellipse cx="22" cy="66" rx="18" ry="5.4" fill="currentColor" opacity=".9"/>
+      <path d="M22 19c7.4 0 10 4.4 10 4.4 0 4.2-2.6 6.2-4.2 8.2 6.6 3.2 11.6 9.6 13.6 21.4 1 5.4 1.2 8.6 1.2 8.6H2.4s.2-3.2 1.2-8.6C5.6 41.2 10.6 34.8 17.2 31.6 15.6 29.6 13 27.6 13 23.4c0 0 1.6-4.4 9-4.4z" fill="currentColor"/>
+      <circle cx="22" cy="11.6" r="9.6" fill="currentColor"/>
+      <ellipse cx="18.4" cy="8" rx="3.1" ry="2.4" fill="#fff" opacity=".5"/>
+      <path d="M8.6 55.5h26.8" stroke="#fff" stroke-opacity=".3" stroke-width="2.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.3M12 17.2v.1"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 012-2h9"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M15 8l4 4-4 4M19 12H9"/></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.2 4.2 0 007 0M9 9.5v.5M15 9.5v.5"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 19.5v.1M3 3l18 18"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5z" fill="currentColor"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 011 1v10a1 1 0 01-1 1h-8l-5 4v-4H4a1 1 0 01-1-1V6a1 1 0 011-1z"/><path d="M8 10h8M8 13h5"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.4 0 2-1 1.6-2-.5-1.2.3-2.4 1.7-2.4H17a4 4 0 004-4c0-5-4-9.6-9-9.6z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0112 0M16 5.2a3.2 3.2 0 010 6M18 14.5a6 6 0 013 5.5"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13"/><path d="M12 7C9.5 7 7 6.2 7 4.4 7 3.1 8 2.5 9 2.5c1.6 0 2.6 1.7 3 4.5zm0 0c2.5 0 5-.8 5-2.6 0-1.3-1-1.9-2-1.9-1.6 0-2.6 1.7-3 4.5z"/></symbol>
+    <symbol id="i-chest" viewBox="0 0 24 24"><path d="M3 9.5 5 5h14l2 4.5v9.5H3z"/><path d="M3 9.5h18M8.5 9.5V5M15.5 9.5V5M10.2 13.5h3.6l1.2 2.6-3 2-3-2z"/></symbol>
+    <symbol id="i-gem" viewBox="0 0 24 24"><path d="M7 3h10l4 5-9 13L3 8z"/><path d="M3 8h18M7 3l2 5 3 13 3-13 2-5"/></symbol>
+    <symbol id="i-themes" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M12 3v18M4 7.5l8 4.5 8-4.5M4 16.5l8-4.5 8 4.5"/></symbol>
+    <symbol id="i-die" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></symbol>
+    <symbol id="i-crest" viewBox="0 0 48 48"><path d="M14 3h20l11 11v20L34 45H14L3 34V14z" fill="currentColor" opacity=".16"/><path d="M14 3h20l11 11v20L34 45H14L3 34V14z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M24 8 15 17h18zM8 24l7-7v14zM40 24l-7-7v14zM24 40l-9-9h18z" fill="currentColor" opacity=".42"/><circle cx="24" cy="24" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  </defs>
+</svg>
+
+<div id="app">
+  <div id="bg"></div>
+
+  <!-- MENU -->
+  <section id="screen-menu" class="screen menu-screen active">
+    <div class="menu-bg" aria-hidden="true"></div>
+    <div class="n-install" id="install-bar" hidden>
+      <span class="n-install-ic" aria-hidden="true"><svg class="ic"><use href="#i-share"/></svg></span>
+      <div class="n-install-copy"><b data-i18n="installTitle"></b><span id="install-hint" data-i18n="installAndroid"></span></div>
+      <button class="n-install-go" id="btn-install" type="button" data-i18n="installBtn"></button>
+      <button class="n-install-x" id="btn-install-close" type="button" data-i18n-aria="installClose" aria-label="إخفاء">&times;</button>
+    </div>
+    <button id="btn-style" hidden type="button" aria-hidden="true"></button>
+
+    <header class="menu-top">
+      <div class="pl-card">
+        <button class="pl-av" id="btn-avatar-menu" data-i18n-aria="chooseAvatar" aria-label="اختر صورتك">
+          <span class="avatar big" id="menu-avatar"></span>
+          <span class="pl-plus" aria-hidden="true"><svg class="ic"><use href="#i-plus"/></svg></span>
+        </button>
+        <div class="pl-meta">
+          <div class="pl-line">
+            <input id="inp-name" class="pl-name" maxlength="14" autocomplete="off" dir="auto" data-i18n-ph="nickPh" data-i18n-aria="nickname" aria-label="اسمك" placeholder="اسمك">
+            <span class="dev-badge" id="dev-badge" hidden>مطوّر</span>
+            <svg class="pl-crown" aria-hidden="true"><use href="#i-crown"/></svg>
+          </div>
+          <div class="pl-progress">
+            <span class="pl-lvl"><span data-i18n="levelWord">المستوى</span> <b id="menu-level">1</b></span>
+            <span class="n-bar n-bar--gold pl-xp"><i id="menu-xp"></i></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-tools">
+        <div class="menu-wallet">
+          <div class="coin-pill" id="coin-pill">
+            <img src="/assets/icons/coin.png" alt="" aria-hidden="true">
+            <b id="menu-coins">0</b>
+          </div>
+          <div class="gem-pill" aria-label="جواهر">
+            <span class="gem" aria-hidden="true"></span>
+            <b id="menu-gems">0</b>
+          </div>
+        </div>
+        <button class="n-icon bell" id="btn-bell" aria-label="المكافآت" data-i18n-aria="rewards"><svg class="ic"><use href="#i-bell"/></svg><span class="dot"></span></button>
+        <button class="n-icon" id="btn-admin" hidden aria-label="حساب الإدارة" data-i18n-aria="adminAccount"><svg class="ic"><use href="#i-crown"/></svg></button>
+        <button class="n-icon" id="btn-settings" aria-label="الإعدادات" data-i18n-aria="settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+        <button class="n-icon" id="btn-sound" aria-label="الصوت" data-i18n-aria="sound"><svg class="ic"><use href="#i-sound"/></svg></button>
+        <button class="n-icon" id="btn-help" aria-label="طريقة اللعب" data-i18n-aria="help"><svg class="ic"><use href="#i-help"/></svg></button>
+      </div>
+    </header>
+
+    <div class="menu-stage">
+      <div class="menu-hero" id="menu-hero">
+        <div class="menu-logo">
+          <svg class="logo-crown" viewBox="0 0 160 96" aria-hidden="true">
+            <defs>
+              <linearGradient id="crG" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#FFF3B0"/><stop offset=".45" stop-color="#FFD34E"/><stop offset="1" stop-color="#E08A0B"/>
+              </linearGradient>
+              <linearGradient id="crJ" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#FF6A6A"/><stop offset="1" stop-color="#B71C3A"/>
+              </linearGradient>
+            </defs>
+            <path d="M18 78 L10 34 L44 50 L80 12 L116 50 L150 34 L142 78 Z" fill="url(#crG)" stroke="#8A4E04" stroke-width="5" stroke-linejoin="round"/>
+            <rect x="16" y="78" width="128" height="14" rx="7" fill="url(#crG)" stroke="#8A4E04" stroke-width="5"/>
+            <circle cx="80" cy="34" r="9" fill="url(#crJ)" stroke="#8A4E04" stroke-width="3"/>
+            <circle cx="44" cy="57" r="7" fill="url(#crJ)" stroke="#8A4E04" stroke-width="3"/>
+            <circle cx="116" cy="57" r="7" fill="url(#crJ)" stroke="#8A4E04" stroke-width="3"/>
+            <circle cx="18" cy="30" r="7" fill="#FFF3B0" stroke="#8A4E04" stroke-width="3"/>
+            <circle cx="142" cy="30" r="7" fill="#FFF3B0" stroke="#8A4E04" stroke-width="3"/>
+            <circle cx="80" cy="11" r="7" fill="#FFF3B0" stroke="#8A4E04" stroke-width="3"/>
+          </svg>
+          <span class="logo-word"><b>لودو</b><em>بارتي</em><i>LUDO PARTY</i></span>
+        </div>
+        <div class="podium" aria-hidden="true">
+          <span class="pd-shadow"></span>
+          <span class="pd-base"></span>
+          <span class="pd-top"></span>
+          <span class="hp p-red"><svg viewBox="0 0 44 72"><use href="#i-pawn"/></svg></span>
+          <span class="hp p-blue"><svg viewBox="0 0 44 72"><use href="#i-pawn"/></svg></span>
+          <span class="hp p-yellow"><svg viewBox="0 0 44 72"><use href="#i-pawn"/></svg></span>
+          <span class="hp p-green"><svg viewBox="0 0 44 72"><use href="#i-pawn"/></svg></span>
+          <span class="hero-die">
+            <svg viewBox="0 0 100 100" role="presentation">
+              <rect x="6" y="6" width="88" height="88" rx="24" fill="url(#bdEdge)"/>
+              <rect x="12" y="12" width="76" height="76" rx="18" fill="url(#bdFace)"/>
+              <g fill="#241c63">
+                <circle cx="32" cy="32" r="8"/><circle cx="68" cy="32" r="8"/>
+                <circle cx="50" cy="50" r="8"/>
+                <circle cx="32" cy="68" r="8"/><circle cx="68" cy="68" r="8"/>
+              </g>
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <nav class="menu-side" data-i18n-aria="navSections" aria-label="أقسام اللعبة">
+        <button class="side-btn" id="btn-themes" type="button">
+          <span class="side-ic"><img src="/assets/icons/themes.png" alt=""></span>
+          <b data-i18n="store">المتجر</b>
+        </button>
+        <button class="side-btn" id="btn-skins" type="button">
+          <span class="side-ic"><img src="/assets/icons/trophy.png" alt=""></span>
+          <b data-i18n="quests">المهام</b>
+        </button>
+        <button class="side-btn" id="btn-rewards" type="button">
+          <span class="side-ic"><img src="/assets/icons/chest.png" alt=""></span>
+          <b data-i18n="rewards">المكافآت</b>
+        </button>
+      </nav>
+
+      <div class="menu-actions">
+        <button class="party-play" id="btn-play" type="button">
+          <span class="pp-die" aria-hidden="true">
+            <svg viewBox="0 0 72 72"><rect x="4" y="4" width="64" height="64" rx="16" fill="url(#bdEdge)"/><rect x="9" y="9" width="54" height="54" rx="12" fill="url(#bdFace)"/><g fill="#241c63"><circle cx="25" cy="25" r="5"/><circle cx="47" cy="25" r="5"/><circle cx="36" cy="36" r="5"/><circle cx="25" cy="47" r="5"/><circle cx="47" cy="47" r="5"/></g></svg>
+          </span>
+          <span class="pp-label" data-i18n="play">العب الآن</span>
+          <span class="pp-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>
+        </button>
+
+        <div class="menu-sub">
+          <button class="pp-sub" id="btn-join" type="button">
+            <svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span data-i18n="rooms">الغرف</span>
+          </button>
+          <button class="pp-sub" id="btn-quick" type="button">
+            <svg class="ic" aria-hidden="true"><use href="#i-user-plus"/></svg><span data-i18n="playFriends">اللعب مع الأصدقاء</span>
+          </button>
+        </div>
+
+        <div class="menu-stats" id="menu-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODE SELECT -->
+  <section id="screen-mode" class="screen mode-screen">
+    <div class="menu-bg mode-bg" aria-hidden="true"></div>
+    <header class="mode-top">
+      <button class="mode-back" data-nav="menu" aria-label="رجوع" data-i18n-aria="back" type="button"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="mode-title">
+        <span class="mt-die" aria-hidden="true"><svg viewBox="0 0 72 72"><rect x="4" y="4" width="64" height="64" rx="16" fill="url(#bdEdge)"/><rect x="9" y="9" width="54" height="54" rx="12" fill="url(#bdFace)"/><g fill="#241c63"><circle cx="25" cy="25" r="5"/><circle cx="47" cy="25" r="5"/><circle cx="36" cy="36" r="5"/><circle cx="25" cy="47" r="5"/><circle cx="47" cy="47" r="5"/></g></svg></span>
+        <b data-i18n="modeTitle"></b>
+      </div>
+    </header>
+    <div class="mode-body">
+      <div class="mode-cards">
+        <button class="mcard m-quick" id="mode-quick" type="button">
+          <span class="mc-ic" aria-hidden="true"><svg class="ic"><use href="#i-bolt"/></svg></span>
+          <b data-i18n="modeQuick"></b>
+          <span class="mc-sub" data-i18n="modeQuickSub"></span>
+          <span class="mc-people" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="mc-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>
+        </button>
+
+        <button class="mcard m-local" id="mode-local" type="button">
+          <span class="mc-ic" aria-hidden="true"><svg class="ic"><use href="#i-users"/></svg></span>
+          <b data-i18n="modeLocal"></b>
+          <span class="mc-sub" data-i18n="modeLocalSub"></span>
+          <span class="mc-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>
+        </button>
+
+        <div class="mcard m-join">
+          <span class="mc-ic" aria-hidden="true"><svg class="ic"><use href="#i-link"/></svg></span>
+          <b data-i18n="modeJoin"></b>
+          <div class="mc-field"><span aria-hidden="true">#</span><input id="mode-code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" data-i18n-aria="roomCode" aria-label="رمز الغرفة" placeholder="•••••"></div>
+          <button class="mc-btn" id="mode-join" type="button"><span data-i18n="modeJoinBtn"></span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+
+        <div class="mcard m-create">
+          <span class="mc-ic" aria-hidden="true"><svg class="ic"><use href="#i-user-plus"/></svg></span>
+          <b data-i18n="modeCreate"></b>
+          <span class="mc-sub" data-i18n="modeCreateSub"></span>
+          <button class="mc-btn" id="btn-create" type="button"><span data-i18n="modeCreateBtn"></span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+
+        <div class="mcard m-echo" id="mcard-echo">
+          <span class="mc-ic" aria-hidden="true"><svg class="ic"><use href="#i-bolt"/></svg></span>
+          <b data-i18n="echoTitle"></b>
+          <span class="mc-sub" data-i18n="echoSub"></span>
+          <div class="echo-modes">
+            <button class="mc-btn" id="mode-echo-daily" type="button"><span data-i18n="echoDaily"></span></button>
+            <button class="mc-btn" id="mode-echo-ghost" type="button"><span data-i18n="echoGhostSelf"></span></button>
+            <button class="mc-btn" id="mode-echo-friend" type="button"><span data-i18n="echoGhostFriend"></span></button>
+            <button class="mc-btn" id="mode-echo-weekly" type="button"><span data-i18n="echoWeekly"></span></button>
+          </div>
+          <button class="echo-league-link" id="btn-league" type="button" data-i18n="echoLeague"></button>
+        </div>
+      </div>
+
+      <div class="mode-foot">
+        <span class="mf-title" data-i18n="chooseChar"></span>
+        <div class="mf-row">
+          <button class="mf-arrow" id="av-prev" type="button" data-i18n-aria="prev" aria-label="السابق"><svg class="ic"><use href="#i-back"/></svg></button>
+          <div class="mf-avatars" id="mode-avatars"></div>
+          <button class="mf-arrow flip" id="av-next" type="button" data-i18n-aria="next" aria-label="التالي"><svg class="ic"><use href="#i-back"/></svg></button>
+        </div>
+      </div>
+
+      <img class="mode-hero" src="/assets/art/neon-champion.jpg?v=8.13.1" alt="">
+    </div>
+  </section>
+
+  <!-- PASS & PLAY (2–4 players on one device) -->
+  <section id="screen-local" class="screen">
+    <header class="bar">
+      <button class="btn icon" data-nav="mode" aria-label="رجوع" data-i18n-aria="back"><svg class="ic ic-back"><use href="#i-back"/></svg></button>
+      <h2 data-i18n="localTitle"></h2><span class="bar-sp"></span>
+    </header>
+    <div class="form-body">
+      <div class="card">
+        <div class="field"><label data-i18n="localCount"></label>
+          <div class="seg small" id="seg-local" role="group">
+            <button data-n="2" class="on" aria-pressed="true" type="button">2</button>
+            <button data-n="3" aria-pressed="false" type="button">3</button>
+            <button data-n="4" aria-pressed="false" type="button">4</button>
+          </div>
+        </div>
+        <div class="local-seats" id="local-seats"></div>
+        <p class="muted small" data-i18n="localHint"></p>
+      </div>
+      <button class="btn primary xl" id="btn-local-go" type="button"><span data-i18n="localStart"></span></button>
+    </div>
+  </section>
+
+  <!-- CUSTOMIZE (board themes, pawn skins, dice skins) -->
+  <section id="screen-style" class="screen">
+    <header class="bar store-bar">
+      <button class="mode-back" id="btn-style-back" aria-label="رجوع" data-i18n-aria="back" type="button"><svg class="ic"><use href="#i-back"/></svg></button>
+      <h2 data-i18n="storeTitle">المتجر</h2><span class="bar-sp"></span>
+      <div class="store-wallet">
+        <div class="coin-pill"><img src="/assets/icons/coin.png" alt=""><b id="store-coins">0</b></div>
+        <div class="gem-pill"><span class="gem" aria-hidden="true"></span><b id="store-gems">0</b></div>
+      </div>
+    </header>
+    <div class="store-body">
+      <nav class="store-rail" id="style-tabs">
+        <button data-tab="board" class="on" type="button"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg><span data-i18n="tabBoard"></span></button>
+        <button data-tab="pawn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-pawn"/></svg><span data-i18n="tabPawn"></span></button>
+        <button data-tab="dice" type="button"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg><span data-i18n="tabDice"></span></button>
+        <button data-tab="frame" type="button"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span data-i18n="tabFrame"></span></button>
+      </nav>
+      <div class="store-main">
+        <div class="store-preview" id="style-preview"><div class="style-fallback" id="style-fallback" hidden data-i18n="styleNo3d"></div></div>
+        <div class="store-items" id="style-options"></div>
+        <div class="store-bottom">
+          <div class="store-price" aria-label="رصيدك"><span data-i18n="walletShort">رصيدك</span><img src="/assets/icons/coin.png" alt=""><b id="store-price-num">0</b></div>
+          <button class="store-apply" id="btn-style-apply" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="applySkin">تطبيق</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CREATE ROOM -->
+  <section id="screen-create" class="screen">
+    <header class="bar">
+      <button class="btn icon" data-nav="menu" aria-label="Back" data-i18n-aria="back"><svg class="ic ic-back"><use href="#i-back"/></svg></button>
+      <h2 data-i18n="createTitle"></h2><span class="bar-sp"></span>
+    </header>
+    <div class="form-body">
+      <div class="card">
+        <div class="profile">
+          <button class="avatar-btn" data-avatar-open aria-label="Avatar"><span class="avatar big" data-avatar-view></span><span class="edit-dot"><svg class="ic"><use href="#i-plus"/></svg></span></button>
+          <div class="field grow"><label for="create-name" data-i18n="nickname"></label><input id="create-name" class="name-input" maxlength="14" autocomplete="off" dir="auto" data-i18n-ph="nickPh"></div>
+        </div>
+        <div class="field"><label data-i18n="yourColor"></label><div class="colors" id="create-colors"></div></div>
+      </div>
+      <button class="btn primary xl" id="btn-create-go"><span data-i18n="createBtn"></span></button>
+    </div>
+  </section>
+
+  <!-- JOIN ROOM -->
+  <section id="screen-join" class="screen">
+    <header class="bar">
+      <button class="btn icon" data-nav="menu" aria-label="Back" data-i18n-aria="back"><svg class="ic ic-back"><use href="#i-back"/></svg></button>
+      <h2 data-i18n="joinTitle"></h2><span class="bar-sp"></span>
+    </header>
+    <div class="form-body">
+      <div class="card">
+        <div class="field"><label for="inp-code" data-i18n="roomCode"></label>
+          <input id="inp-code" class="code-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="•••••"></div>
+        <div id="join-status" class="join-status" aria-live="polite"></div>
+        <div class="profile">
+          <button class="avatar-btn" data-avatar-open aria-label="Avatar"><span class="avatar big" data-avatar-view></span><span class="edit-dot"><svg class="ic"><use href="#i-plus"/></svg></span></button>
+          <div class="field grow"><label for="join-name" data-i18n="nickname"></label><input id="join-name" class="name-input" maxlength="14" autocomplete="off" dir="auto" data-i18n-ph="nickPh"></div>
+        </div>
+        <div class="field"><label data-i18n="yourColor"></label><div class="colors" id="join-colors"></div></div>
+      </div>
+      <button class="btn primary xl" id="btn-join-go"><span data-i18n="joinBtn"></span></button>
+    </div>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="screen-lobby" class="screen">
+    <header class="bar">
+      <button class="btn icon" id="btn-lobby-leave" aria-label="Leave" data-i18n-aria="leave"><svg class="ic"><use href="#i-exit"/></svg></button>
+      <h2 data-i18n="lobbyTitle"></h2>
+      <div class="bar-right">
+        <button class="btn icon" id="btn-lobby-chat" aria-label="Chat" data-i18n-aria="chatTitle"><svg class="ic"><use href="#i-chat"/></svg><span class="chat-badge" hidden></span></button>
+        <button class="btn icon gift-button" id="btn-lobby-gift" aria-label="الهدايا" data-i18n-aria="gifts" hidden><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg></button>
+        <button class="btn icon" id="btn-lobby-settings" aria-label="Settings" data-i18n-aria="settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+      </div>
+    </header>
+    <div class="form-body lobby-body">
+      <div class="lobby-top">
+        <div class="card code-card">
+          <span class="code-medallion" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#i-crest"/></svg></span>
+          <div class="muted small" data-i18n="roomCodeLabel"></div>
+          <button class="room-code" id="lobby-code" aria-label="Copy code"></button>
+          <span class="tag echo-tag room-title" id="lobby-room-title" hidden></span>
+          <div class="row2">
+            <button class="btn secondary sm" id="btn-copy"><svg class="ic"><use href="#i-copy"/></svg><span data-i18n="copy"></span></button>
+            <button class="btn secondary sm" id="btn-share"><svg class="ic"><use href="#i-share"/></svg><span data-i18n="share"></span></button>
+          </div>
+        </div>
+        <div class="slots" id="lobby-slots"></div>
+      </div>
+      <div class="lobby-bench">
+        <div class="bench-actions">
+          <button class="btn secondary sm" id="btn-lobby-style"><svg class="ic"><use href="#i-gem"/></svg><span data-i18n="lobbyStyle"></span></button>
+          <button class="btn secondary sm" id="btn-addbot"><svg class="ic"><use href="#i-user-plus"/></svg><span data-i18n="addBot"></span></button>
+        </div>
+        <div class="card echo-rules" id="echo-rules" hidden>
+          <div class="muted small" data-i18n="echoRuleHint"></div>
+          <div id="echo-rule-list"></div>
+          <div class="echo-active" id="echo-active-rules"></div>
+        </div>
+        <div class="card room-rules" id="room-rules">
+          <div class="set-row"><span><svg class="ic rules-ic" aria-hidden="true"><use href="#i-hourglass"/></svg><span data-i18n="timerLabel"></span></span>
+            <div class="seg small" id="seg-timer"><button data-t="0" data-i18n="timerOff"></button><button data-t="15">15</button><button data-t="30">30</button><button data-t="45">45</button></div></div>
+          <div class="set-row"><span><svg class="ic rules-ic" aria-hidden="true"><use href="#i-gem"/></svg><span data-i18n="bonusCapture"></span></span><button class="switch" id="rs-cap" role="switch" aria-checked="true" data-i18n-aria="bonusCapture" aria-label="دور إضافي عند الأسر"><i></i></button></div>
+          <div class="set-row"><span><svg class="ic rules-ic" aria-hidden="true"><use href="#i-crest"/></svg><span data-i18n="bonusHome"></span></span><button class="switch" id="rs-home" role="switch" aria-checked="true" data-i18n-aria="bonusHome" aria-label="دور إضافي عند الوصول للمركز"><i></i></button></div>
+          <div class="set-row"><span><svg class="ic rules-ic" aria-hidden="true"><use href="#i-chat"/></svg><span data-i18n="chatSwitch"></span></span><button class="switch" id="rs-chat" role="switch" aria-checked="true" data-i18n-aria="chatSwitch" aria-label="الدردشة في الغرفة"><i></i></button></div>
+          <div class="set-row"><span><svg class="ic rules-ic" aria-hidden="true"><use href="#i-user-plus"/></svg><span data-i18n="botLevel"></span></span>
+            <div class="seg small" id="seg-bot"><button type="button" data-l="easy" data-i18n="bot.easy"></button><button type="button" data-l="normal" data-i18n="bot.normal"></button><button type="button" data-l="hard" data-i18n="bot.hard"></button></div></div>
+        </div>
+      </div>
+      <div class="field lobby-color-field"><label data-i18n="changeColor"></label><div class="colors" id="lobby-colors"></div></div>
+      <div class="lobby-actions">
+        <div class="muted small center" id="lobby-hint"></div>
+        <button class="btn primary xl" id="btn-ready"></button>
+        <button class="btn primary xl" id="btn-start"><svg class="ic"><use href="#i-play"/></svg><span data-i18n="start"></span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="screen-game" class="screen game-screen">
+    <div class="pass-gate" id="pass-gate" hidden>
+      <div class="pass-card">
+        <span class="avatar xl" id="pass-avatar"></span>
+        <h3 id="pass-title"></h3>
+        <p class="muted center" id="pass-sub"></p>
+        <button class="btn primary xl" id="btn-pass-go" type="button"></button>
+      </div>
+    </div>
+    <header class="bar game-bar">
+      <div class="game-logo" aria-hidden="true">
+        <span class="gl-die"><svg viewBox="0 0 72 72"><rect x="4" y="4" width="64" height="64" rx="16" fill="url(#bdEdge)"/><rect x="9" y="9" width="54" height="54" rx="12" fill="url(#bdFace)"/><g fill="#241c63"><circle cx="25" cy="25" r="5"/><circle cx="47" cy="25" r="5"/><circle cx="36" cy="36" r="5"/><circle cx="25" cy="47" r="5"/><circle cx="47" cy="47" r="5"/></g></svg></span>
+        <span class="gl-word"><b>لودو بارتي</b><i>Ludo Party</i></span>
+      </div>
+      <div class="game-info">
+        <button class="code-pill" id="g-code">
+          <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span class="gc-label" data-i18n="roomWord"></span><span id="g-code-text"></span><span class="sr-only" data-i18n="copy">نسخ</span>
+        </button>
+        <span class="gp-count"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><b id="g-count">0/4</b><span data-i18n="playersLabel"></span></span>
+        <span class="tag echo-tag room-title" id="g-room-title" hidden></span>
+      </div>
+      <div class="bar-right">
+        <button class="btn icon" id="btn-g-chat" aria-label="Chat" data-i18n-aria="chatTitle"><svg class="ic"><use href="#i-chat"/></svg><span class="chat-badge" hidden></span></button>
+        <button class="btn icon" id="btn-g-sound" aria-label="Sound" data-i18n-aria="sound"><svg class="ic"><use href="#i-sound"/></svg></button>
+        <button class="btn icon" id="btn-g-settings" aria-label="Settings" data-i18n-aria="settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+        <button class="btn icon exit" id="btn-g-exit" aria-label="Exit" data-i18n-aria="leave"><svg class="ic"><use href="#i-exit"/></svg></button>
+      </div>
+    </header>
+    <div class="stage">
+      <div class="pods" id="pods">
+        <div class="pod" data-corner="tl"></div>
+        <div class="pod" data-corner="tr"></div>
+        <div class="pod" data-corner="br"></div>
+        <div class="pod" data-corner="bl"></div>
+      </div>
+      <div class="board-wrap">
+        <span class="table-rail" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#i-crest"/></svg></span>
+        <div class="board-frame"><svg id="board" viewBox="0 0 150 150" role="group" tabindex="0" data-i18n-aria="boardLabel" aria-label="لوحة اللعب"></svg></div>
+      </div>
+      <div class="dock">
+        <div class="dock-side">
+          <button class="dock-labelled" id="btn-surrender" type="button" data-i18n-aria="surrender" aria-label="استسلام"><svg class="ic" aria-hidden="true"><use href="#i-exit"/></svg><b data-i18n="surrender">استسلام</b></button>
+          <button class="n-icon" id="btn-g-rewards" type="button" data-i18n-aria="rewards" aria-label="المكافآت"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></button>
+          <button class="n-icon" id="btn-g-skins" type="button" data-i18n-aria="pawnsLabel" aria-label="السكنات"><svg class="ic" aria-hidden="true"><use href="#i-gem"/></svg></button>
+          <button class="n-icon" id="btn-g-themes" type="button" data-i18n-aria="themesLabel" aria-label="الثيمات"><svg class="ic" aria-hidden="true"><use href="#i-themes"/></svg></button>
+          <button class="n-icon gift-button" id="btn-gift" type="button" data-i18n-aria="gifts" aria-label="الهدايا" hidden><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg></button>
+        </div>
+        <div class="dock-mid">
+          <span class="dice-well" aria-hidden="true"></span>
+          <button class="dice" id="dice" type="button" data-i18n-aria="diceLabel" aria-label="النرد"><div class="tilt"><div class="cube" id="cube"></div></div></button>
+          <span class="sr-only" id="dice-announce" aria-live="polite" aria-atomic="true"></span>
+          <span class="sr-only" id="board-alt" aria-live="polite" aria-atomic="true"></span>
+          <div class="dock-col">
+            <div class="status" id="status" aria-live="polite"></div>
+            <button class="btn primary roll" id="btn-roll" type="button"><svg class="ic" aria-hidden="true"><use href="#i-die"/></svg><span data-i18n="roll"></span></button>
+          </div>
+        </div>
+        <div class="dock-side">
+          <button class="dock-labelled" id="btn-chat-g" type="button" data-i18n-aria="chatTab" aria-label="الدردشة"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><b data-i18n="chatTab">الدردشة</b><span class="chat-badge" hidden></span></button>
+          <button class="dock-labelled" id="btn-emoji" type="button" data-i18n-aria="emojiTab" aria-label="الوجوه"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg><b data-i18n="emojiTab">الوجوه</b><span class="chat-badge" hidden></span></button>
+        </div>
+        <div class="emoji-panel" id="emoji-panel" hidden></div>
+      </div>
+      <aside id="chat-dock" hidden></aside>
+    </div>
+  </section>
+
+  <div id="chat-feed" aria-live="polite"></div>
+  <!-- Chat bottom sheet for mobile. The scrim is outside the dialog so a tap
+       anywhere above the panel behaves like a real backdrop dismissal. -->
+  <div id="chat-sheet-scrim" class="chat-sheet-scrim" aria-hidden="true" hidden></div>
+  <div id="chat-sheet-mobile" class="chat-sheet-mobile" role="dialog" aria-modal="true" aria-labelledby="chat-sheet-title" hidden>
+    <div class="chat-sheet-handle" aria-hidden="true"></div>
+    <div class="chat-sheet-header">
+      <h3 id="chat-sheet-title" data-i18n="chatTitle"></h3>
+      <div class="chat-sheet-tabs">
+        <button class="chat-sheet-tab active" data-tab="chat" type="button" data-i18n="chatTab"></button>
+        <button class="chat-sheet-tab" data-tab="emoji" type="button" data-i18n="emojiTab"></button>
+        <button class="chat-sheet-close" id="btn-chat-sheet-close" type="button" data-i18n-aria="close" aria-label="إغلاق"><svg class="ic"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <div class="chat-sheet-content">
+      <div class="chat-sheet-panel" id="chat-sheet-chat">
+        <div class="muted small center" data-i18n="chatPrivacy"></div>
+        <div class="chat-list" id="chat-sheet-list" aria-live="polite"></div>
+        <div class="chat-off" id="chat-sheet-off" hidden data-i18n="chatOff"></div>
+        <div class="chat-to" id="chat-sheet-to"></div>
+        <div class="chat-emoji" id="chat-sheet-emoji" hidden></div>
+        <div class="chat-row"><button class="btn secondary icon" id="btn-chat-sheet-emoji" aria-label="Emoji" data-i18n-aria="emojiLabel"><svg class="ic"><use href="#i-smile"/></svg></button><input id="chat-sheet-input" maxlength="200" autocomplete="off" dir="auto" enterkeyhint="send" data-i18n-ph="chatPh" data-i18n-aria="chatPh" aria-label="اكتب رسالة…"><button class="btn primary icon" id="btn-chat-sheet-send" aria-label="Send" data-i18n-aria="chatSend"><svg class="ic"><use href="#i-send"/></svg></button></div>
+      </div>
+      <div class="chat-sheet-panel" id="chat-sheet-emoji-panel" hidden></div>
+    </div>
+  </div>
+  <div id="reaction-layer" aria-hidden="true"></div>
+  <div id="confetti" aria-hidden="true"></div>
+  <div id="scene-fade" aria-hidden="true"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="net-banner" hidden><svg class="ic"><use href="#i-wifi-off"/></svg><span id="net-text"></span></div>
+  <div id="loader" hidden role="status" aria-live="polite" aria-label="جارٍ التحميل" data-i18n-aria="loadingFiles"><div class="spinner" aria-hidden="true"></div><span class="sr-only" data-i18n="loadingFiles">جارٍ تحميل الملفات…</span></div>
+
+  <!-- MODALS -->
+  <div class="modal" id="modal-rewards" hidden><div class="sheet rewards-sheet">
+    <h3 data-i18n="rewards">المكافآت</h3>
+    <p class="muted small center" data-i18n="rewardsSub">تُحسب إنجازاتك من مبارياتك على هذا الجهاز.</p>
+    <h4 class="rew-sub" data-i18n="questsTitle"></h4>
+    <div class="rew-grid" id="quest-grid"></div>
+    <h4 class="rew-sub" data-i18n="achievementsTitle"></h4>
+    <div class="rew-grid" id="rew-grid"></div>
+    <button class="btn secondary" data-close data-i18n="close"></button>
+  </div></div>
+
+  <div class="modal chat-modal" id="modal-chat" hidden><div class="sheet chat-sheet">
+    <div class="chat-head"><h3 data-i18n="chatTitle"></h3><button class="btn icon" data-close aria-label="Close" data-i18n-aria="close"><svg class="ic"><use href="#i-back"/></svg></button></div>
+    <div class="muted small center" data-i18n="chatPrivacy"></div>
+    <div class="chat-list" id="chat-list" aria-live="polite"></div>
+    <div class="chat-off" id="chat-off" hidden data-i18n="chatOff"></div>
+    <div class="chat-to" id="chat-to"></div>
+    <div class="chat-emoji" id="chat-emoji" hidden></div>
+    <div class="chat-row"><button class="btn secondary icon" id="btn-chat-emoji" aria-label="Emoji" data-i18n-aria="emojiLabel"><svg class="ic"><use href="#i-smile"/></svg></button><input id="chat-input" maxlength="200" autocomplete="off" dir="auto" enterkeyhint="send" data-i18n-ph="chatPh" data-i18n-aria="chatPh" aria-label="اكتب رسالة…"><button class="btn primary icon" id="btn-chat-send" aria-label="Send" data-i18n-aria="chatSend"><svg class="ic"><use href="#i-send"/></svg></button></div>
+  </div></div>
+
+  <div class="modal" id="modal-avatar" hidden><div class="sheet">
+    <h3 data-i18n="chooseAvatar"></h3><div class="avatar-grid" id="avatar-grid"></div>
+    <button class="btn secondary" data-close data-i18n="close"></button></div></div>
+
+  <div class="modal" id="modal-install" hidden><div class="sheet">
+    <h3 data-i18n="installModalTitle"></h3>
+    <ol class="install-steps"><li data-i18n="installStep1"></li><li data-i18n="installStep2"></li><li data-i18n="installStep3"></li></ol>
+    <p class="muted small center" data-i18n="installNote"></p>
+    <button class="btn secondary" data-close data-i18n="close"></button>
+  </div></div>
+
+  <div class="modal" id="modal-settings" hidden><div class="sheet">
+    <h3 data-i18n="settingsTitle"></h3>
+    <div class="set-row"><span data-i18n="language"></span>
+      <div class="seg"><button id="lang-ar" data-lang="ar">العربية</button><button id="lang-en" data-lang="en">English</button></div></div>
+    <div class="set-row"><span><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg> <b data-i18n="sfx"></b></span><button class="switch" id="tg-sfx" role="switch" aria-checked="true" data-i18n-aria="sfx" aria-label="المؤثرات الصوتية"><i></i></button></div>
+    <div class="set-row"><span><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg> <b data-i18n="music"></b></span><button class="switch" id="tg-music" role="switch" aria-checked="false" data-i18n-aria="music" aria-label="الموسيقى"><i></i></button></div>
+    <div class="set-row"><span><b data-i18n="autoMove"></b></span><button class="switch" id="tg-auto" role="switch" aria-checked="true" data-i18n-aria="autoMove" aria-label="تحريك تلقائي عند وجود خيار واحد"><i></i></button></div>
+    <div class="set-row"><span><b data-i18n="chatFeedToggle"></b></span><button class="switch" id="tg-feed" role="switch" aria-checked="true" data-i18n-aria="chatFeedToggle" aria-label="إظهار الرسائل على الشاشة أثناء اللعب"><i></i></button></div>
+    <div class="set-row"><span><b data-i18n="rotateBoard"></b></span><button class="switch" id="tg-rot" role="switch" aria-checked="true" data-i18n-aria="rotateBoard" aria-label="تدوير اللوحة ليكون لونك أسفل اليسار"><i></i></button></div>
+    <div class="set-row"><span><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg> <b data-i18n="devProfile"></b></span><button class="switch" id="tg-dev" role="switch" aria-checked="false" data-i18n-aria="devProfile" aria-label="حساب المطوّر"><i></i></button></div>
+    <div class="data-zone">
+      <div class="muted small" data-i18n="dataHint"></div>
+      <div class="row2">
+        <button class="btn secondary sm" id="btn-data-export" type="button" data-i18n="dataExport"></button>
+        <button class="btn secondary sm" id="btn-data-delete" type="button" data-i18n="dataDelete"></button>
+      </div>
+    </div>
+    <button class="btn secondary" data-close data-i18n="close"></button></div></div>
+
+  <!-- Hidden local admin panel: cosmetic only, never touches server game state. -->
+  <div class="modal" id="modal-admin" hidden><div class="sheet tall admin-sheet">
+    <h3 data-i18n="adminPanelTitle"></h3>
+    <div id="admin-login">
+      <label class="admin-field"><span data-i18n="adminUser"></span><input id="admin-user" maxlength="16" autocomplete="username" dir="auto"></label>
+      <label class="admin-field"><span data-i18n="adminCode"></span><input id="admin-code" type="password" maxlength="24" autocomplete="current-password"></label>
+      <p class="admin-hint" data-i18n="adminHint"></p>
+      <div class="row2"><button class="btn secondary" data-close data-i18n="close"></button><button class="btn primary" id="btn-admin-login" data-i18n="adminLogin"></button></div>
+    </div>
+    <div id="admin-panel" hidden>
+      <p class="admin-hint" data-i18n="adminOn"></p>
+
+      <h4 class="admin-sub" data-i18n="adminMembers"></h4>
+      <div class="member-list" id="member-list"></div>
+      <div class="member-form">
+        <label class="admin-field"><span data-i18n="memberName"></span><input id="member-name" maxlength="14" dir="auto"></label>
+        <label class="admin-field"><span data-i18n="memberTitle"></span><input id="member-title" maxlength="18" dir="auto" list="title-suggestions"><datalist id="title-suggestions"></datalist></label>
+        <div class="row2">
+          <label class="admin-field"><span data-i18n="memberBadge"></span><select id="member-badge"></select></label>
+          <label class="admin-field"><span data-i18n="memberColor"></span><select id="member-color"></select></label>
+        </div>
+        <div class="row2"><button class="btn secondary" id="btn-member-clear" type="button" data-i18n="memberClear"></button><button class="btn primary" id="btn-member-save" type="button" data-i18n="memberSave"></button></div>
+      </div>
+
+      <h4 class="admin-sub" data-i18n="progressTitle"></h4>
+      <div class="progress-grid">
+        <label class="admin-field"><span data-i18n="progGames"></span><input id="prog-games" type="number" min="0" max="99999" inputmode="numeric"></label>
+        <label class="admin-field"><span data-i18n="progWins"></span><input id="prog-wins" type="number" min="0" max="99999" inputmode="numeric"></label>
+        <label class="admin-field"><span data-i18n="progCoins"></span><input id="prog-coins" type="number" min="0" max="999999" inputmode="numeric"></label>
+        <label class="admin-field"><span data-i18n="progGems"></span><input id="prog-gems" type="number" min="0" max="99999" inputmode="numeric"></label>
+      </div>
+      <button class="btn primary" id="btn-progress-save" type="button" data-i18n="progressSave"></button>
+
+      <div class="row2"><button class="btn secondary" id="btn-admin-gifts" type="button" data-i18n="adminGifts"></button><button class="btn danger" id="btn-member-reset" type="button" data-i18n="memberReset"></button></div>
+      <div class="row2"><button class="btn secondary" data-close data-i18n="close"></button><button class="btn danger" id="btn-admin-logout" type="button" data-i18n="adminLogout"></button></div>
+    </div>
+  </div></div>
+
+  <div class="modal" id="modal-gifts" hidden><div class="sheet">
+    <h3 data-i18n="gifts"></h3>
+    <p class="admin-hint" data-i18n="giftTo"></p>
+    <div class="gift-targets" id="gift-targets"></div>
+    <div class="gift-grid" id="gift-grid"></div>
+    <button class="btn secondary" data-close data-i18n="close"></button>
+  </div></div>
+
+  <div class="modal" id="modal-help" hidden><div class="sheet tall">
+    <h3 data-i18n="helpTitle"></h3>
+    <ol class="help-list"><li data-i18n="h1"></li><li data-i18n="h2"></li><li data-i18n="h3"></li><li data-i18n="h4"></li><li data-i18n="h5"></li><li data-i18n="h6"></li></ol>
+    <button class="btn secondary" data-close data-i18n="close"></button></div></div>
+
+  <div class="modal" id="modal-exit" hidden><div class="sheet">
+    <h3 data-i18n="leaveTitle"></h3><p class="muted center" data-i18n="leaveText"></p>
+    <div class="row2"><button class="btn secondary" data-close data-i18n="stay"></button><button class="btn danger" id="btn-exit-yes" data-i18n="leave"></button></div></div></div>
+
+  <div class="modal" id="modal-result" hidden><div class="sheet result">
+    <div class="res-hero">
+      <span class="res-laurel" aria-hidden="true"></span>
+      <div class="avatar xl" id="res-avatar"></div>
+      <span class="res-place" id="res-place">1</span>
+    </div>
+    <h3 id="res-title"></h3><p class="muted center" id="res-sub"></p>
+    <div class="res-prize" id="res-prize" hidden></div>
+    <div class="res-table" id="res-table"></div>
+    <button class="btn secondary wide" id="btn-recap" hidden data-i18n="echoRecap"></button>
+    <div class="row2"><button class="btn primary" id="btn-again" data-i18n="playAgain"></button><button class="btn secondary" id="btn-res-exit" data-i18n="leave"></button></div></div></div>
+
+  <div class="modal" id="modal-recap" hidden><div class="sheet tall recap-sheet">
+    <h3 data-i18n="echoRecap"></h3>
+    <p class="muted center" id="recap-sub"></p>
+    <div class="recap-board"><svg id="recap-board" viewBox="0 0 150 150" aria-hidden="true"></svg></div>
+    <div class="recap-controls">
+      <button class="btn secondary sm" id="recap-prev" type="button" data-i18n-aria="prev" aria-label="السابق">‹</button>
+      <button class="btn primary sm" id="recap-play" type="button" data-i18n="echoPlay"></button>
+      <button class="btn secondary sm" id="recap-next" type="button" data-i18n-aria="next" aria-label="التالي">›</button>
+      <span class="recap-count" id="recap-count"></span>
+    </div>
+    <div class="recap-story" id="recap-story"></div>
+    <div class="story-card" id="recap-card" hidden><img id="recap-card-img" alt="" data-i18n-alt="echoCardAlt"><div class="story-card-cap" id="recap-card-text"></div></div>
+    <div class="row2"><button class="btn secondary" id="recap-save" type="button" data-i18n="echoSaveCard"></button><button class="btn secondary" id="recap-share" data-i18n="share"></button><button class="btn primary" data-close data-i18n="close"></button></div>
+  </div></div>
+
+  <div class="modal" id="modal-league" hidden><div class="sheet tall">
+    <h3 data-i18n="echoLeague"></h3>
+    <p class="muted center" data-i18n="echoLeagueSub"></p>
+    <p class="muted center small" id="echo-metrics"></p>
+    <p class="league-tour" id="league-tour" hidden></p>
+    <div class="league-tabs" id="league-tabs">
+      <button class="btn secondary sm on" data-key="daily" type="button" data-i18n="echoDaily"></button>
+      <button class="btn secondary sm" data-key="weekly" type="button" data-i18n="echoWeekly"></button>
+    </div>
+    <div class="league-list" id="league-list"></div>
+    <button class="btn primary" data-close data-i18n="close"></button>
+  </div></div>
+</div>
+
+<script defer src="/socket.io/socket.io.js"></script>
+<script defer src="/shared/ludo.js?v=8.13.1"></script>
+<script defer src="/shared/catalog.js?v=8.13.1"></script>
+<script defer src="/shared/echo.js?v=8.13.1"></script>
+<script defer src="/js/i18n.js?v=8.13.1"></script>
+<script defer src="/js/sound.js?v=8.13.1"></script>
+<script defer src="/js/ui.js?v=8.13.1"></script>
+<script defer src="/js/palette.js?v=8.13.1"></script>
+<script defer src="/js/board-adapter.js?v=8.13.1"></script>
+<script defer src="/js/board.js?v=8.13.1"></script>
+<script defer src="/js/board-art.js?v=8.13.1"></script>
+<script defer src="/js/echo.js?v=8.13.1"></script>
+<script defer src="/js/app.js?v=8.13.1"></script>
+<script defer src="/js/menu.js?v=8.13.1"></script>
+</body>
+</html>

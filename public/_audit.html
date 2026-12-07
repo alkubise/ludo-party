@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audit Harness</title>
+<style>
+body{margin:0;background:#0b0b0b;color:#eee;font:13px system-ui}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:6px;flex-wrap:wrap;padding:8px;background:#181818;border-bottom:1px solid #333}
+button{padding:6px 8px;border:1px solid #444;background:#222;color:#eee;border-radius:6px;cursor:pointer;font:inherit}
+button.active{background:#eee;color:#111}
+#info{margin-left:auto;color:#aaa;align-self:center}
+.wrap{padding:24px;display:flex;justify-content:center;align-items:flex-start;min-height:calc(100vh - 60px)}
+.shell{position:relative;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+iframe{border:0;display:block;background:#fff}
+</style></head><body>
+<div class="bar" id="sizes"></div>
+<div class="bar" id="screens"></div>
+<div class="wrap"><div class="shell"><iframe id="app" src="/?audit=1"></iframe></div></div>
+<script>
+const sizes=[['1920x1080',1920,1080],['1366x768',1366,768],['844x390',844,390],['390x844',390,844]];
+const screens=['menu','mode','create','join','settings','game'];
+const frame=document.getElementById('app');
+const sizesBar=document.getElementById('sizes');
+const screensBar=document.getElementById('screens');
+const info=document.createElement('div'); info.id='info'; sizesBar.appendChild(info);
+function qs(k){return new URLSearchParams(location.search).get(k)}
+function setSize(s,btn){frame.style.width=s[1]+'px';frame.style.height=s[2]+'px';[...sizesBar.querySelectorAll('button')].forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');info.textContent=s[0];}
+function clickSel(sel){try{frame.contentDocument?.querySelector(sel)?.click();}catch(e){}}
+function nav(screen,btn){
+  [...screensBar.querySelectorAll('button')].forEach(b=>b.classList.remove('active')); if(btn)btn.classList.add('active');
+  const w=frame.contentWindow, d=frame.contentDocument;
+  if(!w||!d) return;
+  try{
+    w.App?.show?.('menu');
+    if(screen==='menu'){ w.App.show('menu'); }
+    if(screen==='mode'){ d.querySelector('#btn-play')?.click(); }
+    if(screen==='create'){ d.querySelector('#btn-play')?.click(); setTimeout(()=>d.querySelector('#mode-join')?.dispatchEvent(new Event('click',{bubbles:true})),120); setTimeout(()=>d.querySelector('#btn-create')?.click(),260); }
+    if(screen==='join'){ d.querySelector('#btn-join')?.click(); }
+    if(screen==='settings'){ d.querySelector('#btn-settings')?.click(); }
+    if(screen==='game'){ d.querySelector('#btn-play')?.click(); setTimeout(()=>d.querySelector('#mode-quick')?.click(),300); }
+  }catch(e){console.error(e)}
+}
+sizes.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[0];b.onclick=()=>setSize(s,b);sizesBar.insertBefore(b,info);});
+screens.forEach((s)=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>nav(s,b);screensBar.appendChild(b);});
+frame.addEventListener('load',()=>{
+  const wantSize=qs('size'); const wantScreen=qs('screen');
+  const s=sizes.find(x=>x[0]===wantSize)||sizes[0];
+  setSize(s,[...sizesBar.querySelectorAll('button')].find(b=>b.textContent===s[0]));
+  setTimeout(()=>{ nav(wantScreen||'menu', [...screensBar.querySelectorAll('button')].find(b=>b.textContent===(wantScreen||'menu'))); }, 700);
+});
+window.auditNav=nav; window.auditSize=(n)=>{const s=sizes.find(x=>x[0]===n); const b=[...sizesBar.querySelectorAll('button')].find(x=>x.textContent===n); if(s) setSize(s,b);};
+</script></body></html>

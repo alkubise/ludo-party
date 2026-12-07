@@ -1,0 +1,370 @@
+/* ---------------------------------------------------------------------------
+   OWNERSHIP MAP (Phase 1) — main menu composition.
+   Owns: #screen-menu, .menu-stage, .menu-hero, .menu-brand, .menu-tiles and
+   their responsive rules (hero hidden on short shipped viewports).
+   Finish is owned by lumen.css; do not add colour here.
+   --------------------------------------------------------------------------- */
+
+/* ==========================================================================
+   Ludo Party — main menu (new premium 3D-cartoon home screen)
+   Layout: profile + logo + tools on top, side shortcuts, 3D hero, play stack.
+   ========================================================================== */
+
+.menu-screen {
+  /* must win over .screen's absolute positioning, otherwise the screen
+     collapses to its content height and the hero grid loses its space */
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  isolation: isolate;
+}
+
+.menu-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.menu-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------------- top bar ---------------- */
+.menu-top {
+  direction: ltr;
+  display: grid;
+  flex: 0 0 auto;
+}
+
+.menu-top > * { direction: rtl; }
+
+/* profile card */
+.pl-card {
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  min-width: 0;
+}
+
+.pl-av {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  overflow: visible;
+}
+
+.pl-av .avatar {
+  display: grid;
+  place-items: center;
+  background: var(--surface-muted);
+  border-radius: 50%;
+}
+
+.pl-plus {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--gold-1);
+  background: linear-gradient(180deg, var(--green-0), var(--green-2));
+  box-shadow: var(--sh-xs);
+}
+
+.pl-plus svg { width: 13px; height: 13px; stroke: var(--ink-0); fill: none; stroke-width: 3.2; stroke-linecap: round; }
+
+.pl-meta { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; }
+
+.pl-line { display: flex; align-items: center; min-width: 0; }
+
+.pl-name {
+  padding: 0 4px;
+  font-family: var(--font);
+  font-weight: 900;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  text-overflow: ellipsis;
+}
+
+.pl-name:hover { border-color: var(--line); }
+.pl-name:focus { outline: none; border-color: var(--gold-2); background: var(--panel-texture); }
+
+.pl-crown {
+  flex: 0 0 auto;
+  stroke: none;
+  filter: drop-shadow(0 1px 2px rgba(1, 7, 16, .5));
+}
+
+.dev-badge {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--gold-0);
+  background: linear-gradient(180deg, var(--gold-0), var(--gold-2));
+  color: var(--ink-0);
+  font-family: var(--font-display);
+  font-size: .58rem;
+  font-weight: 900;
+  letter-spacing: .04em;
+  box-shadow: var(--sh-xs), inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+
+.dev-badge.admin {
+  border-color: var(--p1);
+  background: linear-gradient(180deg, var(--p2), var(--p3));
+  color: #ffffff;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--p3) 35%, transparent);
+}
+.dev-badge[hidden] { display: none; }
+
+.pl-progress { display: flex; align-items: center; gap: 8px; }
+.pl-lvl { flex: 0 0 auto; font-weight: 700; white-space: nowrap; }
+.pl-lvl b { font-size: .9rem; }
+.pl-xp { flex: 1 1 auto; display: block; }
+
+/* logo */
+.menu-logo {
+  justify-self: center;
+  align-items: center;
+  gap: 10px;
+  border-radius: 20px;
+}
+
+.menu-dice svg {
+  filter: drop-shadow(0 6px 10px rgba(1, 7, 16, .45));
+}
+
+.menu-word b {
+  display: block;
+  font-size: clamp(1.15rem, 1.9vw, 1.7rem);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--text);
+  text-shadow: 0 1px 0 #fff;
+}
+
+.menu-word i {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-size: clamp(.58rem, .8vw, .72rem);
+  font-weight: 800;
+  letter-spacing: .22em;
+  color: var(--accent);
+}
+
+/* tools */
+.menu-tools { display: flex; align-items: center; }
+
+.coin-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 900;
+}
+
+.coin-pill img { object-fit: contain; }
+.coin-pill b { font-variant-numeric: tabular-nums; }
+
+/* ---------------- stage ---------------- */
+.menu-stage {
+  direction: ltr;
+  flex: 1 1 auto;
+}
+
+.menu-side {
+  direction: rtl;
+}
+
+.side-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  font-family: var(--font);
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform .14s var(--ease-out), filter .18s var(--ease-out), border-color .18s;
+}
+
+.side-btn:hover { filter: brightness(1.12); }
+.side-btn:focus-visible { outline: 3px solid var(--gold-0); outline-offset: 3px; }
+
+.side-ic {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.side-ic img { width: 86%; height: 86%; object-fit: contain; }
+
+/* 3D hero */
+.menu-hero {
+  position: relative;
+  width: 100%;
+}
+
+/* the board floats over the courtyard: fade the renderer's own backdrop out
+   at the edges instead of showing it as a hard purple rectangle */
+/* flat 2D board in a walnut + gold frame */
+.menu-hero .hero-board {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(84%, 400px);
+  aspect-ratio: 1;
+  padding: 10px;
+  border-radius: 22px;
+  background: var(--panel-texture);
+  border: 2px solid var(--gold-2);
+  box-shadow: var(--sh-md);
+  transform: translate(-50%, -50%);
+}
+
+.menu-hero .hero-board::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 16px;
+  border: 1px solid rgba(242, 193, 78, .55);
+  pointer-events: none;
+}
+
+.menu-hero .hero-board svg { width: 100%; height: 100%; display: block; border-radius: 14px; }
+
+.menu-hero canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+
+}
+
+.menu-hero-fallback {
+  grid-area: hero;
+  z-index: -1;
+  border-radius: 30px;
+  background:
+    radial-gradient(ellipse 55% 45% at 50% 62%, rgba(184, 134, 11, .14), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 50% 50%, var(--panel), var(--line) 75%);
+  box-shadow: inset 0 0 0 2px var(--gold-2), var(--sh-sm);
+}
+
+/* actions */
+.menu-actions {
+  direction: rtl;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.menu-play {
+  min-width: min(520px, 46vw);
+  justify-content: center;
+}
+
+.play-dice { display: inline-flex; }
+.play-dice svg { width: clamp(30px, 2.4vw, 40px); height: auto; transform: rotate(-8deg); filter: drop-shadow(0 4px 6px rgba(1, 7, 16, .35)); }
+
+.menu-sub { display: flex; flex-wrap: wrap; justify-content: center; }
+.menu-sub .n-btn { font-size: clamp(.86rem, 1vw, .98rem); }
+.menu-sub .ic { width: 18px; height: 18px; }
+
+.menu-stats {
+  align-items: center;
+  gap: 10px;
+  font-size: .8rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.menu-stats b { color: var(--text-gold); font-size: .95rem; }
+
+/* ---------------- rewards modal ---------------- */
+.rewards-sheet { max-width: 560px; }
+
+.rew-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 6px 0 4px;
+}
+
+.rew-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--gold-2);
+  background: var(--panel);
+  text-align: start;
+}
+
+.rew-card.done { border-color: rgba(22, 163, 74, .5); background: rgba(22, 163, 74, .1); }
+
+.rew-ic {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--surface-muted);
+}
+
+.rew-ic img { width: 86%; height: 86%; object-fit: contain; }
+.rew-body { flex: 1 1 auto; min-width: 0; }
+.rew-name { font-size: .84rem; font-weight: 900; color: var(--text); margin-bottom: 5px; }
+.rew-card .n-bar { height: 8px; }
+.rew-val { font-size: .7rem; color: var(--muted-2); margin-top: 3px; }
+
+/* ---------------- responsive ---------------- */
+@media (max-width: 1120px) {
+  .menu-top { grid-template-columns: minmax(190px, 1fr) auto auto; }
+  .menu-logo { padding: 6px 14px 6px 10px; }
+  .menu-stage { grid-template-columns: minmax(150px, 200px) minmax(0, 1fr); }
+  .side-btn { padding: 8px 10px; gap: 8px; border-radius: 16px; font-size: .9rem; }
+  .side-ic { width: 44px; height: 44px; border-radius: 13px; }
+}
+
+@media (max-width: 900px), (max-height: 620px) {
+  .menu-top { grid-template-columns: 1fr auto; }
+  .menu-logo { display: none; }
+  .menu-stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(120px, 1fr) auto auto;
+    grid-template-areas: "hero" "side" "actions";
+  }
+  .menu-side { flex-direction: row; justify-content: center; }
+  .side-btn { flex: 1 1 0; max-width: 220px; justify-content: center; }
+  .menu-play { min-width: min(460px, 80vw); }
+}
+
+@media (max-height: 700px) and (min-width: 901px) {
+  .menu-hero { min-height: 200px; }
+  .menu-play { font-size: 1.25rem; }
+  .menu-actions { gap: 7px; }
+}
+
+/* phones in landscape: keep everything on one screen */
+@media (max-height: 520px) and (orientation: landscape) {
+  .menu-stage { grid-template-rows: minmax(90px, 1fr) auto auto; gap: 6px; }
+  .menu-side { gap: 6px; }
+  .side-btn { padding: 4px 8px; gap: 6px; border-radius: 14px; font-size: .82rem; max-width: 200px; }
+  .side-ic { width: 36px; height: 36px; border-radius: 11px; }
+  .menu-actions { gap: 6px; padding-bottom: 0; }
+  .menu-play { min-width: min(420px, 68vw); min-height: 50px; font-size: 1.1rem; }
+  .menu-top { padding-block: 4px; }
+}
