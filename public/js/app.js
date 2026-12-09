@@ -891,7 +891,7 @@
   function loadGLBoard() {
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
-    glLoading = import('/js/board3d.js?v=8.13.25').then(function (m) {
+    glLoading = import('/js/board3d.js?v=8.13.39').then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The menu is where the module is fetched, so the upgrade normally lands
       // before the first game; if a game is already open, rebuild it in place.
@@ -904,7 +904,7 @@
   function attachPawns3D(b) {
     if (!b || b.p3d) return;
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.13.25').then(function (m) {
+    import('/js/pawns3d.js?v=8.13.39').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
