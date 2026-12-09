@@ -61,28 +61,48 @@ async function main() {
     assert(host.state.echo.rules.includes('capture-base'), 'the voted rule is active for the next game');
     assert.strictEqual(host.state.echo.votes.red, 'capture-base', 'the vote is broadcast');
 
-    let busy = false, movedRoll = -1;
+    let busy = false, pending = false, movedRoll = -1;
     let finishGame;
     const finished = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('echo game did not finish')), 90000);
       finishGame = (st) => { clearTimeout(timer); resolve(st); };
-      const act = async (st) => {
-        if (st.phase === 'ended') return finishGame(st);
-        if (st.phase !== 'playing' || st.turn !== host.me.color || busy) return;
+      const act = async () => {
+        if (busy) { pending = true; return; }
         busy = true;
-        let ok = false;
-        if (st.dice === null) {
-          ok = (await req(host.s, 'game:roll', {})).ok;
-          assert(ok, 'host can roll on its turn');
-        } else if (st.legal.length && st.rollId !== movedRoll) {
-          movedRoll = st.rollId;
-          ok = (await req(host.s, 'game:move', { token: st.legal[0] })).ok;
-          assert(ok, 'legal echo move is accepted');
+        try {
+          do {
+            pending = false;
+            const st = host.state;
+            if (!st) continue;
+            if (st.phase === 'ended') { finishGame(st); return; }
+            if (st.phase !== 'playing' || st.turn !== host.me.color) continue;
+
+            let result;
+            if (st.dice === null) {
+              result = await req(host.s, 'game:roll', {});
+            } else if (st.legal.length && st.rollId !== movedRoll) {
+              movedRoll = st.rollId;
+              result = await req(host.s, 'game:move', { token: st.legal[0] });
+            }
+            if (result && !result.ok) {
+              // State broadcasts can race with action acknowledgements. Ask
+              // the server for a fresh authoritative snapshot before retrying.
+              if (result.error !== 'BAD_STATE' && result.error !== 'NOT_YOUR_TURN') {
+                throw new Error('Echo action rejected: ' + result.error);
+              }
+              const sync = await req(host.s, 'room:rejoin', { code: host.me.code, pid: host.me.pid });
+              assert(sync.ok, 'host session can resynchronise after a stale state');
+            }
+            if (host.state && host.state.phase === 'ended') { finishGame(host.state); return; }
+            if (pending || host.state !== st) pending = true;
+          } while (pending);
+        } catch (err) {
+          clearTimeout(timer);
+          reject(err);
+        } finally {
+          busy = false;
+          if (pending) act();
         }
-        busy = false;
-        // A state broadcast can arrive while a request is in flight. Replay
-        // the newest one so the driver never waits on a turn that already passed.
-        if (ok && host.state !== st && host.state.phase !== 'ended') await act(host.state);
       };
       host.onState = act;
     });
@@ -91,7 +111,7 @@ async function main() {
     await sleep(60);
     const seedHash = host.state.echo.seedHash;
     assert.strictEqual(seedHash, E.seedHash(E.dayKey(), { room: created.code, key: 'daily', stamp: E.dayKey(), stream: 'daily' }), 'hash was committed before the first roll');
-    if (host.state && host.state.phase === 'playing') await host.onState(host.state); // first turn may already be ours
+    if (host.state && host.state.phase === 'playing') await host.onState(); // first turn may already be ours
     const started = await req(host.s, 'echo:metrics', {});
     assert(started.ok && started.metrics.daily.starts >= 1, 'daily starts are counted');
     await finished;
