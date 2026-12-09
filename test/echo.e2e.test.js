@@ -72,8 +72,24 @@ async function main() {
         busy = true;
         let ok = false;
         if (st.dice === null) {
-          ok = (await req(host.s, 'game:roll', {})).ok;
-          assert(ok, 'host can roll on its turn');
+          const rollResponse = await req(host.s, 'game:roll', {});
+          ok = rollResponse.ok;
+
+          assert(
+            ok,
+            'host can roll on its turn: ' + JSON.stringify({
+              response: rollResponse,
+              clientConnected: host.s.connected,
+              clientId: host.s.id,
+              hostColor: host.me.color,
+              state: host.state && {
+                phase: host.state.phase,
+                turn: host.state.turn,
+                dice: host.state.dice,
+                rollId: host.state.rollId
+              }
+            })
+          );
         } else if (st.legal.length && st.rollId !== movedRoll) {
           movedRoll = st.rollId;
           ok = (await req(host.s, 'game:move', { token: st.legal[0] })).ok;
