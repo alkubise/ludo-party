@@ -117,8 +117,9 @@ input:focus { border-color: var(--accent); } input::placeholder { color: var(--m
 
 /* ---------- game screen ---------- */
 #screen-game {
-  --board: min(calc(100vw - 16px), calc(100vh - 262px - var(--off)), 620px);
-  --board: min(calc(100vw - 16px), calc(100dvh - 262px - var(--st) - var(--sb) - var(--off)), 620px);
+  /* Let the 3D board use the real free play area instead of an arbitrary 620px cap. */
+  --board: min(calc(100vw - 340px), calc(100vh - 220px - var(--off)), 820px);
+  --board: min(calc(100vw - 340px), calc(100dvh - 220px - var(--st) - var(--sb) - var(--off)), 820px);
   overflow-y: auto; padding: calc(6px + var(--st) + var(--off)) calc(8px + var(--sr)) calc(8px + var(--sb)) calc(8px + var(--sl));
 }
 .code-pill { direction: ltr;
@@ -238,7 +239,7 @@ input:focus { border-color: var(--accent); } input::placeholder { color: var(--m
   .room-code { font-size: 2rem; } .status { font-size: .82rem; }
 }
 @media (orientation: landscape) and (max-height: 540px) {
-  #screen-game { --board: min(calc(100vh - 74px - var(--off)), calc(100vw - 340px), 520px); --board: min(calc(100dvh - 74px - var(--off)), calc(100vw - 340px), 520px); }
+  #screen-game { --board: min(calc(100vh - 66px - var(--st) - var(--sb) - var(--off)), calc(100vw - 340px), 560px); --board: min(calc(100dvh - 66px - var(--st) - var(--sb) - var(--off)), calc(100vw - 340px), 560px); }
   .stage { display: grid; grid-template-columns: auto minmax(220px, 300px); grid-template-areas: "board top" "board dock" "board bot"; grid-template-rows: auto 1fr auto; column-gap: 14px; row-gap: 8px; justify-content: center; align-content: center; }
   .board-wrap { grid-area: board; width: var(--board); }
   .hudrow.top { grid-area: top; width: 100%; } .hudrow.bot { grid-area: bot; width: 100%; }
@@ -493,3 +494,49 @@ input:focus { border-color: var(--accent); } input::placeholder { color: var(--m
 .story-card { margin: 12px auto 4px; max-width: 420px; text-align: center; }
 .story-card img { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); }
 .story-card-cap { margin-top: 8px; color: var(--muted); font-size: .82rem; line-height: 1.6; }
+
+
+/* Ludo Party — fixed 3D board viewport sizing (2026-12)
+   The board gets the full central play area; no arbitrary 620/820px cap,
+   no page scrolling, and no board stretching. */
+#screen-game {
+  --board: min( min( calc(100vw - 360px), calc(100dvh - 150px) ), 1000px );
+  overflow: hidden !important;
+  min-height: 0;
+  height: 100%;
+  box-sizing: border-box;
+}
+#screen-game .stage,
+.game-screen .stage {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  overflow: hidden;
+  justify-content: center;
+}
+#screen-game .board-wrap,
+.game-screen .board-wrap {
+  width: min(var(--board), calc(100% - 8px));
+  height: auto;
+  aspect-ratio: 1 / 1;
+  max-width: 100%;
+  max-height: 100%;
+  flex: 0 1 auto;
+  margin: auto;
+}
+#screen-game .board-wrap canvas,
+#screen-game .board-wrap svg,
+.game-screen .board-wrap canvas,
+.game-screen .board-wrap svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#screen-game .board-frame,
+#screen-game .board-wrap,
+.game-screen .board-frame,
+.game-screen .board-wrap {
+  box-sizing: border-box;
+}

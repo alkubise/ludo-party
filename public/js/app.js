@@ -115,12 +115,21 @@
 
   /* ---------- ui helpers ---------- */
   function playerOf(st, color) { return st && st.players[L.COLORS.indexOf(color)] || null; }
+  // Bot names come from their colour, so every screen in a room agrees and no
+  // seat is called "Bot 1". The robot glyph keeps them apart from people.
+  var BOT_NAMES = {
+    ar: { green: 'نمر', yellow: 'صقر', red: 'ثعلب', blue: 'فهد' },
+    en: { green: 'Tiger', yellow: 'Falcon', red: 'Fox', blue: 'Cheetah' }
+  };
+  function botName(color) {
+    var set = BOT_NAMES[window.I18N.lang === 'ar' ? 'ar' : 'en'];
+    return set[color] ? '🤖 ' + set[color] : '';
+  }
   function nameOf(st, p) {
     if (!p) return '';
+    if (p.ghost) return p.name;            // echo seats keep their own label
     if (!p.bot) return p.name;
-    var n = 0;
-    for (var i = 0; i < 4; i++) { var q = st.players[i]; if (q && q.bot) { n++; if (q.color === p.color) return T('botName', { n: n }); } }
-    return p.name;
+    return botName(p.color) || p.name;
   }
   function setAvatar(node, idx, color) {
     node.textContent = AVATARS[idx] || AVATARS[0];
@@ -396,9 +405,27 @@
   function inviteLink(code) { return location.origin + '/?room=' + code; }
 
   /* ---------- profile ---------- */
-  function defaultName() { return (window.I18N.lang === 'ar' ? 'لاعب ' : 'Player ') + (10 + Math.floor(Math.random() * 90)); }
+  // Friendly nicknames replace the flat "Player 96" default. Each entry is two
+  // short words, so it still fits a seat chip on a phone.
+  var NICKS = {
+    ar: ['نجم الليل', 'قمر بارتي', 'فارس العاج', 'صقر ذهبي', 'سيد النرد', 'ملك الستّات', 'بطل المركز', 'ظل اللودو', 'تاج الجمر', 'نمر الفجر'],
+    en: ['Midnight Star', 'Party Moon', 'Ivory Knight', 'Golden Falcon', 'Dice Master', 'Six King', 'Centre Champ', 'Ludo Shadow', 'Ember Crown', 'Dawn Tiger']
+  };
+  var LEGACY_NAME = /^(لاعب|Player) \d+$/;
+  function pickNick() {
+    var pool = NICKS[window.I18N.lang === 'ar' ? 'ar' : 'en'];
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  function defaultName() { return pickNick(); }
   function currentName() {
-    if (!profile.name.trim()) { profile.name = defaultName(); save('ludo.profile', profile); syncProfileUI(); }
+    var cur = profile.name.trim();
+    // A name saved by an older build is replaced once, so existing players also
+    // lose the "لاعب 96" default.
+    if (!cur || LEGACY_NAME.test(cur)) {
+      profile.name = pickNick();
+      save('ludo.profile', profile);
+      syncProfileUI();
+    }
     return profile.name.trim();
   }
   function renderMenuStats() {
@@ -881,25 +908,23 @@
      and read the same adapter, so the GPU path can never diverge from the
      server-authoritative state. Without WebGL the SVG map takes over. */
   var GLBoard = null, glLoading = null;
+  // The full Three.js board is the default renderer. The SVG board is only
+  // a compatibility fallback when WebGL cannot be created; ?webgl=0 forces it.
   function webglEnabled() {
-    try {
-      if (/webgl=0/.test(location.search)) return false;
-      if (localStorage.getItem('ludo.webgl') === '0') return false;
-    } catch (e) { /* ignore */ }
-    return true;
+    return !/(?:\?|&)webgl=0(?:&|$)/.test(location.search);
   }
   function loadGLBoard() {
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     glLoading = import('/js/board3d.js?v=8.13.39').then(function (m) {
       GLBoard = m.Board3D || m.default;
-      // The menu is where the module is fetched, so the upgrade normally lands
-      // before the first game; if a game is already open, rebuild it in place.
-      if (S.board && !S.board.is3d && S.room && S.screen === 'game' && S.lastState) {
+      // The module is fetched from the menu, so it normally lands before the
+      // first game. If a game screen is already open, build its one board now.
+      if (S.room && S.screen === 'game' && S.lastState) {
         ensureBoard(true);
         renderGame(S.lastState, true);
       }
-    }).catch(function () { glLoading = null; }).then(function () {});
+    }).catch(function () { glLoading = null; });
   }
   function attachPawns3D(b) {
     if (!b || b.p3d) return;
@@ -908,29 +933,80 @@
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
+  /* The two approved maps share one table design and differ only in the shot.
+     The saved choice is read here and passed to the renderer before it builds
+     the scene, so each map always starts on its own camera. */
+  function activeCameraMap() {
+    try { return localStorage.getItem('ludo.cameraMap') === '2' ? '2' : '1'; }
+    catch (e) { return '1'; }
+  }
+  function mountCameraMapPicker(host) {
+    if (!host || !host.parentNode) return;
+    var wrap = host.parentNode;
+    var picker = wrap.querySelector('.board-camera-map-picker');
+    if (!picker) {
+      picker = document.createElement('div');
+      picker.className = 'board-camera-map-picker';
+      picker.setAttribute('role', 'group');
+      picker.setAttribute('aria-label', 'اختيار الماب');
+      ['1', '2'].forEach(function (id) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'الماب ' + id;
+        button.setAttribute('data-camera-map', id);
+        button.addEventListener('click', function () {
+          if (activeCameraMap() === id) return;
+          try { localStorage.setItem('ludo.cameraMap', id); } catch (e) { /* ignore */ }
+          window.Sound.click();
+          // Rebuild the table so the chosen shot is in place before it is shown.
+          ensureBoard(true);
+          if (S.lastState && S.screen === 'game') renderGame(S.lastState, true);
+        });
+        picker.appendChild(button);
+      });
+      wrap.appendChild(picker);
+    }
+    var selected = activeCameraMap();
+    Array.prototype.forEach.call(picker.querySelectorAll('button[data-camera-map]'), function (button) {
+      var active = button.getAttribute('data-camera-map') === selected;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  /* One board, built once. The 3D table is the only board: if its module is
+     still loading, wait for it instead of building the flat SVG board first and
+     throwing it away one frame later. The SVG board survives only as the
+     fallback for a browser that cannot create a WebGL context. */
   function ensureBoard(force) {
     var theme = profile.style.theme;
     var skins = S.room ? skinMap(S.room) : {};
     var skinSig = JSON.stringify(skins);
     if (!force && S.board && S.boardTheme === theme && S.boardSkinSig === skinSig) return;
+    if (webglEnabled() && !GLBoard) { loadGLBoard(); return; }
     if (S.board && S.board.dispose) S.board.dispose();
     var svg = $('#board'), host = svg.parentNode || svg;
     S.board = null;
-    loadGLBoard();
     if (GLBoard) {
       try {
-        S.board = wireBoard(new GLBoard(host, skins, { theme: theme }));
+        S.board = wireBoard(new GLBoard(host, skins, { theme: theme, cameraMap: activeCameraMap() }));
         S.board.is3d = true;
+        mountCameraMapPicker(host);
       } catch (e) { S.board = null; }
     }
     if (!S.board) {
+      var stalePicker = host.parentNode && host.parentNode.querySelector('.board-camera-map-picker');
+      if (stalePicker) stalePicker.remove();
       host.classList.remove('gl-board');
+      host.classList.add('board-frame');
       var stale = host.querySelector('.board-canvas');
       if (stale) stale.parentNode.removeChild(stale);
       S.board = wireBoard(new window.Board(svg, skins, { theme: theme }));
       attachPawns3D(S.board);
     }
-    S.boardTheme = theme; S.boardSkinSig = skinSig;
+    // Remember the built board only when there is one, so a pending module
+    // load is retried instead of leaving the screen without a map.
+    if (S.board) { S.boardTheme = theme; S.boardSkinSig = skinSig; }
     // With the 3D table the die itself is on the board; the dock keeps the turn
     // line and the roll button instead of a second die.
     var scr = $('#screen-game');
@@ -939,11 +1015,12 @@
   }
 
   function enterGame(st) {
+    S.lastState = st;
     ensureBoard();
     buildChips();
     passFor = null;
     S.rot = rotationFor();
-    S.board.setRotation(S.rot, false);
+    if (S.board) S.board.setRotation(S.rot, false);
     placeChips(S.rot);
     $('#g-code-text').textContent = '#' + st.code;
     paintRoomTitle(st);
@@ -1064,6 +1141,9 @@
   function renderGame(st, isEnter) {
     S.lastState = st;
     var board = S.board;
+    // The 3D module can still be in flight on a very first entry. The board is
+    // rebuilt and re-rendered from S.lastState as soon as it lands.
+    if (!board) return;
     var k = rotationFor();
     if (k !== S.rot) { S.rot = k; board.setRotation(k, !isEnter); placeChips(k); }
     applyDiceSkin();

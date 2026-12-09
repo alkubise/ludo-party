@@ -1144,13 +1144,13 @@
   .game-screen .stage { grid-template-columns: 1fr; grid-template-areas: "hud" "board" "hudb" "dock"; }
   .hudrow, .hudrow.top, .hudrow.bot { flex-direction: row; overflow-x: auto; }
   .chip { min-width: 150px; }
-  .board-wrap { width: min(100%, 58vh); }
+  .board-wrap { width: min(100%, calc(100dvh - 330px), 68vh); }
   .slots { grid-template-columns: 1fr; }
   .dock { flex-wrap: wrap; }
 }
 
 @media (max-height: 560px) and (orientation: landscape) {
-  .board-wrap { width: min(100%, 52vh); }
+  .board-wrap { width: min(100%, calc(100dvh - 110px), 64vh); }
   .game-bar { min-height: 46px; }
   .dock { padding: 4px 8px; }
   .dice { width: 50px; height: 50px; }
@@ -1183,7 +1183,7 @@
   .chip-pips { display: none; }
   .chip-name { font-size: .64rem; max-width: 100%; text-align: center; }
   .chip-info { align-items: center; }
-  .board-wrap { width: min(100%, 50vh); }
+  .board-wrap { width: min(100%, calc(100dvh - 100px), 62vh); }
   .board-frame { padding: 4px; border-radius: 14px; border-width: 2px; }
   .dock { padding: 4px 10px; gap: 6px; border-radius: 16px; }
   .dock-col { width: min(230px, 40vw); min-width: 150px; }
@@ -1194,4 +1194,53 @@
   .btn.roll { min-height: 40px; font-size: .92rem; }
   .status { font-size: .76rem; }
   #chat-dock { display: none; }
+}
+
+
+/* Fixed-perspective 3D board: responsive full play-area fit */
+#screen-game.game-screen,
+.game-screen#screen-game {
+  height: 100dvh;
+  min-height: 0;
+  max-height: 100dvh;
+  overflow: hidden !important;
+  box-sizing: border-box;
+}
+.game-screen .stage {
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  align-content: center;
+}
+.game-screen .board-wrap {
+  width: min( min(100%, calc(100dvh - 155px)), 1000px );
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1;
+  flex: 0 1 auto;
+}
+@media (min-width: 1181px) {
+  .game-screen.chat-docked .stage {
+    width: 100%;
+    max-width: none;
+  }
+  .game-screen.chat-docked .board-wrap {
+    width: min(calc(100% - 16px), calc(100dvh - 155px), 1000px);
+  }
+}
+@media (max-width: 1180px) {
+  .game-screen .board-wrap {
+    width: min(calc(100% - 12px), calc(100dvh - 245px), 900px);
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .game-screen .board-wrap {
+    width: min(calc(100dvh - 105px), calc(100vw - 250px), 620px);
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .game-screen .board-wrap {
+    width: min(calc(100vw - 20px), calc(100dvh - 300px));
+  }
 }

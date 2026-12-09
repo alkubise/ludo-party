@@ -5,12 +5,20 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const newVer = process.argv[2];
 if (!newVer || !/^\d+\.\d+\.\d+$/.test(newVer)) { console.error('usage: node tools/bump-version.js X.Y.Z'); process.exit(1); }
-const files = ['package.json','package-lock.json','public/index.html','public/sw.js','public/js/ui.js','public/js/app.js','test/catalog.test.js'];
+const files = ['package.json','package-lock.json','public/index.html','public/sw.js','public/js/ui.js','public/js/app.js','public/js/pawns3d.js','test/catalog.test.js'];
 for (const f of files) {
   const p = path.join(root, f);
   let src = fs.readFileSync(p, 'utf8');
-  // Replace the first version-like occurrence patterns:
-  // package.json/package-lock: "version": "X.Y.Z"
+  // package-lock lists a "version" for every dependency. Only the two entries
+  // that describe this package itself may change (root + packages[""]).
+  if (f === 'package-lock.json') {
+    let seen = 0;
+    src = src.replace(/"version":\s*"[0-9]+\.[0-9]+\.[0-9]+"/g, (m) => (++seen <= 2 ? '"version": "' + newVer + '"' : m));
+    fs.writeFileSync(p, src);
+    console.log('bumped ' + f);
+    continue;
+  }
+  // package.json: "version": "X.Y.Z"
   src = src.replace(/"version":\s*"[0-9]+\.[0-9]+\.[0-9]+"/g, '"version": "' + newVer + '"');
   // index.html meta + ?v= query strings
   src = src.replace(/ludo-version"\s*content="[0-9]+\.[0-9]+\.[0-9]+"/gi, 'ludo-version" content="' + newVer + '"');

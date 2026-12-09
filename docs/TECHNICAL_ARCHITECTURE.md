@@ -1,6 +1,6 @@
 # Technical Architecture — Ludo Party
 
-**Date:** 2026-12-03  
+**Date:** 2026-12-03
 **Purpose:** Phase 0 technical map for MVP redesign. Describes current system as-is, preservation contracts, and target MVP implementation boundaries.
 
 ## 1. System Overview

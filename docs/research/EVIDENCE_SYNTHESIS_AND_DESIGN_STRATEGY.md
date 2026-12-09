@@ -1,8 +1,8 @@
 # Ludo Party — Evidence Synthesis & Design Strategy
 ## Phase 1–3 | Research-only synthesis (no implementation)
 
-**Date:** 2026-12-03  
-**Mode:** READ / VERIFY / COMPARE — no CSS/HTML/JS/SVG/assets/layout changes, no prototype, no commit/push.  
+**Date:** 2026-12-03
+**Mode:** READ / VERIFY / COMPARE — no CSS/HTML/JS/SVG/assets/layout changes, no prototype, no commit/push.
 **Workspace status at synthesis time:** existing uncommitted WIP preserved (`git status --short` shows many modified/untracked files; none changed by this report).
 
 ## 0. Method, scope, and evidence limits

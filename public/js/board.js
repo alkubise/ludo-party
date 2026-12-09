@@ -63,7 +63,8 @@
      Shape data below is the only thing that varies; all characters are cut
      from the same parametric parts table. */
   var PAWN_SHELL = {
-    ground: '<ellipse class="ground" cx="0" cy="3.6" rx="4.3" ry="1.6" fill="GROUND"/>',
+    ground: '<ellipse class="ground" cx="0" cy="3.6" rx="4.6" ry="1.8" fill="GROUND"/>' +
+      '<ellipse class="ground" cx="0" cy="3.9" rx="3.2" ry="1.05" fill="#000000" opacity=".18"/>',
     undercut: '<ellipse cx="0" cy="3.3" rx="3.6" ry="1.2" fill="#031216" opacity=".82"/>' +
       '<path d="M-3.4 2.7 L-2.6 3.8 L2.6 3.8 L3.4 2.7 Z" fill="#0b2024" opacity=".9"/>',
     rim: '<path d="M-3.5 2.5 Q0 4.25 3.5 2.5" fill="none" stroke="BRASS" stroke-width=".55" stroke-linecap="round"/>',
@@ -205,7 +206,10 @@
       '<circle class="owner-pip" cx="-3.3" cy="3" r=".95" fill="MAIN" stroke="BRASS" stroke-width=".3"/>' +
       '<circle class="owner-pip" cx="3.3" cy="3" r=".95" fill="MAIN" stroke="BRASS" stroke-width=".3"/>';
     return ground + '<g class="hop">' + paint(PAWN_SHELL.undercut) + paint(art) +
-      paint(owner) + paint(PAWN_SHELL.rim) + '</g>' + PAWN_SHELL.ring + PAWN_SHELL.hit;
+      paint(owner) + paint(PAWN_SHELL.rim) +
+      '<ellipse class="spec" cx="-0.6" cy="-3.6" rx="1.5" ry="0.7" fill="#FFFFFF" opacity=".34"/>' +
+      '<ellipse class="spec" cx="0.9" cy="-1.6" rx="0.9" ry="0.45" fill="#FFFFFF" opacity=".18"/>' +
+      '</g>' + PAWN_SHELL.ring + PAWN_SHELL.hit;
   }
 
   function el(tag, attrs, parent) {

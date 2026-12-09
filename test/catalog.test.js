@@ -68,7 +68,8 @@ const partySrc = fs.readFileSync(path.join(__dirname, '../public/css/party.css')
 assert(/--neon:\s*#00E5FF/.test(tokensSrc), 'reference neon colour is a token');
 assert(/\.fin-neon[^}]*var\(--neon\)/.test(styleSrc), 'neon finish swatch uses the token');
 const lumenCss = fs.readFileSync(path.join(__dirname, '../public/css/lumen.css'), 'utf8');
-assert(/\.board-frame\.gl-board[^}]*background:[^;]*var\(--bg\)/.test(lumenCss), 'the 3D bezel uses the shell token');
+assert(/\.board-frame\.gl-board[^}]*background:\s*none/.test(lumenCss), 'the 3D table has no outer plate: the map paints its own rail');
+assert(/\.board-frame\.gl-board[^}]*box-shadow:\s*none/.test(lumenCss), 'no shadow or border is drawn around the 3D table');
 assert(/\.board-frame\.gl-board[^}]*aspect-ratio:\s*1 \/ 1/.test(lumenCss), 'the engine viewport is square, so the table is never stretched');
 console.log('ok  neon 3D accents use one camera helper and centralised tokens');
 
@@ -92,7 +93,7 @@ console.log('ok  3D table is the only game board, flat SVG map is its fallback')
 
 // pawn-only WebGL: real 3D pieces, the same board and the same authoritative tokens
 const pawns3dSrc = fs.readFileSync(path.join(__dirname, '../public/js/pawns3d.js'), 'utf8');
-assert(/import \* as THREE/.test(pawns3dSrc) && /import \{[^}]*createPawn[^}]*\}/.test(pawns3dSrc), '3D pawns reuse the one shared pawn builder');
+assert(/import \* as THREE/.test(pawns3dSrc) && /import \{[^}]*createKnightPawn[^}]*\}/.test(pawns3dSrc), '3D pawns reuse the one shared pawn builder');
 assert(/static attach\(board\)/.test(pawns3dSrc) && /board\.p3d = p/.test(pawns3dSrc), 'one attach path per board instance');
 assert(!/\bTRACK\b|\bLANES\b|\btile\(/.test(pawns3dSrc), 'the 3D layer never draws board tiles or paths');
 assert(!/socket\.emit|request\(/.test(pawns3dSrc), 'the 3D layer sends no game events');

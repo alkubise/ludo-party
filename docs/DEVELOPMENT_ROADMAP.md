@@ -1,7 +1,7 @@
 # Development Roadmap — Ludo Party MVP
 
-**Date:** 2026-12-03  
-**Strategy:** MVP-first, phased execution on top of the existing working codebase.  
+**Date:** 2026-12-03
+**Strategy:** MVP-first, phased execution on top of the existing working codebase.
 **Rule:** no rebuild, no parallel app, no destructive cleanup of uncommitted work, no commit/push.
 
 ## 1. Product Goal
@@ -39,7 +39,7 @@ Deliver a polished, world-class, commercially viable Ludo Party MVP with an orig
 ## 4. Phase Plan
 
 ## Phase 0 — Discovery, Safety, Baseline (current)
-**Status:** in progress  
+**Status:** in progress
 **Deliverables:**
 - `docs/PROJECT_AUDIT.md`
 - `docs/DEVELOPMENT_ROADMAP.md`

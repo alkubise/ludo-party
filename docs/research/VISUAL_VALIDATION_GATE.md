@@ -1,6 +1,6 @@
 # Ludo Party — Visual Validation Gate
 
-**Date:** 2026-12-03  
+**Date:** 2026-12-03
 **Mode:** Research/validation only. **No Phase C approval. No implementation.** No CSS/HTML/JS/SVG/asset/source-code modification, no prototype, no commit/push. Existing work preserved.
 
 ## 0. Scope and evidence boundary

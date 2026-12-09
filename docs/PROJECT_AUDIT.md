@@ -1,9 +1,9 @@
 # Project Audit — Ludo Party
 
-**Date:** 2026-12-03  
-**Repo:** `C:\Users\Layth\Documents\New folder\ludo-party`  
-**Branch/HEAD:** `master @ 5db1682 Initial commit: Ludo Party 7.1.0 (Arabic-first multiplayer Ludo)`  
-**Current package version:** `7.9.6` (`package.json`)  
+**Date:** 2026-12-03
+**Repo:** `C:\Users\Layth\Documents\New folder\ludo-party`
+**Branch/HEAD:** `master @ 5db1682 Initial commit: Ludo Party 7.1.0 (Arabic-first multiplayer Ludo)`
+**Current package version:** `7.9.6` (`package.json`)
 **Audit scope:** Phase 0 discovery/safety baseline before MVP redesign implementation. No gameplay rules, multiplayer protocol, or server authority were changed during this audit.
 
 ## 1. Executive Summary
@@ -124,11 +124,11 @@ Screenshots captured to `docs/baseline-screenshots/01.jpg...` on 2026-12-03 agai
 
 ## 8. Recommended MVP Execution Order
 
-1. **Phase 0 (this pass):** docs + baseline capture + contract map.  
-2. **Phase 1:** design tokens/shell/menu/mode/lobby visual system; preserve IDs/hooks.  
-3. **Phase 2:** 2D board redesign using same geometry/adapter; verify move/capture/finish alignment.  
-4. **Phase 3:** pawn/piece material + motion polish; keep SVG fallback.  
-5. **Phase 4:** dice/HUD/turn feedback/combat readability polish.  
+1. **Phase 0 (this pass):** docs + baseline capture + contract map.
+2. **Phase 1:** design tokens/shell/menu/mode/lobby visual system; preserve IDs/hooks.
+3. **Phase 2:** 2D board redesign using same geometry/adapter; verify move/capture/finish alignment.
+4. **Phase 3:** pawn/piece material + motion polish; keep SVG fallback.
+5. **Phase 4:** dice/HUD/turn feedback/combat readability polish.
 6. **Phase 5:** responsive/perf/a11y/audio QA, regression tests, screenshot pack, final report.
 
 ## 9. Audit Commands / Evidence

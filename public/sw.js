@@ -13,8 +13,7 @@ var SHELL = [
   '/', '/manifest.webmanifest', '/assets/icons/app-192.png',
   '/css/style.css' + A, '/css/tokens.css' + A, '/css/ui.css' + A, '/css/boot.css' + A,
   '/css/menu.css' + A, '/css/screens.css' + A, '/css/party.css' + A, '/css/reference.css' + A,
-  '/css/tournament.css' + A, '/css/neon.css' + A, '/css/lumen.css' + A,
-  '/css/royal.css' + A, '/css/royal-aaa.css' + A, '/css/royal-aaa-game.css' + A,
+  '/css/tournament.css' + A, '/css/neon.css' + A,
   '/shared/ludo.js' + A, '/shared/catalog.js' + A, '/shared/echo.js' + A,
   '/js/i18n.js' + A, '/js/sound.js' + A, '/js/ui.js' + A,
   '/js/palette.js' + A, '/js/board-adapter.js' + A, '/js/board.js' + A, '/js/echo.js' + A, '/js/board3d.js' + A, '/js/pawns3d.js' + A,
@@ -40,6 +39,11 @@ self.addEventListener('activate', function (e) {
       })
       .then(function () { return self.clients.claim(); })
   );
+});
+
+// The page asks for a new shell; a waiting worker must take over at once.
+self.addEventListener('message', function (e) {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', function (e) {

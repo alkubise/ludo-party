@@ -8,7 +8,7 @@
  * unavailable the SVG pawns stay visible and the game is unchanged.
  */
 import * as THREE from '/vendor/three.module.js';
-import { PAL, createPawn } from '/js/board3d.js';
+import { PAL, createKnightPawn } from '/js/board3d.js?v=8.13.39';
 
 const STEP = 190;                 // matches board.js; never changes server timing
 const BASE_Y = 0.08;
@@ -161,7 +161,7 @@ export class Pawns3D {
     Object.keys(this.tokens).forEach((k) => {
       const p = this.tokens[k];
       this._remove(p.holder);
-      this._remove(p.shadow);
+      if (p.shadow) this._remove(p.shadow);
       (p.ownMaterials || []).forEach((m) => m.dispose());
     });
     this.tokens = {};
@@ -175,7 +175,7 @@ export class Pawns3D {
         pawn: t.g.getAttribute('data-shape') || 'classic',
         finish: t.g.getAttribute('data-finish') || 'glossy'
       };
-      const p = createPawn(THREE, t.c, t.i, skin, this.mat.bind(this), {
+      const p = createKnightPawn(THREE, t.c, t.i, skin, this.mat.bind(this), {
         pos: t.pos, finish: window.Ludo.FINISH
       });
       const holder = new THREE.Group();
@@ -184,8 +184,8 @@ export class Pawns3D {
       p.holder = holder;
       p.body = p.g;
       p.ghost = ghost;
-      p.tilt = -0.88;              // leaning sculpture keeps the family silhouette legible from above
-      p.g.rotation.x = p.tilt;
+      p.tilt = 0;
+      p.g.rotation.set(0, 0, 0);
       p.g.position.y = BASE_Y;
       p.baseY = BASE_Y;
 
@@ -217,28 +217,10 @@ export class Pawns3D {
         owned.push(auraMat);
       }
 
-      const frame = t.g.getAttribute('data-frame') || 'none';
-      const hex = frame !== 'none' && window.Catalog && window.Catalog.FRAME_COLORS && window.Catalog.FRAME_COLORS[frame];
-      if (hex) {
-        const ringMat = new THREE.MeshBasicMaterial({ color: parseInt(hex.slice(1), 16), transparent: true, opacity: 0.92 });
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.045, 8, 24), ringMat);
-        ring.rotation.x = Math.PI / 2;
-        ring.position.y = 0.13;
-        ring.userData.ownMaterial = true;
-        p.g.add(ring);
-        owned.push(ringMat);
-      }
-
-      const shadowMat = new THREE.MeshBasicMaterial({
-        color: 0x0b1626, transparent: true, opacity: ghost ? 0.12 : 0.26, depthWrite: false
-      });
-      const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.44, 20), shadowMat);
-      shadow.rotation.x = -Math.PI / 2;
-      shadow.renderOrder = 1;
-      shadow.userData.ownMaterial = true;
-      this.shadowGroup.add(shadow);
-      p.shadow = shadow;
-      p.ownMaterials = [shadowMat].concat(owned);
+      // No pedestal, frame ring, or circular ground plane beneath the cavalry.
+      // Contact is defined by the horse hooves touching the SVG board itself.
+      p.shadow = null;
+      p.ownMaterials = owned;
       this.tokens[k] = p;
     });
     this.layout(tokens, angle, transform);
@@ -256,13 +238,21 @@ export class Pawns3D {
       if (!p || p.flying) return;
       const x = t.xy[0] - 7.5 + t.dx / 10;
       const z = t.xy[1] - 7.5 + t.dy / 10;
+      const oldX = p.holder.position.x, oldZ = p.holder.position.z;
+      if (p.hasPosition && (Math.abs(x - oldX) > 0.001 || Math.abs(z - oldZ) > 0.001)) {
+        p.moveFrom = new THREE.Vector3(oldX, 0, oldZ);
+        p.moveTo = new THREE.Vector3(x, 0, z);
+        const dx = x - oldX, dz = z - oldZ;
+        p.targetYaw = Math.atan2(dx, dz);
+      }
       p.holder.position.set(x, 0, z);
-      p.holder.rotation.y = -(angle || 0) * Math.PI / 180;
+      if (p.targetYaw == null) p.targetYaw = -(angle || 0) * Math.PI / 180;
+      // Keep the previous heading until hop() eases the turn during the step.
+      if (!p.moveFrom) p.holder.rotation.y = p.targetYaw;
+      p.hasPosition = true;
       p.holder.scale.setScalar(t.sc);
       p.baseY = BASE_Y + (t.pos === -1 ? 0.11 : 0);
       if (!p.hopping && !p.hitAnim) p.g.position.y = p.baseY;
-      p.shadow.position.set(x, BASE_Y + 0.008, z);
-      p.shadow.scale.setScalar(t.sc);
       this._shadow(p, t.pos === -1 ? 0.18 : 0.26);
     });
     this.dirty = true;
@@ -273,21 +263,48 @@ export class Pawns3D {
     const p = this.tokens[t.c + t.i];
     if (!p || p.flying) return;
     const seq = p.hopSeq = (p.hopSeq || 0) + 1;
+    const cavalry = p.g.userData.cavalry;
+    const from = p.moveFrom ? p.moveFrom.clone() : p.holder.position.clone();
+    const to = p.moveTo ? p.moveTo.clone() : p.holder.position.clone();
     const ground = p.baseY;
+    const startYaw = p.holder.rotation.y;
+    const endYaw = p.targetYaw == null ? startYaw : p.targetYaw;
     p.hopping = true;
     this._tween(STEP, (q, raw) => {
       if (seq !== p.hopSeq) return;
-      const lift = Math.sin(Math.PI * raw);
-      p.g.position.y = ground + lift * 0.82;
-      const s = 1 + lift * 0.09;
-      p.g.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s));
-      this._shadow(p, 0.26 * (1 - lift * 0.55));
-    }, easeOut).then(() => {
-      if (seq !== p.hopSeq) return;
+      p.holder.position.lerpVectors(from, to, q);
+      // Smoothly face the next cell; no sideways sliding around corners.
+      let delta = ((endYaw - startYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      p.holder.rotation.y = startYaw + delta * q;
+      const gait = raw * Math.PI * 2.15;
+      if (cavalry) {
+        const stride = Math.sin(gait);
+        cavalry.legs.forEach((leg, index) => {
+          const phase = ((index === 0 || index === 3) ? 0 : Math.PI) + (leg.front ? 0 : Math.PI * 0.28);
+          leg.hip.rotation.x = Math.sin(gait + phase) * 0.42;
+          leg.knee.rotation.x = Math.max(0, Math.sin(gait + phase + 0.65)) * 0.62;
+        });
+        cavalry.horse.position.y = 0.02 + Math.abs(Math.sin(gait * 2)) * 0.025;
+        cavalry.neck.rotation.x = -0.24 + Math.sin(gait) * 0.035;
+        cavalry.head.rotation.x = Math.sin(gait + 0.6) * 0.045;
+        cavalry.tailPivot.rotation.x = Math.sin(gait * 0.7) * 0.13;
+        cavalry.rider.rotation.x = -Math.sin(gait * 2) * 0.025;
+      }
       p.g.position.y = ground;
-      p.g.scale.set(1, 1, 1);
-      this._shadow(p, 0.26);
+    }, easeInOut).then(() => {
+      if (seq !== p.hopSeq) return;
+      p.holder.position.copy(to);
+      p.holder.rotation.y = endYaw;
+      p.g.position.y = ground;
+      if (cavalry) {
+        cavalry.legs.forEach((leg) => { leg.hip.rotation.x = 0; leg.knee.rotation.x = 0; });
+        cavalry.horse.position.y = 0.02;
+        cavalry.neck.rotation.x = -0.24;
+        cavalry.head.rotation.set(0, 0, 0);
+        cavalry.rider.rotation.set(0, 0, 0);
+      }
       p.hopping = false;
+      p.moveFrom = p.moveTo = null;
     });
   }
 
@@ -321,96 +338,63 @@ export class Pawns3D {
       p.holder.position.lerpVectors(from, to, q);
       p.g.position.y = ground + Math.sin(Math.PI * raw) * 1.75;
       p.g.rotation.z = raw * Math.PI * 2.2;
-      p.g.rotation.x = p.tilt + Math.sin(Math.PI * raw) * 0.45;
       p.g.scale.setScalar(1 + Math.sin(Math.PI * raw) * 0.32);
-      p.shadow.position.x = p.holder.position.x;
-      p.shadow.position.z = p.holder.position.z;
       this._shadow(p, 0.26 * (1 - raw));
     }, easeInOut).then(() => {
       p.flying = false;
-      p.g.rotation.set(p.tilt, 0, 0);
+      p.g.rotation.set(0, 0, 0);
       p.g.scale.setScalar(1);
       this._shadow(p, 0.26);
       this.layout(this.board.tokens, this.board.angle, this.svg.style.transform);
     });
   }
 
-  /* The stick is a child of the attacker's aim, never a detached weapon.
-     board.js fires onCapture and owns the timing; this only draws the hit. */
+  /* Cavalry sword clash: decorative only; SVG/server state remains authoritative. */
   smash(att, caps, angle) {
     if (!this.ok || !att || !caps || !caps.length) return;
-    const L = window.Ludo;
-    const av = L.coord(att.c, att.to == null ? att.from : att.to, att.i);
-    const vic = caps[0];
-    const vv = L.coord(vic.c, vic.from, vic.i);
-    const a = this._world(av[0], av[1]), v = this._world(vv[0], vv[1]);
-    const rad = (angle || 0) * Math.PI / 180;
-    const dx = v.x - a.x, dz = v.z - a.z;
-    const lx = dx * Math.cos(rad) - dz * Math.sin(rad);
-    const lz = dx * Math.sin(rad) + dz * Math.cos(rad);
-    const len = Math.hypot(lx, lz) || 1;
-    const ux = lx / len, uz = lz / len;
-    const aim = -Math.atan2(lz, lx || 0.001);
-
-    const aimG = new THREE.Group();
-    aimG.position.set(a.x, BASE_Y + 0.58, a.z);
-    aimG.rotation.y = aim;
-    const swing = new THREE.Group();
-    aimG.add(swing);
-    const wood = this.mat('stickWood', 0xa97a3c, { roughness: 0.62 });
-    const gold = this.mat('stickGold', 0xf6c445, { roughness: 0.24, metalness: 0.82 });
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 1.02, 10), wood);
-    handle.rotation.z = -Math.PI / 2;
-    handle.position.x = 0.46;
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.16, 12), gold);
-    grip.rotation.z = -Math.PI / 2;
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 10), gold);
-    knob.position.x = 1.02;
-    swing.add(handle, grip, knob);
-    swing.rotation.z = -1.12;
-    aimG.scale.setScalar(0.01);
-    this.fxGroup.add(aimG);
-
-    const attacker = this.tokens[att.c + att.i];
-    const base = attacker ? attacker.holder.position.clone() : null;
-    let impacted = false;
-    const impact = () => {
-      if (impacted) return;
-      impacted = true;
-      this.burst([vv[0], vv[1]], vic.c, false);
-      const vp = this.tokens[vic.c + vic.i];
-      if (vp && !vp.flying) {
-        vp.g.scale.set(1.18, 0.68, 1.18);
-        setTimeout(() => { if (!vp.flying && !vp.hitAnim) vp.g.scale.set(1, 1, 1); }, 170);
-      }
+    const L=window.Ludo, victim=caps[0];
+    const attacker=this.tokens[att.c+att.i], target=this.tokens[victim.c+victim.i];
+    if(!attacker || !target) return;
+    const av=L.coord(att.c,att.to==null?att.from:att.to,att.i);
+    const vv=L.coord(victim.c,victim.from,victim.i);
+    const a=this._world(av[0],av[1]), v=this._world(vv[0],vv[1]);
+    const base=attacker.holder.position.clone(), victimBase=target.holder.position.clone();
+    const cavalry=attacker.g.userData.cavalry, sword=cavalry && cavalry.swordPivot;
+    const aim=-Math.atan2(v.z-a.z,v.x-a.x);
+    attacker.holder.rotation.y=aim;
+    const clash=()=>{
+      this.burst(vv,victim.c,false);
+      target.g.rotation.z=-.45;
+      target.g.position.y=BASE_Y+.22;
     };
-
-    this._tween(180, (q) => {
-      aimG.scale.setScalar(0.01 + 0.99 * q);
-      swing.rotation.z = -1.12 + 0.38 * q;
-    }, easeOut)
-      .then(() => this._tween(150, (q) => { swing.rotation.z = -0.74 + 1.62 * q; }, easeInOut))
-      .then(() => {
-        impact();
-        return this._tween(180, (q) => {
-          swing.rotation.z = 0.88 - 0.8 * q;
-          aimG.scale.setScalar(1 - 0.22 * q);
-        });
-      })
-      .then(() => this._tween(110, (q) => { aimG.scale.setScalar(0.78 - 0.78 * q); }))
-      .then(() => this._remove(aimG));
-
-    if (attacker && base) {
-      const lunge = Math.min(0.5, Math.max(0.24, len * 0.08));
-      this._tween(520, (q, raw) => {
-        const k = Math.sin(Math.PI * raw);
-        attacker.holder.position.set(base.x + ux * lunge * k, 0, base.z + uz * lunge * k);
-        attacker.g.rotation.x = attacker.tilt - 0.26 * k;
-      }, easeInOut).then(() => {
-        attacker.holder.position.copy(base);
-        attacker.g.rotation.x = attacker.tilt;
-      });
-    }
+    this._tween(220,(q,raw)=>{
+      const k=Math.sin(Math.PI*raw);
+      attacker.holder.position.set(base.x+(v.x-a.x)*.12*k,0,base.z+(v.z-a.z)*.12*k);
+      if(sword) sword.rotation.z=-.5-1.0*q;
+      target.g.rotation.z=-.12*k;
+    },easeInOut)
+    .then(()=>this._tween(170,(q)=>{
+      if(sword) sword.rotation.z=-1.5+2.45*q;
+      target.g.rotation.z=-.5*q;
+      this._shadow(target,.12);
+    },easeInOut))
+    .then(()=>{
+      clash();
+      return this._tween(260,(q,raw)=>{
+        target.g.rotation.z=-.45-1.05*q;
+        target.g.position.y=BASE_Y+.22+Math.sin(Math.PI*raw)*.18;
+        if(sword) sword.rotation.z=.95*q;
+      },easeInOut);
+    })
+    .then(()=>{
+      attacker.holder.position.copy(base);
+      target.holder.position.copy(victimBase);
+      target.g.position.y=target.baseY;
+      target.g.rotation.z=0;
+      if(sword) sword.rotation.z=-.5;
+      attacker.holder.rotation.y=0;
+      this._shadow(target,.26);
+    });
   }
 
   burst(xy, c, gold) {
@@ -541,7 +525,7 @@ export class Pawns3D {
     this.clearLegal();
     Object.keys(this.tokens).forEach((k) => {
       this._remove(this.tokens[k].holder);
-      this._remove(this.tokens[k].shadow);
+      if (this.tokens[k].shadow) this._remove(this.tokens[k].shadow);
       (this.tokens[k].ownMaterials || []).forEach((m) => m.dispose());
     });
     this.tokens = {};

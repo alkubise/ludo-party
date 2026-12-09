@@ -70,23 +70,63 @@
 
   function defs(svg, theme) {
     var d = el('defs', null, svg);
-    var goldRail = el('linearGradient', { id: 'lumen-rail', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, d);
-    stops(goldRail, [[0, GOLD.light], [0.18, GOLD.mid], [0.42, GOLD.light], [0.68, GOLD.mid], [1, GOLD.deep]]);
+
+    /* ---- paper: warm ivory with a quiet light from the upper left ------- */
+    var paper = el('linearGradient', { id: 'court-paper', x1: '0%', y1: '0%', x2: '86%', y2: '100%' }, d);
+    stops(paper, [[0, '#FFFDF7'], [0.42, '#FBF3E1'], [0.78, '#F4E8CE'], [1, '#EDDDBB']]);
+    var light = el('radialGradient', { id: 'court-light', cx: '32%', cy: '16%', r: '86%' }, d);
+    stops(light, [[0, '#FFFFFF', 0.62], [0.46, '#FFF9E8', 0.22], [1, '#FFFFFF', 0]]);
+    var vign = el('radialGradient', { id: 'court-vignette', cx: '50%', cy: '46%', r: '64%' }, d);
+    stops(vign, [[0, '#4A3508', 0], [0.68, '#4A3508', 0.02], [0.92, '#4A3508', 0.09], [1, '#4A3508', 0.16]]);
+
+    /* fine laid-paper grain: two hairlines and a fibre fleck per 3.2 units */
+    var grain = el('pattern', { id: 'court-grain', width: '3.2', height: '3.2', patternUnits: 'userSpaceOnUse' }, d);
+    el('path', { d: 'M0 3.2L3.2 0', fill: 'none', stroke: GOLD.deep, 'stroke-width': '.16', opacity: '.16' }, grain);
+    el('path', { d: 'M1.1 0V3.2', fill: 'none', stroke: GOLD.deep, 'stroke-width': '.1', opacity: '.09' }, grain);
+    el('circle', { cx: '2.6', cy: '2.5', r: '.11', fill: GOLD.deep, opacity: '.14' }, grain);
+
+    /* ---- champagne gold foil: five specular bands, never a flat yellow -- */
+    var foil = el('linearGradient', { id: 'court-foil', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, d);
+    stops(foil, [
+      [0, '#FFF9E4'], [0.14, '#F3DFAE'], [0.3, '#CDA55A'],
+      [0.44, '#FFF4D2'], [0.57, '#D9B66D'], [0.72, '#B98D36'],
+      [0.86, '#F7E7BF'], [1, '#E3C078']
+    ]);
     var brass = el('linearGradient', { id: 'brass-rim', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, d);
-    stops(brass, [[0, '#FFF6DA'], [0.4, GOLD.mid], [0.72, GOLD.deep], [1, '#FFEFC2']]);
-    var field = el('linearGradient', { id: 'lumen-field', x1: '10%', y1: '0%', x2: '90%', y2: '100%' }, d);
-    var f = fieldOf(theme), dark = darkField(theme);
-    stops(field, [[0, f], [0.55, f], [1, dark ? f : '#F4EBD8']]);
-    var grain = el('pattern', { id: 'lumen-grain', width: '2.4', height: '2.4', patternUnits: 'userSpaceOnUse' }, d);
-    el('circle', { cx: '.7', cy: '.7', r: '.16', fill: GOLD.deep, opacity: dark ? '.22' : '.14' }, grain);
-    var glow = el('filter', { id: 'lumen-soft', x: '-40%', y: '-40%', width: '180%', height: '180%' }, d);
-    el('feGaussianBlur', { stdDeviation: '.9', result: 'b' }, glow);
-    var merge = el('feMerge', null, glow);
-    el('feMergeNode', { in: 'b' }, merge);
-    el('feMergeNode', { in: 'SourceGraphic' }, merge);
+    stops(brass, [[0, GOLD.light], [0.45, GOLD.mid], [0.7, '#B98D36'], [1, GOLD.light]]);
+
+    /* ---- pale stone: two tones alternate so the track has a quiet beat --- */
+    var faceA = el('linearGradient', { id: 'tile-face-a', x1: '18%', y1: '0%', x2: '82%', y2: '100%' }, d);
+    stops(faceA, [[0, '#FFFEFA'], [0.44, '#FCF5E5'], [1, '#EFE1C4']]);
+    var faceB = el('linearGradient', { id: 'tile-face-b', x1: '18%', y1: '0%', x2: '82%', y2: '100%' }, d);
+    stops(faceB, [[0, '#FFFCF3'], [0.44, '#F8EED9'], [1, '#EADAB8']]);
+
+    /* ---- centre: gold seal, warm halo, engraved ivory face --------------- */
+    var halo = el('radialGradient', { id: 'court-halo', cx: '50%', cy: '50%', r: '50%' }, d);
+    stops(halo, [[0, '#FFF0C4', 0.5], [0.5, '#E3C078', 0.22], [1, '#E3C078', 0]]);
+    var sealFace = el('radialGradient', { id: 'seal-face', cx: '38%', cy: '30%', r: '72%' }, d);
+    stops(sealFace, [[0, '#FFFDF6'], [0.52, '#F7EDD6'], [1, '#E1CB9C']]);
 
     L.COLORS.forEach(function (c) {
       var p = JEWEL[c];
+      /* enamel: one lit facet, one shaded facet — used by starts and lanes */
+      var en = el('linearGradient', { id: 'enamel-' + c, x1: '16%', y1: '0%', x2: '84%', y2: '100%' }, d);
+      stops(en, [[0, p.hi], [0.2, p.lane], [0.62, p.main], [1, p.dark]]);
+      /* citadel plate: the owner metal band around the pale seat panel */
+      var plate = el('linearGradient', { id: 'citadel-plate-' + c, x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, d);
+      stops(plate, [[0, p.hi], [0.16, p.lane], [0.48, p.main], [0.82, p.dark], [1, p.main]]);
+      /* seat panel: white enamel with a jewel-tinted edge */
+      var panel = el('radialGradient', { id: 'citadel-panel-' + c, cx: '30%', cy: '22%', r: '86%' }, d);
+      stops(panel, [[0, '#FFFFFF', 0.98], [0.58, '#FFFCF4', 0.94], [1, p.pale]]);
+      /* pawn well: a shallow recessed cup */
+      var well = el('radialGradient', { id: 'well-' + c, cx: '38%', cy: '30%', r: '74%' }, d);
+      stops(well, [[0, '#FFFFFF', 0.98], [0.6, '#FFFDF6', 0.9], [1, p.pale]]);
+      /* seal quadrant: the seat's colour at half strength under the gold */
+      var seal = el('linearGradient', { id: 'seal-' + c, x1: '0%', y1: '0%', x2: '80%', y2: '100%' }, d);
+      stops(seal, [[0, p.lane], [0.5, p.main], [1, p.dark]]);
+      var lanePlate = el('linearGradient', { id: 'lane-plate-' + c, x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, d);
+      stops(lanePlate, [[0, p.hi], [0.12, p.main], [0.88, p.dark], [1, p.main]]);
+      /* pawn art gradients kept byte-compatible with board.js paint ids */
       ['glossy', 'matte', 'gold', 'chrome', 'glass', 'neon'].forEach(function (fin) {
         var base = fin === 'gold' ? '#E8C17A' : fin === 'chrome' ? '#DDE5E6'
           : fin === 'matte' ? p.dark : fin === 'glass' || fin === 'neon' ? p.hi : p.main;
@@ -95,68 +135,234 @@
       });
       var sg = el('radialGradient', { id: 'jewel-ground-' + c, cx: '50%', cy: '50%', r: '50%' }, d);
       stops(sg, [[0, 'rgba(8, 6, 3, .34)'], [0.6, 'rgba(8, 6, 3, .16)'], [1, 'rgba(8, 6, 3, 0)']]);
-      var panel = el('linearGradient', { id: 'lumen-panel-' + c, x1: '0%', y1: '0%', x2: '70%', y2: '100%' }, d);
-      stops(panel, [[0, '#FFFFFF', 0.75], [0.52, p.pale], [1, p.pale, 0.85]]);
-      var seal = el('linearGradient', { id: 'lumen-seal-' + c, x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, d);
-      stops(seal, [[0, p.main], [0.6, p.main], [1, p.dark]]);
     });
   }
 
-  /* One stone tile: inset face, top light, bottom shade, engraved edge. */
-  function tile(g, x, y, face, edge, width) {
-    el('rect', { x: x + 0.45, y: y + 0.45, width: 9.1, height: 9.1, rx: 1.6, fill: face, stroke: edge, 'stroke-width': width || 0.35 }, g);
-    el('rect', { x: x + 0.95, y: y + 0.9, width: 8.1, height: 2.9, rx: 1.1, fill: '#FFFFFF', opacity: '.42' }, g);
-    el('path', { d: 'M' + (x + 1.4) + ' ' + (y + 8.6) + 'H' + (x + 8.6), stroke: GOLD.deep, 'stroke-width': '.3', opacity: '.14' }, g);
+  /* ==========================================================================
+     TRACK — a stone tile cut into the paper: contact shadow, bevel light,
+     bottom shade and an engraved keyline. Two tones alternate for rhythm.
+     ========================================================================== */
+  function stoneTile(g, x, y, alt) {
+    el('rect', { x: x + 0.5, y: y + 0.72, width: 9, height: 9, rx: 2.1, fill: GOLD.ink, opacity: '.11' }, g);
+    el('rect', {
+      x: x + 0.55, y: y + 0.55, width: 8.9, height: 8.9, rx: 2.05,
+      fill: ref(alt ? 'tile-face-b' : 'tile-face-a'), stroke: '#C9A76B', 'stroke-width': '.3'
+    }, g);
+    el('rect', { x: x + 1.0, y: y + 0.95, width: 8.0, height: 1.25, rx: 0.62, fill: '#FFFDF6', opacity: '.78' }, g);
+    el('rect', { x: x + 1.05, y: y + 8.05, width: 7.9, height: 0.5, rx: 0.25, fill: GOLD.deep, opacity: '.12' }, g);
+    el('rect', { x: x + 1.45, y: y + 1.4, width: 7.1, height: 7.15, rx: 1.2, fill: 'none', stroke: '#C9A76B', 'stroke-width': '.22', opacity: '.5' }, g);
   }
 
+  /* A start tile is a jewel enamel block with a gold keyline and a white
+     direction chevron; the owner colour is always the strongest signal. */
+  function startTile(g, x, y, c) {
+    el('rect', { x: x + 0.5, y: y + 0.72, width: 9, height: 9, rx: 2.1, fill: GOLD.ink, opacity: '.2' }, g);
+    el('rect', {
+      x: x + 0.55, y: y + 0.55, width: 8.9, height: 8.9, rx: 2.05,
+      fill: ref('enamel-' + c), stroke: GOLD.deep, 'stroke-width': '.45'
+    }, g);
+    el('path', {
+      d: 'M' + (x + 1.7) + ' ' + (y + 1.1) + ' H' + (x + 8.3) +
+        ' Q' + (x + 8.9) + ' ' + (y + 1.1) + ' ' + (x + 8.9) + ' ' + (y + 1.7),
+      fill: 'none', stroke: '#FFFFFF', 'stroke-width': '.55', opacity: '.42'
+    }, g);
+    el('rect', { x: x + 1.15, y: y + 1.1, width: 7.7, height: 7.8, rx: 1.55, fill: 'none', stroke: GOLD.light, 'stroke-width': '.25', opacity: '.6' }, g);
+  }
+
+  /* A chevron is casting its own small shadow so it reads as an inlay. */
+  function chevron(parent, x, y, deg, scale, opacity) {
+    var t = 'rotate(' + deg + ')' + (scale === 1 ? '' : ' scale(' + scale + ')');
+    el('path', {
+      d: 'M-1.7 -2.1 L1.6 0 L-1.7 2.1', fill: 'none', stroke: GOLD.ink,
+      'stroke-width': '1.05', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+      opacity: '.22', transform: 'translate(' + x + ' ' + (y + 0.3) + ') ' + t
+    }, parent);
+    el('path', {
+      d: 'M-1.7 -2.1 L1.6 0 L-1.7 2.1', fill: 'none', stroke: '#FFFFFF',
+      'stroke-width': '1.05', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+      opacity: opacity, transform: 'translate(' + x + ' ' + y + ') ' + t
+    }, parent);
+  }
+
+  /* Emblem for a safe cell: an embossed gold star on the stone. */
+  function safeStar(g, cx, cy, r) {
+    el('polygon', { points: starPoints(cx, cy + 0.34, r, r * 0.43), fill: GOLD.ink, opacity: '.2', 'stroke-linejoin': 'round' }, g);
+    el('polygon', {
+      points: starPoints(cx, cy, r, r * 0.43), fill: ref('court-foil'),
+      stroke: GOLD.deep, 'stroke-width': '.28', 'stroke-linejoin': 'round'
+    }, g);
+    el('polygon', {
+      points: starPoints(cx, cy - 0.1, r * 0.62, r * 0.27), fill: 'none',
+      stroke: GOLD.light, 'stroke-width': '.24', opacity: '.85', 'stroke-linejoin': 'round'
+    }, g);
+  }
+
+  /* ==========================================================================
+     CITADEL — a jewelled plaque: owner-metal frame, pale enamel seat panel,
+     engraved filigree, a gold crest and four recessed pawn wells.
+     ========================================================================== */
   function citadel(g, c) {
     var p = JEWEL[c], o = L.BASE_ORIGIN[c], bx = o[0] * 10, by = o[1] * 10;
     var bg = el('g', { 'class': 'base', 'data-color': c }, g);
-    el('rect', { 'class': 'base-halo', x: bx + 0.6, y: by + 0.6, width: 58.8, height: 58.8, rx: 6.4, fill: 'none', stroke: p.main, 'stroke-width': '1.4', opacity: '.0' }, bg);
-    el('rect', { x: bx - 0.15, y: by + 0.15, width: 58.3, height: 58.3, rx: 5.6, fill: p.dark, opacity: '.5' }, bg);
-    el('rect', { x: bx + 0.1, y: by + 0.1, width: 57.8, height: 57.8, rx: 5.2, fill: p.main, stroke: p.dark, 'stroke-width': '.35' }, bg);
-    el('rect', { x: bx + 1.4, y: by + 1.4, width: 55.2, height: 55.2, rx: 4.4, fill: ref('lumen-panel-' + c) }, bg);
-    el('rect', { x: bx + 1.4, y: by + 1.4, width: 55.2, height: 55.2, rx: 4.4, fill: 'none', stroke: p.dark, 'stroke-width': '.28', opacity: '.45' }, bg);
-    el('rect', { x: bx + 2.7, y: by + 2.7, width: 52.6, height: 52.6, rx: 3.6, fill: 'none', stroke: GOLD.mid, 'stroke-width': '.45', opacity: '.9' }, bg);
-    el('rect', { x: bx + 4.1, y: by + 4.1, width: 49.8, height: 49.8, rx: 3, fill: 'none', stroke: p.main, 'stroke-width': '.22', opacity: '.38' }, bg);
-    // seat crest, facing into the court: crown over a base bar
-    var crest = {
-      red: [bx + 6.6, by + 6.8], green: [bx + 51, by + 6.8],
-      yellow: [bx + 51, by + 51], blue: [bx + 6.6, by + 51]
-    }[c];
-    // seat badge: one gold keyed stud in the player's jewel, readable at any size
-    el('circle', { cx: crest[0], cy: crest[1], r: 2.7, fill: p.main, stroke: GOLD.deep, 'stroke-width': '.45' }, bg);
-    el('circle', { cx: crest[0], cy: crest[1], r: 1.35, fill: 'none', stroke: GOLD.light, 'stroke-width': '.4', opacity: '.95' }, bg);
 
+    // plate depth
+    el('rect', { x: bx + 1.1, y: by + 1.6, width: 57.8, height: 57.8, rx: 6.6, fill: GOLD.ink, opacity: '.17' }, bg);
+    el('rect', {
+      'class': 'base-bg', x: bx + 1, y: by + 1, width: 58, height: 58, rx: 6.2,
+      fill: ref('citadel-plate-' + c), stroke: GOLD.deep, 'stroke-width': '.55'
+    }, bg);
+    // bevel light along the top and left of the metal band
+    el('path', {
+      d: 'M' + (bx + 4.2) + ' ' + (by + 1.7) + ' H' + (bx + 55.6) +
+        ' Q' + (bx + 57.9) + ' ' + (by + 1.7) + ' ' + (bx + 57.9) + ' ' + (by + 4.0),
+      fill: 'none', stroke: '#FFFFFF', 'stroke-width': '.85', opacity: '.4'
+    }, bg);
+    el('path', {
+      d: 'M' + (bx + 1.7) + ' ' + (by + 4.2) + ' V' + (by + 55.6),
+      fill: 'none', stroke: '#FFFFFF', 'stroke-width': '.7', opacity: '.22'
+    }, bg);
+    // gold keyline and dark inner rule separate metal from enamel
+    el('rect', { x: bx + 2.5, y: by + 2.5, width: 55, height: 55, rx: 4.8, fill: 'none', stroke: GOLD.light, 'stroke-width': '.6', opacity: '.82' }, bg);
+    el('rect', { x: bx + 3.3, y: by + 3.3, width: 53.4, height: 53.4, rx: 4.4, fill: 'none', stroke: GOLD.ink, 'stroke-width': '.35', opacity: '.5' }, bg);
+    // seat panel
+    el('rect', {
+      x: bx + 3.7, y: by + 3.7, width: 52.6, height: 52.6, rx: 4.1,
+      fill: ref('citadel-panel-' + c), stroke: GOLD.deep, 'stroke-width': '.3'
+    }, bg);
+    el('rect', { x: bx + 5.2, y: by + 5.2, width: 49.6, height: 49.6, rx: 3.2, fill: 'none', stroke: GOLD.mid, 'stroke-width': '.28', opacity: '.7' }, bg);
+
+    // crest: a gold medallion with the crown cut in the owner's ink
+    var crest = {
+      red: [bx + 9.4, by + 9.4], green: [bx + 50.6, by + 9.4],
+      yellow: [bx + 50.6, by + 50.6], blue: [bx + 9.4, by + 50.6]
+    }[c];
+
+    // corner filigree: three engraved brackets, never under the crest
+    var ins = 6.6;
+    [[bx + ins, by + ins, 1, 1], [bx + 60 - ins, by + ins, -1, 1],
+      [bx + ins, by + 60 - ins, 1, -1], [bx + 60 - ins, by + 60 - ins, -1, -1]].forEach(function (k) {
+      if (Math.abs(k[0] - crest[0]) < 8 && Math.abs(k[1] - crest[1]) < 8) return;
+      el('path', {
+        d: 'M' + (k[0] + 2.4 * k[2]) + ' ' + k[1] + ' H' + k[0] + ' V' + (k[1] + 2.4 * k[3]),
+        fill: 'none', stroke: GOLD.mid, 'stroke-width': '.55', opacity: '.75',
+        'stroke-linecap': 'round'
+      }, bg);
+      el('circle', { cx: k[0] + 3.3 * k[2], cy: k[1] + 3.3 * k[3], r: '.5', fill: p.main, opacity: '.75' }, bg);
+    });
+    el('circle', { cx: crest[0] + 0.3, cy: crest[1] + 0.4, r: 3.3, fill: GOLD.ink, opacity: '.22' }, bg);
+    el('circle', { cx: crest[0], cy: crest[1], r: 3.2, fill: ref('court-foil'), stroke: GOLD.deep, 'stroke-width': '.35' }, bg);
+    el('circle', { cx: crest[0], cy: crest[1], r: 2.45, fill: 'none', stroke: GOLD.ink, 'stroke-width': '.25', opacity: '.45' }, bg);
+    el('path', {
+      d: crown(crest[0], crest[1] + 0.35, 1.55, p.dark, GOLD.ink),
+      fill: p.dark, stroke: GOLD.ink, 'stroke-width': '.2', 'stroke-linejoin': 'round'
+    }, bg);
+    el('circle', { cx: crest[0], cy: crest[1] - 1.55, r: '.32', fill: p.main }, bg);
+
+    // pawn wells: recessed cups for the four pieces
     L.BASE_SPOTS.forEach(function (s) {
       var cx = (o[0] + s[0]) * 10, cy = (o[1] + s[1]) * 10;
-      el('circle', { cx: cx + 0.28, cy: cy + 0.36, r: 6.3, fill: p.dark, opacity: '.22' }, bg);
-      el('circle', { cx: cx, cy: cy, r: 6.2, fill: '#FFFFFF', opacity: '.66' }, bg);
-      el('circle', { cx: cx, cy: cy, r: 6.2, fill: 'none', stroke: p.main, 'stroke-width': '.6' }, bg);
-      el('circle', { cx: cx, cy: cy, r: 5.05, fill: 'none', stroke: GOLD.mid, 'stroke-width': '.3', opacity: '.95' }, bg);
+      el('circle', { cx: cx + 0.2, cy: cy + 0.45, r: 7.15, fill: GOLD.ink, opacity: '.13' }, bg);
+      el('circle', { cx: cx, cy: cy, r: 7.0, fill: ref('well-' + c), stroke: GOLD.deep, 'stroke-width': '.38' }, bg);
+      el('path', {
+        d: 'M' + (cx - 5.9) + ' ' + (cy - 2.2) + ' A6.2 6.2 0 0 1 ' + (cx - 2.2) + ' ' + (cy - 5.9),
+        fill: 'none', stroke: '#FFFFFF', 'stroke-width': '.65', opacity: '.75', 'stroke-linecap': 'round'
+      }, bg);
+      el('circle', { cx: cx, cy: cy, r: 5.85, fill: 'none', stroke: p.main, 'stroke-width': '.34', opacity: '.55' }, bg);
+      el('polygon', {
+        points: cx + ',' + (cy - 1.35) + ' ' + (cx + 1.0) + ',' + cy + ' ' +
+          cx + ',' + (cy + 1.35) + ' ' + (cx - 1.0) + ',' + cy,
+        fill: GOLD.mid, opacity: '.4'
+      }, bg);
     });
   }
 
+  /* Home lanes are a single enamel inlay with a gold surround, cut into five
+     cells; the chevrons are the direction of travel. */
+  function lane(g, c) {
+    var p = JEWEL[c], cells = L.LANES[c];
+    var xs = cells.map(function (v) { return v[0] * 10; });
+    var ys = cells.map(function (v) { return v[1] * 10; });
+    var x0 = Math.min.apply(null, xs) - 0.55, x1 = Math.max.apply(null, xs) + 10.55;
+    var y0 = Math.min.apply(null, ys) - 0.55, y1 = Math.max.apply(null, ys) + 10.55;
+
+    el('rect', { x: x0, y: y0 + 0.45, width: x1 - x0, height: y1 - y0, rx: 2.8, fill: GOLD.ink, opacity: '.2' }, g);
+    el('rect', {
+      x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 2.8,
+      fill: ref('lane-plate-' + c), stroke: GOLD.deep, 'stroke-width': '.6'
+    }, g);
+    el('rect', {
+      x: x0 + 0.55, y: y0 + 0.55, width: x1 - x0 - 1.1, height: y1 - y0 - 1.1, rx: 2.4,
+      fill: 'none', stroke: GOLD.light, 'stroke-width': '.28', opacity: '.65'
+    }, g);
+
+    var ang = { red: 0, green: 90, yellow: 180, blue: 270 }[c];
+    cells.forEach(function (cell) {
+      var x = cell[0] * 10, y = cell[1] * 10;
+      el('rect', {
+        x: x + 0.4, y: y + 0.4, width: 9.2, height: 9.2, rx: 1.9,
+        fill: ref('enamel-' + c), stroke: GOLD.ink, 'stroke-width': '.3', opacity: '.98'
+      }, g);
+      el('rect', { x: x + 1.1, y: y + 0.9, width: 7.8, height: 1.35, rx: 0.65, fill: '#FFFFFF', opacity: '.26' }, g);
+      el('rect', { x: x + 1.2, y: y + 1.2, width: 7.6, height: 7.6, rx: 1.4, fill: 'none', stroke: p.hi, 'stroke-width': '.22', opacity: '.35' }, g);
+      chevron(g, x + 5, y + 5.2, ang, 1.02, 0.92);
+    });
+  }
+
+  /* ==========================================================================
+     CENTRE — four enamel facets under a gold seal. The finished pawns park on
+     the ivory medallion, so it is a display stand, not a logo.
+     ========================================================================== */
   function centre(g) {
-    el('circle', { cx: 75, cy: 75, r: 23, fill: '#EADFC6', opacity: '.55' }, g);
-    [
+    el('circle', { cx: 75, cy: 75, r: 17, fill: ref('court-halo') }, g);
+
+    var quads = [
       ['red', '60,60 60,90 75,75'], ['green', '60,60 90,60 75,75'],
       ['yellow', '90,60 90,90 75,75'], ['blue', '60,90 90,90 75,75']
-    ].forEach(function (p) {
-      el('polygon', { points: p[1], fill: ref('lumen-seal-' + p[0]), stroke: GOLD.mid, 'stroke-width': '.5', 'stroke-linejoin': 'round' }, g);
+    ];
+    quads.forEach(function (q) {
+      el('polygon', {
+        points: q[1], fill: ref('seal-' + q[0]), stroke: GOLD.ink,
+        'stroke-width': '.65', 'stroke-linejoin': 'round'
+      }, g);
+      el('polygon', { points: q[1], fill: '#FFFFFF', opacity: '.07', 'stroke-linejoin': 'round' }, g);
     });
-    // finish pockets: where each seat's pawns park
+    // bevel: a lit gold diamond edge and a fine inner keyline
+    el('path', {
+      d: 'M75 60.4 L89.6 75 L75 89.6 L60.4 75 Z', fill: 'none',
+      stroke: ref('court-foil'), 'stroke-width': '1.3', 'stroke-linejoin': 'round'
+    }, g);
+    el('path', {
+      d: 'M75 62.6 L87.4 75 L75 87.4 L62.6 75 Z', fill: 'none',
+      stroke: GOLD.light, 'stroke-width': '.35', opacity: '.55', 'stroke-linejoin': 'round'
+    }, g);
+
+    // gold seal: shadow, foil ring, recess, engraved ivory face
+    el('circle', { cx: 75, cy: 75.5, r: 7.5, fill: GOLD.ink, opacity: '.22' }, g);
+    el('circle', { cx: 75, cy: 75, r: 7.1, fill: ref('court-foil'), stroke: GOLD.ink, 'stroke-width': '.4' }, g);
+    el('circle', { cx: 75, cy: 75, r: 5.95, fill: GOLD.deep, opacity: '.3' }, g);
+    el('circle', { cx: 75, cy: 75, r: 5.5, fill: ref('seal-face'), stroke: GOLD.light, 'stroke-width': '.45' }, g);
+    el('circle', { cx: 75, cy: 75, r: 4.55, fill: 'none', stroke: GOLD.deep, 'stroke-width': '.25', opacity: '.45' }, g);
+
+    // four compass points mark each seat's approach to the seal
     L.COLORS.forEach(function (c) {
-      var d = L.FIN_DIR[c];
-      el('circle', { cx: 75 + d[0] * 5.4, cy: 75 + d[1] * 5.4, r: 2.1, fill: JEWEL[c].main, opacity: '.85', stroke: GOLD.deep, 'stroke-width': '.25' }, g);
+      var d = L.FIN_DIR[c], cx = 75 + d[0] * 3.55, cy = 75 + d[1] * 3.55;
+      el('polygon', {
+        points: cx + ',' + (cy - 1.15) + ' ' + (cx + 1.15) + ',' + cy + ' ' +
+          cx + ',' + (cy + 1.15) + ' ' + (cx - 1.15) + ',' + cy,
+        fill: JEWEL[c].main, stroke: GOLD.ink, 'stroke-width': '.22', 'stroke-linejoin': 'round'
+      }, g);
+      el('polygon', {
+        points: cx + ',' + (cy - 1.15) + ' ' + cx + ',' + cy + ' ' + (cx - 1.15) + ',' + cy,
+        fill: '#FFFFFF', opacity: '.35'
+      }, g);
     });
-    el('circle', { cx: 75, cy: 75, r: 8.6, fill: fieldFill, stroke: GOLD.mid, 'stroke-width': '1.1' }, g);
-    el('circle', { cx: 75, cy: 75, r: 7.1, fill: 'none', stroke: GOLD.deep, 'stroke-width': '.3', opacity: '.5' }, g);
-    el('circle', { cx: 75, cy: 75, r: 6.25, fill: 'none', stroke: GOLD.mid, 'stroke-width': '.3', opacity: '.8', 'stroke-dasharray': '1.1 1.4' }, g);
-    // faceted centre gem: instantly readable at any board size
-    el('path', { d: 'M75 70.6 L78.6 75 L75 79.4 L71.4 75 Z', fill: GOLD.light, stroke: GOLD.deep, 'stroke-width': '.45', 'stroke-linejoin': 'round' }, g);
-    el('path', { d: 'M75 70.6 L78.6 75 L75 75 Z', fill: '#FFFFFF', opacity: '.85' }, g);
-    el('path', { d: 'M75 75 L78.6 75 L75 79.4 Z', fill: GOLD.deep, opacity: '.35' }, g);
+
+    // central gold star — the crown of the court
+    el('polygon', {
+      points: starPoints(75, 75, 2.35, 0.95), fill: ref('court-foil'),
+      stroke: GOLD.ink, 'stroke-width': '.24', 'stroke-linejoin': 'round'
+    }, g);
+    el('circle', { cx: 75, cy: 75, r: '.72', fill: GOLD.deep }, g);
   }
 
   var fieldFill = FIELD.classic;
@@ -169,62 +375,56 @@
     svg.innerHTML = '';
     defs(svg, theme);
 
-    // ---- rail + field -----------------------------------------------------
+    // ---- the court sheet ------------------------------------------------
     var table = el('g', { 'class': 'table-layer', 'pointer-events': 'none' }, svg);
-    el('rect', { x: 1.4, y: 3.2, width: 147.4, height: 147.4, rx: 9, fill: '#05070D', opacity: '.30' }, table);
-    el('rect', { x: 0.5, y: 0.5, width: 149, height: 149, rx: 8, fill: ref('lumen-rail'), stroke: GOLD.deep, 'stroke-width': '.5' }, table);
-    el('rect', { x: 1.9, y: 1.9, width: 146.2, height: 146.2, rx: 5.8, fill: '#FFF9E8', stroke: GOLD.deep, 'stroke-width': '.22', opacity: '.95' }, table);
-    el('rect', { x: 2.8, y: 2.8, width: 144.4, height: 144.4, rx: 5, fill: ref('lumen-field') }, table);
-    el('rect', { x: 2.8, y: 2.8, width: 144.4, height: 144.4, rx: 5, fill: ref('lumen-grain'), opacity: '.7' }, table);
-    // four gold studs on the rail
-    [[4.9, 4.9], [145.1, 4.9], [145.1, 145.1], [4.9, 145.1]].forEach(function (s) {
-      el('path', { d: 'M' + s[0] + ' ' + (s[1] - 1.8) + ' L' + (s[0] + 1.8) + ' ' + s[1] + ' L' + s[0] + ' ' + (s[1] + 1.8) + ' L' + (s[0] - 1.8) + ' ' + s[1] + ' Z',
-        fill: GOLD.light, stroke: GOLD.deep, 'stroke-width': '.3' }, table);
-    });
+    el('rect', { x: 0.4, y: 0.4, width: 149.2, height: 149.2, rx: 7.2, fill: dark ? fieldFill : '#FBF3E1' }, table);
+    if (!dark) el('rect', { x: 0.4, y: 0.4, width: 149.2, height: 149.2, rx: 7.2, fill: ref('court-paper') }, table);
+    el('rect', { x: 0.4, y: 0.4, width: 149.2, height: 149.2, rx: 7.2, fill: ref('court-grain'), opacity: dark ? '.35' : '.85' }, table);
+    // engraved register inside the sheet edge
+    el('rect', { x: 1.6, y: 1.6, width: 146.8, height: 146.8, rx: 6.2, fill: 'none', stroke: GOLD.mid, 'stroke-width': '.45', opacity: '.6' }, table);
+    el('rect', { x: 2.35, y: 2.35, width: 145.3, height: 145.3, rx: 5.8, fill: 'none', stroke: GOLD.deep, 'stroke-width': '.22', opacity: '.4' }, table);
 
     var g = el('g', { 'class': 'court-layer' }, svg);
 
-    // ---- citadels ---------------------------------------------------------
+    // ---- citadels -------------------------------------------------------
     L.COLORS.forEach(function (c) { citadel(g, c); });
 
-    // ---- track ------------------------------------------------------------
+    // ---- track ----------------------------------------------------------
     var startOf = {};
     L.COLORS.forEach(function (c) { startOf[L.START[c]] = c; });
     L.TRACK.forEach(function (cell, i) {
       var x = cell[0] * 10, y = cell[1] * 10, owner = startOf[i];
+      stoneTile(g, x, y, (i + cell[0] + cell[1]) % 2 === 0);
       if (owner) {
-        tile(g, x, y, JEWEL[owner].main, JEWEL[owner].dark, '.5');
-        el('rect', { x: x + 0.95, y: y + 0.95, width: 8.1, height: 2.6, rx: 1, fill: '#FFFFFF', opacity: '.18' }, g);
+        startTile(g, x, y, owner);
         var nx = L.TRACK[(i + 1) % 52];
         var ang = Math.atan2(nx[1] - cell[1], nx[0] - cell[0]) * 180 / Math.PI;
-        el('g', { transform: 'translate(' + (x + 5) + ' ' + (y + 5) + ') rotate(' + ang + ')' }, g).innerHTML =
-          '<path d="M-1.7 -1.9 L2.3 0 L-1.7 1.9 Z" fill="#FFFFFF" stroke="' + JEWEL[owner].dark + '" stroke-width=".28" stroke-linejoin="round"/>';
-      } else {
-        tile(g, x, y, dark ? '#FBF3E1' : '#FFFFFF', '#D8C4A2');
-        if (L.SAFE.has(i)) {
-          el('polygon', { points: starPoints(x + 5, y + 5, 3.2, 1.35), fill: GOLD.mid, stroke: GOLD.deep, 'stroke-width': '.25', 'stroke-linejoin': 'round' }, g);
-        }
+        el('path', {
+          d: 'M-1.55 -2.0 L1.45 0 L-1.55 2.0 Z', fill: GOLD.ink, opacity: '.25',
+          transform: 'translate(' + (x + 5) + ' ' + (y + 5.32) + ') rotate(' + ang + ') scale(.95)'
+        }, g);
+        el('path', {
+          d: 'M-1.55 -2.0 L1.45 0 L-1.55 2.0 Z', fill: '#FFFFFF',
+          stroke: GOLD.ink, 'stroke-width': '.26', 'stroke-linejoin': 'round',
+          transform: 'translate(' + (x + 5) + ' ' + (y + 5.1) + ') rotate(' + ang + ') scale(.95)'
+        }, g);
       }
+      if (L.SAFE.has(i) && !owner) safeStar(g, x + 5, y + 5, 3.15);
     });
 
-    // ---- home lanes -------------------------------------------------------
-    var ang = { red: 0, green: 90, yellow: 180, blue: 270 };
-    L.COLORS.forEach(function (c) {
-      L.LANES[c].forEach(function (cell) {
-        var x = cell[0] * 10, y = cell[1] * 10;
-        el('rect', { x: x + 0.45, y: y + 0.45, width: 9.1, height: 9.1, rx: 1.6, fill: JEWEL[c].main, stroke: JEWEL[c].dark, 'stroke-width': '.45' }, g);
-        el('rect', { x: x + 0.95, y: y + 0.9, width: 8.1, height: 2.7, rx: 1, fill: '#FFFFFF', opacity: '.2' }, g);
-        el('g', { transform: 'translate(' + (x + 5) + ' ' + (y + 5.1) + ') rotate(' + ang[c] + ')' }, g).innerHTML =
-          '<path d="M-1.4 -1.9 L1.4 0 L-1.4 1.9" fill="none" stroke="#FFFFFF" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>';
-      });
-    });
+    // ---- home lanes -----------------------------------------------------
+    L.COLORS.forEach(function (c) { lane(g, c); });
 
-    // ---- centre seal ------------------------------------------------------
+    // ---- centre seal ----------------------------------------------------
     centre(g);
 
-    // inner rail register drawn last so no tile can bleed over it
-    el('rect', { x: 2.7, y: 2.7, width: 144.6, height: 144.6, rx: 5.1, fill: 'none', stroke: GOLD.deep, 'stroke-width': '.28', opacity: '.42' }, table);
-    el('rect', { x: 2.05, y: 2.05, width: 145.9, height: 145.9, rx: 5.7, fill: 'none', stroke: GOLD.light, 'stroke-width': '.3', opacity: '.7' }, table);
+    // ---- table light: one warm wash from above and a soft corner vignette
+    el('rect', { x: 0, y: 0, width: 150, height: 150, rx: 7.2, fill: ref('court-light'), opacity: dark ? '.34' : '.9', 'pointer-events': 'none' }, g);
+    el('rect', { x: 0, y: 0, width: 150, height: 150, rx: 7.2, fill: ref('court-vignette'), 'pointer-events': 'none' }, g);
+
+    // ---- brass register drawn last: it ties every edge of the grid in ----
+    el('rect', { x: 0.75, y: 0.75, width: 148.5, height: 148.5, rx: 7, fill: 'none', stroke: ref('court-foil'), 'stroke-width': '.8', 'pointer-events': 'none' }, g);
+    el('rect', { x: 2.1, y: 2.1, width: 145.8, height: 145.8, rx: 6, fill: 'none', stroke: GOLD.ink, 'stroke-width': '.28', opacity: '.28', 'pointer-events': 'none' }, g);
 
     board.gFoot = el('g', { 'class': 'foot-layer', 'pointer-events': 'none' }, svg);
     board.gDest = el('g', { 'class': 'dest-layer' }, svg);
