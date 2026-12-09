@@ -1,0 +1,56 @@
+<section id="screen-game" class="screen game-screen">
+    <header class="bar game-bar">
+      <div class="game-logo" aria-hidden="true">
+        <span class="gl-die"><svg viewBox="0 0 72 72"><rect x="4" y="4" width="64" height="64" rx="16" fill="url(#bdEdge)"/><rect x="9" y="9" width="54" height="54" rx="12" fill="url(#bdFace)"/><g fill="#241c63"><circle cx="25" cy="25" r="5"/><circle cx="47" cy="25" r="5"/><circle cx="36" cy="36" r="5"/><circle cx="25" cy="47" r="5"/><circle cx="47" cy="47" r="5"/></g></svg></span>
+        <span class="gl-word"><b>لودو بارتي</b><i>Ludo Party</i></span>
+      </div>
+      <div class="game-info">
+        <button class="code-pill" id="g-code">
+          <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span class="gc-label" data-i18n="roomWord"></span><span id="g-code-text"></span><span class="sr-only" data-i18n="copy">نسخ</span>
+        </button>
+        <span class="gp-count"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><b id="g-count">0/4</b><span data-i18n="playersLabel"></span></span>
+        <span class="tag echo-tag room-title" id="g-room-title" hidden></span>
+      </div>
+      <div class="bar-right">
+        <button class="btn icon" id="btn-g-chat" aria-label="Chat" data-i18n-aria="chatTitle"><svg class="ic"><use href="#i-chat"/></svg><span class="chat-badge" hidden></span></button>
+        <button class="btn icon" id="btn-g-sound" aria-label="Sound" data-i18n-aria="sound"><svg class="ic"><use href="#i-sound"/></svg></button>
+        <button class="btn icon" id="btn-g-settings" aria-label="Settings" data-i18n-aria="settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+        <button class="btn icon exit" id="btn-g-exit" aria-label="Exit" data-i18n-aria="leave"><svg class="ic"><use href="#i-exit"/></svg></button>
+      </div>
+    </header>
+    <div class="stage">
+      <div class="pods" id="pods">
+        <div class="pod" data-corner="tl"></div>
+        <div class="pod" data-corner="tr"></div>
+        <div class="pod" data-corner="br"></div>
+        <div class="pod" data-corner="bl"></div>
+      </div>
+      <div class="board-wrap">
+        <span class="table-rail" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#i-crest"/></svg></span>
+        <div class="board-frame"><svg id="board" viewBox="0 0 150 150" role="group" tabindex="0" data-i18n-aria="boardLabel" aria-label="لوحة اللعب"></svg></div>
+      </div>
+      <div class="dock">
+        <div class="dock-side">
+          <button class="dock-labelled" id="btn-surrender" type="button" data-i18n-aria="surrender" aria-label="استسلام"><svg class="ic" aria-hidden="true"><use href="#i-exit"/></svg><b data-i18n="surrender">استسلام</b></button>
+          <button class="n-icon" id="btn-g-rewards" type="button" data-i18n-aria="rewards" aria-label="المكافآت"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></button>
+          <button class="n-icon" id="btn-g-skins" type="button" data-i18n-aria="pawnsLabel" aria-label="السكنات"><svg class="ic" aria-hidden="true"><use href="#i-gem"/></svg></button>
+          <button class="n-icon" id="btn-g-themes" type="button" data-i18n-aria="themesLabel" aria-label="الثيمات"><svg class="ic" aria-hidden="true"><use href="#i-themes"/></svg></button>
+          <button class="n-icon gift-button" id="btn-gift" type="button" data-i18n-aria="gifts" aria-label="الهدايا" hidden><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg></button>
+        </div>
+        <div class="dock-mid">
+          <span class="dice-well" aria-hidden="true"></span>
+          <button class="dice" id="dice" type="button" data-i18n-aria="diceLabel" aria-label="النرد"><div class="tilt"><div class="cube" id="cube"></div></div></button>
+          <span class="sr-only" id="dice-announce" aria-live="polite" aria-atomic="true"></span>
+          <div class="dock-col">
+            <div class="status" id="status" aria-live="polite"></div>
+            <button class="btn primary roll" id="btn-roll" type="button"><svg class="ic" aria-hidden="true"><use href="#i-die"/></svg><span data-i18n="roll"></span></button>
+          </div>
+        </div>
+        <div class="dock-side">
+          <button class="dock-labelled" id="btn-chat-g" type="button" data-i18n-aria="chatTab" aria-label="الدردشة"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><b data-i18n="chatTab">الدردشة</b><span class="chat-badge" hidden></span></button>
+          <button class="dock-labelled" id="btn-emoji" type="button" data-i18n-aria="emojiTab" aria-label="الوجوه"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg><b data-i18n="emojiTab">الوجوه</b><span class="chat-badge" hidden></span></button>
+        </div>
+        <div class="emoji-panel" id="emoji-panel" hidden></div>
+      </div>
+      <aside id="chat-dock" hidden></aside>
+    </div>

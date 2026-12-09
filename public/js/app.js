@@ -5,7 +5,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  var CAT = window.Catalog;
+  var CAT = window.Catalog, E = window.Echo;
   // index 11 (robot) is reserved for bots and is never offered in the picker
   var AVATARS = ['🦁', '🐯', '🦊', '🐼', '🐸', '🐙', '🦄', '🐲', '🦅', '🐬', '🐱', '🤖',
     '🐶', '🐺', '🦉', '🐢', '🦈', '🐒', '🦋', '🐧', '🦖', '🐘', '🦓', '🐨', '🦜', '🐝', '🦔', '🐳',
@@ -14,6 +14,9 @@
   var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   // cube orientation [rotateX, rotateY] that brings each face towards the player
   var ORI = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
+  // Local-only demo credentials. This is a cosmetic shortcut, not server auth.
+  var ADMIN = { user: 'admin', code: 'ludo2026' };
+  var giftTo = null;
 
   /* ---------- storage ---------- */
   function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? Object.assign({}, d, v) : d; } catch (e) { return d; } }
@@ -22,34 +25,111 @@
   function saveSession() { try { if (S.me) sessionStorage.setItem('ludo.session', JSON.stringify(S.me)); } catch (e) { /* ignore */ } }
   function clearSession() { try { sessionStorage.removeItem('ludo.session'); } catch (e) { /* ignore */ } }
 
+  /* ---------- local data: export / delete ----------
+     Everything the game knows about this player lives in localStorage (plus the
+     single session entry). Export hands back exactly that; delete clears it. */
+  var DATA_KEYS = ['ludo.prefs', 'ludo.profile', 'ludo.client', 'ludo.install', 'ludo.members', 'ludo.webgl'];
+  var deleteArmed = 0;
+  function exportData() {
+    var out = {
+      app: 'ludo-party', version: window.UI ? window.UI.version : '',
+      exportedAt: new Date().toISOString(), local: {}
+    };
+    DATA_KEYS.forEach(function (k) {
+      var raw = null;
+      try { raw = localStorage.getItem(k); } catch (e) { raw = null; }
+      if (raw === null) return;
+      try { out.local[k] = JSON.parse(raw); } catch (e) { out.local[k] = raw; }
+    });
+    var blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'ludo-party-data-' + out.exportedAt.slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 0);
+    toast(T('dataExportDone'), 'good');
+  }
+  // Two-step delete: the first press asks, the second one inside five seconds clears.
+  function deleteData() {
+    var btn = $('#btn-data-delete');
+    if (!deleteArmed) {
+      deleteArmed = setTimeout(function () {
+        deleteArmed = 0;
+        if (btn) { btn.textContent = T('dataDelete'); btn.classList.add('secondary'); btn.classList.remove('danger'); }
+      }, 5000);
+      if (btn) { btn.textContent = T('dataDeleteConfirm'); btn.classList.add('danger'); btn.classList.remove('secondary'); }
+      return;
+    }
+    clearTimeout(deleteArmed);
+    deleteArmed = 0;
+    DATA_KEYS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
+    clearSession();
+    toast(T('dataDeleteDone'), 'good');
+    setTimeout(function () { location.reload(); }, 600);
+  }
+
   var prefs = load('ludo.prefs', { lang: 'ar', sfx: true, music: false, autoMove: true, rotate: true, feed: true });
-  var profile = load('ludo.profile', { name: '', avatar: randAvatar(), color: 'red', games: 0, wins: 0 });
+  var profile = load('ludo.profile', { name: '', avatar: randAvatar(), color: 'red', games: 0, wins: 0, coins: 0, gems: 0, dev: false });
   if (!(profile.avatar >= 0 && profile.avatar < AVATARS.length && profile.avatar !== CAT.BOT_AVATAR)) profile.avatar = 0;
   profile.style = (function (st) {
     var d = CAT.DEFAULT_STYLE, ok = function (list, v, def) { return list.indexOf(v) >= 0 ? v : def; };
     st = st || {};
-    return { theme: ok(CAT.THEMES, st.theme, d.theme), pawn: ok(CAT.PAWNS, st.pawn, d.pawn), finish: ok(CAT.FINISHES, st.finish, d.finish), dice: ok(CAT.DICES, st.dice, d.dice) };
+    return { theme: ok(CAT.THEMES, st.theme, d.theme), pawn: ok(CAT.PAWNS, st.pawn, d.pawn), finish: ok(CAT.FINISHES, st.finish, d.finish), dice: ok(CAT.DICES, st.dice, d.dice), frame: ok(CAT.FRAMES, st.frame, d.frame) };
   })(profile.style);
   if (L.COLORS.indexOf(profile.color) < 0) profile.color = 'red';
+  // Anonymous local id used only by Echo success metrics. It is never a name,
+  // never shown to other players and never sent with a gameplay action.
+  var clientPrefs = load('ludo.client', {});
+  if (!clientPrefs.id || !/^[A-Za-z0-9_-]{8,64}$/.test(clientPrefs.id)) {
+    clientPrefs.id = 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+    save('ludo.client', clientPrefs);
+  }
+  // Install prompts are optional and local: one snooze flag, no gameplay state.
+  var installPrefs = load('ludo.install', { dismissedAt: 0 });
+  var deferredInstall = null;
+  // Local member ornaments: validated on load and never sent to the server.
+  var members = loadMembers();
+  var memberEdit = -1;
 
   var S = {
     screen: 'menu', room: null, me: null, connected: false, everConnected: false, wasDown: false,
     board: null, lastRollId: -1, lastActionId: null, prevTurn: null, diceAnim: false, rolling: false, moving: false,
     resultShown: false, joinColor: null, joinTaken: [], joinOk: false, peekTimer: null, diceTimer: null,
     chips: null, rot: 0, spin: 0, clockOffset: 0, autoPick: null, lastTick: 0,
-    diceBuilt: false, boardTheme: null
+    diceBuilt: false, boardTheme: null,
+    echo: { replay: null, player: null, key: 'daily', verified: false, card: null, cardText: '' }
   };
 
   var socket = io({ reconnectionDelayMax: 3000 });
 
+  // Capture the native prompt before the browser consumes it, then present our
+  // own in-page bar. Safari has no event, so it gets a short instructions sheet.
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstall = e;
+    syncInstallBar();
+  });
+  window.addEventListener('appinstalled', onInstalled);
+
   /* ---------- ui helpers ---------- */
   function playerOf(st, color) { return st && st.players[L.COLORS.indexOf(color)] || null; }
+  // Bot names come from their colour, so every screen in a room agrees and no
+  // seat is called "Bot 1". The robot glyph keeps them apart from people.
+  var BOT_NAMES = {
+    ar: { green: 'نمر', yellow: 'صقر', red: 'ثعلب', blue: 'فهد' },
+    en: { green: 'Tiger', yellow: 'Falcon', red: 'Fox', blue: 'Cheetah' }
+  };
+  function botName(color) {
+    var set = BOT_NAMES[window.I18N.lang === 'ar' ? 'ar' : 'en'];
+    return set[color] ? '🤖 ' + set[color] : '';
+  }
   function nameOf(st, p) {
     if (!p) return '';
+    if (p.ghost) return p.name;            // echo seats keep their own label
     if (!p.bot) return p.name;
-    var n = 0;
-    for (var i = 0; i < 4; i++) { var q = st.players[i]; if (q && q.bot) { n++; if (q.color === p.color) return T('botName', { n: n }); } }
-    return p.name;
+    return botName(p.color) || p.name;
   }
   function setAvatar(node, idx, color) {
     node.textContent = AVATARS[idx] || AVATARS[0];
@@ -75,18 +155,153 @@
   function errText(code) { return T('err.' + code) === 'err.' + code ? T('err.BAD_INPUT') : T('err.' + code); }
   function setLoader(on) { $('#loader').hidden = !on; }
 
+  // Inline busy state for the few actions that own a long request. The global
+  // loader still appears, but the control that was pressed also explains itself.
+  function runBusy(btn, ev, data, opts, done) {
+    if (!btn) return request(ev, data, opts).then(done);
+    if (btn.disabled) return;
+    var was = btn.disabled;
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    btn.classList.add('busy');
+    return request(ev, data, opts).then(function (r) {
+      btn.disabled = was;
+      btn.removeAttribute('aria-busy');
+      btn.classList.remove('busy');
+      done(r);
+    });
+  }
+
+  /* ---------- optional install bar (cosmetic, never gameplay) ---------- */
+  function standaloneMode() {
+    return !!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+  }
+  function iosDevice() {
+    var p = navigator.platform || '';
+    return /iPad|iPhone|iPod/.test(p) || (p === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function installSnoozed() {
+    return Date.now() - (installPrefs.dismissedAt || 0) < 7 * 24 * 60 * 60 * 1000;
+  }
+  function syncInstallBar() {
+    var bar = $('#install-bar');
+    if (!bar) return;
+    var ios = iosDevice();
+    if (standaloneMode() || installSnoozed() || (!ios && !deferredInstall)) { bar.hidden = true; return; }
+    $('#install-hint').textContent = T(ios ? 'installIos' : 'installAndroid');
+    $('#btn-install').textContent = T(ios ? 'installHow' : 'installBtn');
+    bar.hidden = false;
+  }
+  function snoozeInstall() {
+    installPrefs.dismissedAt = Date.now();
+    save('ludo.install', installPrefs);
+    var bar = $('#install-bar');
+    if (bar) bar.hidden = true;
+  }
+  function onInstalled() {
+    deferredInstall = null;
+    snoozeInstall();
+    toast(T('installDone'), 'good');
+  }
+  function wireInstall() {
+    $('#btn-install-close').addEventListener('click', function () { window.Sound.click(); snoozeInstall(); });
+    $('#btn-install').addEventListener('click', function () {
+      window.Sound.click();
+      if (iosDevice()) return openModal('modal-install');
+      if (!deferredInstall) return toast(T('installAndroid'), 'warn');
+      var evt = deferredInstall;
+      deferredInstall = null;
+      evt.prompt();
+      var choice = evt.userChoice;
+      if (!choice || !choice.then) return syncInstallBar();
+      choice.then(function (r) {
+        if (r && r.outcome === 'accepted') snoozeInstall();
+        else syncInstallBar();
+      }).catch(function () { syncInstallBar(); });
+    });
+    syncInstallBar();
+  }
+
+  /* ---------- local member ornaments (cosmetic, validated) ---------- */
+  function cleanMember(x) {
+    if (!x || typeof x !== 'object') return null;
+    var name = String(x.name == null ? '' : x.name).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 14);
+    var title = String(x.title == null ? '' : x.title).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 18);
+    var badge = CAT.NAME_BADGES.indexOf(x.badge) >= 0 ? x.badge : '';
+    var color = CAT.NAME_COLORS.indexOf(x.color) >= 0 ? x.color : CAT.NAME_COLORS[0];
+    if (!name && !title && !badge) return null;
+    return { name: name, title: title, badge: badge, color: color };
+  }
+  function loadMembers() {
+    var data = load('ludo.members', { list: [] });
+    if (!data || !Array.isArray(data.list)) return [];
+    return data.list.map(cleanMember).filter(Boolean).slice(0, 24);
+  }
+  function saveMembers() { save('ludo.members', { list: members }); }
+  function memberFor(name) {
+    var n = String(name == null ? '' : name).trim().toLowerCase();
+    for (var i = 0; i < members.length; i++) {
+      if (members[i].name && members[i].name.toLowerCase() === n) return members[i];
+    }
+    return null;
+  }
+  function decoratedText(name) {
+    var m = memberFor(name), plain = String(name == null ? '' : name);
+    if (!m) return plain;
+    return (m.badge ? m.badge + ' ' : '') + plain + (m.title ? ' ' + m.title : '');
+  }
+  function paintName(node, name, color) {
+    var m = memberFor(name), accent = m ? m.color : (PAL[color] ? PAL[color].main : '');
+    node.textContent = '';
+    if (accent) node.style.setProperty('--name-ac', accent); else node.style.removeProperty('--name-ac');
+    if (m && m.badge) {
+      var b = document.createElement('span');
+      b.className = 'name-badge';
+      b.textContent = m.badge;
+      node.appendChild(b);
+      node.appendChild(document.createTextNode(' '));
+    }
+    var txt = document.createElement('span');
+    txt.className = 'name-text';
+    txt.textContent = String(name == null ? '' : name);
+    node.appendChild(txt);
+    if (m && m.title) {
+      var t = document.createElement('small');
+      t.className = 'name-title';
+      t.textContent = m.title;
+      node.appendChild(document.createTextNode(' '));
+      node.appendChild(t);
+    }
+    return node;
+  }
+  function refreshNames() {
+    if (S.screen === 'lobby' && S.room && S.me) renderLobby();
+    if (S.screen === 'game' && S.room) { renderChips(S.room); renderControls(); }
+    if (chatOpen()) renderChat();
+    if (window.Menu) window.Menu.refresh();
+  }
+
   function show(name) {
     if (name !== 'style') stopPreview();
     var fade = $('#scene-fade');
     if (fade) { fade.classList.remove('run'); void fade.offsetWidth; fade.classList.add('run'); }
     S.screen = name;
     document.body.setAttribute('data-screen', name);
-    if (window.UI && window.UI.syncGate) window.UI.syncGate();
-    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.id === 'screen-' + name); });
+    $$('.screen').forEach(function (s) {
+      var on = s.id === 'screen-' + name;
+      s.classList.toggle('active', on);
+      if (on) s.setAttribute('aria-current', 'page');
+      else s.removeAttribute('aria-current');
+    });
     closeModals();
     $('#emoji-panel').hidden = true;
     placeChat();
     if (name === 'menu' && window.Menu) window.Menu.refresh();
+    var active = $('#screen-' + name);
+    if (active) {
+      active.setAttribute('tabindex', '-1');
+      requestAnimationFrame(function () { active.focus({ preventScroll: true }); });
+    }
   }
   /* Modals behave like real dialogs: labelled, modal to assistive tech, focus is
    * moved in, trapped while open, and returned to the trigger on close. */
@@ -110,11 +325,16 @@
     }
     requestAnimationFrame(function () {
       m.classList.add('open');
-      var f = modalFocusable(m)[0];
-      if (f) f.focus();
+      /* Focus the dialog shell, not its first control: in tall sheets the
+         first control can be at the bottom (e.g. Rewards > close), which made
+         the browser scroll the sheet past its own heading on open. */
+      m.setAttribute('tabindex', '-1');
+      m.focus({ preventScroll: true });
     });
   }
   function closeModals() {
+    var recap = $('#modal-recap');
+    if (recap && !recap.hidden && S.echo && S.echo.player) S.echo.player.pause();
     var wasOpen = $$('.modal').some(function (m) { return !m.hidden; });
     $$('.modal').forEach(function (m) {
       m.classList.remove('open');
@@ -139,7 +359,18 @@
       }
       return;
     }
-    if (e.key === 'Escape' && isSheetOpen()) { e.preventDefault(); closeSheet(); }
+    if (isSheetOpen()) {
+      var sheet = $('#chat-sheet-mobile');
+      if (e.key === 'Escape') { e.preventDefault(); closeSheet(); return; }
+      if (e.key === 'Tab') {
+        var sf = modalFocusable(sheet);
+        if (!sf.length) { e.preventDefault(); return; }
+        var firstSheet = sf[0], lastSheet = sf[sf.length - 1];
+        if (!sheet.contains(document.activeElement)) { e.preventDefault(); firstSheet.focus(); }
+        else if (e.shiftKey && document.activeElement === firstSheet) { e.preventDefault(); lastSheet.focus(); }
+        else if (!e.shiftKey && document.activeElement === lastSheet) { e.preventDefault(); firstSheet.focus(); }
+      }
+    }
   });
 
   function request(ev, data, opts) {
@@ -174,9 +405,27 @@
   function inviteLink(code) { return location.origin + '/?room=' + code; }
 
   /* ---------- profile ---------- */
-  function defaultName() { return (window.I18N.lang === 'ar' ? 'لاعب ' : 'Player ') + (10 + Math.floor(Math.random() * 90)); }
+  // Friendly nicknames replace the flat "Player 96" default. Each entry is two
+  // short words, so it still fits a seat chip on a phone.
+  var NICKS = {
+    ar: ['نجم الليل', 'قمر بارتي', 'فارس العاج', 'صقر ذهبي', 'سيد النرد', 'ملك الستّات', 'بطل المركز', 'ظل اللودو', 'تاج الجمر', 'نمر الفجر'],
+    en: ['Midnight Star', 'Party Moon', 'Ivory Knight', 'Golden Falcon', 'Dice Master', 'Six King', 'Centre Champ', 'Ludo Shadow', 'Ember Crown', 'Dawn Tiger']
+  };
+  var LEGACY_NAME = /^(لاعب|Player) \d+$/;
+  function pickNick() {
+    var pool = NICKS[window.I18N.lang === 'ar' ? 'ar' : 'en'];
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  function defaultName() { return pickNick(); }
   function currentName() {
-    if (!profile.name.trim()) { profile.name = defaultName(); save('ludo.profile', profile); syncProfileUI(); }
+    var cur = profile.name.trim();
+    // A name saved by an older build is replaced once, so existing players also
+    // lose the "لاعب 96" default.
+    if (!cur || LEGACY_NAME.test(cur)) {
+      profile.name = pickNick();
+      save('ludo.profile', profile);
+      syncProfileUI();
+    }
     return profile.name.trim();
   }
   function renderMenuStats() {
@@ -191,6 +440,8 @@
     $$('#inp-name, .name-input').forEach(function (i) { if (i.value !== profile.name) i.value = profile.name; });
     setAvatar($('#menu-avatar'), profile.avatar, profile.color);
     $$('[data-avatar-view]').forEach(function (n) { setAvatar(n, profile.avatar, profile.color); });
+    var badge = $('#dev-badge');
+    if (badge) badge.hidden = !profile.dev;
     renderMenuStats();
   }
   function renderColors(box, selected, taken, onPick) {
@@ -203,6 +454,7 @@
       b.style.setProperty('--cd', PAL[c].dark);
       b.disabled = taken.indexOf(c) >= 0 && c !== selected;
       b.setAttribute('aria-label', T('c.' + c));
+      b.setAttribute('aria-pressed', String(c === selected));
       b.innerHTML = '<svg class="ic"><use href="#i-check"/></svg>';
       b.addEventListener('click', function () { window.Sound.click(); onPick(c); });
       box.appendChild(b);
@@ -236,6 +488,7 @@
         b.className = 'mf-av' + (idx === profile.avatar ? ' on' : '');
         b.textContent = AVATARS[idx];
         b.setAttribute('aria-label', T('chooseAvatar'));
+        b.setAttribute('aria-pressed', String(idx === profile.avatar));
         b.addEventListener('click', function () {
           profile.avatar = idx; save('ludo.profile', profile); syncProfileUI(); renderModeAvatars(); window.Sound.click();
         });
@@ -263,17 +516,21 @@
     saveSession();
     if (S.room && S.room.code === r.code) handleState(S.room);
   }
-  function createRoom() {
+  function createRoom(btn) {
     window.Sound.click();
-    request('room:create', { name: currentName(), avatar: profile.avatar, color: profile.color, skin: mySkin() }).then(function (r) {
+    runBusy(btn || $('#btn-create-go'), 'room:create', {
+      name: currentName(), avatar: profile.avatar, color: profile.color, skin: mySkin(), clientId: clientPrefs.id
+    }, {}, function (r) {
       if (!r.ok) return toast(errText(r.error), 'bad');
       afterEnterRoom(r);
     });
   }
   // Quick play: create our own room and fill it with bots so a match starts at once.
-  function quickPlay() {
+  function quickPlay(btn) {
     window.Sound.click();
-    request('room:create', { name: currentName(), avatar: profile.avatar, color: profile.color, skin: mySkin() }).then(function (r) {
+    runBusy(btn, 'room:create', {
+      name: currentName(), avatar: profile.avatar, color: profile.color, skin: mySkin(), clientId: clientPrefs.id
+    }, {}, function (r) {
       if (!r.ok) return toast(errText(r.error), 'bad');
       afterEnterRoom(r);
       var tries = 0;
@@ -292,11 +549,106 @@
     });
   }
 
-  function joinRoom() {
+  // Ludo Echo: create a deterministic room and fill every other seat with a
+  // server-owned echo. The client only chooses which seeded race to enter.
+  function quickEcho(key, autoFill, btn) {
+    window.Sound.click();
+    runBusy(btn, 'room:create', {
+      name: currentName(), avatar: profile.avatar, color: profile.color, skin: mySkin(),
+      mode: 'echo', echoKey: key, clientId: clientPrefs.id
+    }, {}, function (r) {
+      if (!r.ok) return toast(errText(r.error), 'bad');
+      afterEnterRoom(r);
+      if (autoFill === false) { toast(T('echoFriendHint'), 'good'); return; }
+      var tries = 0;
+      (function fill() {
+        if (!S.room || !S.me || S.room.phase !== 'lobby' || S.room.host !== S.me.color) {
+          if (tries++ < 40) setTimeout(fill, 100);
+          return;
+        }
+        var taken = S.room.players.filter(Boolean).length;
+        if (taken < 4) {
+          request('echo:addGhost', {}, { noLoader: true }).then(function () { setTimeout(fill, 80); });
+          return;
+        }
+        request('game:start', {}, { noLoader: true });
+      })();
+    });
+  }
+
+  /* ---------- pass & play: 2–4 players share one device ---------- */
+  var LOCAL = { n: 2, seats: [] };
+  var passFor = null;
+  function localSeats() {
+    var pool = avatarPool(), out = [];
+    for (var i = 0; i < LOCAL.n; i++) {
+      var prev = LOCAL.seats[i] || {};
+      out.push({
+        color: L.COLORS[i],
+        name: prev.name || T('localSeat', { n: i + 1 }),
+        avatar: prev.avatar == null ? pool[i % pool.length] : prev.avatar
+      });
+    }
+    LOCAL.seats = out;
+    return out;
+  }
+  function syncLocalSeg() {
+    $$('#seg-local button').forEach(function (b) {
+      var on = +b.getAttribute('data-n') === LOCAL.n;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  }
+  function renderLocalSetup() {
+    var box = $('#local-seats');
+    if (!box) return;
+    box.innerHTML = '';
+    localSeats().forEach(function (seat, i) {
+      var row = document.createElement('div');
+      row.className = 'local-seat';
+      row.style.setProperty('--c', PAL[seat.color].main);
+      var no = document.createElement('span');
+      no.className = 'local-seat-no'; no.textContent = String(i + 1);
+      no.setAttribute('aria-hidden', 'true');
+      var av = document.createElement('button');
+      av.type = 'button'; av.className = 'avatar sm local-seat-av';
+      av.setAttribute('aria-label', T('chooseAvatar'));
+      setAvatar(av, seat.avatar, seat.color);
+      av.addEventListener('click', function () {
+        window.Sound.click();
+        var pool = avatarPool(), at = pool.indexOf(seat.avatar);
+        LOCAL.seats[i].avatar = pool[(at + 1) % pool.length];
+        renderLocalSetup();
+      });
+      var nm = document.createElement('input');
+      nm.className = 'name-input local-seat-name';
+      nm.maxLength = 14; nm.value = seat.name; nm.setAttribute('dir', 'auto');
+      nm.setAttribute('aria-label', T('localSeat', { n: i + 1 }));
+      nm.placeholder = T('localNamePh');
+      nm.addEventListener('input', function () { LOCAL.seats[i].name = nm.value.slice(0, 14); });
+      row.appendChild(no); row.appendChild(av); row.appendChild(nm);
+      box.appendChild(row);
+    });
+  }
+  function startLocal(btn) {
+    window.Sound.click();
+    var seats = localSeats().map(function (s, i) {
+      return { name: (s.name || '').trim() || T('localSeat', { n: i + 1 }), avatar: s.avatar };
+    });
+    runBusy(btn, 'room:create', { mode: 'local', seats: seats }, {}, function (r) {
+      if (!r.ok) return toast(errText(r.error), 'bad');
+      passFor = null;
+      afterEnterRoom(r);
+    });
+  }
+
+  function joinRoom(btn) {
     window.Sound.click();
     var code = $('#inp-code').value.trim().toUpperCase();
     if (code.length !== 5) { toast(errText('ROOM_NOT_FOUND'), 'bad'); return; }
-    request('room:join', { code: code, name: currentName(), avatar: profile.avatar, color: S.joinColor, skin: mySkin() }).then(function (r) {
+    runBusy(btn || $('#btn-join-go'), 'room:join', {
+      code: code, name: currentName(), avatar: profile.avatar, color: S.joinColor, skin: mySkin(), clientId: clientPrefs.id
+    }, {}, function (r) {
       if (!r.ok) { window.Sound.error(); if (r.error === 'COLOR_TAKEN' || r.error === 'ROOM_NOT_FOUND') peekCode(); return toast(errText(r.error), 'bad'); }
       afterEnterRoom(r);
     });
@@ -304,7 +656,7 @@
   function leaveRoom() {
     request('room:leave', {}, { noLoader: true });
     clearSession();
-    S.me = null; S.room = null; S.resultShown = false;
+    S.me = null; S.room = null; S.resultShown = false; passFor = null;
     resetChat();
     $('#modal-result').classList.remove('open');
     if (S.board) S.board.snap = null;
@@ -331,7 +683,7 @@
   function tryRejoin() {
     var ses = loadSession();
     if (!ses || !ses.code || !ses.pid) return;
-    request('room:rejoin', { code: ses.code, pid: ses.pid }, { noLoader: true }).then(function (r) {
+    request('room:rejoin', { code: ses.code, pid: ses.pid, clientId: clientPrefs.id }, { noLoader: true }).then(function (r) {
       if (r.ok) return afterEnterRoom(r);
       if (r.error === 'NETWORK') return;
       clearSession(); S.me = null; S.room = null;
@@ -343,6 +695,17 @@
   function handleState(st) {
     S.room = st;
     if (st.now) S.clockOffset = st.now - Date.now();
+    // Cosmetic skins may change in any phase. Repaint the live board as soon as
+    // the server echoes them, even while the style screen is open, so a shape or
+    // finish choice is visible immediately and never waits for the next match.
+    if (S.board && st.players) {
+      var skins = skinMap(st), sig = JSON.stringify(skins);
+      if (S.boardSkinSig !== sig) {
+        S.board.setSkins(skins);
+        S.boardSkinSig = sig;
+        applyDiceSkin();
+      }
+    }
     if (!S.me || S.me.code !== st.code) return;
     if (S.screen === 'style') return; // keep browsing skins while the match carries on
     if (chatOpen()) { renderChatTo(); $('#chat-input').disabled = !chatOn(); $('#btn-chat-send').disabled = !chatOn(); $('#chat-off').hidden = chatOn(); }
@@ -363,6 +726,7 @@
   function renderLobby() {
     var st = S.room, me = S.me, iAmHost = st.host === me.color;
     $('#lobby-code').textContent = st.code;
+    paintRoomTitle(st);
     var box = $('#lobby-slots');
     box.innerHTML = '';
     var others = [], allReady = true, count = 0;
@@ -371,25 +735,34 @@
       slot.className = 'slot' + (p ? '' : ' empty') + (p && c === me.color ? ' me' : '');
       slot.setAttribute('data-color', c);
       slot.style.setProperty('--c', PAL[c].main);
+      var notch = document.createElement('span');
+      notch.className = 'seat-notch'; notch.setAttribute('aria-hidden', 'true');
+      slot.appendChild(notch);
       if (!p) {
-        slot.innerHTML = '<span class="slot-dot"></span><span class="muted"></span>';
+        slot.insertAdjacentHTML('beforeend', '<span class="slot-dot"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#i-crest"/></svg></span><span class="muted"></span>');
         slot.lastChild.textContent = T('waitingSeat');
       } else {
         count++; others.push(c);
         if (c !== st.host && (!p.ready || !p.connected)) allReady = false;
+        var crest = document.createElement('span');
+        crest.className = 'seat-crest'; crest.setAttribute('aria-hidden', 'true');
+        crest.innerHTML = '<svg viewBox="0 0 48 48"><use href="#i-crest"/></svg>';
+        slot.appendChild(crest);
         var av = document.createElement('span'); av.className = 'avatar'; setAvatar(av, p.avatar, c);
         var info = document.createElement('div'); info.className = 'slot-info';
-        var nm = document.createElement('b'); nm.textContent = nameOf(st, p); info.appendChild(nm);
+        var nm = document.createElement('b'); paintName(nm, nameOf(st, p), c); info.appendChild(nm);
         if (c === st.host) { var h = document.createElement('span'); h.className = 'tag'; h.innerHTML = '<svg class="ic"><use href="#i-crown"/></svg>'; h.appendChild(document.createTextNode(T('host'))); info.appendChild(h); }
         slot.appendChild(av); slot.appendChild(info);
         if (p.bot && iAmHost) {
-          var x = document.createElement('button'); x.className = 'slot-x'; x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', T('removeBot'));
+          var x = document.createElement('button'); x.className = 'slot-x'; x.type = 'button'; x.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>'; x.setAttribute('aria-label', T('removeBot'));
           x.addEventListener('click', function () { window.Sound.click(); request('room:removeBot', { color: c }, { noLoader: true }).then(function (r) { if (!r.ok) toast(errText(r.error), 'bad'); }); });
           slot.appendChild(x);
         } else {
           var bd = document.createElement('span');
-          bd.className = 'badge ' + (!p.connected ? 'off' : p.ready ? 'ok' : 'wait');
-          bd.textContent = !p.connected ? '⚠' : p.ready ? '✓ ' + T('ready') : '…';
+          var state = !p.connected ? 'off' : p.ready ? 'ok' : 'wait';
+          bd.className = 'badge ' + state;
+          bd.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-' + (state === 'off' ? 'wifi-off' : state === 'ok' ? 'check' : 'hourglass') + '"/></svg><span></span>';
+          bd.lastChild.textContent = !p.connected ? '—' : p.ready ? T('ready') : '…';
           slot.appendChild(bd);
         }
       }
@@ -404,8 +777,19 @@
     });
     // host rules
     var s = st.settings;
-    $$('#seg-timer button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-t') === s.timer); b.disabled = !iAmHost; });
+    $$('#seg-timer button').forEach(function (b) {
+      var on = +b.getAttribute('data-t') === s.timer;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.disabled = !iAmHost;
+    });
     [['#rs-cap', s.bonusCapture], ['#rs-home', s.bonusHome], ['#rs-chat', s.chat !== false]].forEach(function (x) { var sw = $(x[0]); sw.setAttribute('aria-checked', String(x[1])); sw.disabled = !iAmHost; });
+    $$('#seg-bot button').forEach(function (b) {
+      var on = (s.botLevel || 'normal') === b.getAttribute('data-l');
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.disabled = !iAmHost;
+    });
     $('#btn-addbot').hidden = !iAmHost || count >= 4;
 
     var hint = $('#lobby-hint'), rb = $('#btn-ready'), sb = $('#btn-start');
@@ -419,6 +803,52 @@
       rb.className = 'btn xl ' + (ready ? 'secondary' : 'primary');
       hint.textContent = ready ? T('hintGuestReady') : T('hintGuest');
     }
+    renderEchoLobby(st, iAmHost);
+  }
+
+  /* House-rule voting lives between Echo rounds. It only changes the next
+     Echo game's rule list on the server; classic rooms never show this card. */
+  function renderEchoLobby(st, iAmHost) {
+    var card = $('#echo-rules'), list = $('#echo-rule-list'), active = $('#echo-active-rules');
+    if (!card || !list || !active) return;
+    var echo = st.echo || {};
+    card.hidden = echo.mode !== 'echo';
+    if (card.hidden) return;
+    list.innerHTML = ''; active.innerHTML = '';
+    var votes = echo.votes || {};
+    var mine = S.me ? votes[S.me.color] : null;
+    E.RULES.forEach(function (rule) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'echo-rule' + (mine === rule.id ? ' on' : '');
+      b.disabled = st.phase !== 'lobby' || !!mine; // one vote per player; not just the host
+      var head = document.createElement('b'); head.textContent = T(rule.label);
+      var hint = document.createElement('span'); hint.textContent = T(rule.hint);
+      b.appendChild(head); b.appendChild(hint);
+      b.addEventListener('click', function () {
+        window.Sound.click();
+        request('echo:ruleVote', { rule: rule.id }, { noLoader: true }).then(function (res) {
+          if (!res.ok) toast(errText(res.error), 'bad');
+        });
+      });
+      list.appendChild(b);
+    });
+    (echo.rules || []).forEach(function (id) {
+      var chip = document.createElement('span');
+      chip.className = 'echo-chip'; chip.textContent = T(E.ruleOf(id).label);
+      active.appendChild(chip);
+    });
+    if (!(echo.rules || []).length) {
+      var none = document.createElement('span'); none.className = 'muted small'; none.textContent = T('echoRuleHint');
+      active.appendChild(none);
+    }
+    // Ghost seats get a visible marker; it is presentation only.
+    (echo.ghostColors || []).forEach(function (c) {
+      var slot = $('#lobby-slots [data-color="' + c + '"]');
+      if (!slot || slot.querySelector('.echo-tag')) return;
+      var tag = document.createElement('span'); tag.className = 'tag echo-tag'; tag.textContent = T('echoGhostTag');
+      slot.appendChild(tag);
+    });
   }
 
   /* ---------- game screen ---------- */
@@ -430,6 +860,7 @@
       d.className = 'chip'; d.setAttribute('data-color', c);
       d.style.setProperty('--c', PAL[c].main);
       d.innerHTML = '<svg class="chip-crown" aria-hidden="true"><use href="#i-crown"/></svg>' +
+        '<span class="chip-crest" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#i-crest"/></svg></span>' +
         '<div class="av"><svg class="ring" viewBox="0 0 44 44"><circle class="rt" cx="22" cy="22" r="19.5"/><circle class="rf" cx="22" cy="22" r="19.5" pathLength="100"/></svg><span class="avatar sm"></span></div>' +
         '<div class="chip-info"><div class="chip-name"></div><div class="chip-state"></div><div class="chip-pips"><i></i><i></i><i></i><i></i></div></div><svg class="ic chip-off"><use href="#i-wifi-off"/></svg>';
       S.chips[c] = d;
@@ -446,6 +877,9 @@
   }
   function rotationFor() {
     if (!prefs.rotate || !S.me) return 0;
+    // One phone means one shared board: rotating it for each seat would spin the
+    // map every time the device changes hands, so hotseat games stay fixed.
+    if (S.room && S.room.local) return 0;
     return (3 - L.COLORS.indexOf(S.me.color) + 4) % 4; // put the local colour at the bottom-left corner
   }
   function snapshot(st) {
@@ -458,7 +892,7 @@
     b.onStep = function () { window.Sound.step(); };
     b.onCapture = function (caps, att) {
       window.Sound.capture(); vibrate(60);
-      if (att && S.me && att.c === S.me.color && window.Menu) {
+      if (att && S.room && att.c === actColor(S.room) && window.Menu) {
         var paid = window.Menu.bump('caps', (caps && caps.length) || 1);
         if (paid) toast(T('questDone', { n: paid }), 'good');
       }
@@ -468,82 +902,136 @@
     b.onDiceTap = function () { roll(); };
     return b;
   }
-  /* ---------- board renderer: lazy Three.js, SVG is the fallback ---------- */
-  var GL = { mod: null, loading: false, failed: false };
-  function glAllowed() {
-    // The approved look is a flat 2D board with a very slight tilt; the Three.js
-    // renderer stays available behind ?gl=1 for review and future 3D work.
-    if (!/[?&]gl=1\b/.test(location.search)) return false;
-    if (/[?&]gl=0\b/.test(location.search)) return false; // debug switch
-    try {
-      var c = document.createElement('canvas');
-      return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
-    } catch (e) { return false; }
+  /* ---------- board renderers: one 3D table, one flat SVG fallback ----------
+     The game board is the Three.js table: a real perspective camera, real
+     lights and real contact shadows. Both renderers expose the same Board API
+     and read the same adapter, so the GPU path can never diverge from the
+     server-authoritative state. Without WebGL the SVG map takes over. */
+  var GLBoard = null, glLoading = null;
+  // The full Three.js board is the default renderer. The SVG board is only
+  // a compatibility fallback when WebGL cannot be created; ?webgl=0 forces it.
+  function webglEnabled() {
+    return !/(?:\?|&)webgl=0(?:&|$)/.test(location.search);
   }
-  function loadBoard3D() {
-    if (GL.mod || GL.loading || GL.failed || !glAllowed() || !window.BoardAdapter) return;
-    GL.loading = true;
-    import('/js/board3d.js?v=7.1.0').then(function (m) {
-      GL.mod = m.Board3D || m.default;
-      GL.loading = false;
-      upgradeBoard();
-    }).catch(function (err) {
-      GL.failed = true; GL.loading = false;
-      if (window.console) console.warn('3D board unavailable — staying on the SVG board.', err && err.message);
+  function loadGLBoard() {
+    if (!webglEnabled()) return;
+    if (GLBoard || glLoading) return;
+    glLoading = import('/js/board3d.js?v=8.13.39').then(function (m) {
+      GLBoard = m.Board3D || m.default;
+      // The module is fetched from the menu, so it normally lands before the
+      // first game. If a game screen is already open, build its one board now.
+      if (S.room && S.screen === 'game' && S.lastState) {
+        ensureBoard(true);
+        renderGame(S.lastState, true);
+      }
+    }).catch(function () { glLoading = null; });
+  }
+  function attachPawns3D(b) {
+    if (!b || b.p3d) return;
+    if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
+    import('/js/pawns3d.js?v=8.13.39').then(function (m) {
+      if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
+    }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
+  }
+  /* The two approved maps share one table design and differ only in the shot.
+     The saved choice is read here and passed to the renderer before it builds
+     the scene, so each map always starts on its own camera. */
+  function activeCameraMap() {
+    try { return localStorage.getItem('ludo.cameraMap') === '2' ? '2' : '1'; }
+    catch (e) { return '1'; }
+  }
+  function mountCameraMapPicker(host) {
+    if (!host || !host.parentNode) return;
+    var wrap = host.parentNode;
+    var picker = wrap.querySelector('.board-camera-map-picker');
+    if (!picker) {
+      picker = document.createElement('div');
+      picker.className = 'board-camera-map-picker';
+      picker.setAttribute('role', 'group');
+      picker.setAttribute('aria-label', 'اختيار الماب');
+      ['1', '2'].forEach(function (id) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'الماب ' + id;
+        button.setAttribute('data-camera-map', id);
+        button.addEventListener('click', function () {
+          if (activeCameraMap() === id) return;
+          try { localStorage.setItem('ludo.cameraMap', id); } catch (e) { /* ignore */ }
+          window.Sound.click();
+          // Rebuild the table so the chosen shot is in place before it is shown.
+          ensureBoard(true);
+          if (S.lastState && S.screen === 'game') renderGame(S.lastState, true);
+        });
+        picker.appendChild(button);
+      });
+      wrap.appendChild(picker);
+    }
+    var selected = activeCameraMap();
+    Array.prototype.forEach.call(picker.querySelectorAll('button[data-camera-map]'), function (button) {
+      var active = button.getAttribute('data-camera-map') === selected;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
   }
-  // Swap the live game onto the 3D renderer with the exact state it is showing.
-  function upgradeBoard() {
-    if (!GL.mod || !S.room || S.screen !== 'game' || S.boardKind === 'gl') return;
-    ensureBoard(true);
-    if (!S.board || S.boardKind !== 'gl') return;
-    S.rot = rotationFor();
-    S.board.setRotation(S.rot, false);
-    S.board.update(snapshot(S.room), true);
-    S.board.setTurn(S.room.phase === 'playing' ? S.room.turn : null);
-    renderChips(S.room);
-    renderControls();
-  }
 
+  /* One board, built once. The 3D table is the only board: if its module is
+     still loading, wait for it instead of building the flat SVG board first and
+     throwing it away one frame later. The SVG board survives only as the
+     fallback for a browser that cannot create a WebGL context. */
   function ensureBoard(force) {
     var theme = profile.style.theme;
     var skins = S.room ? skinMap(S.room) : {};
     var skinSig = JSON.stringify(skins);
-    var kind = GL.mod ? 'gl' : 'svg';
-    if (!force && S.board && S.boardTheme === theme && S.boardSkinSig === skinSig && S.boardKind === kind) return;
+    if (!force && S.board && S.boardTheme === theme && S.boardSkinSig === skinSig) return;
+    if (webglEnabled() && !GLBoard) { loadGLBoard(); return; }
     if (S.board && S.board.dispose) S.board.dispose();
-    S.boardKind = kind;
-    if (kind === 'gl') {
-      var frame = $('#board').closest('.board-frame') || $('#board').parentNode;
+    var svg = $('#board'), host = svg.parentNode || svg;
+    S.board = null;
+    if (GLBoard) {
       try {
-        S.board = wireBoard(new GL.mod(frame, skins, { theme: theme }));
-      } catch (err) {
-        // a broken GPU path must never cost the player their board
-        GL.failed = true;
-        S.boardKind = 'svg';
-        if (window.console) console.warn('3D board failed — falling back to SVG.', err && err.message);
-        S.board = wireBoard(new window.Board($('#board'), skins, { theme: theme }));
-      }
-    } else {
-      S.board = wireBoard(new window.Board($('#board'), skins, { theme: theme }));
-      loadBoard3D();
+        S.board = wireBoard(new GLBoard(host, skins, { theme: theme, cameraMap: activeCameraMap() }));
+        S.board.is3d = true;
+        mountCameraMapPicker(host);
+      } catch (e) { S.board = null; }
     }
-    S.boardTheme = theme; S.boardSkinSig = skinSig;
+    if (!S.board) {
+      var stalePicker = host.parentNode && host.parentNode.querySelector('.board-camera-map-picker');
+      if (stalePicker) stalePicker.remove();
+      host.classList.remove('gl-board');
+      host.classList.add('board-frame');
+      var stale = host.querySelector('.board-canvas');
+      if (stale) stale.parentNode.removeChild(stale);
+      S.board = wireBoard(new window.Board(svg, skins, { theme: theme }));
+      attachPawns3D(S.board);
+    }
+    // Remember the built board only when there is one, so a pending module
+    // load is retried instead of leaving the screen without a map.
+    if (S.board) { S.boardTheme = theme; S.boardSkinSig = skinSig; }
+    // With the 3D table the die itself is on the board; the dock keeps the turn
+    // line and the roll button instead of a second die.
+    var scr = $('#screen-game');
+    if (scr) scr.classList.toggle('gl-live', !!(S.board && S.board.is3d));
     if (!S.diceBuilt) { buildDice(); S.diceBuilt = true; }
   }
 
   function enterGame(st) {
+    S.lastState = st;
     ensureBoard();
     buildChips();
+    passFor = null;
     S.rot = rotationFor();
-    S.board.setRotation(S.rot, false);
+    if (S.board) S.board.setRotation(S.rot, false);
     placeChips(S.rot);
     $('#g-code-text').textContent = '#' + st.code;
+    paintRoomTitle(st);
     S.lastRollId = st.rollId;
     S.lastActionId = st.action ? st.action.id : null;
     S.prevTurn = null;
     S.diceAnim = false;
     setDiceFace(st.dice || 1);
+    // The table die starts on the value the server last rolled, or off the table.
+    if (S.board && S.board.setDiceSkin) S.board.setDiceSkin.apply(S.board, diceSkinColors());
+    if (S.board && S.board.setDice) S.board.setDice(st.dice);
     show('game');
   }
 
@@ -576,7 +1064,18 @@
     cube.style.transform = 'rotateX(' + (o[0] + 720 * S.spin) + 'deg) rotateY(' + (o[1] + 1080 * S.spin) + 'deg)';
   }
   function rollerSkin() { var p = S.room && S.room.turn ? playerOf(S.room, S.room.turn) : null; return p && p.skin ? p.skin.dice : null; }
-  function setDiceFace(v) { applyDiceSkin(); orient(v, false); }
+  /* [face, pip] colours of the die about to be thrown: the roller's own skin. */
+  function diceSkinColors() {
+    var id = rollerSkin() || profile.style.dice || 'ivory';
+    return DICE_SW[id] || DICE_SW.ivory;
+  }
+  function setDiceLabel(v) {
+    var d = $('#dice'), label = v == null ? T('diceLabel') : T('diceValue', { n: v });
+    if (d) d.setAttribute('aria-label', label);
+    var live = $('#dice-announce');
+    if (live) live.textContent = v == null ? '' : label;
+  }
+  function setDiceFace(v) { applyDiceSkin(); orient(v, false); setDiceLabel(v); }
   function animateDice(value) {
     var dice = $('#dice');
     clearTimeout(S.diceTimer);
@@ -587,6 +1086,7 @@
     S.diceTimer = setTimeout(function () {
       S.diceAnim = false;
       dice.classList.remove('rolling');
+      setDiceLabel(value);
       renderControls();
     }, 1000);
   }
@@ -597,14 +1097,15 @@
       chip.classList.toggle('empty', !p);
       chip.classList.toggle('gone', !!(p && p.left));
       chip.classList.toggle('off', !!(p && !p.connected && !p.left));
-      chip.classList.toggle('me', !!(p && S.me && c === S.me.color));
+      chip.classList.toggle('me', !!(p && c === actColor(st)));
       chip.classList.toggle('auto', !!(p && p.auto && !p.bot));
-      chip.setAttribute('data-tag', T('autoBadge'));
+      chip.classList.toggle('ghost', !!(p && p.ghost));
+      chip.setAttribute('data-tag', p && p.ghost ? T('echoGhostTag') : T('autoBadge'));
       var active = st.phase === 'playing' && st.turn === c;
       chip.classList.toggle('active', active);
       var av = $('.avatar', chip), nm = $('.chip-name', chip), stt = $('.chip-state', chip);
       if (!p) { av.textContent = '·'; av.style.setProperty('--ac', 'rgba(255,255,255,.15)'); nm.textContent = '—'; }
-      else { setAvatar(av, p.avatar, c); nm.textContent = nameOf(st, p); }
+      else { setAvatar(av, p.avatar, c); paintName(nm, nameOf(st, p), c); }
       if (stt) {
         stt.className = 'chip-state' + (active ? '' : ' wait');
         stt.innerHTML = '<i class="dot"></i><span></span>';
@@ -638,7 +1139,11 @@
   setInterval(tick, 300);
 
   function renderGame(st, isEnter) {
+    S.lastState = st;
     var board = S.board;
+    // The 3D module can still be in flight on a very first entry. The board is
+    // rebuilt and re-rendered from S.lastState as soon as it lands.
+    if (!board) return;
     var k = rotationFor();
     if (k !== S.rot) { S.rot = k; board.setRotation(k, !isEnter); placeChips(k); }
     applyDiceSkin();
@@ -646,6 +1151,7 @@
     board.setTurn(st.phase === 'playing' ? st.turn : null);
     renderChips(st);
     $('#g-code-text').textContent = '#' + st.code;
+    paintRoomTitle(st);
     var gc = $('#g-count');
     if (gc) {
       var seated = 0;
@@ -657,46 +1163,98 @@
     if (bEl) {
       var bp = st.phase === 'playing' ? playerOf(st, st.turn) : null;
       bEl.setAttribute('aria-label', !bp ? T('boardStateIdle')
-        : st.dice === null ? T('boardStateRoll', { name: nameOf(st, bp) })
-          : T('boardState', { name: nameOf(st, bp), dice: st.dice }));
+        : st.dice === null ? T('boardStateRoll', { name: decoratedText(nameOf(st, bp)) })
+          : T('boardState', { name: decoratedText(nameOf(st, bp)), dice: st.dice }));
+      // A spoken snapshot of the pawns, so the board is not a purely visual object.
+      var alt = $('#board-alt');
+      if (alt && bp) {
+        var home = 0, track = 0;
+        (bp.tokens || []).forEach(function (v) {
+          if (v === L.FINISH) home++;
+          else if (v >= 0) track++;
+        });
+        alt.textContent = T('boardTokens', { name: nameOf(st, bp), home: home, track: track });
+      } else if (alt) alt.textContent = '';
     }
     $('#screen-game').style.setProperty('--pc', st.turn ? PAL[st.turn].main : '#fff');
     if (st.rollId !== S.lastRollId) {
       S.lastRollId = st.rollId;
-      if (st.dice !== null) animateDice(st.dice);
+      if (st.dice !== null) {
+        animateDice(st.dice);
+        // The throw happens on the table, and it lands on the server's number.
+        if (board.setDiceSkin) board.setDiceSkin.apply(board, diceSkinColors());
+        if (board.rollDice) board.rollDice(st.dice);
+      }
+    } else if (board.setDice && st.dice === null && !st.rollId) {
+      // A fresh game: nothing has been thrown yet, so the table is clear.
+      board.setDice(null);
     }
     if (st.action && st.action.id !== S.lastActionId) S.lastActionId = st.action.id;
-    var myTurnNow = st.phase === 'playing' && S.me && st.turn === S.me.color && st.dice === null;
-    if (myTurnNow && S.prevTurn !== S.me.color) { setTimeout(function () { window.Sound.turn(); vibrate(35); }, 350); }
+    var acting = actColor(st);
+    var myTurnNow = st.phase === 'playing' && acting && st.turn === acting && st.dice === null;
+    if (myTurnNow && S.prevTurn !== st.turn) { setTimeout(function () { window.Sound.turn(); vibrate(35); }, 350); }
     S.prevTurn = st.phase === 'playing' ? st.turn : null;
+    // A fresh hotseat game starts behind the pass-the-device gate again.
+    if (st.local && st.phase === 'playing' && !st.rollId) passFor = null;
+    passGate(st);
     renderControls();
+  }
+
+  function actColor(st) {
+    // Hotseat rooms act for whichever seat is on turn; online rooms only for mine.
+    if (!st) return null;
+    if (st.local) return st.turn;
+    return S.me ? S.me.color : null;
+  }
+  function gateOpen() {
+    var g = $('#pass-gate');
+    return !!(g && !g.hidden);
+  }
+  /* The shared device shows one seat at a time: the board stays covered until the
+     player whose turn it is takes the phone. Presentation only — the server has
+     already decided whose turn it is and validates the roll and the move. */
+  function passGate(st) {
+    var gate = $('#pass-gate');
+    if (!gate) return;
+    if (!st.local || st.phase !== 'playing' || !st.turn || passFor === st.turn) { gate.hidden = true; return; }
+    var p = playerOf(st, st.turn);
+    if (!p) { gate.hidden = true; return; }
+    var nm = nameOf(st, p);
+    gate.hidden = false;
+    gate.style.setProperty('--c', PAL[st.turn].main);
+    setAvatar($('#pass-avatar'), p.avatar, st.turn);
+    $('#pass-title').textContent = T('localPassTitle', { name: nm });
+    $('#pass-sub').textContent = T('localPassSub', { name: nm });
+    $('#btn-pass-go').textContent = T('localPassBtn', { name: nm });
   }
 
   function renderControls() {
     var st = S.room, board = S.board;
     if (!st || !board || S.screen !== 'game' || !S.me) return;
-    var playing = st.phase === 'playing', mine = playing && st.turn === S.me.color;
-    var busy = board.busy > 0;
+    var acting = actColor(st);
+    var playing = st.phase === 'playing', mine = playing && st.turn === acting;
+    var busy = board.busy > 0 || gateOpen();
     var canRoll = mine && st.dice === null && !S.rolling && !S.diceAnim && !busy && socket.connected;
     var btn = $('#btn-roll');
     btn.disabled = !canRoll;
     btn.classList.toggle('pulse', canRoll);
+    btn.setAttribute('aria-busy', String(S.rolling || S.diceAnim));
     $('#dice').disabled = !canRoll;
     $('#dice').classList.toggle('idle', st.dice === null);
     $('#dice').classList.toggle('mine', mine);
     var canPick = mine && st.dice !== null && st.legal.length > 0 && !S.diceAnim && !busy && !S.moving;
     clearTimeout(S.autoPick);
     if (canPick) {
-      board.setLegal(S.me.color, st.legal, st.dice);
+      board.setLegal(acting, st.legal, st.dice);
       // single meaningful choice (or identical tokens): optionally play it automatically
-      var mp = playerOf(st, S.me.color), same = st.legal.every(function (ti) { return mp.tokens[ti] === mp.tokens[st.legal[0]]; });
+      var mp = playerOf(st, acting), same = st.legal.every(function (ti) { return mp.tokens[ti] === mp.tokens[st.legal[0]]; });
       if (prefs.autoMove && same) {
         var roll = st.rollId;
         S.autoPick = setTimeout(function () { if (S.room && S.room.rollId === roll && S.room.dice !== null && !S.moving) pick(S.me.color, st.legal[0]); }, 600);
       }
     } else board.clearLegal();
 
-    var tp = playing ? playerOf(st, st.turn) : null, name = tp ? nameOf(st, tp) : '', msg;
+    var tp = playing ? playerOf(st, st.turn) : null, name = tp ? decoratedText(nameOf(st, tp)) : '', msg;
     var a = st.action || {};
     if (!playing) msg = T('gameEnded');
     else if (S.diceAnim) msg = T('rolling');
@@ -709,8 +1267,10 @@
     else if (!st.legal.length) msg = T('noMove');
     else if (mine) msg = T('pickToken');
     else msg = T('turnOf', { name: name });
-    $('#status').textContent = msg;
-    $('#status').classList.toggle('mine', mine);
+    var statusEl = $('#status');
+    statusEl.textContent = msg;
+    statusEl.setAttribute('data-state', S.diceAnim ? 'rolling' : mine ? 'turn' : playing ? 'wait' : 'ended');
+    statusEl.classList.toggle('mine', mine);
   }
 
   function roll() {
@@ -723,7 +1283,8 @@
     });
   }
   function pick(color, i) {
-    if (!S.me || color !== S.me.color || S.moving) return;
+    var acting = actColor(S.room);
+    if (!S.me || !acting || color !== acting || S.moving || gateOpen()) return;
     S.moving = true;
     clearTimeout(S.autoPick);
     S.board.clearLegal();
@@ -765,7 +1326,7 @@
     if (!w) return;
     var won = S.me && st.winner === S.me.color;
     setAvatar($('#res-avatar'), w.avatar, w.color);
-    $('#res-title').textContent = T('winTitle', { name: nameOf(st, w) });
+    $('#res-title').textContent = T('winTitle', { name: decoratedText(nameOf(st, w)) });
     $('#res-sub').textContent = won ? T('youWon') : (st.action && st.action.forfeit ? T('forfeitWin') : T('someoneWon'));
     $('#modal-result .sheet').style.setProperty('--c', PAL[w.color].main);
     var rows = st.players.filter(Boolean).sort(function (a, b) {
@@ -780,7 +1341,7 @@
       r.className = 'res-row' + (p.color === st.winner ? ' win' : '');
       rk.className = 'res-rank'; rk.textContent = String(i + 1);
       av.className = 'avatar'; setAvatar(av, p.avatar, p.color);
-      nm.className = 'res-name'; nm.textContent = nameOf(st, p);
+      nm.className = 'res-name'; paintName(nm, nameOf(st, p), p.color);
       stt.className = 'res-stat';
       [['🏠', p.done + '/4', T('stHome')], ['⚔', p.stats.captures, T('stCaps')], ['🎲', p.stats.sixes, T('stSixes')]].forEach(function (x) {
         var s = document.createElement('span'); s.title = x[2]; s.appendChild(document.createTextNode(x[0] + ' ')); var b = document.createElement('b'); b.textContent = x[1]; s.appendChild(b); stt.appendChild(s);
@@ -816,6 +1377,8 @@
       }
       prize.hidden = false;
     }
+    var recapBtn = $('#btn-recap');
+    if (recapBtn) recapBtn.hidden = false; // every game is recorded; Echo games are also seed-verified
     if (window.Menu) {
       var paid = window.Menu.bump('games', 1);
       if (won) paid += window.Menu.bump('wins', 1);
@@ -831,6 +1394,270 @@
     vibrate([80, 40, 80]);
   }
 
+  /* ---------- Ludo Echo: replay card + weekly board ----------
+     The replay only drives a second Board instance for display. It never emits
+     socket events and never writes to S.room, so it cannot influence a match. */
+  function roomTitleText(id) {
+    return id === 'triple' ? T('roomTitleTriple') : id === 'swing' ? T('roomTitleSwing') : '';
+  }
+  function paintRoomTitle(st) {
+    var text = st && st.echo ? roomTitleText(st.echo.title) : '';
+    ['#lobby-room-title', '#g-room-title'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.hidden = !text;
+      el.textContent = text;
+    });
+  }
+  function storyColor(replay) {
+    return replay.winner || (S.room && S.room.winner) || (replay.players[0] && replay.players[0].c) || 'red';
+  }
+  function ordinalOf(n) {
+    if (prefs.lang !== 'ar') return String(n);
+    var words = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+    return words[n] || String(n);
+  }
+  function storyPhrase(replay) {
+    var color = storyColor(replay), h = E.highlight(replay, color);
+    if (!h) return T('echoVerified');
+    var sec = h.moment && h.moment.at ? Math.max(1, E.seconds(h.moment.at)) : 0;
+    var phrase = h.moment && h.moment.type === 'capture'
+      ? T('echoMomentCaptureTime', { who: T('echoColor.' + color), n: h.moment.n, sec: sec })
+      : T('echoMomentWinTime', { who: T('echoColor.' + color), n: h.actions, sec: sec });
+    if (h.swing > 1) phrase += ' · ' + T('echoMomentSwing', { ord: ordinalOf(h.swing) });
+    return phrase;
+  }
+  function storyText(replay) {
+    var seal = replay.mode !== 'echo' ? T('echoRecord')
+      : E.verifySeed(replay) ? T('echoVerified') : T('echoPractice');
+    // Seasonal stamp: the same sealed card wears the season it was played in.
+    var season = CAT.seasonOf ? CAT.seasonOf(new Date()) : null;
+    return storyPhrase(replay) + ' · ' + seal + (season ? ' · ' + T('season.' + season) : '');
+  }
+  function cssToken(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  }
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+    var words = String(text || '').split(/\s+/), lines = [], line = '';
+    words.forEach(function (word) {
+      var next = line ? line + ' ' + word : word;
+      if (ctx.measureText(next).width > maxWidth && line) { lines.push(line); line = word; }
+      else line = next;
+    });
+    if (line) lines.push(line);
+    lines.slice(0, maxLines).forEach(function (l, i) { ctx.fillText(l, x, y + i * lineHeight); });
+  }
+  function cardToDataUrl(canvas) {
+    S.echo.card = canvas.toDataURL('image/png');
+    var img = $('#recap-card-img');
+    if (img) img.src = S.echo.card;
+  }
+  function drawStoryCard(replay, snapshot) {
+    var canvas = document.createElement('canvas');
+    canvas.width = 720; canvas.height = 900;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    var panel = cssToken('--panel', '#10233b'), felt = cssToken('--felt', '#0b1c30');
+    var gold = cssToken('--gold-1', '#d19b25'), text = cssToken('--text', '#f4f7fb');
+    var muted = cssToken('--muted', '#bfd0e4'), line = cssToken('--line', '#2a4564');
+    var bg = ctx.createLinearGradient(0, 0, 0, 900);
+    bg.addColorStop(0, panel); bg.addColorStop(1, felt);
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, 720, 900);
+    ctx.strokeStyle = gold; ctx.lineWidth = 6; ctx.strokeRect(14, 14, 692, 872);
+    ctx.direction = prefs.lang === 'ar' ? 'rtl' : 'ltr';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = gold; ctx.font = '800 54px "IBM Plex Sans Arabic", system-ui, sans-serif';
+    ctx.fillText(T('echoTitle'), 360, 86);
+    var title = roomTitleText(E.roomTitle(replay));
+    if (title) { ctx.fillStyle = muted; ctx.font = '600 30px "IBM Plex Sans Arabic", system-ui, sans-serif'; ctx.fillText(title, 360, 142); }
+    ctx.strokeStyle = line; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(360, 405, 226, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(134, 179, 452, 452);
+    var finish = function () {
+      ctx.fillStyle = text; ctx.font = '700 40px "IBM Plex Sans Arabic", system-ui, sans-serif';
+      wrapText(ctx, storyPhrase(replay), 360, 690, 600, 54, 3);
+      ctx.fillStyle = muted; ctx.font = '600 26px "IBM Plex Sans Arabic", system-ui, sans-serif';
+      ctx.fillText(storyText(replay).split(' · ').pop(), 360, 820);
+      cardToDataUrl(canvas);
+    };
+    if (snapshot) {
+      var image = new Image();
+      image.onload = function () { ctx.drawImage(image, 134, 179, 452, 452); finish(); };
+      image.onerror = finish;
+      image.src = snapshot;
+    } else finish();
+  }
+  /* A throwaway board renders the winning frame with the real pawn layer.
+     It is off-screen, emits nothing and is disposed immediately; the card is
+     the only output, produced locally from the sealed replay. */
+  function snapshotFrame(replay, frame) {
+    if (!window.Board || !window.Pawns3D || !frame) return null;
+    var host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-9999px;top:0;width:452px;height:452px;pointer-events:none';
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 150 150');
+    host.appendChild(svg);
+    document.body.appendChild(host);
+    var board = null, url = null;
+    try {
+      var snap = {};
+      E.COLORS.forEach(function (c) {
+        snap[c] = [0, 1, 2, 3].map(function (i) { return frame.snap[c + i]; });
+      });
+      board = new window.Board(svg, S.room ? skinMap(S.room) : {}, { theme: profile.style.theme });
+      board.update(snap, true);
+      if (window.Pawns3D.attach(board)) url = board.p3d.snapshot();
+    } catch (e) { url = null; }
+    if (board && board.dispose) board.dispose();
+    document.body.removeChild(host);
+    return url;
+  }
+  function buildStoryCard(replay) {
+    var card = $('#recap-card'), text = $('#recap-card-text'), img = $('#recap-card-img');
+    if (text) text.textContent = storyText(replay);
+    if (img) img.removeAttribute('src');
+    if (card && CAT.seasonOf) card.setAttribute('data-season', CAT.seasonOf(new Date()));
+    S.echo.card = null;
+    if (!card) return;
+    card.hidden = false;
+    var winIndex = replay.actions.length - 1;
+    for (var i = 0; i < replay.actions.length; i++) {
+      if (replay.actions[i] && replay.actions[i].type === 'win') { winIndex = i; break; }
+    }
+    drawStoryCard(replay, snapshotFrame(replay, E.frameAt(replay, winIndex)));
+  }
+  function openRecap() {
+    if (!S.room) return;
+    request('echo:replay', {}, { noLoader: true }).then(function (r) {
+      if (!r.ok || !window.EchoPlayer) { toast(errText(r.error || 'BAD_STATE'), 'bad'); return; }
+      var replay = r.replay;
+      if (S.echo.player) { S.echo.player.destroy(); S.echo.player = null; }
+      S.echo.replay = replay; S.echo.verified = !!r.verified;
+      var count = $('#recap-count'), play = $('#recap-play');
+      try {
+        S.echo.player = new window.EchoPlayer($('#recap-board'), replay, {
+          theme: profile.style.theme,
+          skins: S.room ? skinMap(S.room) : {},
+          use3d: true,
+          onFrame: function (i, n) { if (count) count.textContent = (i + 1) + ' / ' + n; },
+          onState: function (on) { if (play) play.textContent = on ? T('echoPause') : T('echoPlay'); }
+        });
+      } catch (e) { toast(errText('BAD_STATE'), 'bad'); return; }
+      $('#recap-sub').textContent = T('echoRecapSub');
+      $('#recap-story').textContent = storyText(replay);
+      if (count) count.textContent = '1 / ' + replay.actions.length;
+      if (play) play.textContent = T('echoPlay');
+      closeModals();
+      openModal('modal-recap');
+      buildStoryCard(replay);
+    });
+  }
+  function toggleRecap() {
+    var p = S.echo.player;
+    if (!p) return;
+    if (p.playing) p.pause(); else p.play();
+  }
+  function stepRecap(delta) {
+    if (S.echo.player) S.echo.player.step(delta);
+    var play = $('#recap-play'); if (play) play.textContent = T('echoPlay');
+  }
+  function cardFile(url) {
+    try {
+      var head = url.slice(0, url.indexOf(',')), mime = (head.match(/data:([^;]+)/) || [])[1] || 'image/png';
+      var raw = atob(url.slice(url.indexOf(',') + 1)), bytes = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      return new File([bytes], 'ludo-echo.png', { type: mime });
+    } catch (e) { return null; }
+  }
+  function shareRecap() {
+    var replay = S.echo.replay;
+    if (!replay) return;
+    var text = T('echoShareText', {
+      story: storyText(replay),
+      seed: replay.mode === 'echo' ? (replay.meta && replay.meta.key) || 'echo' : 'classic'
+    });
+    var url = S.room ? inviteLink(S.room.code) : location.origin;
+    var file = S.echo.card ? cardFile(S.echo.card) : null;
+    if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ title: 'Ludo Party', text: text, url: url, files: [file] }).catch(function () { /* cancelled */ });
+    } else if (navigator.share) {
+      navigator.share({ title: 'Ludo Party', text: text, url: url }).catch(function () { /* cancelled */ });
+    } else copyText(text + ' ' + url).then(function () { toast(T('linkCopied'), 'good'); }, function () { toast(text); });
+  }
+  function saveRecapCard() {
+    if (!S.echo.card) { toast(T('echoCardWait'), 'bad'); return; }
+    var a = document.createElement('a');
+    a.href = S.echo.card;
+    a.download = 'ludo-echo-' + (S.room ? S.room.code : 'card') + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    toast(T('echoCardSaved'), 'good');
+  }
+  // ISO week label (2026-W49) for the weekly tournament heading.
+  function isoWeek(d) {
+    var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    var day = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - day);
+    var y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    var w = Math.ceil(((t - y0) / 86400000 + 1) / 7);
+    return t.getUTCFullYear() + '-W' + (w < 10 ? '0' + w : w);
+  }
+  function leagueState(list, text, kind) {
+    if (!list) return;
+    list.innerHTML = '';
+    var p = document.createElement('p');
+    p.className = 'league-state' + (kind ? ' ' + kind : '');
+    p.textContent = text;
+    list.appendChild(p);
+  }
+  function openLeague(key) {
+    S.echo.key = key === 'weekly' ? 'weekly' : 'daily';
+    $$('#league-tabs button').forEach(function (b) {
+      var on = b.getAttribute('data-key') === S.echo.key;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    var list = $('#league-list'), metric = $('#echo-metrics');
+    var tour = $('#league-tour');
+    if (tour) {
+      var weekly = key === 'weekly';
+      tour.hidden = !weekly;
+      tour.textContent = weekly ? T('echoTournament', { week: isoWeek(new Date()) }) : '';
+    }
+    leagueState(list, T('loadingFiles'), 'loading');
+    if (list) list.setAttribute('aria-busy', 'true');
+    if (metric) metric.textContent = '';
+    request('echo:metrics', {}, { noLoader: true }).then(function (m) {
+      if (!metric) return;
+      if (!m.ok || !m.metrics) { metric.textContent = T('echoLeagueError'); return; }
+      metric.textContent = T('echoMetrics', {
+        starts: m.metrics.daily.starts, completes: m.metrics.daily.completes,
+        rate: m.metrics.daily.completion, returning: m.metrics.returning.players,
+        back: m.metrics.returning.returned
+      });
+    });
+    request('echo:leaderboard', { key: S.echo.key }, { noLoader: true }).then(function (r) {
+      if (!list) return;
+      list.removeAttribute('aria-busy');
+      list.innerHTML = '';
+      if (!r.ok) { leagueState(list, T('echoLeagueError'), 'error'); return; }
+      if (!r.list.length) { leagueState(list, T('echoEmptyLeague'), 'empty'); return; }
+      r.list.forEach(function (row, i) {
+        var div = document.createElement('div'); div.className = 'league-row';
+        var rank = document.createElement('b'); rank.className = 'league-rank'; rank.textContent = String(i + 1);
+        var who = document.createElement('span'); who.className = 'league-who'; paintName(who, row.name, row.color);
+        var score = document.createElement('span'); score.className = 'league-score';
+        score.textContent = T('echoScoreLine', {
+          score: row.score, steps: row.steps == null ? row.score : row.steps, sec: E.seconds(row.duration)
+        });
+        var seal = document.createElement('span'); seal.className = 'league-seal'; seal.textContent = T('echoVerified');
+        div.appendChild(rank); div.appendChild(who); div.appendChild(score); div.appendChild(seal);
+        list.appendChild(div);
+      });
+    });
+    openModal('modal-league');
+  }
+
   /* ---------- private chat (room chat + whispers, free: plain Socket.IO, nothing stored on disk) ---------- */
   var CH = { list: [], unread: 0, to: null, muted: {} };
   function chatOn() { return !S.room || !S.room.settings || S.room.settings.chat !== false; }
@@ -838,18 +1665,36 @@
     if (isDocked()) return !$('#chat-dock').hidden;
     return !$('#modal-chat').hidden || !$('#chat-sheet-mobile').hidden;
   }
+  var sheetReturnFocus = null, sheetTimer = null;
   function isSheetOpen() { return $('#chat-sheet-mobile').classList.contains('open'); }
   function openSheet() {
-    var sheet = $('#chat-sheet-mobile');
+    var sheet = $('#chat-sheet-mobile'), scrim = $('#chat-sheet-scrim');
+    if (!sheet.hidden && sheet.classList.contains('open')) return;
+    clearTimeout(sheetTimer);
+    sheetReturnFocus = document.activeElement;
+    if (scrim) scrim.hidden = false;
     sheet.hidden = false;
-    requestAnimationFrame(function () { sheet.classList.add('open'); });
+    requestAnimationFrame(function () {
+      sheet.classList.add('open');
+      if (scrim) scrim.classList.add('open');
+    });
     renderSheetChat();
     placeChat(); // Reposition feed
+    requestAnimationFrame(function () { var f = $('#chat-sheet-input'); if (f && !f.disabled) f.focus(); });
   }
   function closeSheet() {
-    var sheet = $('#chat-sheet-mobile');
+    var sheet = $('#chat-sheet-mobile'), scrim = $('#chat-sheet-scrim');
+    var wasOpen = !sheet.hidden && sheet.classList.contains('open');
     sheet.classList.remove('open');
-    setTimeout(function () { sheet.hidden = true; placeChat(); }, 300);
+    if (scrim) scrim.classList.remove('open');
+    clearTimeout(sheetTimer);
+    sheetTimer = setTimeout(function () {
+      sheet.hidden = true;
+      if (scrim) scrim.hidden = true;
+      placeChat();
+    }, 300);
+    if (wasOpen && sheetReturnFocus && document.contains(sheetReturnFocus)) sheetReturnFocus.focus();
+    sheetReturnFocus = null;
   }
   function renderChatBadges() {
     $$('.chat-badge').forEach(function (b) { b.textContent = CH.unread > 9 ? '9+' : String(CH.unread); b.hidden = !CH.unread; });
@@ -857,7 +1702,7 @@
   function resetChat() { CH.list = []; CH.unread = 0; CH.to = null; CH.muted = {}; renderChatBadges(); if (chatOpen()) renderChat(); }
   function toggleMute(color, name) {
     CH.muted[color] = !CH.muted[color];
-    toast(T(CH.muted[color] ? 'chatMuteOn' : 'chatMuteOff', { name: name }));
+    toast(T(CH.muted[color] ? 'chatMuteOn' : 'chatMuteOff', { name: decoratedText(name) }));
     renderChat();
   }
   function msgNode(m) {
@@ -865,7 +1710,8 @@
     var d = document.createElement('div'), who = document.createElement(mine ? 'span' : 'button'), tx = document.createElement('div');
     d.className = 'msg' + (mine ? ' me' : '') + (m.to ? ' priv' : '') + (muted ? ' muted' : '');
     who.className = 'msg-who';
-    who.textContent = m.name + (m.to ? ' · ' + (mine ? T('chatPrivTo', { name: m.toName }) : T('chatPrivFrom')) : '');
+    paintName(who, m.name, m.from);
+    if (m.to) who.appendChild(document.createTextNode(' · ' + (mine ? T('chatPrivTo', { name: m.toName }) : T('chatPrivFrom'))));
     if (!mine) { who.type = 'button'; who.addEventListener('click', function () { toggleMute(m.from, m.name); }); }
     tx.className = 'msg-text'; tx.setAttribute('dir', 'auto');
     tx.textContent = muted ? T('chatMuted') : m.text; // textContent only: messages can never inject HTML
@@ -886,7 +1732,7 @@
       box.appendChild(b);
     };
     mk(T('chatAll'), null);
-    targets.forEach(function (p) { mk(nameOf(st, p), p.color); });
+    targets.forEach(function (p) { mk(decoratedText(nameOf(st, p)), p.color); });
     box.hidden = !targets.length;
   }
   function renderChat() {
@@ -898,7 +1744,7 @@
     $('#chat-input').disabled = !on; $('#btn-chat-send').disabled = !on; $('#chat-off').hidden = on;
     renderChatTo();
     var tp = CH.to && st ? playerOf(st, CH.to) : null;
-    $('#chat-input').placeholder = tp ? T('chatWhisperTo', { name: nameOf(st, tp) }) : T('chatPh');
+    $('#chat-input').placeholder = tp ? T('chatWhisperTo', { name: decoratedText(nameOf(st, tp)) }) : T('chatPh');
     // Also render sheet if open
     if (isSheetOpen()) renderSheetChat();
   }
@@ -912,7 +1758,7 @@
     $('#chat-sheet-input').disabled = !on; $('#btn-chat-sheet-send').disabled = !on; $('#chat-sheet-off').hidden = on;
     renderSheetChatTo();
     var tp = CH.to && st ? playerOf(st, CH.to) : null;
-    $('#chat-sheet-input').placeholder = tp ? T('chatWhisperTo', { name: nameOf(st, tp) }) : T('chatPh');
+    $('#chat-sheet-input').placeholder = tp ? T('chatWhisperTo', { name: decoratedText(nameOf(st, tp)) }) : T('chatPh');
   }
 
   function renderSheetChatTo() {
@@ -929,7 +1775,7 @@
       box.appendChild(b);
     };
     mk(T('chatAll'), null);
-    targets.forEach(function (p) { mk(nameOf(st, p), p.color); });
+    targets.forEach(function (p) { mk(decoratedText(nameOf(st, p)), p.color); });
     box.hidden = !targets.length;
   }
 
@@ -1156,7 +2002,9 @@
     d.style.setProperty('--c', PAL[m.from] ? PAL[m.from].main : '#fff'); d.style.setProperty('--life', life + 's');
     av.className = 'avatar'; setAvatar(av, p ? p.avatar : 0, m.from);
     body.className = 'feed-body'; who.className = 'feed-who'; tx.className = 'feed-text'; tx.setAttribute('dir', 'auto');
-    who.textContent = m.name + (m.to ? ' · ' + T('chatPrivFrom') : ''); tx.textContent = m.text;
+    paintName(who, m.name, m.from);
+    if (m.to) who.appendChild(document.createTextNode(' · ' + T('chatPrivFrom')));
+    tx.textContent = m.text;
     body.appendChild(who); body.appendChild(tx); d.appendChild(av); d.appendChild(body);
     d.addEventListener('click', function () { openChat(); });
     box.appendChild(d);
@@ -1182,29 +2030,34 @@
   /* ---------- customize: board themes, pawn skins, dice skins (live 2D preview) ---------- */
   var ST = { tab: 'board', from: 'menu', timer: null, preview: null };
   var THEME_SW = {
-    classic: ['#4c3fc0', '#fffaf0'],
-    wood: ['#8b5a2b', '#f6e7c4'],
-    neon: ['#00e5ff', '#0a0c28'],
-    royal: ['#d4a017', '#6d1022'],
-    ocean: ['#35d6dd', '#0e5a6b'],
-    desert: ['#e0a458', '#8a5a2b'],
-    cyberpunk: ['#ff006e', '#8338ec'],
-    sunset: ['#ff6b35', '#f7b731'],
-    forest: ['#2d6a4f', '#40916c'],
-    space: ['#7209b7', '#4361ee'],
-    halloween: ['#ff6f00', '#8b0000'],
-    ice: ['#00bfff', '#1e90ff']
+    classic: ['#0f172a', '#ffffff'],
+    wood: ['#7c4a1e', '#fffaf2'],
+    neon: ['#00e5ff', '#070b1c'],
+    royal: ['#b8860b', '#ffffff'],
+    ocean: ['#0e7490', '#f0f9ff'],
+    desert: ['#92400e', '#fff8ed'],
+    cyberpunk: ['#ff2f92', '#160b2e'],
+    sunset: ['#9a3412', '#fff5ee'],
+    forest: ['#166534', '#f2f8f3'],
+    space: ['#8b5cf6', '#0f0b2a'],
+    halloween: ['#9a3412', '#fff6eb'],
+    ice: ['#0369a1', '#f5fcff']
   };
-  var DICE_SW = { ivory: ['#ffffff', '#2a2550'], ruby: ['#c91f33', '#ffffff'], onyx: ['#17171f', '#ffd36a'], ice: ['#bfe6ff', '#2d6fa8'], neon: ['#0a0a22', '#7df9ff'], wood: ['#a66a2f', '#fff2d2'] };
-  var PAWN_GLYPH = { classic: '\u265F\uFE0E', crown: '\u265B\uFE0E', gem: '\u25C6', orb: '\u25CF', rook: '\u265C\uFE0E' };
+  var DICE_SW = { ivory: ['#ffffff', '#0f172a'], ruby: ['#c91f33', '#ffffff'], onyx: ['#17171f', '#ffd36a'], ice: ['#bfe6ff', '#2d6fa8'], neon: ['#0a0a22', '#7df9ff'], wood: ['#a66a2f', '#fff2d2'] };
+  var PAWN_GLYPH = {
+    classic: '\u265F\uFE0E', crown: '\u265B\uFE0E', gem: '\u25C6', orb: '\u25CF', rook: '\u265C\uFE0E',
+    king: '\uD83D\uDC51', cat: '\uD83D\uDC31', bird: '\uD83D\uDC26', car: '\uD83D\uDE97', robot: '\uD83E\uDD16', fox: '\uD83E\uDD8A'
+  };
   var DEMO_SNAP = { red: [-1, 5, 12, 20], green: [-1, -1, 18, 30], yellow: [3, -1, 40, 26], blue: [-1, 51, 16, 33] };
-  function mySkin() { return { pawn: profile.style.pawn, finish: profile.style.finish, dice: profile.style.dice }; }
+  function mySkin() { return { pawn: profile.style.pawn, finish: profile.style.finish, dice: profile.style.dice, frame: profile.style.frame }; }
   function skinMap(st) {
     var m = {};
-    st.players.forEach(function (p) { if (p) m[p.color] = p.skin || CAT.DEFAULT_SKIN; });
+    st.players.forEach(function (p) {
+      if (p) m[p.color] = Object.assign({}, p.skin || CAT.DEFAULT_SKIN, { ghost: !!p.ghost });
+    });
     return m;
   }
-  function syncSkin() { if (S.me && S.room && S.room.phase === 'lobby') request('room:skin', { skin: mySkin() }, { noLoader: true }); }
+  function syncSkin() { if (S.me && S.room) request('room:skin', { skin: mySkin() }, { noLoader: true }); }
   function optCard(label, sw, on, fn) {
     var b = document.createElement('button'), l = document.createElement('span');
     b.type = 'button'; b.className = 'opt' + (on ? ' on' : '');
@@ -1235,11 +2088,18 @@
     return s;
   }
   function renderStyle() {
-    $$('#style-tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === ST.tab); });
-    var wallet = String(profile.coins || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    var sc = $('#store-coins'), sp = $('#store-price-num');
+    $$('#style-tabs button').forEach(function (b) {
+      var on = b.getAttribute('data-tab') === ST.tab;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    var menu = window.Menu;
+    var wallet = String(menu && menu.coinsOf ? menu.coinsOf(profile) : (profile.coins || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    var gems = menu && menu.gemsOf ? menu.gemsOf(profile) : (profile.gems || 0);
+    var sc = $('#store-coins'), sp = $('#store-price-num'), sg = $('#store-gems');
     if (sc) sc.textContent = wallet;
     if (sp) sp.textContent = wallet;
+    if (sg) sg.textContent = String(gems);
     var box = $('#style-options'), grid, label;
     box.innerHTML = '';
     var group = function (title) { if (title) { label = document.createElement('div'); label.className = 'opt-group'; label.textContent = title; box.appendChild(label); } grid = document.createElement('div'); grid.className = 'opt-grid'; box.appendChild(grid); };
@@ -1247,10 +2107,22 @@
       group(null);
       CAT.THEMES.forEach(function (id) { grid.appendChild(optCardL(T('t.' + id), mkSwatch('sw-theme', '', { '--a': THEME_SW[id][0], '--b': THEME_SW[id][1] }), profile.style.theme === id, function () { setStyle('theme', id); }, CAT.UNLOCK.theme[id])); });
     } else if (ST.tab === 'pawn') {
-      group(T('groupShape'));
-      CAT.PAWNS.forEach(function (id) { grid.appendChild(optCardL(T('p.' + id), mkSwatch('sw-pawn', PAWN_GLYPH[id]), profile.style.pawn === id, function () { setStyle('pawn', id); }, CAT.UNLOCK.pawn[id])); });
+      [
+        { title: T('groupShape'), ids: CAT.CLASSIC_PAWNS },
+        { title: T('groupChar'), ids: CAT.CHARACTERS }
+      ].forEach(function (section) {
+        group(section.title);
+        section.ids.forEach(function (id) { grid.appendChild(optCardL(T('p.' + id), mkSwatch('sw-pawn', PAWN_GLYPH[id]), profile.style.pawn === id, function () { setStyle('pawn', id); }, CAT.UNLOCK.pawn[id])); });
+      });
       group(T('groupFinish'));
       CAT.FINISHES.forEach(function (id) { grid.appendChild(optCardL(T('f.' + id), mkSwatch('circle fin-' + id), profile.style.finish === id, function () { setStyle('finish', id); }, CAT.UNLOCK.finish[id])); });
+    } else if (ST.tab === 'frame') {
+      group(null);
+      var currentSeason = CAT.seasonalFrame ? CAT.seasonalFrame(new Date()) : null;
+      var seasonalIds = Object.keys(CAT.SEASONAL_FRAMES || {}).map(function (k) { return CAT.SEASONAL_FRAMES[k]; });
+      CAT.FRAMES.filter(function (id) { return seasonalIds.indexOf(id) < 0 || id === currentSeason; }).forEach(function (id) {
+        grid.appendChild(optCardL(T('frame.' + id), mkSwatch('sw-frame', '', { '--frame': CAT.FRAME_COLORS[id] || 'var(--line)' }), profile.style.frame === id, function () { setStyle('frame', id); }, CAT.UNLOCK.frame[id]));
+      });
     } else {
       group(null);
       CAT.DICES.forEach(function (id) { grid.appendChild(optCardL(T('d.' + id), mkSwatch('sw-dice', '\u2685', { '--b': DICE_SW[id][0], '--p': DICE_SW[id][1] }), profile.style.dice === id, function () { setStyle('dice', id); }, CAT.UNLOCK.dice[id])); });
@@ -1281,7 +2153,7 @@
     stopPreview();
     var fb = $('#style-fallback'), host = $('#style-preview');
     if (!host || S.screen !== 'style') { if (fb) fb.hidden = true; return; }
-    var sk = { pawn: profile.style.pawn, finish: profile.style.finish };
+    var sk = { pawn: profile.style.pawn, finish: profile.style.finish, frame: profile.style.frame };
     var skins = { red: sk, green: sk, yellow: sk, blue: sk };
     try {
       host.innerHTML = '<div class="style-board-frame"><svg viewBox="0 0 150 150" aria-hidden="true"></svg></div>';
@@ -1296,7 +2168,7 @@
   function schedulePreview() { clearTimeout(ST.timer); ST.timer = setTimeout(startPreview, 140); }
   function openStyle(from, tab) {
     ST.from = from;
-    if (tab && CAT.THEMES && (tab === 'board' || tab === 'pawn' || tab === 'dice')) ST.tab = tab;
+    if (tab && ['board', 'pawn', 'dice', 'frame'].indexOf(tab) >= 0) ST.tab = tab;
     show('style');
     renderStyle();
     startPreview();
@@ -1316,12 +2188,19 @@
     $('#tg-auto').setAttribute('aria-checked', String(prefs.autoMove));
     $('#tg-rot').setAttribute('aria-checked', String(prefs.rotate));
     $('#tg-feed').setAttribute('aria-checked', String(prefs.feed));
+    $('#tg-dev').setAttribute('aria-checked', String(!!(profile.dev || profile.admin)));
+    var delBtn = $('#btn-data-delete');
+    if (delBtn && !deleteArmed) { delBtn.textContent = T('dataDelete'); delBtn.classList.add('secondary'); delBtn.classList.remove('danger'); }
     $('#lang-ar').classList.toggle('on', prefs.lang === 'ar');
     $('#lang-en').classList.toggle('on', prefs.lang === 'en');
+    $('#lang-ar').setAttribute('aria-pressed', String(prefs.lang === 'ar'));
+    $('#lang-en').setAttribute('aria-pressed', String(prefs.lang === 'en'));
   }
   function applyLang() {
     window.I18N.setLang(prefs.lang);
+    syncInstallBar();
     syncSettingsUI(); renderMenuStats(); buildEmojiPanel();
+    if (window.Menu) window.Menu.refresh();
     if (S.screen === 'style') renderStyle();
     if (chatOpen()) renderChat();
     renderCreateColors(); renderJoinColors();
@@ -1337,13 +2216,198 @@
     window.Sound.click();
   }
   function toggleSfx() { togglePref('sfx', function () { window.Sound.setSfx(prefs.sfx); }); }
+  /* Developer profile is a local cosmetic mode: it opens the whole catalog and
+     shows a full wallet. It never changes game state or talks to the server. */
+  function toggleDev() {
+    // One effective switch: turning it off also ends a local admin session.
+    var on = !(profile.dev || profile.admin);
+    profile.dev = on; profile.admin = false;
+    save('ludo.profile', profile);
+    refreshUnlockUI();
+    syncProfileUI();
+    if (S.screen === 'style') renderStyle();
+    toast(T(on ? 'devOn' : 'devOff'), 'good');
+    window.Sound.click();
+  }
+
+  /* ---------- hidden local admin panel ----------
+     The panel is local-only and cosmetic: it saves ornaments and progress in
+     localStorage, but never sends a socket event and never touches game state. */
+  function adminRoute() { return /#ludo-admin-2026\b/.test(location.hash); }
+  function syncAdminEntry() {
+    var btn = $('#btn-admin');
+    if (btn) btn.hidden = !adminRoute();
+  }
+  function fillAdminPickers() {
+    var color = $('#member-color'), badge = $('#member-badge'), titles = $('#title-suggestions');
+    if (color && !color.options.length) CAT.NAME_COLORS.forEach(function (c) {
+      var o = document.createElement('option'); o.value = c; o.textContent = c; color.appendChild(o);
+    });
+    if (badge && !badge.options.length) {
+      var none = document.createElement('option'); none.value = ''; none.textContent = '—'; badge.appendChild(none);
+      CAT.NAME_BADGES.forEach(function (b) {
+        var o = document.createElement('option'); o.value = b; o.textContent = b; badge.appendChild(o);
+      });
+    }
+    if (titles && !titles.options.length) CAT.NAME_TITLES.forEach(function (x) {
+      var o = document.createElement('option'); o.value = x; titles.appendChild(o);
+    });
+  }
+  function fillProgressForm() {
+    var max = { games: 99999, wins: 99999, coins: 999999, gems: 99999 };
+    Object.keys(max).forEach(function (k) {
+      var el = $('#prog-' + k);
+      if (!el) return;
+      var v = parseInt(profile[k], 10);
+      el.value = String(isFinite(v) && v >= 0 ? Math.min(v, max[k]) : 0);
+    });
+  }
+  function clearMemberForm() {
+    memberEdit = -1;
+    $('#member-name').value = '';
+    $('#member-title').value = '';
+    $('#member-badge').value = '';
+    $('#member-color').value = CAT.NAME_COLORS[0];
+  }
+  function buildMemberPanel() {
+    var list = $('#member-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!members.length) {
+      var empty = document.createElement('p');
+      empty.className = 'member-empty'; empty.textContent = T('membersEmpty');
+      list.appendChild(empty);
+      return;
+    }
+    members.forEach(function (m, i) {
+      var row = document.createElement('div');
+      row.className = 'member-row' + (i === memberEdit ? ' on' : '');
+      var tag = document.createElement('span');
+      tag.className = 'member-tag';
+      tag.style.setProperty('--name-ac', m.color);
+      tag.textContent = (m.badge ? m.badge + ' ' : '') + m.name + (m.title ? ' ' + m.title : '');
+      var edit = document.createElement('button');
+      edit.type = 'button'; edit.textContent = T('memberEdit');
+      edit.addEventListener('click', function () {
+        memberEdit = i;
+        $('#member-name').value = m.name;
+        $('#member-title').value = m.title;
+        $('#member-badge').value = m.badge;
+        $('#member-color').value = m.color;
+        buildMemberPanel(); window.Sound.click();
+      });
+      var del = document.createElement('button');
+      del.type = 'button'; del.textContent = T('memberRemove');
+      del.addEventListener('click', function () {
+        members.splice(i, 1); memberEdit = -1;
+        saveMembers(); buildMemberPanel(); refreshNames(); toast(T('memberRemoved'), 'good');
+        window.Sound.click();
+      });
+      row.appendChild(tag); row.appendChild(edit); row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+  function saveMember() {
+    var m = cleanMember({
+      name: $('#member-name').value, title: $('#member-title').value,
+      badge: $('#member-badge').value, color: $('#member-color').value
+    });
+    if (!m || !m.name) return toast(T('memberName'), 'warn');
+    if (memberEdit >= 0 && members[memberEdit]) members[memberEdit] = m;
+    else members.push(m);
+    members = members.slice(0, 24);
+    saveMembers(); clearMemberForm(); buildMemberPanel(); refreshNames();
+    toast(T('memberSaved'), 'good'); window.Sound.click();
+  }
+  function resetMembers() {
+    members = []; memberEdit = -1;
+    saveMembers(); clearMemberForm(); buildMemberPanel(); refreshNames();
+    toast(T('membersReset'), 'good'); window.Sound.click();
+  }
+  function saveProgressFromPanel() {
+    var max = { games: 99999, wins: 99999, coins: 999999, gems: 99999 };
+    Object.keys(max).forEach(function (k) {
+      var el = $('#prog-' + k), v = el ? parseInt(el.value, 10) : NaN;
+      profile[k] = isFinite(v) && v >= 0 ? Math.min(v, max[k]) : (profile[k] || 0);
+      if (el) el.value = String(profile[k]);
+    });
+    save('ludo.profile', profile);
+    syncProfileUI(); if (window.Menu) window.Menu.refresh();
+    toast(T('progressSaved'), 'good'); window.Sound.click();
+  }
+
+  /* One unlock flag for the local shortcuts; gifts stay cosmetic on the wire. */
+  function refreshUnlockUI() {
+    var on = !!(profile.dev || profile.admin);
+    var login = $('#admin-login'), panel = $('#admin-panel'), btn = $('#btn-admin');
+    if (login) login.hidden = on;
+    if (panel) panel.hidden = !on;
+    if (btn) btn.classList.toggle('on', !!profile.admin);
+    $$('#btn-gift, #btn-lobby-gift').forEach(function (b) { b.hidden = !on; });
+    if (on) { fillAdminPickers(); fillProgressForm(); buildMemberPanel(); }
+    if (window.Menu) window.Menu.refresh();
+    syncSettingsUI();
+  }
+  function loginAdmin() {
+    var u = ($('#admin-user').value || '').trim().toLowerCase(), c = ($('#admin-code').value || '').trim();
+    if (u !== ADMIN.user || c !== ADMIN.code) { toast(T('adminWrong'), 'bad'); return; }
+    profile.admin = true; profile.dev = true;
+    save('ludo.profile', profile);
+    $('#admin-code').value = '';
+    refreshUnlockUI();
+    toast(T('adminOn'), 'good');
+    window.Sound.click();
+  }
+  function logoutAdmin() {
+    profile.admin = false; profile.dev = false;
+    save('ludo.profile', profile);
+    refreshUnlockUI(); syncAdminEntry();
+    toast(T('adminOff'), 'good');
+    window.Sound.click();
+  }
+  function openAdmin() {
+    syncAdminEntry(); fillAdminPickers(); fillProgressForm(); buildMemberPanel();
+    refreshUnlockUI(); openModal('modal-admin');
+  }
+  function giftEmoji(id) { var g = CAT.GIFTS.filter(function (x) { return x.id === id; })[0]; return g ? g.emoji : '🎁'; }
+  function buildGiftPanel() {
+    var targets = $('#gift-targets'), grid = $('#gift-grid'), list = [{ color: null, label: T('chatAll') }];
+    if (!targets || !grid) return;
+    if (S.room) L.COLORS.forEach(function (c) {
+      var p = playerOf(S.room, c);
+      if (p && !p.left && c !== (S.me && S.me.color)) list.push({ color: c, label: decoratedText(nameOf(S.room, p)) || c });
+    });
+    targets.innerHTML = '';
+    list.forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'gift-target' + (o.color === giftTo ? ' on' : '');
+      b.textContent = o.label; b.setAttribute('aria-pressed', String(o.color === giftTo));
+      b.addEventListener('click', function () { giftTo = o.color; buildGiftPanel(); window.Sound.click(); });
+      targets.appendChild(b);
+    });
+    grid.innerHTML = '';
+    CAT.GIFTS.forEach(function (g) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'gift-opt'; b.textContent = g.emoji;
+      b.setAttribute('aria-label', T('gift.' + g.id));
+      b.addEventListener('click', function () { sendGift(g.id); });
+      grid.appendChild(b);
+    });
+  }
+  function sendGift(id) {
+    if (!S.room) { toast(T('giftNeedRoom'), 'warn'); closeModals(); return; }
+    request('game:gift', { gift: id, to: giftTo }, { noLoader: true }).then(function (r) {
+      if (r.ok) { toast(T('giftSent'), 'good'); closeModals(); }
+      else if (r.error !== 'RATE') toast(errText(r.error), 'bad');
+    });
+  }
 
   /* ---------- wiring ---------- */
   function wire() {
     document.addEventListener('pointerdown', function once() { window.Sound.unlock(); document.removeEventListener('pointerdown', once); });
     $$('[data-nav]').forEach(function (b) { b.addEventListener('click', function () { window.Sound.click(); show(b.getAttribute('data-nav')); }); });
     $$('[data-close]').forEach(function (b) { b.addEventListener('click', function () { window.Sound.click(); closeModals(); }); });
-    $$('.modal').forEach(function (m) { m.addEventListener('pointerdown', function (e) { if (e.target === m && m.id !== 'modal-result') closeModals(); }); });
+    $$('.modal').forEach(function (m) { m.addEventListener('pointerdown', function (e) { if (e.target === m) closeModals(); }); });
 
     $$('#inp-name, .name-input').forEach(function (i) {
       i.addEventListener('input', function () { profile.name = i.value.slice(0, 14); save('ludo.profile', profile); $$('#inp-name, .name-input').forEach(function (o) { if (o !== i) o.value = profile.name; }); });
@@ -1359,11 +2423,40 @@
     $$('#btn-avatar-menu, [data-avatar-open]').forEach(function (b) { b.addEventListener('click', function () { window.Sound.click(); openModal('modal-avatar'); }); });
     renderModeAvatars();
 
+    var modeLocal = $('#mode-local');
+    if (modeLocal) modeLocal.addEventListener('click', function () {
+      window.Sound.click(); syncLocalSeg(); renderLocalSetup(); show('local');
+    });
+    $$('#seg-local button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        window.Sound.click();
+        LOCAL.n = +b.getAttribute('data-n');
+        syncLocalSeg(); renderLocalSetup();
+      });
+    });
+    var localGo = $('#btn-local-go');
+    if (localGo) localGo.addEventListener('click', function (e) { startLocal(e.currentTarget); });
+    var passGo = $('#btn-pass-go');
+    if (passGo) passGo.addEventListener('click', function () {
+      window.Sound.click();
+      passFor = S.room ? S.room.turn : null;
+      $('#pass-gate').hidden = true;
+      renderControls();
+    });
+
     $('#btn-play').addEventListener('click', function () { window.Sound.click(); renderModeAvatars(); show('mode'); });
     var quickBtn = $('#btn-quick');
-    if (quickBtn) quickBtn.addEventListener('click', quickPlay);
+    if (quickBtn) quickBtn.addEventListener('click', function (e) { quickPlay(e.currentTarget); });
     var modeQuick = $('#mode-quick');
-    if (modeQuick) modeQuick.addEventListener('click', quickPlay);
+    if (modeQuick) modeQuick.addEventListener('click', function (e) { quickPlay(e.currentTarget); });
+    [['#mode-echo-daily', 'daily', true], ['#mode-echo-ghost', 'ghost', true], ['#mode-echo-friend', 'ghost', false], ['#mode-echo-weekly', 'weekly', true]].forEach(function (x) {
+      var b = $(x[0]); if (b) b.addEventListener('click', function (e) { quickEcho(x[1], x[2], e.currentTarget); });
+    });
+    var leagueBtn = $('#btn-league');
+    if (leagueBtn) leagueBtn.addEventListener('click', function () { window.Sound.click(); openLeague('daily'); });
+    $$('#league-tabs button').forEach(function (b) {
+      b.addEventListener('click', function () { window.Sound.click(); openLeague(b.getAttribute('data-key')); });
+    });
     $('#btn-create').addEventListener('click', function () { window.Sound.click(); renderCreateColors(); show('create'); });
     $('#btn-join').addEventListener('click', function () { window.Sound.click(); S.joinTaken = []; renderJoinColors(); show('join'); });
     var modeJoin = $('#mode-join');
@@ -1372,7 +2465,7 @@
       $('#inp-code').value = v;
       if (!S.joinColor) S.joinColor = profile.color;
       renderJoinColors();
-      if (v.length === 5) { joinRoom(); return; }
+      if (v.length === 5) { joinRoom(modeJoin); return; }
       window.Sound.click(); show('join');
     });
     var modeCode = $('#mode-code');
@@ -1389,13 +2482,13 @@
     var avNext = $('#av-next'), avPrev = $('#av-prev');
     if (avNext) avNext.addEventListener('click', function () { window.Sound.click(); modeAvatarStep(4); });
     if (avPrev) avPrev.addEventListener('click', function () { window.Sound.click(); modeAvatarStep(-4); });
-    $('#btn-create-go').addEventListener('click', createRoom);
-    $('#btn-join-go').addEventListener('click', joinRoom);
+    $('#btn-create-go').addEventListener('click', function (e) { createRoom(e.currentTarget); });
+    $('#btn-join-go').addEventListener('click', function (e) { joinRoom(e.currentTarget); });
     $('#inp-code').addEventListener('input', function (e) {
       e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
       peekCode();
     });
-    $('#inp-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') joinRoom(); });
+    $('#inp-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') joinRoom($('#btn-join-go')); });
 
     $('#btn-lobby-leave').addEventListener('click', function () { window.Sound.click(); leaveRoom(); });
     $('#btn-copy').addEventListener('click', function () { copyText(S.room.code).then(function () { toast(T('copied'), 'good'); }, function () { toast(S.room.code); }); });
@@ -1411,9 +2504,11 @@
       var p = playerOf(S.room, S.me.color);
       request('room:ready', { ready: !(p && p.ready) }, { noLoader: true }).then(function (r) { if (!r.ok) toast(errText(r.error), 'bad'); });
     });
-    $('#btn-start').addEventListener('click', function () {
+    $('#btn-start').addEventListener('click', function (e) {
       window.Sound.click();
-      request('game:start', {}).then(function (r) { if (!r.ok) { window.Sound.error(); toast(errText(r.error), 'bad'); } });
+      runBusy(e.currentTarget, 'game:start', {}, {}, function (r) {
+        if (!r.ok) { window.Sound.error(); toast(errText(r.error), 'bad'); }
+      });
     });
     $('#btn-addbot').addEventListener('click', function () {
       window.Sound.click();
@@ -1421,6 +2516,9 @@
     });
     $$('#seg-timer button').forEach(function (b) {
       b.addEventListener('click', function () { window.Sound.click(); request('room:settings', { timer: +b.getAttribute('data-t') }, { noLoader: true }).then(function (r) { if (!r.ok) toast(errText(r.error), 'bad'); }); });
+    });
+    $$('#seg-bot button').forEach(function (b) {
+      b.addEventListener('click', function () { window.Sound.click(); request('room:settings', { botLevel: b.getAttribute('data-l') }, { noLoader: true }).then(function (r) { if (!r.ok) toast(errText(r.error), 'bad'); }); });
     });
     [['#rs-cap', 'bonusCapture'], ['#rs-home', 'bonusHome'], ['#rs-chat', 'chat']].forEach(function (x) {
       $(x[0]).addEventListener('click', function () {
@@ -1458,8 +2556,21 @@
       $('#modal-result').classList.remove('open'); $('#modal-result').hidden = true;
       request('game:again', {}, { noLoader: true });
     });
+    var recapBtn = $('#btn-recap');
+    if (recapBtn) recapBtn.addEventListener('click', openRecap);
+    var recapPlay = $('#recap-play');
+    if (recapPlay) recapPlay.addEventListener('click', toggleRecap);
+    var recapPrev = $('#recap-prev'), recapNext = $('#recap-next');
+    if (recapPrev) recapPrev.addEventListener('click', function () { window.Sound.click(); stepRecap(-1); });
+    if (recapNext) recapNext.addEventListener('click', function () { window.Sound.click(); stepRecap(1); });
+    var recapShare = $('#recap-share');
+    if (recapShare) recapShare.addEventListener('click', shareRecap);
+    var recapSave = $('#recap-save');
+    if (recapSave) recapSave.addEventListener('click', saveRecapCard);
 
     ['#btn-settings', '#btn-g-settings', '#btn-lobby-settings'].forEach(function (s) { $(s).addEventListener('click', function () { window.Sound.click(); syncSettingsUI(); openModal('modal-settings'); }); });
+    $('#btn-data-export').addEventListener('click', function () { window.Sound.click(); exportData(); });
+    $('#btn-data-delete').addEventListener('click', function () { window.Sound.click(); deleteData(); });
     $('#btn-help').addEventListener('click', function () { window.Sound.click(); openModal('modal-help'); });
     $('#btn-sound').addEventListener('click', toggleSfx);
     $('#btn-g-sound').addEventListener('click', toggleSfx);
@@ -1468,41 +2579,59 @@
     $('#tg-auto').addEventListener('click', function () { togglePref('autoMove', function () { renderControls(); }); });
     $('#tg-rot').addEventListener('click', function () { togglePref('rotate', function () { if (S.screen === 'game' && S.room) renderGame(S.room, false); }); });
     $('#tg-feed').addEventListener('click', function () { togglePref('feed'); });
+    $('#tg-dev').addEventListener('click', toggleDev);
+    $('#btn-admin').addEventListener('click', function () { window.Sound.click(); openAdmin(); });
+    $('#btn-admin-login').addEventListener('click', loginAdmin);
+    $('#admin-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') loginAdmin(); });
+    $('#btn-admin-logout').addEventListener('click', logoutAdmin);
+    $('#btn-member-save').addEventListener('click', saveMember);
+    $('#btn-member-clear').addEventListener('click', function () { clearMemberForm(); buildMemberPanel(); window.Sound.click(); });
+    $('#btn-member-reset').addEventListener('click', resetMembers);
+    $('#btn-progress-save').addEventListener('click', saveProgressFromPanel);
+    var showGifts = function () {
+      window.Sound.click();
+      if (!S.room) { toast(T('giftNeedRoom'), 'warn'); closeModals(); return; }
+      buildGiftPanel(); openModal('modal-gifts');
+    };
+    $('#btn-admin-gifts').addEventListener('click', function () { closeModals(); showGifts(); });
+    $$('#btn-gift, #btn-lobby-gift').forEach(function (b) { b.addEventListener('click', showGifts); });
     $('#btn-style').addEventListener('click', function () { window.Sound.click(); openStyle('menu'); });
     $('#btn-lobby-style').addEventListener('click', function () { window.Sound.click(); openStyle('lobby'); });
     $('#btn-style-back').addEventListener('click', function () { window.Sound.click(); closeStyle(); });
-    $$('#style-tabs button').forEach(function (b) { b.addEventListener('click', function () { window.Sound.click(); ST.tab = b.getAttribute('data-tab'); renderStyle(); }); });
+    $$('#style-tabs button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-tab') === ST.tab));
+      b.addEventListener('click', function () { window.Sound.click(); ST.tab = b.getAttribute('data-tab'); renderStyle(); });
+    });
     var styleApply = $('#btn-style-apply');
     if (styleApply) styleApply.addEventListener('click', function () { window.Sound.click(); closeStyle(); });
     var styleCoins = $('#store-coins');
-    if (styleCoins) styleCoins.textContent = String(profile.coins || 0);
+    if (styleCoins) styleCoins.textContent = String(window.Menu && window.Menu.coinsOf ? window.Menu.coinsOf(profile) : (profile.coins || 0));
     $('#btn-chat-g').addEventListener('click', function () { window.Sound.click(); openChat(); });
     $('#btn-chat-emoji').addEventListener('click', function () { window.Sound.click(); var ce = $('#chat-emoji'); ce.hidden = !ce.hidden; });
     // Chat sheet mobile events
+    $('#btn-chat-sheet-close').addEventListener('click', function () { window.Sound.click(); closeSheet(); });
     $('#btn-chat-sheet-send').addEventListener('click', sendSheetChat);
     $('#chat-sheet-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sendSheetChat(); } });
-    $('#btn-chat-sheet-emoji').addEventListener('click', function () {
-      window.Sound.click();
-      $$('.chat-sheet-tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === 'emoji'); });
-      $('#chat-sheet-chat').hidden = true;
-      $('#chat-sheet-emoji-panel').hidden = false;
-      buildSheetEmojiPanel();
-    });
-    $$('.chat-sheet-tab').forEach(function (b) {
-      b.addEventListener('click', function () {
-        window.Sound.click();
-        var tab = b.getAttribute('data-tab');
-        $$('.chat-sheet-tab').forEach(function (tb) { tb.classList.toggle('active', tb === b); });
-        $('#chat-sheet-chat').hidden = tab !== 'chat';
-        $('#chat-sheet-emoji-panel').hidden = tab !== 'emoji';
-        if (tab === 'emoji') buildSheetEmojiPanel();
+    function setSheetTab(tab) {
+      $$('.chat-sheet-tab').forEach(function (b) {
+        var on = b.getAttribute('data-tab') === tab;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
       });
+      $('#chat-sheet-chat').hidden = tab !== 'chat';
+      $('#chat-sheet-emoji-panel').hidden = tab !== 'emoji';
+      if (tab === 'emoji') buildSheetEmojiPanel();
+    }
+    $('#btn-chat-sheet-emoji').addEventListener('click', function () { window.Sound.click(); setSheetTab('emoji'); });
+    $$('.chat-sheet-tab').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.classList.contains('active')));
+      b.addEventListener('click', function () { window.Sound.click(); setSheetTab(b.getAttribute('data-tab')); });
     });
-    // Close sheet on backdrop click
-    $('#chat-sheet-mobile').addEventListener('pointerdown', function (e) {
-      if (e.target === this) closeSheet();
-    });
+    // A real backdrop: the scrim covers the screen behind the dialog.
+    var sheetScrim = $('#chat-sheet-scrim');
+    if (sheetScrim) sheetScrim.addEventListener('pointerdown', function () { window.Sound.click(); closeSheet(); });
     window.addEventListener('resize', placeChat);
+    window.addEventListener('hashchange', function () { syncAdminEntry(); if (adminRoute()) openAdmin(); });
     $$('[data-lang]').forEach(function (b) { b.addEventListener('click', function () { prefs.lang = b.getAttribute('data-lang'); save('ludo.prefs', prefs); applyLang(); window.Sound.click(); }); });
 
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && !socket.connected) socket.connect(); });
@@ -1529,10 +2658,16 @@
   socket.on('room:state', handleState);
   socket.on('room:notice', function (n) {
     if (S.me && n.color === S.me.color && (n.key === 'joined' || n.key === 'back')) return;
-    var nm = n.bot && S.room ? nameOf(S.room, playerOf(S.room, n.color)) || n.name : n.name;
+    var nm = decoratedText(n.bot && S.room ? nameOf(S.room, playerOf(S.room, n.color)) || n.name : n.name);
     toast(T('n.' + n.key, { name: nm }), n.key === 'disc' || n.key === 'left' || n.key === 'autopilot' ? 'warn' : 'good');
   });
   socket.on('game:emoji', function (e) { floatBubble(e.color, e.emoji, false, CAT.effectOf(e.emoji)); });
+  socket.on('game:gift', function (g) {
+    var emoji = giftEmoji(g.gift);
+    var to = g.to ? [g.to] : (S.room ? L.COLORS.filter(function (c) { var p = playerOf(S.room, c); return p && !p.left; }) : [g.from]);
+    to.forEach(function (c) { floatBubble(c, emoji, false, 'rain'); });
+    toast(T('giftReceived', { name: decoratedText(g.fromName) }), 'good');
+  });
   socket.on('chat:msg', onChatMsg);
   socket.on('chat:history', function (list) {
     if (!S.me || !Array.isArray(list)) return;
@@ -1540,6 +2675,13 @@
     if (chatOpen()) renderChat();
   });
   socket.on('game:chat', function (m) { floatBubble(m.color, T('chat' + m.id), true); });
+
+  // Small public surface for sibling UI modules so every dialog uses one path.
+  window.App = { openModal: openModal, closeModals: closeModals, show: show };
+
+  // Fetch the 3D table while the player is still in the menu, so the first
+  // game opens on the engine board instead of flickering through the fallback.
+  loadGLBoard();
 
   // test hook (only with ?debug=1): lets automated tests find on-screen positions of 3D objects
   if (/[?&]debug=1/.test(location.search)) window.__ludo = { S: S, showResult: showResult };
@@ -1551,16 +2693,15 @@
   buildEmojiPanel();
   buildChatEmoji();
   syncProfileUI();
+  refreshUnlockUI();
   renderCreateColors();
   renderJoinColors();
   syncSettingsUI();
   wire();
+  wireInstall();
+  syncAdminEntry();
+  if (adminRoute()) openAdmin();
   banner(T('connecting'), true);
-
-  // Warm the 3D renderer while the player is still in the menus: lazy, never
-  // blocks first paint, and skipped entirely when WebGL is unavailable.
-  if ('requestIdleCallback' in window) requestIdleCallback(loadBoard3D, { timeout: 2500 });
-  else setTimeout(loadBoard3D, 1500);
 
   var params = new URLSearchParams(location.search), linkCode = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
   if (linkCode.length === 5 && !loadSession()) {

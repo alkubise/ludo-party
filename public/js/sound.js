@@ -45,6 +45,28 @@
     click: function () { play(function () { tone(660, 0.06, { type: 'triangle', gain: 0.12 }); }); },
     dice: function () { play(function () { for (var i = 0; i < 7; i++) noise(0.05, 0.5, 1400 + Math.random() * 1600, i * 0.075 + i * i * 0.004); tone(220, 0.1, { when: 0.55, type: 'triangle', gain: 0.1 }); }); },
     step: function () { play(function () { tone(520 + Math.random() * 60, 0.07, { type: 'triangle', gain: 0.12 }); }); },
+    // Horse hooves: one soft beat per walked cell, a four-beat gallop for a charge.
+    hoof: function () { play(function () { noise(0.045, 0.1, 780 + Math.random() * 320); tone(118, 0.06, { type: 'sine', to: 62, gain: 0.06 }); }); },
+    gallop: function () {
+      play(function () {
+        for (var i = 0; i < 4; i++) {
+          noise(0.05, 0.12, 640 + i * 70, i * 0.1);
+          tone(112 - i * 6, 0.08, { type: 'sine', to: 62, gain: 0.07, when: i * 0.1 });
+        }
+      });
+    },
+    // Steel: draw, clash, block, strike and a body hitting the board.
+    draw: function () { play(function () { noise(0.16, 0.14, 3200); tone(1700, 0.2, { type: 'triangle', to: 3200, gain: 0.045 }); }); },
+    clash: function () {
+      play(function () {
+        tone(2400, 0.12, { type: 'square', to: 1200, gain: 0.09 });
+        tone(3150, 0.16, { type: 'triangle', gain: 0.06 });
+        noise(0.12, 0.28, 4200);
+      });
+    },
+    block: function () { play(function () { tone(1600, 0.1, { type: 'square', to: 900, gain: 0.07 }); noise(0.1, 0.2, 2600); }); },
+    strike: function () { play(function () { tone(900, 0.2, { type: 'sawtooth', to: 180, gain: 0.14 }); noise(0.18, 0.32, 1500); }); },
+    fall: function () { play(function () { tone(120, 0.35, { type: 'sine', to: 45, gain: 0.22 }); noise(0.3, 0.28, 380); }); },
     capture: function () { play(function () { tone(420, 0.35, { type: 'sawtooth', to: 80, gain: 0.16 }); noise(0.25, 0.5, 700); }); },
     home: function () { play(function () { [659, 784, 988].forEach(function (f, i) { tone(f, 0.18, { when: i * 0.09, type: 'triangle', gain: 0.16 }); }); }); },
     turn: function () { play(function () { tone(784, 0.12, { type: 'sine', gain: 0.14 }); tone(1047, 0.18, { when: 0.1, type: 'sine', gain: 0.14 }); }); },

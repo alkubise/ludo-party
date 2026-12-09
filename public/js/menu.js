@@ -6,6 +6,7 @@
   'use strict';
 
   var LV_STEP = 3; // matches: one level every 3 finished matches
+  var DEV = { level: 99, coins: 999999, gems: 999 }; // local developer profile display values
   var DEMO = { red: [-1, 5, 12, 20], green: [-1, -1, 18, 30], yellow: [3, -1, 40, 26], blue: [-1, 51, 16, 33] };
 
   var hero = null;
@@ -18,7 +19,13 @@
     try { return JSON.parse(localStorage.getItem('ludo.profile')) || {}; } catch (e) { return {}; }
   }
 
-  function levelOf(p) { return 1 + Math.floor((p.games || 0) / LV_STEP); }
+  // One unlock flag for both local shortcuts: the admin account simply sets the
+  // same cosmetic "dev" state, so level / wallet / catalog use one path.
+  function isAdmin(p) { return !!(p || readProfile()).admin; }
+  function isDev(p) { var x = p || readProfile(); return !!(x.dev || x.admin); }
+  function levelOf(p) { return isDev(p) ? DEV.level : 1 + Math.floor((p.games || 0) / LV_STEP); }
+  function coinsOf(p) { p = p || readProfile(); return isDev(p) ? DEV.coins : (p.coins || 0); }
+  function gemsOf(p) { p = p || readProfile(); return isDev(p) ? DEV.gems : (p.gems || 0); }
 
   function writeProfile(p) { try { localStorage.setItem('ludo.profile', JSON.stringify(p)); } catch (e) { /* private mode */ } }
 
@@ -60,11 +67,11 @@
   function buildQuests() {
     var box = $('#quest-grid');
     if (!box) return;
-    var p = readProfile(), q = questsOf(p);
+    var p = readProfile(), q = questsOf(p), dev = isDev(p);
     writeProfile(p);
     box.innerHTML = '';
     QUESTS.forEach(function (d) {
-      var cur = Math.min(d.goal, q[d.id] || 0), done = q.done.indexOf(d.id) >= 0;
+      var cur = dev ? d.goal : Math.min(d.goal, q[d.id] || 0), done = dev || q.done.indexOf(d.id) >= 0;
       var card = document.createElement('div');
       card.className = 'rew-card quest' + (done ? ' done' : '');
       card.innerHTML = '<span class="rew-ic"><img src="/assets/icons/' + d.icon + '.png" alt=""></span>' +
@@ -82,9 +89,15 @@
     var lvl = $('#menu-level');
     if (lvl) lvl.textContent = String(levelOf(p));
     var xp = $('#menu-xp');
-    if (xp) xp.style.width = Math.round(((p.games || 0) % LV_STEP) / LV_STEP * 100) + '%';
-    var coins = $('#menu-coins');
-    if (coins) coins.textContent = money(p.coins || 0);
+    if (xp) xp.style.width = isDev(p) ? '100%' : Math.round(((p.games || 0) % LV_STEP) / LV_STEP * 100) + '%';
+    var coins = $('#menu-coins'), gems = $('#menu-gems'), badge = $('#dev-badge');
+    if (coins) coins.textContent = money(coinsOf(p));
+    if (gems) gems.textContent = String(gemsOf(p));
+    if (badge) {
+      badge.hidden = !isDev(p);
+      badge.classList.toggle('admin', isAdmin(p));
+      if (isDev(p)) badge.textContent = window.I18N ? window.I18N.t(isAdmin(p) ? 'admin' : 'developer') : (isAdmin(p) ? 'مدير' : 'مطوّر');
+    }
   }
 
   /* ---------------- rewards ---------------- */
@@ -100,10 +113,10 @@
   function buildRewards() {
     var box = $('#rew-grid');
     if (!box) return;
-    var p = readProfile();
+    var p = readProfile(), dev = isDev(p);
     box.innerHTML = '';
     ACH.forEach(function (a) {
-      var cur = Math.min(a.goal, a.get(p));
+      var cur = dev ? a.goal : Math.min(a.goal, a.get(p));
       var done = cur >= a.goal;
       var card = document.createElement('div');
       card.className = 'rew-card' + (done ? ' done' : '');
@@ -121,8 +134,11 @@
     if (!m) return;
     buildRewards();
     buildQuests();
-    m.hidden = false;
-    requestAnimationFrame(function () { m.classList.add('open'); });
+    if (window.App && window.App.openModal) window.App.openModal('modal-rewards');
+    else {
+      m.hidden = false;
+      requestAnimationFrame(function () { m.classList.add('open'); });
+    }
   }
 
   /* ---------------- hero ----------------
@@ -166,7 +182,10 @@
     });
   }
 
-  window.Menu = { refresh: refresh, levelOf: levelOf, openRewards: openRewards, bump: bump, quests: QUESTS };
+  window.Menu = {
+    refresh: refresh, levelOf: levelOf, coinsOf: coinsOf, gemsOf: gemsOf, isDev: isDev, isAdmin: isAdmin,
+    openRewards: openRewards, bump: bump, quests: QUESTS
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { wire(); sync(); });
   else { wire(); sync(); }

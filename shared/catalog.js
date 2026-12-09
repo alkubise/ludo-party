@@ -10,18 +10,48 @@
   'use strict';
 
   var THEMES = ['classic', 'wood', 'neon', 'royal', 'ocean', 'desert', 'cyberpunk', 'sunset', 'forest', 'space', 'halloween', 'ice'];   // board themes (local to each player)
-  var PAWNS = ['classic', 'crown', 'gem', 'orb', 'rook'];                  // pawn shapes (seen by everyone)
+  var CLASSIC_PAWNS = ['classic', 'crown', 'gem', 'orb', 'rook'];          // original abstract shapes
+  var CHARACTERS = ['king', 'cat', 'bird', 'car', 'robot', 'fox'];         // cartoon characters (seen by everyone)
+  var PAWNS = CLASSIC_PAWNS.concat(CHARACTERS);                            // pawn shapes (seen by everyone)
   var FINISHES = ['glossy', 'matte', 'gold', 'chrome', 'glass', 'neon'];   // pawn materials (seen by everyone)
   var DICES = ['ivory', 'ruby', 'onyx', 'ice', 'neon', 'wood'];            // dice skins (seen by everyone)
-  var DEFAULT_SKIN = { pawn: 'classic', finish: 'glossy', dice: 'ivory' };
-  var DEFAULT_STYLE = { theme: 'classic', pawn: 'classic', finish: 'glossy', dice: 'ivory' };
+  // Room-title frames are colour rings around the pawns. All are free from level 1.
+  // The last four are seasonal: the picker only offers the one that matches the
+  // current season, so the ring changes with the calendar instead of the shop.
+  var FRAMES = ['none', 'ember', 'jade', 'azure', 'violet', 'snow', 'bloom', 'sun', 'leaf'];
+  var FRAME_COLORS = {
+    none: null, ember: '#fb923c', jade: '#34d399', azure: '#60a5fa', violet: '#c084fc',
+    snow: '#bfdbfe', bloom: '#f9a8d4', sun: '#fcd34d', leaf: '#f59e0b'
+  };
+  var SEASONAL_FRAMES = { winter: 'snow', spring: 'bloom', summer: 'sun', autumn: 'leaf' };
+  function seasonOf(date) {
+    var m = (date || new Date()).getMonth();
+    if (m === 11 || m <= 1) return 'winter';
+    if (m <= 4) return 'spring';
+    if (m <= 7) return 'summer';
+    return 'autumn';
+  }
+  function seasonalFrame(date) { return SEASONAL_FRAMES[seasonOf(date)]; }
+  // Cosmetic gifts: an admin sends one to a player or the whole room. No gameplay effect.
+  var GIFTS = [
+    { id: 'chest', emoji: '🎁' }, { id: 'crown', emoji: '👑' }, { id: 'gem', emoji: '💎' },
+    { id: 'trophy', emoji: '🏆' }, { id: 'coins', emoji: '💰' }, { id: 'heart', emoji: '💖' }
+  ];
+  // Local member ornaments: whitelisted so admin edits can never inject markup.
+  var NAME_COLORS = ['#a16207', '#15803d', '#2563eb', '#be123c', '#7c3aed', '#0f766e'];
+  var NAME_BADGES = ['👑', '🏆', '🎖️', '⭐', '🌟', '💎', '🔥', '🎩', '🛡️', '🧠', '🎯', '🏅'];
+  var NAME_TITLES = ['البطل', 'أسطورة', 'مستشار', 'VIP', 'نجم', 'حارس', 'فائز', 'متميز'];
+  var DEFAULT_SKIN = { pawn: 'classic', finish: 'glossy', dice: 'ivory', frame: 'none' };
+  var DEFAULT_STYLE = { theme: 'classic', pawn: 'classic', finish: 'glossy', dice: 'ivory', frame: 'none' };
 
-  // Progress unlocks: a cosmetic becomes selectable when the local level reaches this value.
+  // Every cosmetic is playable from the first match. The maps stay as one
+  // validation source for the client and the server, not as a progress wall.
   var UNLOCK = {
-    theme: { classic: 1, wood: 1, neon: 2, royal: 2, ocean: 3, desert: 3, cyberpunk: 4, sunset: 4, forest: 5, space: 5, halloween: 6, ice: 6 },
-    pawn: { classic: 1, crown: 2, gem: 3, orb: 4, rook: 5 },
-    finish: { glossy: 1, matte: 1, gold: 2, chrome: 3, glass: 4, neon: 5 },
-    dice: { ivory: 1, ruby: 1, onyx: 2, ice: 2, neon: 3, wood: 3 }
+    theme: { classic: 1, wood: 1, neon: 1, royal: 1, ocean: 1, desert: 1, cyberpunk: 1, sunset: 1, forest: 1, space: 1, halloween: 1, ice: 1 },
+    pawn: { classic: 1, crown: 1, gem: 1, orb: 1, rook: 1, king: 1, cat: 1, bird: 1, car: 1, robot: 1, fox: 1 },
+    finish: { glossy: 1, matte: 1, gold: 1, chrome: 1, glass: 1, neon: 1 },
+    dice: { ivory: 1, ruby: 1, onyx: 1, ice: 1, neon: 1, wood: 1 },
+    frame: { none: 1, ember: 1, jade: 1, azure: 1, violet: 1, snow: 1, bloom: 1, sun: 1, leaf: 1 }
   };
 
   var EMOJI_CATS = [
@@ -46,19 +76,29 @@
     for (var i = 0; i < keys.length; i++) if (EFFECTS[keys[i]].indexOf(e) >= 0) return keys[i];
     return 'float';
   }
+  function frameOf(id) {
+    return FRAMES.indexOf(id) >= 0 ? id : 'none';
+  }
+  function giftOf(id) {
+    for (var i = 0; i < GIFTS.length; i++) if (GIFTS[i].id === id) return GIFTS[i];
+    return null;
+  }
   // Returns a clean skin object, or null when something is not in the catalog. Missing fields use the defaults.
   function cleanSkin(s) {
-    if (s == null) return { pawn: DEFAULT_SKIN.pawn, finish: DEFAULT_SKIN.finish, dice: DEFAULT_SKIN.dice };
+    if (s == null) return { pawn: DEFAULT_SKIN.pawn, finish: DEFAULT_SKIN.finish, dice: DEFAULT_SKIN.dice, frame: DEFAULT_SKIN.frame };
     if (typeof s !== 'object') return null;
-    var out = { pawn: s.pawn == null ? DEFAULT_SKIN.pawn : s.pawn, finish: s.finish == null ? DEFAULT_SKIN.finish : s.finish, dice: s.dice == null ? DEFAULT_SKIN.dice : s.dice };
-    if (PAWNS.indexOf(out.pawn) < 0 || FINISHES.indexOf(out.finish) < 0 || DICES.indexOf(out.dice) < 0) return null;
+    var out = { pawn: s.pawn == null ? DEFAULT_SKIN.pawn : s.pawn, finish: s.finish == null ? DEFAULT_SKIN.finish : s.finish, dice: s.dice == null ? DEFAULT_SKIN.dice : s.dice, frame: s.frame == null ? DEFAULT_SKIN.frame : s.frame };
+    if (PAWNS.indexOf(out.pawn) < 0 || FINISHES.indexOf(out.finish) < 0 || DICES.indexOf(out.dice) < 0 || FRAMES.indexOf(out.frame) < 0) return null;
     return out;
   }
 
   return {
-    THEMES: THEMES, PAWNS: PAWNS, FINISHES: FINISHES, DICES: DICES, UNLOCK: UNLOCK,
+    THEMES: THEMES, CLASSIC_PAWNS: CLASSIC_PAWNS, CHARACTERS: CHARACTERS, PAWNS: PAWNS,
+    FINISHES: FINISHES, DICES: DICES, FRAMES: FRAMES, FRAME_COLORS: FRAME_COLORS, GIFTS: GIFTS, UNLOCK: UNLOCK,
+    SEASONAL_FRAMES: SEASONAL_FRAMES, seasonOf: seasonOf, seasonalFrame: seasonalFrame,
+    NAME_COLORS: NAME_COLORS, NAME_BADGES: NAME_BADGES, NAME_TITLES: NAME_TITLES,
     DEFAULT_SKIN: DEFAULT_SKIN, DEFAULT_STYLE: DEFAULT_STYLE,
-    EMOJI_CATS: EMOJI_CATS, EMOJIS: EMOJIS, EFFECTS: EFFECTS, effectOf: effectOf, cleanSkin: cleanSkin,
+    EMOJI_CATS: EMOJI_CATS, EMOJIS: EMOJIS, EFFECTS: EFFECTS, effectOf: effectOf, giftOf: giftOf, frameOf: frameOf, cleanSkin: cleanSkin,
     QUICK_CHAT: 12, AVATAR_COUNT: 40, BOT_AVATAR: 11
   };
 });

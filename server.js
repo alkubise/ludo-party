@@ -12,6 +12,9 @@ const express = require('express');
 const { Server } = require('socket.io');
 const L = require('./shared/ludo');
 const C = require('./shared/catalog');
+const E = require('./shared/echo');
+const STORE = require('./store');
+const FLAGS = require('./shared/flags');
 
 const PORT = process.env.PORT || 3000;
 const FAST = process.env.LUDO_FAST === '1'; // shortens delays (used by tests only)
@@ -31,8 +34,36 @@ const EMOJIS = C.EMOJIS;
 const QUICK_CHAT = C.QUICK_CHAT;
 const CHAT_MAX = 200, CHAT_KEEP = 60;
 const AVATARS = C.AVATAR_COUNT;
+const VERSION = require('./package.json').version;
+
+// Explicit retention for every in-memory Echo collection. Nothing here is
+// authoritative progress; old runs are re-verifiable from their sealed replay,
+// so pruning them is safe and keeps a long-lived process bounded.
+const RETENTION = {
+  replay: FAST ? 10 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000,
+  league: FAST ? 60 * 60 * 1000 : 60 * 24 * 60 * 60 * 1000,
+  history: 90 * 24 * 60 * 60 * 1000
+};
+const LIMITS = { replays: FAST ? 100 : 1000, clients: FAST ? 200 : 10000, leagueKeys: 40 };
 
 const rooms = new Map();
+// Ludo Echo: sealed replays and weekly/daily leaderboards live in memory like
+// rooms. A restart clears them, which is fine — nothing here is authoritative
+// progress, and every entry can be re-verified from its sealed replay.
+const replays = new Map();   // code -> sealed replay
+const leagues = new Map();   // week key -> sorted top runs
+// Echo success indicators: daily completion and next-day return. Random local
+// client ids only; no names, no disk, and nothing here can change a game.
+const echoStats = new Map(); // day key -> { starts, completes, players:Set }
+const echoSeen = new Map();  // client id -> Set of day keys
+
+// Stage 9: optional persistence (LUDO_PERSIST=1). Best-effort, never authoritative.
+(function loadPersisted() {
+  const data = STORE.load();
+  if (!data) return;
+  if (Array.isArray(data.leagues)) data.leagues.forEach(function (kv) { leagues.set(kv[0], kv[1]); });
+  if (Array.isArray(data.echoStats)) data.echoStats.forEach(function (kv) { echoStats.set(kv[0], kv[1]); });
+})();
 const app = express();
 app.disable('x-powered-by');
 // Behind a reverse proxy (Render/Railway/Nginx) the real client IP arrives in
@@ -137,6 +168,17 @@ app.get('/manifest.webmanifest', (req, res) => {
 
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', setHeaders: noCacheShell }));
 app.use('/shared', express.static(path.join(__dirname, 'shared'), { maxAge: '1h' }));
+
+// Operational snapshot. It deliberately exposes counts only: no seed, no room
+// code, no names, no client ids and no player ids can reach a monitoring probe.
+function health() {
+  return {
+    ok: true, uptime: Math.round(process.uptime()),
+    rooms: rooms.size, replays: replays.size, leagues: leagues.size,
+    version: VERSION, flags: FLAGS.flags
+  };
+}
+app.get('/health', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(health()); });
 app.get('/healthz', (req, res) => res.json({ ok: true, rooms: rooms.size }));
 
 const server = http.createServer(app);
@@ -154,6 +196,16 @@ const automated = (p) => !!p && (p.bot || p.auto || !p.connected);
 const cleanChat = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ')
   .replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').trim().slice(0, CHAT_MAX);
 const newStats = () => ({ rolls: 0, sixes: 0, moves: 0, captures: 0, captured: 0 });
+const votesOf = (r, voters) => voters.map((k) => r.votes[k]).filter((v) => E.ruleOf(v));
+
+/* One JSON object per line. Callers pass an allowlist of safe fields only:
+   never a seed, room code, name, client id, socket id or IP address. */
+function log(level, event, fields) {
+  const row = Object.assign({ ts: new Date().toISOString(), level, event, v: VERSION }, fields || {});
+  const line = JSON.stringify(row) + '\n';
+  if (level === 'warn' || level === 'error') process.stderr.write(line);
+  else process.stdout.write(line);
+}
 
 /* ---------- abuse guards ---------- */
 // Lightweight per-IP fixed-window limiter for the room endpoints. Chat has its own
@@ -169,7 +221,12 @@ function rateLimited(socket, action, max) {
   let b = rlHits.get(key);
   if (!b || now - b.t > RL_WINDOW) { b = { t: now, n: 0 }; rlHits.set(key, b); }
   b.n++;
-  return b.n > max;
+  // One warning per IP/action/window: enough to spot abuse without flooding logs.
+  if (b.n > max) {
+    if (!b.warned) { b.warned = true; log('warn', 'rate.reject', { action }); }
+    return true;
+  }
+  return false;
 }
 const rlPrune = setInterval(() => {
   const now = Date.now();
@@ -186,6 +243,9 @@ function genCode() {
   return code;
 }
 
+function clientIdOf(d) {
+  return d && typeof d.clientId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(d.clientId) ? d.clientId : null;
+}
 function readProfile(d) {
   d = d || {};
   const avatar = d.avatar == null ? 0 : d.avatar;
@@ -193,19 +253,143 @@ function readProfile(d) {
   if (d.color != null && !L.COLORS.includes(d.color)) return null;
   const skin = C.cleanSkin(d.skin);
   if (!skin) return null;
-  return { name: clean(d.name, 14), avatar, color: d.color || null, skin };
+  return { name: clean(d.name, 14), avatar, color: d.color || null, skin, clientId: clientIdOf(d) };
+}
+
+// Pass & play: every seat belongs to the same device. Seats carry a name and
+// avatar only — colours follow the fixed board order, and every roll, move and
+// capture is still decided here on the server.
+function readLocalSeats(d) {
+  if (!d || d.mode !== 'local') return null;
+  const raw = Array.isArray(d.seats) ? d.seats : [];
+  if (raw.length < 2 || raw.length > 4) return null;
+  const seats = [];
+  for (let i = 0; i < raw.length; i++) {
+    const s = raw[i] || {};
+    const avatar = s.avatar == null ? i : s.avatar;
+    if (!Number.isInteger(avatar) || avatar < 0 || avatar >= AVATARS) return null;
+    seats.push({ name: clean(s.name, 14) || 'Player ' + (i + 1), avatar });
+  }
+  return seats;
+}
+
+function echoDay() { return echoStats.get(E.dayKey()) || echoStats.set(E.dayKey(), { starts: 0, completes: 0, players: new Set() }).get(E.dayKey()); }
+function markEchoStart(r) {
+  if (r.mode !== 'echo' || r.echoKey !== 'daily') return;
+  const s = echoDay();
+  s.starts++;
+  L.COLORS.forEach((c) => {
+    const id = r.players[c] && r.players[c].clientId;
+    if (!id) return;
+    s.players.add(id);
+    if (!echoSeen.has(id)) echoSeen.set(id, new Set());
+    echoSeen.get(id).add(E.dayKey());
+  });
+}
+function echoMetrics() {
+  let active = 0, returned = 0;
+  echoSeen.forEach((days) => {
+    days.forEach((day) => {
+      if (!days.has(E.prevDayKey(day))) return;
+      active++; returned++;
+    });
+  });
+  let totalActive = 0;
+  echoSeen.forEach((days) => { totalActive += days.size; });
+  const s = echoStats.get(E.dayKey()) || { starts: 0, completes: 0 };
+  const pct = (a, b) => b ? Math.round((a / b) * 100) : 0;
+  return {
+    daily: { starts: s.starts, completes: s.completes, completion: pct(s.completes, s.starts) },
+    returning: { players: totalActive, returned: returned, rate: pct(returned, totalActive) }
+  };
+}
+
+// Keep the Echo side maps bounded. Keys use `daily-YYYY-MM-DD` / `week-YYYY-MM-DD`;
+// an unparsable key is treated as old rather than kept forever.
+function dayTime(key) {
+  const iso = String(key || '').slice(String(key || '').indexOf('-') + 1);
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? Date.parse(iso + 'T00:00:00Z') : 0;
+  return Number.isFinite(t) ? t : 0;
+}
+function lastSeen(days) {
+  let t = 0;
+  days.forEach((day) => { const d = dayTime(day); if (d > t) t = d; });
+  return t;
+}
+function replayTime(rec) {
+  return rec && rec.actions && rec.actions.length && rec.actions[rec.actions.length - 1]
+    ? Number(rec.actions[rec.actions.length - 1].t) || 0 : 0;
+}
+function pruneEcho() {
+  const now = Date.now();
+  let removed = 0;
+  replays.forEach((rec, code) => {
+    const t = replayTime(rec);
+    if (!t || now - t > RETENTION.replay) { replays.delete(code); removed++; }
+  });
+  if (replays.size > LIMITS.replays) {
+    const oldest = Array.from(replays.entries())
+      .sort((a, b) => replayTime(a[1]) - replayTime(b[1]))
+      .slice(0, replays.size - LIMITS.replays);
+    oldest.forEach(([code]) => { replays.delete(code); removed++; });
+  }
+  leagues.forEach((rows, key) => {
+    const kept = rows.filter((row) => now - (Number(row && row.t) || 0) <= RETENTION.league);
+    if (kept.length) leagues.set(key, kept);
+    else { leagues.delete(key); removed++; }
+  });
+  while (leagues.size > LIMITS.leagueKeys) { leagues.delete(leagues.keys().next().value); removed++; }
+  echoStats.forEach((s, key) => {
+    if (now - dayTime(key) > RETENTION.history) { echoStats.delete(key); removed++; }
+  });
+  echoSeen.forEach((days, id) => {
+    days.forEach((day) => { if (now - dayTime(day) > RETENTION.history) days.delete(day); });
+    if (!days.size) { echoSeen.delete(id); removed++; }
+  });
+  if (echoSeen.size > LIMITS.clients) {
+    const oldest = Array.from(echoSeen.entries())
+      .sort((a, b) => lastSeen(a[1]) - lastSeen(b[1]))
+      .slice(0, echoSeen.size - LIMITS.clients);
+    oldest.forEach(([id]) => { echoSeen.delete(id); removed++; });
+  }
+  if (removed) log('info', 'echo.prune', { removed });
+  return removed;
+}
+const echoPrune = setInterval(pruneEcho, FAST ? 30000 : 60 * 60 * 1000);
+echoPrune.unref();
+
+// Echo modes are cosmetic opt-ins. The daily/weekly seed is derived on the
+// server so every client races the exact same dice, regardless of local clock.
+const ECHO_KEYS = ['daily', 'ghost', 'weekly'];
+function readEchoMode(d) {
+  d = d || {};
+  const mode = d.mode === 'echo' ? 'echo' : 'classic';
+  if (mode === 'classic') return { mode: 'classic', key: 'classic' };
+  const key = ECHO_KEYS.includes(d.echoKey) ? d.echoKey : 'ghost';
+  const stamp = key === 'weekly' ? E.weekKey() : key === 'daily' ? E.dayKey() : 'ghost';
+  const seed = key === 'ghost' ? 'ghost-' + crypto.randomBytes(6).toString('hex') : stamp;
+  return {
+    mode: 'echo', key, seed, stamp,
+    seedHash: E.seedHash(seed, { room: null, key, stamp, stream: key === 'weekly' ? 'weekly' : key === 'daily' ? 'daily' : 'ghost' }),
+    stream: key === 'weekly' ? 'weekly' : key === 'daily' ? 'daily' : 'ghost'
+  };
 }
 
 function publicState(r) {
   return {
-    code: r.code, phase: r.phase, host: r.host, turn: r.turn, dice: r.dice,
+    code: r.code, local: !!r.local, phase: r.phase, host: r.host, turn: r.turn, dice: r.dice,
     rollId: r.rollId, legal: r.legal, winner: r.winner, action: r.action,
     settings: r.settings, turnMs: r.settings.timer * UNIT, deadline: r.deadline, now: Date.now(),
+    echo: {
+      mode: r.mode, key: r.echoKey, title: r.title, seedHash: r.seedHash, rules: r.rules.slice(),
+      votes: Object.assign({}, r.votes), ghostColors: L.COLORS.filter((c) => r.players[c] && r.players[c].ghost),
+      replay: !!replays.get(r.code), week: r.echoKey === 'weekly' ? E.weekKey() : E.dayKey()
+    },
     players: L.COLORS.map((c) => {
       const p = r.players[c];
       if (!p) return null;
       return {
-        color: c, name: p.name, avatar: p.avatar, skin: p.skin, bot: !!p.bot, auto: !!p.auto,
+        color: c, name: p.name, avatar: p.avatar, skin: p.skin, bot: !!p.bot, ghost: !!p.ghost, auto: !!p.auto,
         connected: p.bot ? true : p.connected, left: !!p.left,
         ready: c === r.host || p.ready, tokens: p.tokens,
         done: p.tokens.filter((x) => x === L.FINISH).length, stats: p.stats
@@ -217,7 +401,22 @@ function publicState(r) {
 function broadcast(r) { r.last = Date.now(); io.to(r.code).emit('room:state', publicState(r)); }
 function sync(r) { schedule(r); broadcast(r); } // (re)arm timers first so the deadline is part of the state
 function notice(r, key, p) { io.to(r.code).emit('room:notice', { key, name: p ? p.name : '', color: p ? p.color : null, bot: !!(p && p.bot) }); }
-function setAction(r, a) { r.actionId++; r.action = Object.assign({ id: r.actionId }, a); }
+function setAction(r, a) {
+  r.actionId++;
+  r.action = Object.assign({ id: r.actionId }, a);
+  // Every game — classic included — gets a sealed replay. Echo games additionally
+  // commit to a seed before the first roll and reveal it only once the game ends.
+  if (r.replay && (r.phase !== 'ended' || a.type === 'win')) {
+    const rec = Object.assign({}, a, { t: Date.now() });
+    if (rec.type === 'move' || rec.type === 'capture' || rec.type === 'finish' || rec.type === 'win') {
+      rec.c = a.color;
+      rec.i = a.token;
+      rec.captures = (a.captured || []).map((x) => ({ c: x.color, i: x.token, from: x.from }));
+    }
+    r.replay.actions.push(rec);
+    if (r.replay.actions.length > 1200) r.replay.actions.shift(); // bounded memory
+  }
+}
 
 function clearTimer(r) { if (r.timer) clearTimeout(r.timer); r.timer = null; r.timerKind = null; r.deadline = null; }
 function setTimer(r, kind, ms, fn) {
@@ -230,6 +429,9 @@ function destroyRoom(r) {
   clearTimer(r);
   seated(r).forEach((c) => clearTimeout(r.players[c].dropTimer));
   rooms.delete(r.code);
+  // Keep a short tail of replays so a just-finished room can still be inspected,
+  // but never let the map grow without bound on a long-running server.
+  if (replays.size > 200) replays.delete(replays.keys().next().value);
 }
 
 function newRoom() {
@@ -237,21 +439,23 @@ function newRoom() {
     code: genCode(), players: {}, host: null, phase: 'lobby', turn: null, dice: null, legal: [],
     rollId: 0, actionId: 0, action: null, sixes: 0, winner: null, last: Date.now(),
     timer: null, timerKind: null, timerKey: null, deadline: null,
-    settings: { timer: DEFAULT_TIMER, bonusCapture: true, bonusHome: true, chat: true },
-    chatLog: [], chatSeq: 0
+    settings: { timer: DEFAULT_TIMER, bonusCapture: true, bonusHome: true, chat: true, botLevel: 'normal' },
+    chatLog: [], chatSeq: 0,
+    mode: 'classic', echoKey: 'classic', seed: null, seedHash: null, stream: null, local: false,
+    rules: [], votes: {}, replay: null, firstRoll: {}, title: null
   };
 }
 
-function mkPlayer(color, name, avatar, sid, bot, skin) {
+function mkPlayer(color, name, avatar, sid, bot, skin, ghost, clientId) {
   return {
     pid: crypto.randomBytes(12).toString('hex'), sid, color, name: name || 'Player', avatar, skin: skin || C.cleanSkin(null),
-    ready: !!bot, connected: true, bot: !!bot, auto: false, strikes: 0,
-    tokens: [-1, -1, -1, -1], left: false, dropTimer: null, lastEmoji: 0, stats: newStats()
+    ready: !!bot, connected: true, bot: !!bot, ghost: !!ghost, auto: false, strikes: 0, clientId: clientId || null,
+    tokens: [-1, -1, -1, -1], left: false, dropTimer: null, lastEmoji: 0, starUsed: false, safeTurnUsed: false, stats: newStats()
   };
 }
 
 function addPlayer(r, socket, prof, color) {
-  const p = mkPlayer(color, prof.name, prof.avatar, socket.id, false, prof.skin);
+  const p = mkPlayer(color, prof.name, prof.avatar, socket.id, false, prof.skin, false, prof.clientId);
   r.players[color] = p;
   socket.data.code = r.code;
   socket.data.color = color;
@@ -281,17 +485,40 @@ function advance(r) {
   r.dice = null; r.legal = []; r.sixes = 0;
 }
 
+// Echo games share one deterministic dice stream. Classic games keep the
+// original crypto.randomInt path untouched.
+function dieStream(r) {
+  if (!r.dieRng) r.dieRng = E.rng(r.seed, r.stream || 'dice');
+  return r.dieRng.die();
+}
+function rollDie(r) { return r.mode === 'echo' ? dieStream(r) : 1 + crypto.randomInt(6); }
+
 function startGame(r) {
   clearTimer(r);
   seated(r).forEach((c) => {
     const p = r.players[c];
-    p.tokens = [-1, -1, -1, -1]; p.auto = false; p.strikes = 0; p.stats = newStats();
+    p.tokens = [-1, -1, -1, -1]; p.auto = false; p.strikes = 0; p.starUsed = false; p.safeTurnUsed = false; p.stats = newStats();
   });
   const order = active(r);
   r.phase = 'playing';
-  r.turn = order[crypto.randomInt(order.length)];
+  r.turn = order[r.mode === 'echo' ? E.rng(r.seed, 'order').int(order.length) : crypto.randomInt(order.length)];
   r.dice = null; r.legal = []; r.sixes = 0; r.winner = null; r.rollId = 0; r.timerKey = null;
+  r.dieRng = null; r.firstRoll = {};
+  if (r.mode === 'echo') {
+    const meta = { room: r.code, key: r.echoKey, stamp: r.stamp, stream: r.stream };
+    r.seedHash = E.seedHash(r.seed, meta); // committed before the first roll
+    r.replay = E.base(meta);
+    r.replay.mode = 'echo';
+    r.replay.seedHash = r.seedHash;
+    r.replay.rules = r.rules.slice();
+    r.replay.players = order.map((c) => ({ c, name: r.players[c].name, kind: r.players[c].ghost ? 'ghost' : r.players[c].bot ? 'bot' : 'human' }));
+  } else {
+    r.replay = E.base({ room: r.code, key: 'classic' });
+    r.replay.players = order.map((c) => ({ c, name: r.players[c].name, kind: r.players[c].bot ? 'bot' : 'human' }));
+  }
   setAction(r, { type: 'start', color: r.turn });
+  markEchoStart(r);
+  if (r.mode === 'echo') log('info', 'echo.start', { key: r.echoKey, players: order.length, rules: r.rules.slice() });
   sync(r);
 }
 
@@ -304,13 +531,16 @@ function passTurn(r) {
 
 function doRoll(r, p) {
   clearTimer(r);
-  const n = 1 + crypto.randomInt(6);
+  const n = rollDie(r);
+  r.firstRoll[p.color] = (r.firstRoll[p.color] || 0) + 1;
   r.rollId++;
   r.dice = n;
   r.sixes = n === 6 ? r.sixes + 1 : 0;
   p.stats.rolls++;
   if (n === 6) p.stats.sixes++;
-  if (n === 6 && r.sixes >= 3) { // three sixes in a row forfeit the turn
+  // Consecutive sixes always forfeit the turn after three. Echo house rules
+  // never shorten the classic turn, they only change the post-move bonus.
+  if (n === 6 && r.sixes >= 3) { // consecutive sixes forfeit the turn
     r.legal = []; r.sixes = 0;
     setAction(r, { type: 'triple', color: p.color, dice: n });
     setTimer(r, 'pass', T.pass + 300, () => passTurn(r));
@@ -331,23 +561,83 @@ function doRoll(r, p) {
 function doMove(r, p, ti) {
   clearTimer(r);
   const roll = r.dice;
-  const res = L.moveToken(r.players, p.color, ti, roll);
+  let effRoll = roll;
+
+  // Echo house rules resolve on the server through the same helpers the
+  // replay verifier uses. Nothing here can be triggered by a cosmetic event.
+  const plan = E.movePlan({
+    mode: r.mode, rules: r.rules, from: p.tokens[ti], roll: roll, starUsed: p.starUsed
+  });
+  p.starUsed = plan.starUsed;
+  effRoll = plan.effRoll;
+  const res = L.moveToken(r.players, p.color, ti, effRoll);
+  let captured = res.captured.map((c) => ({ color: c.color, token: c.token, from: c.from }));
+  if (r.mode === 'echo' && r.rules.includes('capture-base')) {
+    // Roadmap rule: a prisoner goes back to its base, not to the home lane or
+    // a fresh start cell. Explicit even though the shared move already does it.
+    captured.forEach((c) => {
+      const target = r.players[c.color];
+      if (target) target.tokens[c.token] = -1;
+    });
+  }
   r.dice = null; r.legal = [];
-  const captured = res.captured.map((c) => ({ color: c.color, token: c.token }));
+  const victims = captured.map((c) => ({ color: c.color, token: c.token }));
   p.stats.moves++;
-  p.stats.captures += captured.length;
+  p.stats.captures += victims.length;
   captured.forEach((c) => { r.players[c.color].stats.captured++; });
   if (p.tokens.every((x) => x === L.FINISH)) {
     r.phase = 'ended'; r.winner = p.color;
     setAction(r, { type: 'win', color: p.color, token: ti, from: res.from, to: res.to, captured, dice: roll });
+    sealGame(r, p);
     sync(r);
     return;
   }
-  const extra = roll === 6 || (captured.length > 0 && r.settings.bonusCapture) || (res.finished && r.settings.bonusHome);
-  const type = captured.length ? 'capture' : res.finished ? 'finish' : 'move';
+  const bonus = E.bonusPlan({
+    mode: r.mode, rules: r.rules, color: p.color, roll: roll, to: res.to,
+    sixes: p.stats.sixes, safeTurnUsed: p.safeTurnUsed
+  });
+  p.safeTurnUsed = bonus.safeTurnUsed;
+  const extra = !bonus.firstSixBlocked &&
+    (roll === 6 || (victims.length > 0 && r.settings.bonusCapture) ||
+      (res.finished && r.settings.bonusHome) || bonus.safeBonus);
+  const type = victims.length ? 'capture' : res.finished ? 'finish' : 'move';
   setAction(r, { type, color: p.color, token: ti, from: res.from, to: res.to, captured, dice: roll, bonus: extra });
   if (!extra) advance(r);
   sync(r);
+}
+
+/* Reveal the seed only after the last move, seal the recording, and publish the
+   run to the weekly/daily board. A forged replay can never enter the league. */
+function sealGame(r, p) {
+  if (!r.replay) return;
+  if (r.mode === 'echo') r.replay.seed = r.seed;
+  r.replay.winner = p ? p.color : r.winner;
+  E.seal(r.replay);
+  // A replay that fails its own checks is discarded: it can never reach a
+  // leaderboard or a story card, even though the live game already finished.
+  if (!E.valid(r.replay) || !E.verifySeed(r.replay)) {
+    if (r.mode === 'echo') log('warn', 'echo.verify_fail', { key: r.echoKey, rules: r.rules.slice() });
+    return;
+  }
+  replays.set(r.code, r.replay);
+  const title = E.roomTitle(r.replay);
+  if (r.mode === 'echo' && title) r.title = title;
+  if (r.mode === 'echo') log('info', 'echo.end', { key: r.echoKey, verified: true, rules: r.rules.slice(), title: title || null });
+  const key = r.echoKey === 'weekly' ? E.weekKey() : r.echoKey === 'daily' ? E.dayKey() : 'ghost';
+  if (r.mode === 'echo' && r.echoKey === 'daily') echoDay().completes++;
+  if (key === 'ghost') return; // ghost races are practice, not ranked
+  const row = {
+    code: r.code, color: p.color, name: p.name,
+    score: E.leagueScore(r.replay, p.color),
+    steps: E.score(r.replay, p.color),
+    duration: E.highlight(r.replay, p.color).duration,
+    checksum: r.replay.checksum, rules: r.rules.slice(), title: r.title, t: Date.now()
+  };
+  const board = leagues.get(key) || [];
+  board.push(row);
+  board.sort((x, y) => y.score - x.score || x.duration - y.duration);
+  leagues.set(key, board.slice(0, 20));
+  if (leagues.size > 40) leagues.delete(leagues.keys().next().value);
 }
 
 // Number of opponent tokens that could hit a (non-safe) track cell on their next roll.
@@ -368,8 +658,16 @@ function danger(r, color, pos) {
   return n;
 }
 
+// Bot difficulty (Stage 11). Host-selectable per room; auto-pilot and timed-out
+// turns keep using the room level so a table never mixes two brains.
+const BOT_LEVELS = ['easy', 'normal', 'hard'];
+
 // Heuristic used by bots, auto-pilot and timed-out turns.
 function bestMove(r, p) {
+  const level = BOT_LEVELS.indexOf(r.settings.botLevel) >= 0 ? r.settings.botLevel : 'normal';
+  // Easy seats play a legal move at random: they still take captures and finish
+  // when the dice hand it to them, but they never plan ahead.
+  if (level === 'easy') return r.legal[crypto.randomInt(r.legal.length)];
   let best = r.legal[0], bestScore = -Infinity;
   r.legal.forEach((ti) => {
     const from = p.tokens[ti], to = from === -1 ? 0 : from + r.dice;
@@ -380,6 +678,11 @@ function bestMove(r, p) {
     if (to <= L.LAST_TRACK && L.SAFE.has(L.trackIndex(p.color, to))) s += 15;
     if (to > L.LAST_TRACK) s += 25;
     s += 6 * (danger(r, p.color, from) - danger(r, p.color, to));
+    if (level === 'hard') {
+      // Hard seats also pay for exposure on the landing tile and leave the base sooner.
+      s -= 10 * danger(r, p.color, to);
+      if (from === -1) s += 25;
+    }
     if (s > bestScore) { bestScore = s; best = ti; }
   });
   return best;
@@ -395,6 +698,9 @@ function autoStep(r) {
 // Keeps the game moving: plays for bots / disconnected / idle players and runs the turn timer.
 function schedule(r) {
   if (r.phase !== 'playing' || r.timerKind === 'pass') return;
+  // Pass & play: the device changes hands between turns, so there is no turn
+  // timer and no auto-play — every seat is a person holding the same phone.
+  if (r.local) return;
   const p = r.players[r.turn];
   if (!p) return;
   if (!(r.dice === null || r.legal.length > 0)) return;
@@ -459,6 +765,8 @@ function leaveCurrent(socket) {
   socket.data.code = null; socket.data.color = null;
   if (!c) return;
   socket.leave(c.r.code);
+  // Leaving a shared device ends the whole hotseat match: no seat is left behind.
+  if (c.r.local) { destroyRoom(c.r); return; }
   removeSeat(c.r, c.p, 'left');
 }
 
@@ -482,10 +790,37 @@ io.on('connection', (socket) => {
   socket.on('room:create', (d, cb) => {
     cb = ack(cb);
     if (rateLimited(socket, 'create', 20)) return cb({ ok: false, error: 'RATE' });
-    const prof = readProfile(d);
-    if (!prof) return cb({ ok: false, error: 'BAD_INPUT' });
+    const local = !!(d && d.mode === 'local');
+    const seats = local ? readLocalSeats(d) : null;
+    if (local && !seats) return cb({ ok: false, error: 'BAD_INPUT' });
+    const prof = local ? null : readProfile(d);
+    if (!local && !prof) return cb({ ok: false, error: 'BAD_INPUT' });
     leaveCurrent(socket);
     const r = newRoom();
+    if (seats) {
+      // Hotseat room: the device owns every seat, so the match starts at once and
+      // there is no lobby, no turn timer and nobody to wait for.
+      r.local = true;
+      r.settings.timer = 0;
+      rooms.set(r.code, r);
+      const host = addPlayer(r, socket,
+        { name: seats[0].name, avatar: seats[0].avatar, skin: C.cleanSkin(null), clientId: null }, L.COLORS[0]);
+      host.local = true; host.ready = true;
+      r.host = host.color;
+      for (let i = 1; i < seats.length; i++) {
+        const color = L.COLORS[i];
+        const q = mkPlayer(color, seats[i].name, seats[i].avatar, socket.id, false, C.cleanSkin(null));
+        q.local = true; q.ready = true;
+        r.players[color] = q;
+      }
+      cb({ ok: true, code: r.code, pid: host.pid, color: host.color, local: true });
+      startGame(r);
+      return;
+    }
+    const em = readEchoMode(d);
+    r.mode = em.mode; r.echoKey = em.key; r.seed = em.seed; r.seedHash = em.seedHash; r.stream = em.stream;
+    if (em.stamp) r.stamp = em.stamp;
+    if (em.mode === 'echo') r.seedHash = E.seedHash(em.seed, { room: r.code, key: em.key, stamp: em.stamp, stream: em.stream });
     rooms.set(r.code, r);
     const p = addPlayer(r, socket, prof, prof.color || 'red');
     r.host = p.color;
@@ -498,7 +833,7 @@ io.on('connection', (socket) => {
     if (rateLimited(socket, 'peek', 60)) return cb({ ok: false, error: 'RATE' });
     const r = rooms.get(normCode(d && d.code));
     if (!r) return cb({ ok: false, error: 'ROOM_NOT_FOUND' });
-    cb({ ok: true, taken: seated(r), phase: r.phase, count: seated(r).length });
+    cb({ ok: true, taken: seated(r), phase: r.phase, count: seated(r).length, mode: r.mode, echoKey: r.echoKey });
   });
 
   socket.on('room:join', (d, cb) => {
@@ -534,6 +869,7 @@ io.on('connection', (socket) => {
     if (socket.data.code && socket.data.code !== r.code) leaveCurrent(socket);
     clearTimeout(p.dropTimer);
     p.sid = socket.id; p.connected = true; p.auto = false; p.strikes = 0;
+    if (!p.clientId) p.clientId = clientIdOf(d);
     socket.data.code = r.code; socket.data.color = p.color;
     socket.join(r.code);
     cb({ ok: true, code: r.code, pid: p.pid, color: p.color });
@@ -573,13 +909,13 @@ io.on('connection', (socket) => {
     broadcast(c.r);
   });
 
-  // Pawn / finish / dice skins are visible to the whole room, so they can only change in the lobby.
+  // Pawn / finish / dice skins are cosmetic only: changing them mid-match
+  // repaints the pawns and never touches dice, turns, legality or captures.
   socket.on('room:skin', (d, cb) => {
     cb = ack(cb);
     if (rateLimited(socket, 'skin', 200)) return cb({ ok: false, error: 'RATE' });
     const c = ctxOf(socket);
     if (!c) return cb({ ok: false, error: 'NOT_IN_ROOM' });
-    if (c.r.phase !== 'lobby') return cb({ ok: false, error: 'BAD_STATE' });
     const skin = C.cleanSkin(d && d.skin);
     if (!skin) return cb({ ok: false, error: 'BAD_INPUT' });
     c.p.skin = skin;
@@ -601,8 +937,81 @@ io.on('connection', (socket) => {
     if (d.bonusCapture !== undefined) s.bonusCapture = !!d.bonusCapture;
     if (d.bonusHome !== undefined) s.bonusHome = !!d.bonusHome;
     if (d.chat !== undefined) s.chat = !!d.chat;
+    if (d.botLevel !== undefined) {
+      if (BOT_LEVELS.indexOf(d.botLevel) < 0) return cb({ ok: false, error: 'BAD_INPUT' });
+      s.botLevel = d.botLevel;
+    }
     cb({ ok: true });
     broadcast(c.r);
+  });
+
+  /* ---------- Ludo Echo: ghost seats, house-rule votes, sealed replays ----------
+     All four events are lobby/cosmetic orchestration except the replay fetch.
+     They never touch dice, turn order, legality or captures in a classic room. */
+  socket.on('echo:addGhost', (d, cb) => {
+    cb = ack(cb);
+    if (rateLimited(socket, 'addGhost', 100)) return cb({ ok: false, error: 'RATE' });
+    const c = hostCtx(socket, cb, 'lobby');
+    if (!c) return;
+    const r = c.r;
+    if (r.mode !== 'echo') return cb({ ok: false, error: 'BAD_STATE' });
+    const color = L.COLORS.find((k) => !r.players[k]);
+    if (!color) return cb({ ok: false, error: 'ROOM_FULL' });
+    const pick = (list) => list[crypto.randomInt(list.length)];
+    const n = L.COLORS.filter((k) => r.players[k] && r.players[k].ghost).length + 1;
+    const label = r.echoKey === 'ghost' ? 'صدى أمسك ' + n : 'صدى ' + n;
+    r.players[color] = mkPlayer(color, label, C.BOT_AVATAR, null, true,
+      { pawn: pick(C.PAWNS), finish: pick(C.FINISHES), dice: pick(C.DICES), frame: 'none' }, true);
+    cb({ ok: true, color });
+    broadcast(r);
+  });
+
+  socket.on('echo:ruleVote', (d, cb) => {
+    cb = ack(cb);
+    if (rateLimited(socket, 'ruleVote', 100)) return cb({ ok: false, error: 'RATE' });
+    const c = ctxOf(socket);
+    if (!c) return cb({ ok: false, error: 'NOT_IN_ROOM' });
+    const r = c.r;
+    if (r.mode !== 'echo' || r.phase !== 'lobby') return cb({ ok: false, error: 'BAD_STATE' });
+    const id = d && d.rule;
+    if (!E.ruleOf(id)) return cb({ ok: false, error: 'BAD_INPUT' });
+    if (c.p.bot || c.p.left || r.votes[c.p.color]) return cb({ ok: false, error: 'BAD_STATE' });
+    r.votes[c.p.color] = id;
+    const voters = humans(r);
+    if (voters.length && voters.every((k) => r.votes[k])) {
+      const tally = {};
+      votesOf(r, voters).forEach((v) => { tally[v] = (tally[v] || 0) + 1; });
+      let winner = E.RULES[0].id, best = -1;
+      E.RULES.forEach((rule) => { const n = tally[rule.id] || 0; if (n > best) { best = n; winner = rule.id; } });
+      r.rules = r.rules.filter((x) => E.ruleOf(x));
+      if (r.rules.indexOf(winner) < 0) { r.rules.push(winner); if (r.rules.length > 2) r.rules.shift(); }
+    }
+    cb({ ok: true, rule: id });
+    broadcast(r);
+  });
+
+  socket.on('echo:replay', (d, cb) => {
+    cb = ack(cb);
+    if (rateLimited(socket, 'replay', 60)) return cb({ ok: false, error: 'RATE' });
+    const c = ctxOf(socket);
+    if (!c) return cb({ ok: false, error: 'NOT_IN_ROOM' });
+    const rec = replays.get(c.r.code);
+    if (!rec || !E.valid(rec)) return cb({ ok: false, error: 'BAD_STATE' });
+    cb({ ok: true, replay: rec, verified: E.verifySeed(rec) });
+  });
+
+  socket.on('echo:leaderboard', (d, cb) => {
+    cb = ack(cb);
+    if (rateLimited(socket, 'leaderboard', 60)) return cb({ ok: false, error: 'RATE' });
+    const key = d && d.key === 'weekly' ? E.weekKey() : E.dayKey();
+    cb({ ok: true, key, list: (leagues.get(key) || []).slice() });
+  });
+
+  // Aggregate success indicators only: no names, no client ids, no replay text.
+  socket.on('echo:metrics', (d, cb) => {
+    cb = ack(cb);
+    if (rateLimited(socket, 'metrics', 60)) return cb({ ok: false, error: 'RATE' });
+    cb({ ok: true, metrics: echoMetrics() });
   });
 
   socket.on('room:addBot', (d, cb) => {
@@ -659,7 +1068,11 @@ io.on('connection', (socket) => {
     if (!FAST && rateLimited(socket, 'roll', 600)) return cb({ ok: false, error: 'RATE' });
     const c = ctxOf(socket);
     if (!c) return cb({ ok: false, error: 'NOT_IN_ROOM' });
-    const { r, p } = c;
+    const { r } = c;
+    // A hotseat room has one device for every seat, so the acting player is
+    // whoever is on turn; an online room can only act for its own seat.
+    const p = r.local ? r.players[r.turn] : c.p;
+    if (!p) return cb({ ok: false, error: 'BAD_STATE' });
     if (r.phase !== 'playing') return cb({ ok: false, error: 'BAD_STATE' });
     if (r.turn !== p.color) return cb({ ok: false, error: 'NOT_YOUR_TURN' });
     if (r.dice !== null) return cb({ ok: false, error: 'BAD_STATE' });
@@ -673,7 +1086,9 @@ io.on('connection', (socket) => {
     if (!FAST && rateLimited(socket, 'move', 600)) return cb({ ok: false, error: 'RATE' });
     const c = ctxOf(socket);
     if (!c) return cb({ ok: false, error: 'NOT_IN_ROOM' });
-    const { r, p } = c;
+    const { r } = c;
+    const p = r.local ? r.players[r.turn] : c.p;
+    if (!p) return cb({ ok: false, error: 'BAD_STATE' });
     if (r.phase !== 'playing') return cb({ ok: false, error: 'BAD_STATE' });
     if (r.turn !== p.color) return cb({ ok: false, error: 'NOT_YOUR_TURN' });
     const ti = d && d.token;
@@ -691,6 +1106,12 @@ io.on('connection', (socket) => {
     const c = ctxOf(socket);
     if (!c) return cb({ ok: false, error: 'NOT_IN_ROOM' });
     const { r } = c;
+    if (r.phase === 'ended' && r.local) {
+      // Hotseat rematch: same seats and colours, dealt again in place.
+      cb({ ok: true });
+      startGame(r);
+      return;
+    }
     if (r.phase === 'ended') {
       clearTimer(r);
       seated(r).forEach((k) => {
@@ -699,6 +1120,12 @@ io.on('connection', (socket) => {
         q.tokens = [-1, -1, -1, -1]; q.ready = q.bot; q.auto = false; q.strikes = 0;
       });
       r.phase = 'lobby'; r.turn = null; r.dice = null; r.legal = []; r.winner = null; r.action = null; r.timerKey = null;
+      r.votes = {}; // house-rule voting always starts fresh between Echo rounds
+      if (r.mode === 'echo') r.rules = [];
+      if (r.mode === 'echo' && r.echoKey === 'ghost') {
+        r.seed = 'ghost-' + crypto.randomBytes(6).toString('hex');
+        r.seedHash = E.seedHash(r.seed, { room: r.code, key: r.echoKey, stamp: r.stamp, stream: r.stream });
+      }
       r.chatLog = []; // a rematch starts with a clean chat rather than the previous game's log
       if (!r.players[r.host]) pickHost(r);
       broadcast(r);
@@ -721,6 +1148,28 @@ io.on('connection', (socket) => {
     if (!EMOJIS.includes(e)) return cb({ ok: false, error: 'BAD_INPUT' });
     if (throttled(c)) return cb({ ok: false, error: 'RATE' });
     io.to(c.r.code).emit('game:emoji', { color: c.p.color, emoji: e, id: Date.now() + ':' + c.p.color });
+    cb({ ok: true });
+  });
+
+  // Admin gifts are cosmetic: validate and relay them, but never touch room state,
+  // dice, turns or token positions. The client renders them as a celebration.
+  socket.on('game:gift', (d, cb) => {
+    cb = ack(cb);
+    if (rateLimited(socket, 'gift', 30)) return cb({ ok: false, error: 'RATE' });
+    const c = ctxOf(socket);
+    if (!c) return cb({ ok: false, error: 'NOT_IN_ROOM' });
+    const g = C.giftOf(d && d.gift);
+    if (!g) return cb({ ok: false, error: 'BAD_INPUT' });
+    const to = d && d.to;
+    let target = null;
+    if (to != null) {
+      target = L.COLORS.includes(to) ? c.r.players[to] : null;
+      if (!target || target === c.p || target.left) return cb({ ok: false, error: 'BAD_INPUT' });
+    }
+    io.to(c.r.code).emit('game:gift', {
+      id: Date.now() + ':' + c.p.color, from: c.p.color, fromName: c.p.name,
+      to: target ? target.color : null, gift: g.id, emoji: g.emoji
+    });
     cb({ ok: true });
   });
 
@@ -776,6 +1225,9 @@ io.on('connection', (socket) => {
     const c = ctxOf(socket);
     if (!c) return;
     const { r, p } = c;
+    log('info', 'socket.disconnect', { phase: r.phase, mode: r.mode });
+    // The shared device went away, so the whole hotseat match goes with it.
+    if (r.local) { destroyRoom(r); return; }
     p.connected = false; p.sid = null;
     notice(r, 'disc', p);
     if (r.phase === 'playing') sync(r);
@@ -789,13 +1241,30 @@ io.on('connection', (socket) => {
 });
 
 // Remove abandoned rooms.
-setInterval(() => {
+const roomPrune = setInterval(() => {
   const now = Date.now();
   rooms.forEach((r) => {
     const anyone = humans(r).some((c) => r.players[c].connected);
     if (!anyone && now - r.last > (r.phase === 'playing' ? 300000 : 60000)) destroyRoom(r);
   });
-}, 30000).unref();
+}, 30000);
+roomPrune.unref();
 
-server.listen(PORT, '0.0.0.0', () => console.log('Ludo Party listening on port ' + PORT));
-module.exports = { server, io, rooms };
+let shuttingDown = false;
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  log('info', 'server.stop', { signal });
+  [rlPrune, echoPrune, roomPrune].forEach((t) => clearInterval(t));
+  let force;
+  try { STORE.save({ leagues: [...leagues.entries()], echoStats: [...echoStats.entries()] }); } catch (e) { /* best-effort */ }
+  const done = () => { if (force) clearTimeout(force); process.exit(0); };
+  io.close(done);                       // closes HTTP + live sockets together
+  force = setTimeout(done, 3000);       // never hang on a stuck client
+  force.unref();
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+server.listen(PORT, '0.0.0.0', () => log('info', 'server.start', { port: PORT, fast: FAST }));
+module.exports = { server, io, rooms, replays, leagues, echoStats, echoSeen, health, pruneEcho, shutdown, VERSION };

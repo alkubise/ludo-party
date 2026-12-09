@@ -15,17 +15,44 @@ const A = () => window.BoardAdapter;
 const CELL = 1;                    // one board cell = one world unit
 const STEP = 190;                  // ms per cell, matches the SVG renderer
 const BASE_Y = 0.075;              // top of a tile
+const TILE_H = 0.13;               // extruded height of one tile
+const WELL_FLOOR = 0.0535;         // floor of a yard socket (the grout top)
+const MEDAL_TOP = 0.215;           // top of the centre seal
 
-const PAL = {
-  red: 0xef4444, green: 0x22c55e, yellow: 0xfbbf24, blue: 0x3b82f6
-};
-const DARK = {
-  red: 0x9d1717, green: 0x0f7433, yellow: 0xb3800a, blue: 0x1a47b8
+/* The two approved shots. Each map owns its own values and never borrows from
+   the other. A camera is fixed for the whole match: the renderer never moves,
+   follows, zooms or shakes it. Screen size only changes the projection fit in
+   _frame(), never these twelve values. */
+export const CAMERA_SHOTS = Object.freeze({
+  1: Object.freeze({
+    azimuth: 33, elevation: 32, distanceScale: 0.55, fov: 62,
+    targetX: 1.05, targetY: -0.7, targetZ: 2.4
+  }),
+  2: Object.freeze({
+    azimuth: 90, elevation: 75, distanceScale: 0.89, fov: 20,
+    targetX: 0.05, targetY: -1, targetZ: 0.05
+  })
+});
+
+// Player colours come from js/palette.js: the integers are parsed from the same
+// hex strings the SVG board paints with, so 2D and 3D cannot drift apart.
+export const PAL = window.LudoPalette.numeric('jewel', 'main');
+export const DARK = window.LudoPalette.numeric('jewel', 'dark');
+
+/* One descriptor per character. makePawn builds the meshes from these flags so
+   the 3D family stays in step with the 2D catalog without cloning model code. */
+export const CHARACTER_MODELS = {
+  king:  { body: 'robe', head: 'round', crown: true, face: true },
+  cat:   { body: 'robe', head: 'round', ears: true, whiskers: true, tail: true, tailSide: -1, face: true },
+  bird:  { body: 'oval', head: 'round', crest: true, beak: true, wings: true, face: true },
+  car:   { body: 'car',  wheels: true },
+  robot: { body: 'box',  head: 'box', antenna: true, arms: true, face: true },
+  fox:   { body: 'robe', head: 'round', ears: true, snout: true, tail: true, tailSide: 1, face: true }
 };
 
 /* Table looks. Player colours never change — only the table, tiles and frame. */
 const THEMES = {
-  classic: { tile: 0xfff6e3, tileDark: 0xe9dcc0, felt: 0x1b2350, frame: 0x9a6a3c, edge: 0xe8b34a },
+  classic: { tile: 0xfffbf0, tileDark: 0xf0e4cb, felt: 0x101b21, frame: 0x3a2314, edge: 0xd9b25f },
   wood: { tile: 0xfff3d8, tileDark: 0xe4c9a0, felt: 0x4a2f18, frame: 0x8a5a30, edge: 0xd8a95a },
   neon: { tile: 0x2a3272, tileDark: 0x161c46, felt: 0x090d26, frame: 0x2b2f6e, edge: 0x00e5ff },
   royal: { tile: 0x9a2440, tileDark: 0x6d1529, felt: 0x3a0712, frame: 0x6d1a2a, edge: 0xe8c25a },
@@ -39,8 +66,36 @@ const THEMES = {
   ice: { tile: 0x116a96, tileDark: 0x0a415c, felt: 0x062238, frame: 0x0d4d6b, edge: 0x38c6f4 }
 };
 
+/* Pip layout per face, row-major on a 3x3 grid — the same table the HUD die
+   uses, so the table die and the catalogue can never disagree. */
+const PIPS_FACE = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+/* Which local direction each face points at: opposites sum to seven. */
+const FACE_NORMAL = { 1: [0, 1, 0], 6: [0, -1, 0], 2: [1, 0, 0], 5: [-1, 0, 0], 3: [0, 0, 1], 4: [0, 0, -1] };
+
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeIn = (t) => t * t * t;
+
+/* ---------------- duel poses ----------------
+   A duel pose is one fixed set of joint angles, not a random motion per frame.
+   The knight is a group of separate parts (no skin, no animation clip), so each
+   state of the fight is a named pose with a fixed duration, and every transition
+   hands the joints from the old pose to the new one.
+
+   sz = sword swing around the arm axis, sx = sword tip up or down,
+   lean = rider torso pitch, twist = rider torso yaw, arm = shoulder pitch,
+   neck/head/tail = horse joints. */
+export const DUEL_POSE = Object.freeze({
+  rest: Object.freeze({ neck: 0, head: 0, tail: 0, lean: 0, twist: 0, sz: -0.48, sx: 0, arm: 0 }),
+  ready: Object.freeze({ neck: -0.3, head: -0.2, tail: 0.25, lean: -0.06, twist: 0.1, sz: -1.05, sx: 0.1, arm: -0.2 }),
+  guard: Object.freeze({ neck: -0.1, head: 0.1, tail: 0.15, lean: 0.04, twist: -0.35, sz: -1.35, sx: -0.75, arm: 0.35 }),
+  windup: Object.freeze({ neck: -0.35, head: -0.25, tail: 0.3, lean: -0.22, twist: 0.45, sz: -2.15, sx: 0.25, arm: -0.5 }),
+  strike: Object.freeze({ neck: 0.25, head: 0.15, tail: 0.1, lean: 0.3, twist: -0.25, sz: 0.75, sx: -0.35, arm: 0.6 }),
+  block: Object.freeze({ neck: 0.05, head: 0.05, tail: 0.1, lean: -0.1, twist: -0.5, sz: -1.6, sx: -1.05, arm: 0.4 }),
+  hurt: Object.freeze({ neck: 0.4, head: 0.3, tail: -0.2, lean: -0.45, twist: 0.2, sz: -0.2, sx: 0.4, arm: 0.9 }),
+  fall: Object.freeze({ neck: 0.5, head: 0.35, tail: -0.35, lean: -0.6, twist: 0.3, sz: 0.1, sx: 0.5, arm: 1.1 })
+});
+const DUEL_KEYS = ['neck', 'head', 'tail', 'lean', 'twist', 'sz', 'sx', 'arm'];
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -50,6 +105,340 @@ function lowEndDevice() {
   const c = navigator.hardwareConcurrency || 4;
   const m = navigator.deviceMemory || 4;
   return c <= 4 || m <= 2;
+}
+
+/* Shared pawn builders. The dormant full-board renderer and the pawn-only WebGL
+   layer both call these, so every character keeps exactly one 3D model table. */
+const BRASS3D = 0xd9b45e;
+const UNDERCUT3D = 0x14100a;
+
+// Cosmetic finishes tint the enamel exactly as the SVG facets do; the owner band
+// below always uses PAL[c], so gold/chrome pieces never lose their player.
+function enamelColor(THREE, c, finish) {
+  if (finish === 'gold') return 0xe8c17a;
+  if (finish === 'chrome') return 0xdde5e6;
+  if (finish === 'matte') return DARK[c];
+  if (finish === 'glass') return new THREE.Color(PAL[c]).lerp(new THREE.Color(0xffffff), 0.35).getHex();
+  return PAL[c];
+}
+
+export function addCharacter(THREE, g, m, material, trim, mat) {
+  const ink = mat('chInk', 0x1a120c, { roughness: 0.45, flatShading: true });
+  const brass = mat('chBrass', BRASS3D, { roughness: 0.24, metalness: 0.72, envMapIntensity: 2, flatShading: true });
+  const cream = mat('chCream', 0xd9fbff, { roughness: 0.4, emissive: 0x0a2b33, flatShading: true });
+  const glass = mat('chGlass', 0x0a1a22, {
+    roughness: 0.08, metalness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.05
+  });
+  const cyan = mat('chCyan', 0x22e6ff, { roughness: 0.25, emissive: 0x22e6ff, emissiveIntensity: 0.9, flatShading: true });
+  const tyre = mat('chTyre', 0x141b1a, { roughness: 0.9, flatShading: true });
+  const add = (mesh, x, y, z) => {
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    g.add(mesh);
+    return mesh;
+  };
+  let primary;
+
+  if (m.body === 'car') {
+    primary = add(new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.34, 0.62), material), 0, 0.35, 0);
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.28, 0.56), material), 0, 0.62, 0);
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.04, 0.04), brass), 0, 0.4, 0.32);
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.02), cyan), 0, 0.64, 0.29);
+    const screen = add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.035), glass), 0, 0.66, 0.2);
+    screen.rotation.x = -0.34;
+    [-0.44, 0.44].forEach((x) => [-0.28, 0.28].forEach((z) => {
+      const wheel = add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.09, 8), tyre), x, 0.22, z);
+      wheel.rotation.z = Math.PI / 2;
+    }));
+    [-0.3, 0.3].forEach((x) => add(new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), brass), x, 0.38, 0.33));
+    return primary;
+  }
+
+  if (m.body === 'box') primary = add(new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.64, 0.52), material), 0, 0.5, 0);
+  else if (m.body === 'oval') {
+    primary = add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.44, 1), material), 0, 0.53, 0);
+    primary.scale.set(1, 1.12, 1);
+  } else primary = add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.4, 0.62, 6), material), 0, 0.47, 0);
+
+  const headY = m.head === 'box' ? 1.12 : 1;
+  let head = null;
+  if (m.head === 'box') head = add(new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.5, 0.46), material), 0, headY, 0);
+  else if (m.head === 'round') head = add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.31, 1), material), 0, headY, 0);
+
+  if (m.ears) [-1, 1].forEach((side) => {
+    const ear = add(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 4), material), side * 0.24, headY + 0.33, -0.02);
+    ear.rotation.z = side * -0.22;
+  });
+  if (m.crown) {
+    add(new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.3, 6), brass), 0, headY + 0.39, 0);
+    add(new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 0), brass), 0, headY + 0.57, 0);
+  }
+  if (m.crest) add(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 6), brass), 0, headY + 0.4, 0);
+  if (m.beak) {
+    const beak = add(new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 4), brass), 0, headY - 0.02, 0.31);
+    beak.rotation.x = Math.PI / 2;
+  }
+  if (m.snout) {
+    const snout = add(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 6), cream), 0, headY - 0.12, 0.31);
+    snout.rotation.x = Math.PI / 2;
+  }
+  if (m.tail) {
+    const side = m.tailSide || -1;
+    const tail = add(new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.62, 6), trim), side * 0.52, 0.48, -0.08);
+    tail.rotation.z = side === 1 ? -1.05 : 1.15;
+  }
+  if (m.wings) [-1, 1].forEach((side) => {
+    const wing = add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 0), material), side * 0.44, 0.62, 0.04);
+    wing.scale.set(0.55, 1, 0.8);
+    wing.rotation.z = side * 0.35;
+  });
+  if (m.arms) [-1, 1].forEach((side) => add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.36, 0.2), trim), side * 0.52, 0.5, 0));
+  if (m.antenna) {
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 6), trim), 0, headY + 0.48, 0);
+    add(new THREE.Mesh(new THREE.OctahedronGeometry(0.1, 0), brass), 0, headY + 0.7, 0);
+  }
+  if (m.face) {
+    const eyeMat = m.head === 'box' ? cyan : ink;
+    [-1, 1].forEach((side) => {
+      if (m.head === 'box') add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.02), eyeMat), side * 0.14, headY + 0.06, 0.24);
+      else add(new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), eyeMat), side * 0.12, headY + 0.06, 0.28);
+    });
+  }
+  if (m.whiskers) [-1, 1].forEach((side) => {
+    [-0.06, 0.06].forEach((dy) => {
+      const whisker = add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.012, 0.012), cream), side * 0.3, headY - 0.07 + dy, 0.27);
+      whisker.rotation.z = side * dy * 3;
+    });
+  });
+  return head || primary;
+}
+
+/* Each seat keeps a distinct family even with the default skin, so the four
+   pieces stay readable by silhouette in the top-down arena camera. */
+const FAMILY = { magenta: 'king', cyan: 'robot', emerald: 'cat', violet: 'car',
+  red: 'king', blue: 'robot', green: 'cat', yellow: 'car' };
+
+export function createKnightPawn(THREE, c, i, skin, mat, opts) {
+  const finish = (skin && skin.finish) || 'glossy';
+  const primary = mat('knightCoat' + c + finish, enamelColor(THREE, c, finish), {
+    roughness: finish === 'matte' ? 0.72 : 0.24,
+    metalness: finish === 'chrome' ? 0.58 : 0.1,
+    clearcoat: 0.82, clearcoatRoughness: 0.2
+  });
+  const dark = mat('knightDark' + c, DARK[c], { roughness: 0.62, metalness: 0.08 });
+  const gold = mat('knightGold', 0xc7a15a, { roughness: 0.22, metalness: 0.82 });
+  const leather = mat('knightLeather', 0x302018, { roughness: 0.86 });
+  const steel = mat('knightSteel', 0xb8c4cc, { roughness: 0.2, metalness: 0.9, clearcoat: 0.72 });
+  const ivory = mat('knightIvory', 0xe7ddc8, { roughness: 0.48, metalness: 0.04 });
+  const g = new THREE.Group();
+  g.userData.ludo = { c, i, cavalry: true };
+  const mesh = (geo, material, x, y, z, parent=g) => {
+    const o = new THREE.Mesh(geo, material);
+    o.position.set(x,y,z); o.castShadow = true; o.receiveShadow = true;
+    parent.add(o); return o;
+  };
+
+  // Horse anatomy: no pedestal or artificial ground plate.
+  const horse = new THREE.Group(); horse.position.y = 0.04; g.add(horse);
+  const body = mesh(new THREE.SphereGeometry(.34, 28, 20), primary, 0,.57,0,horse);
+  body.scale.set(.78,.82,1.34);
+  const rump = mesh(new THREE.SphereGeometry(.265,24,18), primary,0,.57,-.31,horse);
+  rump.scale.set(1,1.04,.92);
+  const chest = mesh(new THREE.SphereGeometry(.265,24,18), primary,0,.59,.29,horse);
+  chest.scale.set(.92,1.12,.88);
+  const neck = new THREE.Group(); neck.position.set(0,.72,.30); horse.add(neck);
+  const neckMesh = mesh(new THREE.CapsuleGeometry(.145,.43,8,16), primary,0,.16,.06,neck);
+  neckMesh.rotation.x = -.42;
+  const head = new THREE.Group(); head.position.set(0,.39,.17); neck.add(head);
+  const cheek = mesh(new THREE.SphereGeometry(.17,22,16), primary,0,.04,.02,head);
+  cheek.scale.set(.82,.82,1.18);
+  const muzzle = mesh(new THREE.SphereGeometry(.115,20,14), dark,0,-.03,.21,head);
+  muzzle.scale.set(.9,.72,1.18);
+  // Ears, eyes, nostrils and sculpted mane.
+  for (const side of [-1,1]) {
+    const ear=mesh(new THREE.ConeGeometry(.055,.2,12),primary,side*.105,.21,-.04,head);
+    ear.rotation.z=side*.24;
+    const eye=mesh(new THREE.SphereGeometry(.027,12,10),steel,side*.145,.07,.095,head);
+    const pupil=mesh(new THREE.SphereGeometry(.013,10,8),leather,side*.145,.07,.118,head);
+    const nostril=mesh(new THREE.SphereGeometry(.018,10,8),leather,side*.07,-.035,.30,head);
+  }
+  const mane=mesh(new THREE.CapsuleGeometry(.075,.46,6,10),dark,0,.20,-.06,neck);
+  mane.rotation.x=-.48;
+  for (let n=0; n<5; n++) {
+    const lock = mesh(new THREE.ConeGeometry(.065,.19,9), dark, 0,.40-n*.085,-.15+n*.095,neck);
+    lock.rotation.x = -.34;
+  }
+  for(let n=0;n<4;n++){
+    const tuft=mesh(new THREE.ConeGeometry(.075,.2,8),dark,0,.38-n*.105,-.14+n*.105,neck);
+    tuft.rotation.x=-.35;
+  }
+  const tailPivot=new THREE.Group(); tailPivot.position.set(0,.49,-.51); horse.add(tailPivot);
+  const tail=mesh(new THREE.CapsuleGeometry(.045,.34,5,8),dark,0,-.12,-.04,tailPivot);
+  tail.rotation.x=-.7;
+
+  // Refined tack, reins and saddle.
+  const bridle=mesh(new THREE.TorusGeometry(.145,.018,8,24),leather,0,1.13,.59,horse);
+  bridle.rotation.x=Math.PI/2;
+  const noseBand=mesh(new THREE.TorusGeometry(.105,.014,8,20),gold,0,1.075,.69,horse);
+  noseBand.rotation.x=Math.PI/2;
+  const saddle=mesh(new THREE.SphereGeometry(.245,20,12),leather,0,.84,-.025,horse);
+  saddle.scale.set(.95,.24,1.12);
+  const blanket=mesh(new THREE.BoxGeometry(.43,.055,.48),primary,0,.79,-.02,horse);
+  const blanketTrim=mesh(new THREE.BoxGeometry(.445,.018,.49),gold,0,.755,-.02,horse);
+  // Breast collar, rear girth and hanging stirrups add believable riding tack.
+  const breastStrap=mesh(new THREE.TorusGeometry(.245,.022,8,28),leather,0,.69,.25,horse);
+  breastStrap.rotation.x=Math.PI/2;
+  const girth=mesh(new THREE.TorusGeometry(.205,.018,8,28),leather,0,.69,-.12,horse);
+  girth.rotation.x=Math.PI/2;
+  for (const side of [-1,1]) {
+    const strap=mesh(new THREE.CylinderGeometry(.012,.012,.25,8),gold,side*.255,.64,-.03,horse);
+    strap.rotation.z=side*.12;
+    const stirrup=mesh(new THREE.TorusGeometry(.075,.014,7,16),gold,side*.27,.39,-.015,horse);
+    stirrup.rotation.x=Math.PI/2;
+  }
+
+  const legs=[];
+  for (const x of [-.2,.2]) for (const z of [-.31,.3]) {
+    const hip=new THREE.Group(); hip.position.set(x,.48,z); horse.add(hip);
+    mesh(new THREE.CapsuleGeometry(.065,.22,5,10),primary,0,-.12,0,hip);
+    const knee=new THREE.Group(); knee.position.set(0,-.23,.01); hip.add(knee);
+    mesh(new THREE.CylinderGeometry(.037,.05,.19,12),dark,0,-.095,.015,knee);
+    mesh(new THREE.SphereGeometry(.055,12,10),primary,0,-.18,.015,knee);
+    mesh(new THREE.CylinderGeometry(.065,.08,.09,12),leather,0,-.235,.035,knee);
+    legs.push({ hip, knee, front: z > 0 });
+  }
+
+  // Mounted knight: layered plate armour, articulated shoulders and closed helmet.
+  const rider=new THREE.Group(); rider.position.set(0,.98,-.035); horse.add(rider);
+  const torso=mesh(new THREE.CapsuleGeometry(.145,.23,7,14),steel,0,.13,0,rider);
+  torso.rotation.x=-.16;
+  const breast=mesh(new THREE.SphereGeometry(.155,20,16),primary,0,.16,.105,rider);
+  breast.scale.set(.92,1.12,.48);
+  const chestBadge=mesh(new THREE.OctahedronGeometry(.055,1),gold,0,.18,.17,rider);
+  const arms=[];
+  for(const side of [-1,1]){
+    const shoulder=mesh(new THREE.SphereGeometry(.105,16,12),steel,side*.19,.27,0,rider);
+    shoulder.scale.set(1,.8,1);
+    const arm=mesh(new THREE.CapsuleGeometry(.055,.22,5,10),primary,side*.22,.08,.04,rider);
+    arm.rotation.z=side*.22;
+    arms.push(arm);
+  }
+  const headR=mesh(new THREE.SphereGeometry(.125,20,16),leather,0,.43,.015,rider);
+  const helmet=mesh(new THREE.SphereGeometry(.17,24,18),steel,0,.49,.015,rider);
+  helmet.scale.set(1,1.12,1);
+  const visor=mesh(new THREE.BoxGeometry(.22,.055,.045),dark,0,.465,.155,rider);
+  const crest=mesh(new THREE.ConeGeometry(.045,.22,10),gold,0,.69,-.005,rider);
+  const gorget=mesh(new THREE.TorusGeometry(.13,.027,8,20),gold,0,.36,.01,rider);
+  gorget.rotation.x=Math.PI/2;
+  // Shield with raised rim and heraldic boss.
+  const shield=mesh(new THREE.SphereGeometry(.15,18,14),primary,-.255,.08,.13,rider);
+  shield.scale.set(.72,1.12,.28);
+  const shieldBoss=mesh(new THREE.SphereGeometry(.045,14,10),gold,-.255,.08,.174,rider);
+  const swordPivot=new THREE.Group(); swordPivot.position.set(.22,.18,.08); rider.add(swordPivot);
+  mesh(new THREE.CylinderGeometry(.022,.026,.16,10),leather,0,-.02,0,swordPivot);
+  const blade=mesh(new THREE.BoxGeometry(.045,.62,.018),steel,0,.36,0,swordPivot);
+  const bladeEdge=mesh(new THREE.BoxGeometry(.012,.59,.008),gold,.025,.36,.012,swordPivot);
+  mesh(new THREE.BoxGeometry(.19,.035,.045),gold,0,.1,0,swordPivot);
+  swordPivot.rotation.z=-.48;
+  g.userData.cavalry={horse,legs,rider,swordPivot,neck,head,tailPivot,arms};
+  return { c, i, pos: opts.pos, g, head:headR, scale: opts.pos===opts.finish?.72:1 };
+}
+
+
+function createPawn(THREE, c, i, skin, mat, opts) {
+  let shape = (skin && skin.pawn) || 'classic';
+  if (shape === 'classic' || shape === 'default') shape = FAMILY[c] || shape;
+  const finish = (skin && skin.finish) || 'glossy';
+  const material = mat('pawn' + c + finish, enamelColor(THREE, c, finish), {
+    roughness: finish === 'matte' ? 0.85 : finish === 'chrome' ? 0.18 : finish === 'glass' ? 0.12 : 0.32,
+    metalness: finish === 'chrome' ? 0.82 : finish === 'gold' ? 0.6 : 0.06,
+    clearcoat: finish === 'matte' ? 0 : 0.55,
+    clearcoatRoughness: finish === 'chrome' ? 0.08 : 0.24,
+    flatShading: true,
+    emissive: finish === 'neon' ? PAL[c] : 0x000000,
+    emissiveIntensity: finish === 'neon' ? 0.35 : 0
+  });
+  const owner = mat('pawnOwner' + c, PAL[c], { roughness: 0.4, metalness: 0.08, flatShading: true });
+  const trim = mat('pawnTrim' + c, DARK[c], { roughness: 0.6, flatShading: true });
+  const undercut = mat('pawnUndercut', UNDERCUT3D, { roughness: 0.85, flatShading: true });
+  const brass = mat('pawnBrass', BRASS3D, { roughness: 0.3, metalness: 0.55, envMapIntensity: 1.9, flatShading: true });
+
+  const g = new THREE.Group();
+  g.userData.ludo = { c, i };
+
+  // A turned plinth, not a cylinder: foot chamfer, waisted neck, flat seat. That
+  // moulding line is what catches a highlight and tells the eye a piece was cast
+  // as one part on a lathe instead of stacked out of primitives.
+  const base = new THREE.Mesh(new THREE.LatheGeometry([
+    new THREE.Vector2(0, 0), new THREE.Vector2(0.36, 0),
+    new THREE.Vector2(0.455, 0.03), new THREE.Vector2(0.462, 0.058),
+    new THREE.Vector2(0.44, 0.078), new THREE.Vector2(0.398, 0.088),
+    new THREE.Vector2(0.386, 0.126), new THREE.Vector2(0.398, 0.14),
+    new THREE.Vector2(0, 0.14)
+  ], 36), undercut);
+  base.castShadow = true;
+  g.add(base);
+
+  // Emissive energy core: every piece carries its owner's light, and the glow
+  // is additive so it reads as plasma rather than painted plastic.
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: PAL[c], transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), coreMat);
+  core.position.y = 0.42;
+  core.userData.ownMaterial = true;
+  g.add(core);
+  const coreRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.43, 0.018, 6, 20),
+    new THREE.MeshBasicMaterial({ color: PAL[c], transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  coreRing.rotation.x = Math.PI / 2;
+  coreRing.position.y = 0.16;
+  coreRing.userData.ownMaterial = true;
+  g.add(coreRing);
+
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.1, 8, 1, true), owner);
+  band.position.y = 0.19;
+  band.castShadow = true;
+  g.add(band);
+
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.035, 6, 16), brass);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.15;
+  g.add(rim);
+
+  let head;
+  const model = CHARACTER_MODELS[shape];
+  if (model) {
+    head = opts.addCharacter
+      ? opts.addCharacter(g, model, material, trim)
+      : addCharacter(THREE, g, model, material, trim, mat);
+  } else {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.34, 0.62, 6), material);
+    body.position.y = 0.47;
+    body.castShadow = true;
+    g.add(body);
+
+    if (shape === 'gem') head = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), material);
+    else if (shape === 'rook') head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.4, 0.44), material);
+    else if (shape === 'orb') head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 1), material);
+    else if (shape === 'crown') head = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.38, 6), material);
+    else head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26, 1), material);
+    head.position.y = shape === 'crown' ? 0.98 : 0.94;
+    head.castShadow = true;
+    g.add(head);
+  }
+
+  // One brass collar ties the faceted head or crown into the owner band. Cars
+  // keep their brass grille instead, so no ring floats above the roof.
+  if (shape !== 'car') {
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.04, 6, 12), brass);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = model && model.head === 'box' ? 0.78 : 0.8;
+    g.add(collar);
+  }
+
+  return { c, i, pos: opts.pos, g, head, scale: opts.pos === opts.finish ? 0.72 : 1 };
 }
 
 export class Board3D {
@@ -68,17 +457,99 @@ export class Board3D {
     this.turnColor = null;
     this.anims = [];
     this.disposed = false;
+    this._dragged = false;
     this.low = lowEndDevice();
+    // The map is chosen before the scene is built, so the first frame already
+    // shows the approved shot of that map and never a half-applied one.
+    this.cameraMap = String((opts && opts.cameraMap) || '1') === '2' ? '2' : '1';
+    this.cameraPreset = CAMERA_SHOTS[this.cameraMap];
 
     this.onPick = this.onStep = this.onCapture = this.onFinish = this.onIdle = null;
 
+    // Bind the loop and its frame slot BEFORE anything can schedule a frame.
+    // draw() marks the board dirty, so the old order reached requestAnimationFrame
+    // with an unbound method and then threw "Cannot set properties of undefined
+    // (setting '_raf')" on the first callback.
+    this._loop = this._loop.bind(this);
+    this._raf = 0;
+    this._pending = [];
+    this._draining = false;
+    this._building = false;
+    // Duel bookkeeping: one fight at a time, one fight per confirmed event.
+    this._duelOn = false;
+    this._duelAbort = false;
+    this._duelSeen = new Set();
+    this._cues = [];
+    this.duelState = 'IDLE';
+
     this._createRenderer();
     this._createScene();
-    this.draw();
+    // Keep the board on a single forward render pass. The former half-float
+    // bloom pipeline rendered the full scene repeatedly and caused GPU stalls
+    // on mid-range/mobile devices.
+    this.post = null;
+
+    // The static table is a heavy build (geometry, textures, shaders). Let the
+    // browser paint the game screen first, then build in the next frame so a
+    // click or a tap still lands while the map is being made.
+    this._dirty = false;
+    this._drawQueued = requestAnimationFrame(() => {
+      this._drawQueued = 0;
+      if (this.disposed) return;
+      this.draw();
+      // Compile the shaders in parallel where the driver allows it: the first
+      // render then costs a frame instead of a one-to-two second stall.
+      this._precompile();
+    });
+
     this._observeSize();
     this._bindPointer();
-    this._loop = this._loop.bind(this);
+    this._watchVisibility();
+    if (this.dirty) this._scheduleRender();
+  }
+
+  _scheduleRender() {
+    if (this.disposed || !this._loop || this._raf) return;
     this._raf = requestAnimationFrame(this._loop);
+  }
+
+  /* A hidden tab gets no frames. Coming back must restart the loop from a clean
+     slot and must not leave a tween, a move chain or the die waiting forever. */
+  _watchVisibility() {
+    this._onVis = () => {
+      if (this.disposed) return;
+      if (document.visibilityState === 'hidden') return;
+      this._resume();
+    };
+    document.addEventListener('visibilitychange', this._onVis);
+  }
+
+  async _precompile() {
+    try {
+      if (this.renderer.compileAsync) await this.renderer.compileAsync(this.scene, this.camera);
+    } catch (e) { /* the first render compiles whatever is left */ }
+    if (this.disposed) return;
+    this._dirty = true;
+    this._scheduleRender();
+  }
+
+  _resume() {
+    if (this.disposed) return;
+    // The frame that should have finished these tweens never came: complete the
+    // ones that already ran past their duration, so the move chain continues.
+    const late = this.anims.filter((a) => now() - a.t0 >= a.dur);
+    if (late.length) {
+      this.anims = this.anims.filter((a) => late.indexOf(a) < 0);
+      late.forEach((a) => { try { a.fn(1, 1); a.resolve(); } catch (e) { /* keep going */ } });
+    }
+    this._dirty = true;
+    this._scheduleRender();
+  }
+
+  get dirty() { return !!this._dirty; }
+  set dirty(value) {
+    this._dirty = !!value;
+    if (this._dirty) this._scheduleRender();
   }
 
   /* ---------------- setup ---------------- */
@@ -86,19 +557,28 @@ export class Board3D {
     const canvas = document.createElement('canvas');
     canvas.className = 'board-canvas';
     canvas.setAttribute('aria-hidden', 'true');
-    this.host.classList.add('gl-board');
+    // Keep board-frame AND add gl-board: the viewport rules, the hidden fallback
+    // SVG and the canvas placement are all written as `.board-frame.gl-board`.
+    // Removing the first class used to leave the old SVG map visible under the
+    // table and the frame rules dead.
+    this.host.classList.add('board-frame', 'gl-board');
     this.host.appendChild(canvas);
     this.canvas = canvas;
 
     const renderer = new THREE.WebGLRenderer({
-      canvas, antialias: !this.low, alpha: true, powerPreference: 'high-performance'
+      canvas, antialias: false, alpha: true, powerPreference: 'high-performance',
+      stencil: false, depth: true
     });
-    renderer.setPixelRatio(this.low ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.low ? 1 : 1.35));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.98;
     if (!this.low) {
       renderer.shadowMap.enabled = true;
+      // PCF with a radius: four bilinear taps spread over a wider kernel, so the
+      // edge of a shadow is a penumbra instead of a cut line. VSM softens further
+      // but its blurred depth map stair-steps along a 1-unit tile and bleeds light
+      // through the thin inlays; at this camera PCF reads cleaner.
       renderer.shadowMap.type = THREE.PCFShadowMap;
     }
     this.renderer = renderer;
@@ -108,16 +588,26 @@ export class Board3D {
     const scene = new THREE.Scene();
     const w = this.host.clientWidth || 600;
     const h = this.host.clientHeight || 600;
-    const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 200);
-    camera.position.set(0, 23, 21.5);
-    camera.lookAt(0, 0.6, 0);
+    // A long lens: the table reads as a hand-built miniature photographed
+    // close, which is where the toy-and-real feeling comes from.
+    const camera = new THREE.PerspectiveCamera(30, w / h, 0.1, 200);
     scene.add(camera);
     this.scene = scene;
     this.camera = camera;
+    // Showcase-style orbit: one camera, driven by a small spherical state.
+    this.camAngle = 0;
+    // A second camera, used only while a duel plays. The map camera above is
+    // never moved, so the board comes back to the exact same shot afterwards.
+    this.cine = new THREE.PerspectiveCamera(38, w / h, 0.1, 200);
+    this.activeCamera = camera;
+    this._cineLook = new THREE.Vector3(0, 0.6, 2.4);
+    this._frame();
 
-    scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x1a2340, 0.85));
+    // Court lighting: a warm ivory key over the table, a cool sky bounce so the
+    // shadow side never goes black, and one low warm bounce onto the far rail.
+    scene.add(new THREE.HemisphereLight(0xfff4e0, 0x0e1a22, 0.55));
 
-    const key = new THREE.DirectionalLight(0xfff1d0, 2.1);
+    const key = new THREE.DirectionalLight(0xfff4dc, 3.0);
     key.position.set(9, 18, 11);
     key.castShadow = !this.low;
     if (key.castShadow) {
@@ -125,14 +615,29 @@ export class Board3D {
       const cam = key.shadow.camera;
       cam.left = -13; cam.right = 13; cam.top = 13; cam.bottom = -13;
       cam.near = 1; cam.far = 60;
-      key.shadow.bias = -0.0007;
-      key.shadow.normalBias = 0.02;
+      // The radius widens the PCF kernel, which is the whole penumbra: 2.6 keeps
+      // the edge soft at the board's scale without smearing a piece's contact
+      // shadow out from under it. The bias clears acne on the glazed tile tops.
+      key.shadow.radius = 2.6;
+      key.shadow.bias = -0.0006;
+      key.shadow.normalBias = 0.018;
     }
     scene.add(key);
 
-    const rim = new THREE.PointLight(0x7aa2ff, 26, 40, 2);
-    rim.position.set(-10, 9, -9);
+    const rim = new THREE.PointLight(0xffdca6, 34, 42, 2);
+    rim.position.set(-10, 8, 10);
     scene.add(rim);
+    this.rim = rim;
+
+    const cool = new THREE.PointLight(0x86b8ff, 14, 40, 2);
+    cool.position.set(11, 9, -10);
+    scene.add(cool);
+
+    // Soft frontal fill: lifts the near rail and the player's own citadel so the
+    // board reads as a lit product shot instead of half the table in shade.
+    const fill = new THREE.DirectionalLight(0xfff1dc, 0.85);
+    fill.position.set(-6, 12, 16);
+    scene.add(fill);
 
     this.root = new THREE.Group();          // rotates so the local player sits bottom-left
     scene.add(this.root);
@@ -145,7 +650,271 @@ export class Board3D {
     this.root.add(this.fxGroup);
 
     this.matCache = new Map();
+    this.glowMat = null;
+    this._setupEnv();
+    this.turnRing = this._turnRing();
+    this.die = this._die();
     this._resize();
+  }
+
+  /* A procedural studio environment. Without one, metalness has nothing to
+     reflect and brass reads as flat paint; one small equirect gradient with two
+     window highlights is enough to make gold, chrome and glass look real. */
+  _setupEnv() {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 256;
+      const x = c.getContext('2d');
+      const sky = x.createLinearGradient(0, 0, 0, 256);
+      sky.addColorStop(0, '#0a1424');
+      sky.addColorStop(0.4, '#29405e');
+      sky.addColorStop(0.5, '#a6bad2');
+      sky.addColorStop(0.62, '#1b2536');
+      sky.addColorStop(1, '#04070d');
+      x.fillStyle = sky;
+      x.fillRect(0, 0, 512, 256);
+      x.fillStyle = 'rgba(255, 238, 202, .92)';
+      x.beginPath(); x.ellipse(128, 92, 54, 28, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = 'rgba(148, 196, 255, .55)';
+      x.beginPath(); x.ellipse(372, 100, 68, 24, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = 'rgba(255, 208, 140, .38)';
+      x.beginPath(); x.ellipse(72, 150, 32, 18, 0, 0, Math.PI * 2); x.fill();
+      const tex = new THREE.CanvasTexture(c);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.envRT = pmrem.fromEquirectangular(tex);
+      this.scene.environment = this.envRT.texture;
+      // Only enough to give metal a reflection. Higher values flood the enamel
+      // with diffuse light and bleach the player colours.
+      this.scene.environmentIntensity = 0.12;
+      tex.dispose();
+      pmrem.dispose();
+    } catch (e) { /* reflections are an enhancement, never a requirement */ }
+  }
+
+  /* Whose turn it is, painted on the table itself: a lit ring and a soft pool of
+     the owner's colour around their yard, so the board answers the question
+     without reading the HUD. */
+  _turnRing() {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    // A lit rim along the four edges of the yard: a ring would bulge over the
+    // track at the corners, and a filled halo washes the player's colour out.
+    const side = new THREE.BoxGeometry(6.16, 0.02, 0.1);
+    const end = new THREE.BoxGeometry(0.1, 0.02, 6.16);
+    [[0, -3.03, side], [0, 3.03, side], [-3.03, 0, end], [3.03, 0, end]].forEach(([x, z, geo]) => {
+      const bar = new THREE.Mesh(geo, mat);
+      bar.position.set(x, 0.09, z);
+      g.add(bar);
+    });
+    g.visible = false;
+    this.root.add(g);
+    this.turnMat = mat;
+    return g;
+  }
+
+  /* ---------------- the die ----------------
+     A real die on the table, not a picture of one. The server owns the value:
+     this only animates a throw that has to END on that number, so the dice can
+     never be read as anything but the authoritative roll. */
+  /* A rounded cube: every BoxGeometry vertex is pulled onto the surface of a box
+     with rounded corners, so the die's edges catch a highlight like moulded
+     plastic instead of a razor edge. */
+  _roundedCube(size, radius, seg) {
+    const geo = new THREE.BoxGeometry(size, size, size, seg, seg, seg);
+    const pos = geo.attributes.position;
+    const half = size / 2, inner = Math.max(0.001, half - radius);
+    const v = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      c.set(
+        Math.max(-inner, Math.min(inner, v.x)),
+        Math.max(-inner, Math.min(inner, v.y)),
+        Math.max(-inner, Math.min(inner, v.z))
+      );
+      v.sub(c);
+      if (v.lengthSq() > 0) v.normalize().multiplyScalar(radius);
+      v.add(c);
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  _die() {
+    const size = 1.15, half = size / 2, inset = half - 0.012;
+    this.dieSize = size;
+    this.dieBodyMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff, roughness: 0.34, metalness: 0.02,
+      clearcoat: 0.6, clearcoatRoughness: 0.28, envMapIntensity: 1.2
+    });
+    this.diePipMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a, roughness: 0.42, metalness: 0.06
+    });
+
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(this._roundedCube(size, size * 0.14, 4), this.dieBodyMat);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    g.add(body);
+
+    // Pips are real inlaid cylinders, not a texture: they sink into the face and
+    // pick up the same key light as the board, so the number reads at any angle.
+    const pipGeo = new THREE.CylinderGeometry(size * 0.075, size * 0.075, 0.028, 14);
+    const pitch = size * 0.255;
+    Object.keys(FACE_NORMAL).forEach((key) => {
+      const v = Number(key), n = FACE_NORMAL[key];
+      PIPS_FACE[v].forEach((idx) => {
+        const a = (idx % 3 - 1) * pitch, b = (Math.floor(idx / 3) - 1) * pitch;
+        const pip = new THREE.Mesh(pipGeo, this.diePipMat);
+        if (n[1]) pip.position.set(a, n[1] * inset, b);
+        else if (n[0]) { pip.rotation.z = Math.PI / 2; pip.position.set(n[0] * inset, b, a); }
+        else { pip.rotation.x = Math.PI / 2; pip.position.set(a, b, n[2] * inset); }
+        g.add(pip);
+      });
+    });
+
+    // It rests on the gold medallion at the centre of the board, which is the one
+    // spot on the playfield that no token can ever occupy.
+    this.dieRestY = MEDAL_TOP + half;
+    g.position.set(0, this.dieRestY, 0);
+    g.visible = false;
+    this.root.add(g);
+
+    this.dieShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(size * 2.6, size * 2.6),
+      new THREE.MeshBasicMaterial({
+        map: this._glowTexture(), color: 0x000000, transparent: true,
+        opacity: 0.34, depthWrite: false
+      })
+    );
+    this.dieShadow.rotation.x = -Math.PI / 2;
+    this.dieShadow.position.set(0, MEDAL_TOP + 0.002, 0);
+    this.dieShadow.renderOrder = 1;
+    this.dieShadow.visible = false;
+    this.root.add(this.dieShadow);
+    return g;
+  }
+
+  /* The rotation that brings face `v` up. */
+  _dieFaceQuat(v) {
+    const n = FACE_NORMAL[v] || FACE_NORMAL[1];
+    return new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(n[0], n[1], n[2]),
+      new THREE.Vector3(0, 1, 0)
+    );
+  }
+
+  /* Height above its resting place: toss, fall, two quick bounces, still. */
+  _dieHop(p) {
+    if (p < 0.2) return 1.15 * Math.sin((p / 0.2) * Math.PI / 2);
+    if (p < 0.62) { const q = (p - 0.2) / 0.42; return 1.15 * (1 - q * q); }
+    if (p < 0.78) return 0.26 * Math.sin(Math.PI * ((p - 0.62) / 0.16));
+    if (p < 0.9) return 0.07 * Math.sin(Math.PI * ((p - 0.78) / 0.12));
+    return 0;
+  }
+
+  /* The roller's cosmetic dice skin, broadcast by the server like every skin. */
+  setDiceSkin(face, pip) {
+    if (!this.dieBodyMat) return;
+    if (face) this.dieBodyMat.color.set(face);
+    if (pip) this.diePipMat.color.set(pip);
+    this.dirty = true;
+  }
+
+  /* Show a value without a throw: on entry, or after a rejoin. */
+  setDice(value) {
+    if (!this.die) return;
+    this.dieSeq = (this.dieSeq || 0) + 1;          // cancels any throw in flight
+    const v = Math.round(Number(value));
+    const ok = v >= 1 && v <= 6;
+    this.die.visible = ok;
+    this.dieShadow.visible = ok;
+    if (!ok) { this.dirty = true; return; }
+    this.die.position.set(0, this.dieRestY, 0);
+    this.die.quaternion.copy(this._dieFaceQuat(v));
+    this.dieShadow.scale.setScalar(1);
+    this.dieShadow.material.opacity = 0.34;
+    this.dirty = true;
+  }
+
+  /* Throw the die and land it exactly on `value`, which came from the server. */
+  rollDice(value) {
+    const v = Math.round(Number(value));
+    if (!this.die || !(v >= 1 && v <= 6)) return;
+    const seq = this.dieSeq = (this.dieSeq || 0) + 1;
+    const g = this.die, rest = this.dieRestY;
+    g.visible = true;
+    this.dieShadow.visible = true;
+    const q0 = g.quaternion.clone();
+    // A random yaw keeps repeat rolls from looking identical; the up face is
+    // fixed by the server value, so the number is never left to chance.
+    const qEnd = new THREE.Quaternion()
+      .setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI * 2)
+      .multiply(this._dieFaceQuat(v));
+    const axis = new THREE.Vector3(
+      Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5
+    ).normalize();
+    const spin = 9 + Math.random() * 7;
+
+    this._tween(1120, (e, p) => {
+      if (seq !== this.dieSeq) return;
+      const hop = this._dieHop(p);
+      g.position.set(0, rest + hop, 0);
+      g.quaternion.copy(q0).slerp(qEnd, easeInOut(p));
+      // Tumble that decays to nothing as it lands, so the face is never off.
+      g.quaternion.multiply(
+        new THREE.Quaternion().setFromAxisAngle(axis, spin * Math.pow(1 - p, 2.4))
+      );
+      const near = 1 - Math.min(0.85, hop / 1.2);
+      this.dieShadow.scale.setScalar(0.72 + near * 0.34);
+      this.dieShadow.material.opacity = 0.1 + near * 0.26;
+    }, (x) => x).then(() => {
+      if (seq !== this.dieSeq) return;
+      g.position.set(0, rest, 0);
+      g.quaternion.copy(qEnd);
+      this.dieShadow.scale.setScalar(1);
+      this.dieShadow.material.opacity = 0.34;
+      this.dirty = true;
+    });
+  }
+
+  /* The table is framed to fill its own box: the distance comes from the field
+     of view, so the same shot works on a phone and on a wide desktop. */
+  _frame() {
+    const aspect = (this.host.clientWidth || 1) / (this.host.clientHeight || 1);
+    const preset = this.cameraPreset;
+    this.camera.fov = preset.fov;
+    this.camera.updateProjectionMatrix();
+    const fov = this.camera.fov * Math.PI / 180;
+    const tan = Math.tan(fov / 2);
+    this.camAngle = preset.azimuth * Math.PI / 180;
+    this.camElev = preset.elevation * Math.PI / 180;
+    const half = 9.55;
+    const widen = Math.max(1, 1 / Math.min(aspect, 1));
+    const need = Math.max(half * Math.sin(this.camElev), half * widen) / tan;
+    const fitDistance = (need + half * Math.cos(this.camElev) * 0.5) * 1.02;
+    this.camDist = fitDistance * preset.distanceScale;
+    this.camTarget = new THREE.Vector3(preset.targetX, preset.targetY, preset.targetZ);
+    this._setCamera();
+    this.dirty = true;
+  }
+
+  // One camera placement path: gameplay shake and user drag both use it.
+  _setCamera(dx, dy) {
+    const h = Math.cos(this.camElev) * this.camDist;
+    const target = this.camTarget || new THREE.Vector3(0, 0.6, 2.4);
+    this.camera.position.set(
+      target.x + Math.sin(this.camAngle) * h + (dx || 0),
+      target.y + Math.sin(this.camElev) * this.camDist + (dy || 0),
+      target.z + Math.cos(this.camAngle) * h
+    );
+    this.camera.lookAt(target);
   }
 
   _observeSize() {
@@ -165,11 +934,13 @@ export class Board3D {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    if (this.cine) { this.cine.aspect = w / h; this.cine.updateProjectionMatrix(); }
+    this._frame();
     this.dirty = true;
   }
 
   _bindPointer() {
-    this._down = null;
+    let drag = null;
     const pick = (ev) => {
       if (!this.onPick) return;
       const r = this.canvas.getBoundingClientRect();
@@ -196,7 +967,35 @@ export class Board3D {
         if (o && o.userData.dest) { this.onPick(o.userData.dest.c, o.userData.dest.i); return; }
       }
     };
-    this._onPointer = (ev) => { if (ev.isPrimary !== false) pick(ev); };
+    // Drag orbits the showcase camera; a tap still picks a token.
+    this._onPointerDown = (ev) => {
+      if (ev.isPrimary === false) return;
+      drag = { x: ev.clientX, y: ev.clientY, moved: false };
+      if (this.canvas.setPointerCapture) this.canvas.setPointerCapture(ev.pointerId);
+    };
+    // The shot is fixed: a drag only marks the gesture as a drag, so a swipe
+    // over the table never counts as a tap on a pawn. It never moves the camera.
+    this._onPointerMove = (ev) => {
+      if (!drag || drag.moved) return;
+      if (Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 6) return;
+      drag.moved = true;
+    };
+    // Capture phase marks a drag before the bubble-phase tap handler runs.
+    this._onPointerUpCapture = () => {
+      if (!drag) return;
+      this._dragged = drag.moved;
+      drag = null;
+    };
+    this._onPointerCancel = () => { drag = null; };
+    this.canvas.addEventListener('pointerup', this._onPointerUpCapture, true);
+    this.canvas.addEventListener('pointercancel', this._onPointerCancel);
+    this.canvas.addEventListener('pointerdown', this._onPointerDown);
+    this.canvas.addEventListener('pointermove', this._onPointerMove);
+    this._onPointer = (ev) => {
+      if (ev.isPrimary === false) return;
+      if (this._dragged) { this._dragged = false; return; }
+      pick(ev);
+    };
     this.canvas.addEventListener('pointerup', this._onPointer);
   }
 
@@ -204,17 +1003,422 @@ export class Board3D {
   mat(key, color, extra) {
     const id = key + color + (extra ? JSON.stringify(extra) : '');
     if (this.matCache.has(id)) return this.matCache.get(id);
-    const m = new THREE.MeshStandardMaterial(Object.assign({
-      color, roughness: 0.62, metalness: 0.05
-    }, extra || {}));
+    const o = Object.assign({ color, roughness: 0.62, metalness: 0.05 }, extra || {});
+    // A glaze is a coat over the paint, which only a physical material models:
+    // the clearcoat catches the key light as its own highlight while the enamel
+    // under it keeps its own roughness. Everything else stays on the cheaper
+    // standard shader, so only the surfaces that need a coat pay for one.
+    const coated = o.clearcoat != null || o.iridescence != null || o.sheen != null;
+    const m = new (coated ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)(o);
     this.matCache.set(id, m);
     return m;
   }
 
   themeOf(id) { return THEMES[id] || THEMES.classic; }
 
+  /* A moulded, rounded box: the silhouette a real toy part has, built by
+     extruding a rounded rectangle so every edge carries a highlight. */
+  _roundedBox(w, h, d, r, bevel) {
+    const b = Math.min(bevel == null ? 0.02 : bevel, h / 3);
+    const x = Math.max(0.01, Math.min(r, w / 2)), z = Math.max(0.01, Math.min(r, d / 2));
+    const s = new THREE.Shape();
+    s.moveTo(-w / 2 + x, -d / 2);
+    s.lineTo(w / 2 - x, -d / 2);
+    s.quadraticCurveTo(w / 2, -d / 2, w / 2, -d / 2 + z);
+    s.lineTo(w / 2, d / 2 - z);
+    s.quadraticCurveTo(w / 2, d / 2, w / 2 - x, d / 2);
+    s.lineTo(-w / 2 + x, d / 2);
+    s.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - z);
+    s.lineTo(-w / 2, -d / 2 + z);
+    s.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + x, -d / 2);
+    const geo = new THREE.ExtrudeGeometry(s, {
+      depth: Math.max(0.001, h - b * 2), bevelEnabled: true, bevelThickness: b,
+      bevelSize: b, bevelSegments: 3, curveSegments: 6
+    });
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, b, 0);           // base sits on y = 0
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  /* Bevelled tile: one geometry reused by every instanced cell. Chunky, hand-made
+     plastic: a wider gap between cells and a fat bevel so the edges catch light. */
+  _tileGeometry() {
+    const s = 0.455, r = 0.085;
+    const shape = new THREE.Shape();
+    shape.moveTo(-s + r, -s);
+    shape.lineTo(s - r, -s);
+    shape.quadraticCurveTo(s, -s, s, -s + r);
+    shape.lineTo(s, s - r);
+    shape.quadraticCurveTo(s, s, s - r, s);
+    shape.lineTo(-s + r, s);
+    shape.quadraticCurveTo(-s, s, -s, s - r);
+    shape.lineTo(-s, -s + r);
+    shape.quadraticCurveTo(-s, -s, -s + r, -s);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.058, bevelEnabled: true, bevelThickness: 0.036,
+      bevelSize: 0.034, bevelSegments: 3, curveSegments: 6
+    });
+    geo.rotateX(-Math.PI / 2);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  /* A yard plate with the four seat wells cut clean through it. Shape holes give
+     a real recess: the plate's own inner wall becomes the rim of the hole, which
+     is what the eye reads as depth. A disc of paint on top of a slab never does —
+     it reads as a sticker. No bevel here: three's bevel walks a hole outline well
+     only on simple shapes, and the moulded lip is made as a separate ring. */
+  _wellPlate(w, h, d, r, holes, holeR) {
+    const x = Math.max(0.01, Math.min(r, w / 2)), z = Math.max(0.01, Math.min(r, d / 2));
+    const s = new THREE.Shape();
+    s.moveTo(-w / 2 + x, -d / 2);
+    s.lineTo(w / 2 - x, -d / 2);
+    s.quadraticCurveTo(w / 2, -d / 2, w / 2, -d / 2 + z);
+    s.lineTo(w / 2, d / 2 - z);
+    s.quadraticCurveTo(w / 2, d / 2, w / 2 - x, d / 2);
+    s.lineTo(-w / 2 + x, d / 2);
+    s.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - z);
+    s.lineTo(-w / 2, -d / 2 + z);
+    s.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + x, -d / 2);
+    holes.forEach((p) => {
+      const hole = new THREE.Path();
+      // the plate is laid flat by the rotation below, so shape y is board -z
+      hole.absarc(p[0], -p[1], holeR, 0, Math.PI * 2, true);
+      s.holes.push(hole);
+    });
+    const geo = new THREE.ExtrudeGeometry(s, {
+      depth: h, bevelEnabled: false, curveSegments: 20
+    });
+    geo.rotateX(-Math.PI / 2);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  /* Procedural emissive outline: a glowing rim on every tile, no image assets. */
+  _gridTexture() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const x = c.getContext('2d');
+    x.clearRect(0, 0, 128, 128);
+    x.shadowColor = '#fff';
+    x.shadowBlur = 12;
+    x.strokeStyle = 'rgba(255,255,255,.95)';
+    x.lineWidth = 7;
+    x.beginPath();
+    x.roundRect(12, 12, 104, 104, 16);
+    x.stroke();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  /* Procedural walnut: warm grain for the colour map and, from the same strokes,
+     a roughness map. The grain is therefore glossy in the hollows and matte on
+     the raised fibres, which is what tells the eye the table is varnished wood
+     and not a printed picture of wood. */
+  _woodTextures() {
+    const S = 512;
+    const col = document.createElement('canvas');
+    const rgh = document.createElement('canvas');
+    col.width = col.height = rgh.width = rgh.height = S;
+    const cx = col.getContext('2d');
+    const rx = rgh.getContext('2d');
+    cx.fillStyle = '#5a3a22';
+    cx.fillRect(0, 0, S, S);
+    rx.fillStyle = '#b0b0b0';
+    rx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 130; i++) {
+      const y = Math.random() * S;
+      const light = Math.random() < 0.5;
+      const a = 0.04 + Math.random() * 0.16;
+      const p = new Path2D();
+      const wobble = 3 + (i % 5);
+      const phase = Math.random() * 6;
+      for (let px = 0; px <= S; px += 16) {
+        const wy = y + Math.sin(px * 0.014 + phase) * wobble + Math.sin(px * 0.045 + i) * 0.8;
+        if (px === 0) p.moveTo(px, wy); else p.lineTo(px, wy);
+      }
+      const lw = 0.8 + Math.random() * 4.5;
+      cx.lineWidth = lw;
+      cx.strokeStyle = light
+        ? 'rgba(216,172,120,' + a + ')'
+        : 'rgba(28,16,8,' + (a * 1.15) + ')';
+      cx.stroke(p);
+      // lighter fibres sit a little prouder, so they scatter more light
+      rx.lineWidth = lw;
+      rx.strokeStyle = light ? 'rgba(255,255,255,' + (a * 0.9) + ')' : 'rgba(90,90,90,' + (a * 1.2) + ')';
+      rx.stroke(p);
+    }
+    const map = new THREE.CanvasTexture(col);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(2, 2);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    const roughness = new THREE.CanvasTexture(rgh);
+    roughness.wrapS = roughness.wrapT = THREE.RepeatWrapping;
+    roughness.repeat.set(2, 2);
+    roughness.anisotropy = 4;
+    return { map, roughness };
+  }
+
+  /* Wool felt: the nap is fine and even, so a little carded grain in both the
+     colour and the bump is all it takes for grazing light to skim the surface
+     instead of sliding off a perfect plane. */
+  _feltTextures() {
+    const S = 256;
+    const col = document.createElement('canvas');
+    const bmp = document.createElement('canvas');
+    col.width = col.height = bmp.width = bmp.height = S;
+    const cx = col.getContext('2d');
+    const bx = bmp.getContext('2d');
+    const ci = cx.createImageData(S, S);
+    const bi = bx.createImageData(S, S);
+    for (let i = 0; i < S * S; i++) {
+      const n = (Math.random() - 0.5) * 30 + (Math.random() - 0.5) * 16;
+      const o = i * 4;
+      const v = Math.max(0, Math.min(255, 248 + n * 0.7));
+      ci.data[o] = ci.data[o + 1] = ci.data[o + 2] = v;
+      ci.data[o + 3] = 255;
+      const b = Math.max(0, Math.min(255, 128 + n * 1.7));
+      bi.data[o] = bi.data[o + 1] = bi.data[o + 2] = b;
+      bi.data[o + 3] = 255;
+    }
+    cx.putImageData(ci, 0, 0);
+    bx.putImageData(bi, 0, 0);
+    const map = new THREE.CanvasTexture(col);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(6, 6);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    const bump = new THREE.CanvasTexture(bmp);
+    bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+    bump.repeat.set(6, 6);
+    bump.anisotropy = 4;
+    return { map, bump };
+  }
+
+  /* A one-way darkness gradient, laid on the field at the foot of the frame: the
+     contact shadow that tells the eye the play surface is sunk into the table. */
+  _shadeTexture() {
+    if (this.shadeTex) return this.shadeTex;
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 4;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 64, 0);
+    g.addColorStop(0, 'rgba(0,0,0,.92)');
+    g.addColorStop(0.28, 'rgba(0,0,0,.45)');
+    g.addColorStop(0.62, 'rgba(0,0,0,.12)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 64, 4);
+    this.shadeTex = new THREE.CanvasTexture(c);
+    this.shadeTex.colorSpace = THREE.SRGBColorSpace;
+    return this.shadeTex;
+  }
+
+  /* A soft occlusion ring: dark at the rim, clear in the middle and at the
+     outer edge. Laid around a socket it darkens the dais right where it turns
+     down into the hole, which is what carries the depth at a shallow camera. */
+  _aoRingTexture() {
+    if (this.aoRingTex) return this.aoRingTex;
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(64, 64, 26, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.5, 'rgba(255,255,255,0)');
+    g.addColorStop(0.63, 'rgba(255,255,255,.8)');
+    g.addColorStop(0.74, 'rgba(255,255,255,.55)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    this.aoRingTex = t;
+    return t;
+  }
+
+  _glowTexture() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.35, 'rgba(255,255,255,.45)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  _sprite(color, size, x, y, z, opacity) {
+    // One material per sprite: a shared material would repaint every glow with
+    // the colour of the last theme accent that asked for one.
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this._glowTexture(), color: color, transparent: true,
+      opacity: opacity, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    s.scale.set(size, size, 1);
+    s.position.set(x, y, z);
+    this.staticGroup.add(s);
+    return s;
+  }
+
+  /* ---------------- bloom ----------------
+     A real bloom, not a sprite: the scene renders into a half-float buffer, the
+     pixels above a luminance threshold are blurred at a third of the resolution
+     and added back. Rendering into a target skips the renderer's tone mapping
+     and writes linear HDR, so the composite is where ACES and sRGB happen — and
+     it takes its alpha from the scene, which keeps the glow from spilling onto
+     the page behind the transparent canvas. */
+  _createPost() {
+    if (this.low || this.post) return;
+    const r = this.renderer;
+    const size = r.getDrawingBufferSize(new THREE.Vector2());
+    const q = new THREE.Vector2(Math.max(2, Math.floor(size.x / 3)), Math.max(2, Math.floor(size.y / 3)));
+    try {
+      this.rtScene = new THREE.WebGLRenderTarget(size.x, size.y, {
+        type: THREE.HalfFloatType, samples: 4, depthBuffer: true, stencilBuffer: false
+      });
+      const half = () => new THREE.WebGLRenderTarget(q.x, q.y, {
+        type: THREE.HalfFloatType, depthBuffer: false
+      });
+      this.rtBright = half();
+      this.rtBlurA = half();
+      this.rtBlurB = half();
+
+      this.postScene = new THREE.Scene();
+      this.postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      this.postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null);
+      this.postQuad.frustumCulled = false;
+      this.postScene.add(this.postQuad);
+
+      const vert = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+      this.brightMat = new THREE.ShaderMaterial({
+        uniforms: {
+          tScene: { value: this.rtScene.texture },
+          threshold: { value: 1.0 },
+          knee: { value: 0.45 }
+        },
+        vertexShader: vert,
+        fragmentShader: [
+          'uniform sampler2D tScene; uniform float threshold; uniform float knee;',
+          'varying vec2 vUv;',
+          'void main(){',
+          '  vec3 c = texture2D(tScene, vUv).rgb;',
+          '  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));',
+          '  float w = smoothstep(threshold, threshold + knee, l);',
+          '  gl_FragColor = vec4(c * w, 1.0);',
+          '}'
+        ].join('\n'),
+        depthTest: false, depthWrite: false, toneMapped: false
+      });
+      // Five-tap gaussian, separable: the weights are the 9-tap kernel folded in
+      // pairs, so one horizontal and one vertical pass give a smooth falloff for
+      // two texture reads per pixel.
+      this.blurMat = new THREE.ShaderMaterial({
+        uniforms: { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } },
+        vertexShader: vert,
+        fragmentShader: [
+          'uniform sampler2D tDiffuse; uniform vec2 dir;',
+          'varying vec2 vUv;',
+          'void main(){',
+          '  vec3 s = texture2D(tDiffuse, vUv).rgb * 0.2270270;',
+          '  s += (texture2D(tDiffuse, vUv + dir * 1.3846154).rgb',
+          '     + texture2D(tDiffuse, vUv - dir * 1.3846154).rgb) * 0.3162162;',
+          '  s += (texture2D(tDiffuse, vUv + dir * 3.2307692).rgb',
+          '     + texture2D(tDiffuse, vUv - dir * 3.2307692).rgb) * 0.0702703;',
+          '  gl_FragColor = vec4(s, 1.0);',
+          '}'
+        ].join('\n'),
+        depthTest: false, depthWrite: false, toneMapped: false
+      });
+      this.compositeMat = new THREE.ShaderMaterial({
+        uniforms: {
+          tScene: { value: this.rtScene.texture },
+          tBloom: { value: this.rtBlurB.texture },
+          strength: { value: 0.42 }
+        },
+        vertexShader: vert,
+        fragmentShader: [
+          'uniform sampler2D tScene; uniform sampler2D tBloom; uniform float strength;',
+          'varying vec2 vUv;',
+          'void main(){',
+          '  vec4 base = texture2D(tScene, vUv);',
+          '  vec3 bloom = texture2D(tBloom, vUv).rgb;',
+          '  gl_FragColor = vec4(base.rgb + bloom * strength, base.a);',
+          '  #include <tonemapping_fragment>',
+          '  #include <colorspace_fragment>',
+          '}'
+        ].join('\n'),
+        depthTest: false, depthWrite: false
+      });
+      this.post = { q };
+    } catch (e) {
+      // Bloom is a finish; a device without float render targets keeps the plain
+      // forward render rather than losing the board.
+      this.post = null;
+    }
+  }
+
+  _sizePost() {
+    if (!this.post) return;
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    this.rtScene.setSize(size.x, size.y);
+    const qx = Math.max(2, Math.floor(size.x / 3));
+    const qy = Math.max(2, Math.floor(size.y / 3));
+    this.rtBright.setSize(qx, qy);
+    this.rtBlurA.setSize(qx, qy);
+    this.rtBlurB.setSize(qx, qy);
+    this.post.q.set(qx, qy);
+  }
+
+  _renderPost() {
+    const r = this.renderer;
+    const q = this.post.q;
+    r.setRenderTarget(this.rtScene);
+    r.render(this.scene, this.camera);
+
+    this.postQuad.material = this.brightMat;
+    r.setRenderTarget(this.rtBright);
+    r.render(this.postScene, this.postCam);
+
+    // Two blur passes: the second runs on the widened direction so the halo has
+    // a soft outer falloff instead of a single gaussian lobe.
+    this.postQuad.material = this.blurMat;
+    const blur = (from, to, x, y) => {
+      this.blurMat.uniforms.tDiffuse.value = from.texture;
+      this.blurMat.uniforms.dir.value.set(x / q.x, y / q.y);
+      r.setRenderTarget(to);
+      r.render(this.postScene, this.postCam);
+    };
+    blur(this.rtBright, this.rtBlurA, 1, 0);
+    blur(this.rtBlurA, this.rtBlurB, 0, 1);
+    blur(this.rtBlurB, this.rtBlurA, 1.8, 0);
+    blur(this.rtBlurA, this.rtBlurB, 0, 1.8);
+
+    this.postQuad.material = this.compositeMat;
+    r.setRenderTarget(null);
+    r.render(this.postScene, this.postCam);
+  }
+
   /* ---------------- static board ---------------- */
   draw() {
+    if (this.glowMat) { this.glowMat.dispose(); this.glowMat = null; }
+    if (this.woodTex) {
+      this.woodTex.map.dispose();
+      this.woodTex.roughness.dispose();
+      this.woodTex = null;
+    }
+    if (this.feltTex) {
+      this.feltTex.map.dispose();
+      this.feltTex.bump.dispose();
+      this.feltTex = null;
+    }
+    if (this.aoRingTex) { this.aoRingTex.dispose(); this.aoRingTex = null; }
     while (this.staticGroup.children.length) {
       const c = this.staticGroup.children.pop();
       this._kill(c);
@@ -222,36 +1426,96 @@ export class Board3D {
     const th = this.themeOf(this.theme);
     const L = window.Ludo;
     const add = (mesh) => { this.staticGroup.add(mesh); return mesh; };
+    // Neon showcase finish: the table rim and safe stars catch the theme colour.
+    const neon = this.theme === 'neon' || this.theme === 'cyberpunk' || this.theme === 'space';
+    this.rim.color.setHex(th.edge);
+    this.rim.intensity = neon ? 34 : 26;
 
-    // table
-    const table = new THREE.Mesh(
-      new THREE.BoxGeometry(18.4, 0.7, 18.4),
-      this.mat('table', th.frame, { roughness: 0.85 })
-    );
-    table.position.y = -0.42;
+    // table: one slab of varnished walnut, the play field dropped into it
+    const wood = this.woodTex = this._woodTextures();
+    const woodMat = new THREE.MeshPhysicalMaterial({
+      map: wood.map, roughnessMap: wood.roughness,
+      // The grain already carries the walnut: the theme tint only leans it.
+      color: new THREE.Color(th.frame).lerp(new THREE.Color(0xffffff), 0.34),
+      roughness: 0.62, metalness: 0.04,
+      clearcoat: 0.82, clearcoatRoughness: 0.28
+    });
+    const table = new THREE.Mesh(this._roundedBox(18.4, 0.7, 18.4, 0.5, 0.14), woodMat);
+    table.position.y = -0.77;
     table.receiveShadow = true;
+    table.castShadow = true;
     add(table);
 
+    // A soft pool of shadow on the floor under the table: without it the table
+    // floats, and a floating board never reads as a real object.
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(26, 26),
+      new THREE.MeshBasicMaterial({
+        map: this._glowTexture(), color: 0x000000, transparent: true,
+        opacity: 0.42, depthWrite: false
+      })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.79;
+    floor.renderOrder = -1;
+    add(floor);
+
+    const feltTex = this.feltTex = this._feltTextures();
     const felt = new THREE.Mesh(
       new THREE.BoxGeometry(16.2, 0.22, 16.2),
-      this.mat('felt', th.felt, { roughness: 0.95 })
+      new THREE.MeshStandardMaterial({
+        color: th.felt, map: feltTex.map, bumpMap: feltTex.bump, bumpScale: 0.012,
+        roughness: 0.99, metalness: 0
+      })
     );
     felt.position.y = -0.13;
     felt.receiveShadow = true;
     add(felt);
 
-    // playing surface
-    const paper = new THREE.Mesh(
-      new THREE.BoxGeometry(15, 0.12, 15),
-      this.mat('paper', th.tile, { roughness: 0.7 })
-    );
-    paper.position.y = -0.02;
-    paper.receiveShadow = true;
-    add(paper);
+    // Contact shading around the field: four gradient strips at the foot of the
+    // frame. Real boards are recessed into their frame, and the eye only believes
+    // that if darkness gathers where the two meet.
+    const shadeTex = this._shadeTexture();
+    const shadeMat = new THREE.MeshBasicMaterial({
+      map: shadeTex, transparent: true, opacity: 0.42, depthWrite: false
+    });
+    const shadeStrip = (rot, x, z) => {
+      const g = new THREE.PlaneGeometry(0.9, 15.1);
+      g.rotateX(-Math.PI / 2);
+      g.rotateY(rot);
+      const m = new THREE.Mesh(g, shadeMat);
+      m.position.set(x, 0.145, z);
+      m.renderOrder = 2;
+      add(m);
+    };
+    shadeStrip(0, -6.85, 0);
+    shadeStrip(Math.PI, 6.85, 0);
+    shadeStrip(-Math.PI / 2, 0, -6.85);
+    shadeStrip(Math.PI / 2, 0, 6.85);
 
-    const tileGeo = new THREE.BoxGeometry(0.94 * CELL, 0.09, 0.94 * CELL);
-    const ivory = this.mat('tile', th.tile, { roughness: 0.55, metalness: 0.02 });
-    const darkTile = this.mat('tileDark', th.tileDark, { roughness: 0.6 });
+    // Playing surface: this is the grout between the tiles, not a sheet beneath
+    // them. Its top face sits 23 mm below the tile tops; level with them, every
+    // cell disappears into the slab and the track reads as one blank sheet.
+    const grout = new THREE.Mesh(
+      new THREE.BoxGeometry(15, 0.2, 15),
+      this.mat('grout' + this.theme,
+        new THREE.Color(th.tile).multiplyScalar(0.44).lerp(new THREE.Color(0x2a1c10), 0.22).getHex(),
+        { roughness: 0.94, metalness: 0 })
+    );
+    grout.position.y = (BASE_Y - 0.023) - 0.1;
+    grout.receiveShadow = true;
+    add(grout);
+
+    const tileGeo = this._tileGeometry();
+    const grid = this.gridTex = this._gridTexture();
+    const glow = neon ? 0.55 : 0.08;
+    // Glazed, like real moulded board tiles: the coat keeps a crisp highlight
+    // running along the bevel even where the key light only grazes a cell.
+    const ivory = this.mat('tile' + this.theme, th.tile, {
+      roughness: 0.42, metalness: 0.04, flatShading: true,
+      clearcoat: 0.35, clearcoatRoughness: 0.3,
+      emissive: th.edge, emissiveMap: grid, emissiveIntensity: glow
+    });
 
     // Tiles are batched per material into InstancedMesh: one draw call per colour
     // instead of one per cell (the board is mostly tiles).
@@ -265,92 +1529,217 @@ export class Board3D {
       for (const b of batches.values()) {
         const inst = new THREE.InstancedMesh(tileGeo, b.material, b.spots.length);
         b.spots.forEach((p, idx) => {
-          m4.makeTranslation(p[0], BASE_Y - 0.045, p[1]);
+          // The tile geometry spans +-bevelThickness around its extruded core,
+          // so its top face is 0.094 above the origin, not TILE_H. Aligning on
+          // TILE_H buried every cell 3 mm under the field slab.
+          m4.makeTranslation(p[0], BASE_Y - 0.094, p[1]);
           inst.setMatrixAt(idx, m4);
         });
         inst.instanceMatrix.needsUpdate = true;
         inst.receiveShadow = true;
         add(inst);
+        // A whisper of per-tile brightness: a hand-cast board is never uniform,
+        // and the variation is what keeps 200 identical cells from reading as
+        // one flat sheet of colour.
+        const tint = new THREE.Color();
+        b.spots.forEach((_, idx) => {
+          tint.setScalar(0.955 + Math.random() * 0.09);
+          inst.setColorAt(idx, tint);
+        });
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
       }
       batches.clear();
     };
 
     // home bases
+    // One halo geometry and one soft occlusion texture for all sixteen sockets:
+    // the dark ring around each lip is what makes the dais curve into the hole.
+    const haloGeo = new THREE.PlaneGeometry(1.85, 1.85);
+    haloGeo.rotateX(-Math.PI / 2);
+    const haloMat = this.mat('wellHalo', 0x000000, {
+      map: this._aoRingTexture(), transparent: true, opacity: 0.34, depthWrite: false
+    });
+    const yardGold = this.mat('yardGold' + this.theme, 0xf0d79a, {
+      roughness: 0.26, metalness: 0.55, envMapIntensity: 1.4,
+      emissive: 0x3a2606, emissiveIntensity: 0.4
+    });
     L.COLORS.forEach((c) => {
       const o = L.BASE_ORIGIN[c];
-      const baseMat = this.mat('base' + c, PAL[c], { roughness: 0.55, metalness: 0.08 });
-      const base = new THREE.Mesh(new THREE.BoxGeometry(6, 0.14, 6), baseMat);
-      base.position.set(o[0] + 3 - 7.5, 0.0, o[1] + 3 - 7.5);
+      const cx = o[0] + 3 - 7.5, cz = o[1] + 3 - 7.5;
+      const baseMat = this.mat('base' + c, PAL[c], { roughness: 0.55, metalness: 0.08, flatShading: true });
+      const base = new THREE.Mesh(this._wellPlate(6, 0.14, 6, 0.16, [[0, 0]], 2.25), baseMat);
+      base.position.set(cx, BASE_Y - 0.14, cz);
       base.receiveShadow = true;
       add(base);
 
-      // ivory inner plate keeps the coloured corner readable but not a flat block
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.07, 4.5), ivory);
-      plate.position.set(o[0] + 3 - 7.5, 0.1, o[1] + 3 - 7.5);
+      // The dais: one cast block in the yard's deep enamel, raised 10 mm over the
+      // track and cut with four real sockets. Deep enamel inside a bright outer
+      // ring is what makes the quadrant read as a plate let into the table
+      // instead of a pale square painted onto a coloured one.
+      const wells = L.BASE_SPOTS.map((s) => [s[0] - 3, s[1] - 3]);
+      const plateTop = BASE_Y + 0.085;
+      const plate = new THREE.Mesh(
+        this._wellPlate(4.5, TILE_H, 4.5, 0.14, wells, 0.66),
+        this.mat('plate' + c + this.theme,
+          new THREE.Color(PAL[c]).lerp(new THREE.Color(th.tile), 0.55).multiplyScalar(0.97).getHex(),
+          { roughness: 0.46, metalness: 0.04, flatShading: true, clearcoat: 0.3, clearcoatRoughness: 0.32 })
+      );
+      plate.position.set(cx, plateTop - TILE_H, cz);
       plate.receiveShadow = true;
       add(plate);
 
-      const padMat = this.mat('pad' + c, DARK[c], { roughness: 0.4, metalness: 0.15 });
-      const padGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.1, 24);
-      L.BASE_SPOTS.forEach((s) => {
-        const pad = new THREE.Mesh(padGeo, padMat);
-        pad.position.set(o[0] + s[0] - 7.5, 0.17, o[1] + s[1] - 7.5);
-        pad.receiveShadow = true;
-        add(pad);
-        const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(0.5, 0.045, 8, 28),
-          this.mat('padRing' + c, 0xffffff, { roughness: 0.3, metalness: 0.1 })
-        );
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.set(o[0] + s[0] - 7.5, 0.23, o[1] + s[1] - 7.5);
-        add(ring);
+      // A gold crest in the middle of the yard: the detail that makes a home
+      // base read as a designed citadel instead of a coloured square.
+      const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), yardGold);
+      crest.position.set(cx, plateTop + 0.075, cz);
+      crest.scale.set(1, 0.5, 1);
+      crest.castShadow = true;
+      add(crest);
+      const crestRing = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.028, 8, 28), yardGold);
+      crestRing.rotation.x = Math.PI / 2;
+      crestRing.position.set(cx, plateTop + 0.004, cz);
+      add(crestRing);
+
+      // Sockets: the hole is cut clean through the dais and a dish is dropped
+      // 50 mm inside it, under a moulded enamel lip. That depth is the whole
+      // effect — a dish level with the plate only ever reads as a printed ring.
+      const socketTint = new THREE.Color(PAL[c]).multiplyScalar(0.3).lerp(new THREE.Color(0x0d0803), 0.5);
+      const wellMat = this.mat('well' + c + this.theme, socketTint.getHex(), {
+        roughness: 0.86, metalness: 0.02, side: THREE.DoubleSide
+      });
+      // The bore is lined with an open tube: without it the cut faces of the dais
+      // are what the player sees, and a bright enamelled tube never reads as a hole.
+      const boreGeo = new THREE.CylinderGeometry(0.645, 0.645, 0.11, 32, 1, true);
+      const floorGeo = new THREE.CircleGeometry(0.68, 32);
+      floorGeo.rotateX(-Math.PI / 2);
+      const floorMat = this.mat('wellFloor' + c + this.theme,
+        new THREE.Color(PAL[c]).multiplyScalar(0.22).lerp(new THREE.Color(0x080502), 0.55).getHex(),
+        { roughness: 0.9, metalness: 0 })
+      const rimGeo = new THREE.TorusGeometry(0.66, 0.045, 10, 40);
+      const rimMat = this.mat('wellRim' + c + this.theme, PAL[c], { roughness: 0.3, metalness: 0.1 });
+      wells.forEach((s) => {
+        const wx = cx + s[0];
+        const wz = cz + s[1];
+        const bore = new THREE.Mesh(boreGeo, wellMat);
+        bore.position.set(wx, WELL_FLOOR + 0.055, wz);
+        bore.receiveShadow = true;
+        add(bore);
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.position.set(wx, WELL_FLOOR + 0.001, wz);
+        floor.receiveShadow = true;
+        add(floor);
+        // the moulded lip: a ring, so the cut edge never reads as a raw boolean
+        const rim = new THREE.Mesh(rimGeo, rimMat);
+        rim.rotation.x = -Math.PI / 2;
+        rim.position.set(wx, plateTop + 0.012, wz);
+        rim.castShadow = true;
+        add(rim);
+        const halo = new THREE.Mesh(haloGeo, haloMat);
+        halo.position.set(wx, plateTop + 0.002, wz);
+        halo.renderOrder = 2;
+        add(halo);
       });
     });
 
     // track
     const startOf = {};
     L.COLORS.forEach((c) => { startOf[L.START[c]] = c; });
-    const chevronMat = this.mat('chev', 0xffffff, { roughness: 0.5, transparent: true, opacity: 0.9 });
-    const safeMat = this.mat('safe', 0xe8b34a, { roughness: 0.3, metalness: 0.75 });
+    // Decorations are inlays, not solids. A cone or an octahedron standing on a
+    // cell floats above the tile, slices through it and reads as a speck of
+    // debris at this camera; a flat shape 3 mm over the tile reads as printing
+    // and can never lift off the board.
+    const flatShape = (shape) => {
+      const g = new THREE.ShapeGeometry(shape, 12);
+      g.rotateX(-Math.PI / 2);
+      return g;
+    };
+    const inlay = (geo, mat, x, z, rot) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x - 7.5, BASE_Y + 0.003, z - 7.5);
+      m.rotation.y = rot || 0;
+      add(m);
+    };
+    const arrowShape = new THREE.Shape();
+    arrowShape.moveTo(-0.26, -0.085);
+    arrowShape.lineTo(0.06, -0.085);
+    arrowShape.lineTo(0.06, -0.19);
+    arrowShape.lineTo(0.29, 0);
+    arrowShape.lineTo(0.06, 0.19);
+    arrowShape.lineTo(0.06, 0.085);
+    arrowShape.lineTo(-0.26, 0.085);
+    arrowShape.closePath();
+    const arrowGeo = flatShape(arrowShape);
+    const starShape = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 0.115 : 0.26, a = Math.PI / 2 + i * Math.PI / 5;
+      const px = Math.cos(a) * r, py = Math.sin(a) * r;
+      if (i === 0) starShape.moveTo(px, py); else starShape.lineTo(px, py);
+    }
+    starShape.closePath();
+    const starGeo = flatShape(starShape);
+    const ivoryArrow = this.mat('arrow' + this.theme, th.tile, { roughness: 0.4 });
+    const safeMat = this.mat('safe' + this.theme, th.edge, {
+      roughness: 0.26, metalness: 0.55, envMapIntensity: 1.5,
+      emissive: th.edge, emissiveIntensity: neon ? 0.45 : 0.12
+    });
     L.TRACK.forEach((cell, i) => {
       const owner = startOf[i];
       cellMesh(cell[0] + 0.5, cell[1] + 0.5,
-        owner ? this.mat('cell' + owner, PAL[owner], { roughness: 0.5 }) : ivory,
+        owner ? this.mat('cell' + this.theme + owner, PAL[owner], {
+          roughness: 0.5, flatShading: true, clearcoat: 0.32, clearcoatRoughness: 0.3,
+          emissive: th.edge, emissiveMap: grid, emissiveIntensity: glow
+        }) : ivory,
         owner ? 'cell' + owner : 'track');
       if (owner) {
         const nx = L.TRACK[(i + 1) % L.TRACK_LEN];
         const ang = Math.atan2(-(nx[1] - cell[1]), nx[0] - cell[0]);
-        const ch = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 3), chevronMat);
-        ch.rotation.z = -Math.PI / 2;
-        ch.rotation.y = ang;
-        ch.position.set(cell[0] + 0.5 - 7.5, BASE_Y + 0.06, cell[1] + 0.5 - 7.5);
-        add(ch);
+        inlay(arrowGeo, ivoryArrow, cell[0] + 0.5, cell[1] + 0.5, ang);
       } else if (L.SAFE.has(i)) {
-        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), safeMat);
-        star.position.set(cell[0] + 0.5 - 7.5, BASE_Y + 0.1, cell[1] + 0.5 - 7.5);
-        star.rotation.y = Math.PI / 4;
-        add(star);
+        inlay(starGeo, safeMat, cell[0] + 0.5, cell[1] + 0.5, Math.PI / 4);
+        if (neon) this._sprite(th.edge, 1.4, cell[0] + 0.5 - 7.5, BASE_Y + 0.09, cell[1] + 0.5 - 7.5, 0.4);
       }
     });
 
-    // home lanes
+    // home lanes: a runway of ivory chevrons pointing at the centre
+    const chevShape = new THREE.Shape();
+    chevShape.moveTo(-0.19, -0.2);
+    chevShape.lineTo(0.02, 0);
+    chevShape.lineTo(-0.19, 0.2);
+    chevShape.lineTo(-0.06, 0.2);
+    chevShape.lineTo(0.15, 0);
+    chevShape.lineTo(-0.06, -0.2);
+    chevShape.closePath();
+    const chevGeo = flatShape(chevShape);
+    const laneChev = this.mat('laneChev' + this.theme, th.tile, { roughness: 0.45 });
+    const laneDir = { red: 0, green: -Math.PI / 2, yellow: Math.PI, blue: Math.PI / 2 };
     L.COLORS.forEach((c) => {
       L.LANES[c].forEach((cell) => {
-        cellMesh(cell[0] + 0.5, cell[1] + 0.5, this.mat('lane' + c, PAL[c], { roughness: 0.45 }), 'lane' + c);
+        cellMesh(cell[0] + 0.5, cell[1] + 0.5, this.mat('lane' + this.theme + c, PAL[c], {
+          roughness: 0.45, flatShading: true, clearcoat: 0.32, clearcoatRoughness: 0.3,
+          emissive: th.edge, emissiveMap: grid, emissiveIntensity: glow
+        }), 'lane' + c);
+        inlay(chevGeo, laneChev, cell[0] + 0.5, cell[1] + 0.5, laneDir[c]);
       });
     });
     flushTiles();
 
-    // centre: four triangles + gold medal
+    // centre: four inlaid triangles around a stepped gold seal
     const tri = (pts, color) => {
       const shape = new THREE.Shape();
       shape.moveTo(pts[0][0], pts[0][1]);
       shape.lineTo(pts[1][0], pts[1][1]);
       shape.lineTo(pts[2][0], pts[2][1]);
-      const g = new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: false });
-      const m = new THREE.Mesh(g, this.mat('ctr' + color, PAL[color], { roughness: 0.45 }));
+      shape.closePath();
+      const g = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.05, bevelEnabled: true, bevelThickness: 0.01,
+        bevelSize: 0.01, bevelSegments: 2, curveSegments: 4
+      });
+      const m = new THREE.Mesh(g, this.mat('ctr' + color + this.theme, PAL[color], {
+        roughness: 0.38, metalness: 0.06, flatShading: true
+      }));
       m.rotation.x = Math.PI / 2;
-      m.position.set(0, BASE_Y + 0.02, 0);
+      m.position.set(0, BASE_Y + 0.002, 0);
+      m.receiveShadow = true;
       add(m);
     };
     tri([[-1.5, -1.5], [-1.5, 1.5], [0, 0]], 'red');
@@ -358,30 +1747,75 @@ export class Board3D {
     tri([[1.5, -1.5], [1.5, 1.5], [0, 0]], 'yellow');
     tri([[-1.5, 1.5], [1.5, 1.5], [0, 0]], 'blue');
 
-    const medal = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.55, 0.55, 0.12, 28),
-      this.mat('gold', th.edge, { roughness: 0.22, metalness: 0.9 })
-    );
-    medal.position.set(0, BASE_Y + 0.1, 0);
-    add(medal);
+    // The seal is two cast steps with a moulded seam, not one flat puck. Gold is
+    // metal: at 0.9 metalness it mirrors this deliberately dark room and turns
+    // brown, so it is kept pale in colour and only half metallic.
+    const sealColor = new THREE.Color(th.edge).lerp(new THREE.Color(0xfff1cb), 0.38);
+    const sealGold = this.mat('sealGold' + this.theme, sealColor.getHex(), {
+      roughness: 0.24, metalness: 0.55, envMapIntensity: 1.5,
+      emissive: 0x3d2707, emissiveIntensity: 0.45
+    });
+    const sealStep = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.94, 0.07, 48), sealGold);
+    sealStep.position.set(0, 0.12, 0);
+    sealStep.castShadow = true;
+    sealStep.receiveShadow = true;
+    add(sealStep);
+    const sealTop = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.76, 0.06, 44), sealGold);
+    sealTop.position.set(0, MEDAL_TOP - 0.03, 0);
+    sealTop.castShadow = true;
+    add(sealTop);
+    const sealSeam = new THREE.Mesh(new THREE.TorusGeometry(0.755, 0.026, 10, 48), sealGold);
+    sealSeam.rotation.x = Math.PI / 2;
+    sealSeam.position.set(0, 0.155, 0);
+    add(sealSeam);
+    if (neon) this._sprite(th.edge, 3.1, 0, MEDAL_TOP + 0.02, 0, 0.45);
 
-    // frame: four bars + gold trim
-    const frameMat = this.mat('frame', th.frame, { roughness: 0.7 });
-    const trimMat = this.mat('trim', th.edge, { roughness: 0.24, metalness: 0.85 });
+    // frame: four bars of the same walnut + gold trim
+    const frameMat = woodMat;
+    // Metals live or die by their reflection: the scene-wide environment is kept
+    // low so enamel colours stay true, so each metal opts into more of it.
+    const trimMat = this.mat('trim', th.edge, {
+      roughness: 0.2, metalness: 0.6, envMapIntensity: 1.5,
+      emissive: th.edge, emissiveIntensity: neon ? 0.45 : 0.08
+    });
     const bar = (w, d, x, z) => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.62, d), frameMat);
-      b.position.set(x, 0.08, z);
+      const b = new THREE.Mesh(this._roundedBox(w, 0.62, d, 0.28, 0.085), frameMat);
+      b.position.set(x, -0.23, z);
       b.castShadow = true;
       b.receiveShadow = true;
       add(b);
-      const t = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.09, d + 0.04), trimMat);
-      t.position.set(x, 0.44, z);
+      // A slim brass inlay down the middle of each rail: a 1-unit brass cap
+      // turns the whole table into a gold picture frame.
+      const alongX = w > d;
+      const t = new THREE.Mesh(this._roundedBox(
+        alongX ? w - 0.32 : 0.44, 0.09, alongX ? 0.44 : d - 0.32, 0.14, 0.03
+      ), trimMat);
+      t.position.set(x, 0.395, z);
       add(t);
     };
     bar(16.6, 1.0, 0, -7.8);
     bar(16.6, 1.0, 0, 7.8);
     bar(1.0, 16.6, -7.8, 0);
     bar(1.0, 16.6, 7.8, 0);
+
+    // brass corner posts with a cut gem each: the four points that make a table
+    // look milled and finished rather than assembled from four boxes.
+    const postMat = this.mat('post', th.edge, { roughness: 0.18, metalness: 0.6, envMapIntensity: 1.5 });
+    const gemMat = this.mat('postGem', th.edge, {
+      roughness: 0.1, metalness: 0.6, envMapIntensity: 1.5,
+      emissive: th.edge, emissiveIntensity: 0.35
+    });
+    [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.25, 0.3, 12), postMat);
+      post.position.set(sx * 7.92, 0.52, sz * 7.92);
+      post.castShadow = true;
+      add(post);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0), gemMat);
+      gem.position.set(sx * 7.92, 0.74, sz * 7.92);
+      gem.rotation.y = Math.PI / 4;
+      gem.castShadow = true;
+      add(gem);
+    }));
 
     this.dirty = true;
   }
@@ -394,58 +1828,50 @@ export class Board3D {
   }
 
   /* ---------------- pawns ---------------- */
+  _addCharacter(g, m, material, trim) {
+    return addCharacter(THREE, g, m, material, trim, this.mat.bind(this));
+  }
+
   makePawn(c, i, pos, skin) {
-    const shape = (skin && skin.pawn) || 'classic';
-    const finish = (skin && skin.finish) || 'glossy';
-    const material = this.mat('pawn' + c + finish, PAL[c], {
-      roughness: finish === 'matte' ? 0.85 : finish === 'chrome' ? 0.18 : 0.32,
-      metalness: finish === 'chrome' ? 0.9 : finish === 'gold' ? 0.7 : 0.06,
-      emissive: 0x000000
+    // The board uses one consistent cavalry unit: horse + mounted knight.
+    // Do not create the legacy character/pawn families on the 3D board.
+    const p = createKnightPawn(THREE, c, i, skin, this.mat.bind(this), {
+      pos, finish: window.Ludo.FINISH
     });
-    const trim = this.mat('pawnTrim' + c, DARK[c], { roughness: 0.5 });
-
-    const g = new THREE.Group();
-    g.userData.ludo = { c, i };
-
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.16, 20), trim);
-    base.position.y = 0.08;
-    base.castShadow = true;
-    g.add(base);
-
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.34, 0.62, 18), material);
-    body.position.y = 0.47;
-    body.castShadow = true;
-    g.add(body);
-
-    let head;
-    if (shape === 'gem') head = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), material);
-    else if (shape === 'rook') head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.4, 0.44), material);
-    else if (shape === 'orb') head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), material);
-    else if (shape === 'crown') head = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.38, 6), material);
-    else head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), material);
-    head.position.y = shape === 'crown' ? 0.98 : 0.94;
-    head.castShadow = true;
-    g.add(head);
-
-    if (shape === 'classic' || shape === 'orb') {
-      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.05, 8, 20), trim);
-      collar.rotation.x = Math.PI / 2;
-      collar.position.y = 0.76;
-      g.add(collar);
-    }
-
+    this.tokenGroup.add(p.g);
+    // Soft contact shadow: a radial gradient, not a cut-out disc, so the piece
+    // looks touched down into the surface instead of pasted over it.
     const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.46, 20),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false })
+      new THREE.PlaneGeometry(1.5, 1.5),
+      new THREE.MeshBasicMaterial({
+        map: this._glowTexture(), color: 0x000000, transparent: true,
+        opacity: 0.5, depthWrite: false
+      })
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = BASE_Y + 0.005;
     shadow.renderOrder = 1;
     this.root.add(shadow);
-    this.tokenGroup.add(g);
-    g.position.y = BASE_Y;
+    p.shadow = shadow;
+    p.g.position.y = BASE_Y;
+    p.g.rotation.x = 0;
+    return p;
+  }
 
-    return { c, i, pos, g, head, shadow, scale: pos === window.Ludo.FINISH ? 0.72 : 1 };
+  /* Which way a piece faces. The heading comes from the two cells around the
+     token, read through the shared board adapter, so a different map path turns
+     the horse by itself: no table of angles to keep in step with the track. */
+  _heading(color, pos, ti) {
+    const ad = A();
+    const fin = window.Ludo.FINISH;
+    let a, b;
+    if (pos > 0 && pos <= fin) { a = ad.coord(color, pos - 1, ti); b = ad.coord(color, pos, ti); }
+    else if (pos >= 0 && pos < fin) { a = ad.coord(color, pos, ti); b = ad.coord(color, pos + 1, ti); }
+    else { a = ad.coord(color, -1, ti); b = ad.coord(color, 0, ti); } // in the yard: face the way out
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    if (!dx && !dz) return 0;
+    // The horse model looks down +Z, so this yaw points its head along travel.
+    return Math.atan2(dx, dz);
   }
 
   layout() {
@@ -454,6 +1880,8 @@ export class Board3D {
       const t = this.tokens[key];
       const xy = A().coord(t.c, t.pos, t.i);
       this._placeAt(t, xy[0], xy[1], 0);
+      t.yaw = this._heading(t.c, t.pos, t.i);
+      t.g.rotation.y = t.yaw;
       t.scale = t.pos === L.FINISH ? 0.72 : 1;
       t.g.scale.setScalar(t.scale);
     });
@@ -463,15 +1891,27 @@ export class Board3D {
   _placeAt(t, cellX, cellY, lift) {
     const x = cellX - 7.5;
     const z = cellY - 7.5;
-    // a pawn in its base stands on the raised pad, not on the tile
-    const ground = BASE_Y + (t.pos === -1 ? 0.11 : 0);
+    // A pawn in its yard stands on the floor of its socket, ten centimetres
+    // under the dais: one shared ground for every surface is what made the yard
+    // pieces hover over their own wells.
+    const ground = t.pos === -1 ? WELL_FLOOR : BASE_Y;
+    // A token sunk in a socket must not cast: the light clears the lip and drops
+    // its silhouette onto the plate beside the hole, where it reads as a stain.
+    const cast = t.pos !== -1;
+    if (t.cast !== cast) {
+      t.cast = cast;
+      t.g.traverse((o) => { if (o.isMesh) o.castShadow = cast; });
+    }
     t.g.position.set(x, ground + lift, z);
-    t.shadow.position.set(x, BASE_Y + 0.006, z);
+    t.shadow.position.set(x, ground + 0.006, z);
     t.shadow.scale.setScalar(Math.max(0.4, 1 - lift * 0.6));
   }
 
+  /* Pawns are built in small slices, a few per frame, so the main thread keeps
+     answering clicks and painting the table while the 16 pieces are made. */
   build(snap, skins) {
     this.epoch++;
+    const ep = this.epoch;
     Object.keys(this.tokens).forEach((k) => {
       const t = this.tokens[k];
       this._kill(t.g);
@@ -479,11 +1919,26 @@ export class Board3D {
     });
     this.tokens = {};
     this.skins = skins || {};
+    this._building = true;
+    const sig = JSON.stringify(snap);
+    const jobs = [];
     Object.keys(snap).forEach((c) => {
       const skin = this.skins[c] || null;
-      for (let i = 0; i < 4; i++) this.tokens[c + i] = this.makePawn(c, i, snap[c][i], skin);
+      for (let i = 0; i < 4; i++) jobs.push(() => { this.tokens[c + i] = this.makePawn(c, i, snap[c][i], skin); });
     });
-    this.layout();
+    const run = (from) => {
+      if (this.disposed || ep !== this.epoch) return;
+      const t0 = now();
+      let n = from;
+      while (n < jobs.length && now() - t0 < 6) { jobs[n++](); }
+      if (n < jobs.length) { requestAnimationFrame(() => run(n)); return; }
+      this._building = false;
+      this.layout();
+      // A newer state may have arrived while the pieces were being made: place
+      // it now instead of leaving the board on the older snapshot.
+      if (this.snap && JSON.stringify(this.snap) !== sig) this.build(this.snap, this.skins);
+    };
+    run(0);
   }
 
   setSkins(skins) {
@@ -554,6 +2009,14 @@ export class Board3D {
 
   setTurn(color) {
     this.turnColor = color;
+    if (this.turnRing) {
+      this.turnRing.visible = !!color;
+      if (color) {
+        const o = window.Ludo.BASE_ORIGIN[color];
+        this.turnRing.position.set(o[0] + 3 - 7.5, 0, o[1] + 3 - 7.5);
+        this.turnMat.color.setHex(PAL[color]);
+      }
+    }
     this.dirty = true;
   }
 
@@ -561,6 +2024,7 @@ export class Board3D {
   _tween(dur, fn, ease) {
     return new Promise((resolve) => {
       this.anims.push({ t0: now(), dur, fn, ease: ease || easeOut, resolve });
+      this._scheduleRender();
     });
   }
 
@@ -577,27 +2041,18 @@ export class Board3D {
   }
 
   _loop(t) {
+    this._raf = 0;
     if (this.disposed) return;
-    this._raf = requestAnimationFrame(this._loop);
-    if (document.visibilityState === 'hidden') return;
+    // Hidden tab: stop drawing but leave the board dirty, so _resume() can pick
+    // the loop up again when the page becomes visible.
+    if (document.visibilityState === 'hidden') { this._dirty = true; return; }
     this._advance(t || now());
-    if (this._shake > 0) {
-      this._shake = Math.max(0, this._shake - 0.012);
-      const s = this._shake;
-      this.camera.position.x = (Math.random() - 0.5) * s;
-      this.camera.position.y = 23 + (Math.random() - 0.5) * s;
-      this._shaking = true;
-      this.dirty = true;
-    } else if (this._shaking) {
-      this._shaking = false;
-      this.camera.position.set(0, 23, 21.5);
-      this.camera.lookAt(0, 0.6, 0);
-      this.dirty = true;
+    if (this.dirty) {
+      this._dirty = false;
+      this.renderer.render(this.scene, this.activeCamera || this.camera);
     }
-    if (this.dirty || this.anims.length) {
-      this.dirty = false;
-      this.renderer.render(this.scene, this.camera);
-    }
+    // Keep RAF alive only while a tween is genuinely in progress.
+    if (this.anims.length) this._scheduleRender();
   }
 
   /* ---------------- movement ---------------- */
@@ -611,19 +2066,25 @@ export class Board3D {
       const a = A().coord(mv.c, from, mv.i);
       const b = A().coord(mv.c, step, mv.i);
       t.pos = step;
+      // The horse turns into the step it takes, then keeps that heading.
+      const yaw = this._heading(mv.c, step, mv.i);
+      t.yaw = yaw;
       await this._tween(STEP, (p) => {
         const x = a[0] + (b[0] - a[0]) * p;
         const z = a[1] + (b[1] - a[1]) * p;
         this._placeAt(t, x, z, Math.sin(Math.PI * p) * 0.38);
-        t.g.rotation.y = Math.sin(Math.PI * p) * 0.5;
+        t.g.rotation.y = yaw + Math.sin(Math.PI * p) * 0.14;
       }, easeInOut);
       if (ep !== this.epoch) return;
       this._placeAt(t, b[0], b[1], 0);
-      t.g.rotation.y = 0;
+      t.g.rotation.y = yaw;
       if (this.onStep) this.onStep(mv, step);
+      this._sound('hoof');
     }
     if (mv.to === window.Ludo.FINISH) {
-      this._burst(A().coord(mv.c, window.Ludo.FINISH, mv.i), 0xffe9a6, 10);
+      const home = A().coord(mv.c, window.Ludo.FINISH, mv.i);
+      this._burst(home, 0xffe9a6, 10);
+      this._shockwave(home, 0x00e5ff);
       if (this.onFinish) this.onFinish(mv);
     }
   }
@@ -649,94 +2110,397 @@ export class Board3D {
     }
   }
 
-  /* Cartoon mallet: anticipation, swing, impact squash, victim sent home. */
-  async _smash(att, caps, ep) {
-    if (!att) return;
-    const t = this.tokens[att.c + att.i];
-    if (!t) return;
-    const av = A().coord(att.c, att.to == null ? att.from : att.to, att.i);
-    const victim = caps[0];
-    const vv = A().coord(victim.c, victim.from, victim.i);
-    const aim = Math.atan2(-(vv[1] - av[1]), vv[0] - av[0]);
-
-    const pivot = new THREE.Group();
-    pivot.position.set(av[0] - 7.5, BASE_Y + 0.9, av[1] - 7.5);
-    const handle = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.055, 0.055, 1.15, 10),
-      this.mat('handle', 0xa97a3c, { roughness: 0.6 })
-    );
-    handle.position.y = 0.5;
-    const head = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.22, 0.22, 0.42, 16),
-      this.mat('mallet', 0xe8b34a, { roughness: 0.25, metalness: 0.85 })
-    );
-    head.position.y = 1.05;
-    head.rotation.x = Math.PI / 2;
-    pivot.add(handle, head);
-    pivot.rotation.y = aim;
-    pivot.rotation.z = -1.9;
-    pivot.scale.setScalar(0.01);
-    this.fxGroup.add(pivot);
-
-    await this._tween(180, (p) => {
-      pivot.scale.setScalar(0.01 + 0.99 * p);
-      pivot.rotation.z = -1.9 + 0.35 * p;
-    }, easeOut);
-    await sleep(90);
-    await this._tween(150, (p) => { pivot.rotation.z = -1.55 + 1.7 * p; }, easeInOut);
-    if (ep !== this.epoch) { this._kill(pivot); return; }
-
-    if (this.onCapture) this.onCapture(caps, att);
-    this._burst(vv, 0xfff2a8, 12);
-    this._shake = 0.18;
-    await this._tween(160, (p) => { pivot.rotation.z = 0.15 - 0.1 * p; pivot.scale.setScalar(1 - 0.25 * p); });
-    await sleep(60);
-    await this._tween(120, (p) => { pivot.scale.setScalar(0.75 - 0.75 * p); }).then(() => this._kill(pivot));
-
-    caps.forEach((cp) => {
-      const t2 = this.tokens[cp.c + cp.i];
-      if (!t2) return;
-      t2.g.scale.set(1.15, 0.7, 1.15); // squash on impact
+  _shockwave(xy, color) {
+    const mat = new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity: 0.85, side: THREE.DoubleSide,
+      depthWrite: false, blending: THREE.AdditiveBlending
     });
-    await sleep(240);
-    if (ep !== this.epoch) return;
-    await Promise.all(caps.map((cp) => {
-      const t2 = this.tokens[cp.c + cp.i];
-      if (!t2) return Promise.resolve();
-      const from = A().coord(cp.c, cp.from, cp.i);
-      const to = A().coord(cp.c, -1, cp.i);
-      t2.pos = -1;
-      return this._tween(620, (p) => {
-        const x = from[0] + (to[0] - from[0]) * p;
-        const z = from[1] + (to[1] - from[1]) * p;
-        const lift = Math.sin(Math.PI * p) * 1.6;
-        this._placeAt(t2, x, z, lift);
-        t2.g.rotation.z = p * Math.PI * 2;
-        if (p > 0.9) t2.g.scale.setScalar(1 + (1 - p) * 2);
-      }, easeInOut).then(() => {
-        t2.g.rotation.z = 0;
-        t2.g.scale.setScalar(1);
-        this._placeAt(t2, to[0], to[1], 0);
-      });
-    }));
-    if (ep === this.epoch) this.layout();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.34, 32), mat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(xy[0] - 7.5, BASE_Y + 0.14, xy[1] - 7.5);
+    this.fxGroup.add(ring);
+    this._tween(420, (p) => {
+      ring.scale.setScalar(1 + p * 4);
+      mat.opacity = 0.85 * (1 - p);
+    }).then(() => { this._kill(ring); mat.dispose(); });
   }
 
+  /* ---------------- cinematic duel ----------------
+     A capture is a presentation event. The server has already moved the
+     attacker and sent the victim home; nothing below decides or changes a rule,
+     and the logical position of every token is restored by layout() at the end.
+
+     The fight runs through DUEL_STATES in order. Every state has a fixed
+     duration, a guard timeout cancels a stuck scene, and _endDuel always runs
+     (even on error) so the board can never stay busy or locked.
+  */
+  _cav(t) { return t && t.g && t.g.userData ? t.g.userData.cavalry : null; }
+
+  _sound(name, arg) {
+    const S = window.Sound;
+    if (!S || typeof S[name] !== 'function') return;
+    try { S[name](arg); } catch (e) { /* audio is optional */ }
+  }
+
+  _setPose(t, o) {
+    const c = this._cav(t);
+    if (!c) return;
+    if (c.neck) c.neck.rotation.x = o.neck || 0;
+    if (c.head) c.head.rotation.x = o.head || 0;
+    if (c.tailPivot) c.tailPivot.rotation.x = o.tail || 0;
+    if (c.rider) { c.rider.rotation.x = o.lean || 0; c.rider.rotation.y = o.twist || 0; }
+    if (c.swordPivot) {
+      c.swordPivot.rotation.z = o.sz == null ? -0.48 : o.sz;
+      c.swordPivot.rotation.x = o.sx || 0;
+    }
+    if (c.arms) c.arms.forEach((arm) => { arm.rotation.x = o.arm || 0; });
+    this.dirty = true;
+  }
+
+  _poseMix(t, a, b, p) {
+    const out = {};
+    for (const k of DUEL_KEYS) {
+      const x = a[k] || 0, y = b[k] || 0;
+      out[k] = x + (y - x) * p;
+    }
+    this._setPose(t, out);
+  }
+
+  _poseTween(t, from, to, dur) {
+    const a = from || DUEL_POSE.rest, b = to || DUEL_POSE.rest;
+    return this._tween(dur, (p) => this._poseMix(t, a, b, p), easeInOut);
+  }
+
+  /* Four legs, two diagonal pairs: the gait a walking horse actually uses. */
+  _legs(t, phase, amp) {
+    const c = this._cav(t);
+    if (!c || !c.legs) return;
+    c.legs.forEach((L, idx) => {
+      const off = idx === 0 || idx === 3 ? 0 : Math.PI;
+      const s = Math.sin(phase + off);
+      L.hip.rotation.x = s * amp;
+      L.knee.rotation.x = Math.max(0, -s) * amp * 1.5;
+    });
+  }
+
+  _shadowFollow(t) {
+    if (!t.shadow) return;
+    t.shadow.position.set(t.g.position.x, BASE_Y + 0.006, t.g.position.z);
+  }
+
+  /* World position of the blade tip, so sparks land where the steel meets. */
+  _bladeTip(t) {
+    const c = this._cav(t);
+    if (!c || !c.swordPivot) return null;
+    c.swordPivot.updateWorldMatrix(true, false);
+    return new THREE.Vector3(0, 0.62, 0).applyMatrix4(c.swordPivot.matrixWorld);
+  }
+
+  _sparks(world, n, color) {
+    if (!this._sparkGeo) this._sparkGeo = new THREE.OctahedronGeometry(0.05, 0);
+    if (!this._sparkMats) this._sparkMats = new Map();
+    const hex = color || 0xffe6a0;
+    let mat = this._sparkMats.get(hex);
+    if (!mat) {
+      mat = new THREE.MeshBasicMaterial({
+        color: hex, transparent: true, opacity: 0.95,
+        depthWrite: false, blending: THREE.AdditiveBlending
+      });
+      this._sparkMats.set(hex, mat);
+    }
+    const at = this.fxGroup.worldToLocal(world.clone());
+    for (let k = 0; k < (n || 8); k++) {
+      const m = new THREE.Mesh(this._sparkGeo, mat);
+      m.position.copy(at);
+      m.renderOrder = 5;
+      this.fxGroup.add(m);
+      const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.8 + 0.25, Math.random() - 0.5).normalize();
+      const reach = 0.32 + Math.random() * 0.45;
+      const spin = Math.random() * 3;
+      this._tween(340, (p) => {
+        m.position.set(
+          at.x + dir.x * reach * p,
+          at.y + dir.y * reach * p - 1.1 * p * p,
+          at.z + dir.z * reach * p
+        );
+        m.scale.setScalar(1 - p * 0.85);
+        m.rotation.y = spin * p;
+      }, easeOut).then(() => { if (m.parent) m.parent.remove(m); });
+    }
+    this.dirty = true;
+  }
+
+  _sparksBetween(a, b, n) {
+    const p = this._bladeTip(a);
+    const q = this._bladeTip(b);
+    if (!p && !q) return;
+    const at = p && q ? p.clone().add(q).multiplyScalar(0.5) : (p || q);
+    this._sparks(at, n);
+  }
+
+  _knock(t, axis, dist) {
+    const d = axis.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.root.rotation.y).multiplyScalar(dist);
+    const from = t.g.position.clone();
+    const to = from.clone().add(d);
+    return this._tween(150, (p) => {
+      t.g.position.lerpVectors(from, to, p);
+      this._shadowFollow(t);
+    }, easeOut);
+  }
+
+  _cineSet(pos, look) {
+    this._cineLook.copy(look);
+    this.cine.position.copy(pos);
+    this.cine.lookAt(this._cineLook);
+    this.activeCamera = this.cine;
+    this.dirty = true;
+  }
+
+  _cineTo(pos, look, dur) {
+    const p0 = this.cine.position.clone(), l0 = this._cineLook.clone();
+    if (this.activeCamera !== this.cine) { this._cineSet(pos, look); return Promise.resolve(); }
+    return this._tween(dur || 300, (p) => {
+      this.cine.position.lerpVectors(p0, pos, p);
+      this._cineLook.lerpVectors(l0, look, p);
+      this.cine.lookAt(this._cineLook);
+      this.dirty = true;
+    }, easeInOut);
+  }
+
+  _cue(ms, fn) {
+    const id = setTimeout(() => { if (!this.disposed && this._duelOn) { try { fn(); } catch (e) { /* optional */ } } }, ms);
+    this._cues.push(id);
+    return id;
+  }
+
+  /* The only place a duel ends. Idempotent, and it always releases the scene. */
+  _endDuel(aT, dT) {
+    if (!this._duelOn) return;
+    this._duelOn = false;
+    this._duelAbort = false;
+    this._cues.forEach(clearTimeout);
+    this._cues = [];
+    // Release any tween still waiting so no await stays pending.
+    const pending = this.anims.slice();
+    this.anims = [];
+    pending.forEach((a) => { try { a.resolve(); } catch (e) { /* ignore */ } });
+    // Sparks and dust belong to the duel; the board never keeps them.
+    if (this.fxGroup) {
+      this.fxGroup.children.slice().forEach((o) => {
+        if (o.material && this._sparkMats && [...this._sparkMats.values()].indexOf(o.material) >= 0) this.fxGroup.remove(o);
+      });
+    }
+    // The map camera object never moved, so this returns to the exact shot.
+    this.activeCamera = this.camera;
+    [aT, dT].forEach((t) => {
+      if (!t) return;
+      this._setPose(t, DUEL_POSE.rest);
+      this._legs(t, 0, 0);
+      const c = this._cav(t);
+      if (c && c.horse) { c.horse.rotation.set(0, 0, 0); c.horse.position.y = 0.04; }
+      t.g.rotation.z = 0;
+      t.g.rotation.x = 0;
+      if (t.shadow) t.shadow.visible = true;
+    });
+    if (dT) dT.pos = -1;
+    this.duelState = 'IDLE';
+    if (!this.disposed) this.layout();
+    this.dirty = true;
+  }
+
+  async _duel(att, caps, ep) {
+    const victim = caps && caps[0];
+    const aT = att ? this.tokens[att.c + att.i] : null;
+    const dT = victim ? this.tokens[victim.c + victim.i] : null;
+    if (!att || !victim || !aT || !dT) return;
+    if (this._duelOn) return;
+    // One confirmed capture, one duel: a repeated event is ignored here.
+    const key = [att.c, att.i, att.from, att.to, victim.c, victim.i, victim.from].join('-');
+    if (this._duelSeen.has(key)) return;
+    this._duelSeen.add(key);
+    if (this._duelSeen.size > 64) this._duelSeen.delete(this._duelSeen.values().next().value);
+    if (!this._cav(aT) || !this._cav(dT)) return;
+
+    this._duelOn = true;
+    this._duelAbort = false;
+    this._cues = [];
+    const stop = () => this._duelAbort || !this._duelOn || this.disposed || ep !== this.epoch;
+    const guard = setTimeout(() => { this._duelAbort = true; }, 9000);
+    const P = DUEL_POSE;
+
+    try {
+      // Geometry of the fight, in world space: where the two stand, the line
+      // between them, and the point they will meet at.
+      this.root.updateMatrixWorld(true);
+      const aw = aT.g.getWorldPosition(new THREE.Vector3()); aw.y = 0;
+      const dw = dT.g.getWorldPosition(new THREE.Vector3()); dw.y = 0;
+      const axis = dw.clone().sub(aw);
+      if (axis.lengthSq() < 1e-6) axis.set(0, 0, 1);
+      axis.normalize();
+      const side = new THREE.Vector3(-axis.z, 0, axis.x);
+      const mid = aw.clone().add(dw).multiplyScalar(0.5); mid.y = 0.42;
+      const gap = 1.05;                       // horses stop short: no interpenetration
+      const aStop = mid.clone().addScaledVector(axis, -gap);
+      const dStop = mid.clone().addScaledVector(axis, gap);
+      const toLocal = (w) => {
+        const v = this.root.worldToLocal(w.clone());
+        v.y = aT.g.position.y;
+        return v;
+      };
+      const aLocal = toLocal(aStop), dLocal = toLocal(dStop);
+      const aYaw = Math.atan2(axis.x, axis.z) - this.root.rotation.y;
+      const dYaw = Math.atan2(-axis.x, -axis.z) - this.root.rotation.y;
+      const camAt = (s, h, ahead) => mid.clone()
+        .addScaledVector(side, s)
+        .addScaledVector(axis, ahead || 0)
+        .setY(mid.y + h);
+      const look = (h) => new THREE.Vector3(mid.x, mid.y + (h == null ? 0.6 : h), mid.z);
+
+      // 1 · COMBAT_PREPARE — turn to face, draw steel, take guard
+      this.duelState = 'COMBAT_PREPARE';
+      this._cineSet(camAt(6.6, 3.4, 1.6), look(0.75));
+      this._sound('draw');
+      const aY0 = aT.g.rotation.y, dY0 = dT.g.rotation.y;
+      await this._tween(460, (p) => {
+        aT.g.rotation.y = aY0 + (aYaw - aY0) * p;
+        dT.g.rotation.y = dY0 + (dYaw - dY0) * p;
+        this._poseMix(aT, P.rest, P.ready, p);
+        this._poseMix(dT, P.rest, P.guard, p);
+      }, easeInOut);
+      if (stop()) return;
+
+      // 2 · APPROACH — both ride in and stop at the gap
+      this.duelState = 'APPROACH';
+      this._cineTo(camAt(5.6, 2.8, 0.8), look(0.7), 340);
+      this._sound('gallop');
+      this._cue(360, () => this._sound('gallop'));
+      const aP0 = aT.g.position.clone(), dP0 = dT.g.position.clone();
+      await this._tween(700, (p) => {
+        aT.g.position.lerpVectors(aP0, aLocal, p);
+        dT.g.position.lerpVectors(dP0, dLocal, p);
+        this._shadowFollow(aT);
+        this._shadowFollow(dT);
+        this._legs(aT, p * Math.PI * 7, 0.55);
+        this._legs(dT, p * Math.PI * 7 + Math.PI * 0.6, 0.5);
+        this._poseMix(aT, P.ready, P.windup, p * 0.4);
+        this._poseMix(dT, P.guard, P.block, p * 0.4);
+      }, easeInOut);
+      if (stop()) return;
+      this._legs(aT, 0, 0);
+      this._legs(dT, 0, 0);
+
+      // 3 · SWORD_CLASH — three exchanges, each with a real contact point
+      this.duelState = 'SWORD_CLASH';
+      this._cineTo(camAt(4.2, 2.2, 0.3), look(0.7), 300);
+      await this._poseTween(aT, P.windup, P.strike, 170);
+      this._sparksBetween(aT, dT, 9);
+      this._sound('clash');
+      this._knock(dT, axis, 0.16);
+      await Promise.all([
+        this._poseTween(dT, P.block, P.guard, 220),
+        this._poseTween(aT, P.strike, P.ready, 220)
+      ]);
+      if (stop()) return;
+      await this._poseTween(dT, P.guard, P.strike, 180);
+      this._sparksBetween(dT, aT, 6);
+      this._sound('block');
+      this._knock(aT, axis, -0.1);
+      await Promise.all([
+        this._poseTween(aT, P.ready, P.block, 200),
+        this._poseTween(dT, P.strike, P.guard, 200)
+      ]);
+      if (stop()) return;
+
+      // 4 · FINAL_ATTACK — wind up, then the decisive blow
+      this.duelState = 'FINAL_ATTACK';
+      this._cineTo(camAt(4.6, 2.0, 1.6), look(0.75), 300);
+      await this._poseTween(aT, P.ready, P.windup, 260);
+      if (stop()) return;
+      const aCav = this._cav(aT);
+      if (aCav && aCav.horse) {
+        this._tween(220, (p) => {
+          aCav.horse.rotation.x = -0.3 * p;
+          aCav.horse.position.y = 0.04 + 0.06 * p;
+        }, easeOut);
+      }
+      await this._poseTween(aT, P.windup, P.strike, 190);
+      this._sparksBetween(aT, dT, 14);
+      this._sound('strike');
+      if (this.onCapture) this.onCapture(caps, att);
+      this._knock(dT, axis, 0.3);
+      if (aCav && aCav.horse) this._tween(240, (p) => { aCav.horse.rotation.x = -0.3 * (1 - p); }, easeInOut);
+
+      // 5 · HIT_REACTION — the defender takes the hit
+      this.duelState = 'HIT_REACTION';
+      this._cineTo(camAt(4.2, 1.9, -1.2), look(0.7), 320);
+      this._sound('thud', 1);
+      await Promise.all([
+        this._poseTween(dT, P.guard, P.hurt, 260),
+        this._tween(260, (p) => {
+          dT.g.rotation.z = 0.3 * p;
+          dT.g.rotation.x = -0.12 * p;
+        }, easeOut)
+      ]);
+      if (stop()) return;
+      await sleep(120);
+      if (stop()) return;
+
+      // 6 · FALL — the horse and rider go down together and settle on the tile
+      this.duelState = 'FALL';
+      this._cineTo(camAt(5.4, 2.5, 0.3), look(0.5), 340);
+      this._sound('fall');
+      const fallFrom = dT.g.position.clone();
+      await this._tween(760, (p) => {
+        this._poseMix(dT, P.hurt, P.fall, p);
+        dT.g.rotation.z = 0.3 + 1.05 * p;
+        dT.g.rotation.x = -0.12 - 0.1 * p;
+        // Lift as the body turns over, so no part can pass through the board.
+        dT.g.position.set(fallFrom.x, fallFrom.y + 0.34 * p, fallFrom.z);
+        this._shadowFollow(dT);
+      }, easeInOut);
+      if (stop()) return;
+      const dustAt = dT.g.getWorldPosition(new THREE.Vector3());
+      dustAt.y = BASE_Y + 0.06;
+      this._sparks(dustAt, 8, 0xcfc2a8);
+      await sleep(140);
+      if (stop()) return;
+
+      // 7 · CLEANUP — the captured piece leaves the scene in place
+      this.duelState = 'CLEANUP';
+      this._cineTo(camAt(6.6, 3.3, 1.4), look(0.8), 380);
+      const s0 = dT.g.scale.clone();
+      await this._tween(280, (p) => {
+        dT.g.scale.copy(s0).multiplyScalar(1 - 0.94 * p);
+        dT.g.position.y = fallFrom.y + 0.34 - 0.2 * p;
+        if (dT.shadow) dT.shadow.visible = false;
+      }, easeIn);
+    } catch (e) {
+      // A failed effect must never keep the game locked.
+    } finally {
+      clearTimeout(guard);
+      this.duelState = 'RETURN_TO_GAME';
+      this._endDuel(aT, dT);
+    }
+  }
+
+
   update(snap, reset) {
-    const newKeys = Object.keys(snap).sort().join();
-    const oldKeys = this.snap ? Object.keys(this.snap).sort().join() : null;
-    if (reset || !this.snap || newKeys !== oldKeys) {
-      this.snap = JSON.parse(JSON.stringify(snap));
-      this.build(snap, this.skins);
+    const prev = this.snap;
+    this.snap = JSON.parse(JSON.stringify(snap));
+    const newKeys = Object.keys(this.snap).sort().join();
+    const oldKeys = prev ? Object.keys(prev).sort().join() : null;
+    if (reset || !prev || newKeys !== oldKeys) {
+      this.build(this.snap, this.skins);
       return;
     }
+    // The staged build reads this.snap when it finishes, so a state that lands
+    // mid-build is never dropped and never played twice.
+    if (this._building) return;
 
-    const prev = this.snap;
     const movers = [];
     const caps = [];
-    this.snap = JSON.parse(JSON.stringify(snap));
-    Object.keys(snap).forEach((c) => {
-      snap[c].forEach((b, i) => {
+    Object.keys(this.snap).forEach((c) => {
+      this.snap[c].forEach((b, i) => {
         const a = prev[c][i];
         if (a === b) return;
         if (b === -1) caps.push({ c, i, from: a });
@@ -744,25 +2508,48 @@ export class Board3D {
       });
     });
     if (!movers.length && !caps.length) return;
+    this._queue(movers, caps);
+  }
 
-    const ep = this.epoch;
+  /* Moves are shown one after another on a single chain. A state update that
+     arrives while a pawn is still walking replaces that pawn's queued step
+     instead of starting a second chain on the same piece, so nothing jumps and
+     no move is played twice. */
+  _queue(movers, caps) {
+    const keys = new Set(movers.map((m) => m.c + m.i));
+    this._pending = this._pending.filter((it) => !it.mv || !keys.has(it.mv.c + it.mv.i));
+    movers.forEach((mv) => this._pending.push({ mv }));
+    if (movers.length) this._lastMover = movers[movers.length - 1];
+    if (caps.length) this._pending.push({ caps: caps.slice() });
+    this._drain();
+  }
+
+  async _drain() {
+    if (this._draining || this.disposed) return;
+    this._draining = true;
     this.busy++;
-    (async () => {
-      for (const mv of movers) {
-        if (ep !== this.epoch) return;
-        const steps = A().path(mv.c, mv.from, mv.to);
-        await this._walk(mv, steps, ep);
+    try {
+      while (this._pending.length && !this.disposed) {
+        const ep = this.epoch;
+        const item = this._pending.shift();
+        if (item.mv) {
+          const mv = item.mv;
+          await this._walk(mv, A().path(mv.c, mv.from, mv.to), ep);
+        } else {
+          await sleep(60);
+          if (ep === this.epoch) await this._duel(this._lastMover, item.caps, ep);
+        }
+        // A rebuild cancelled the show: the new board already holds the truth.
+        if (ep !== this.epoch) { this._pending = []; break; }
       }
-      if (caps.length && ep === this.epoch) {
-        await sleep(60);
-        if (ep !== this.epoch) return;
-        await this._smash(movers[movers.length - 1], caps, ep);
-      }
-    })().catch(() => { /* an animation error must never break the game */ })
-      .then(() => {
-        this.busy--;
-        if (!this.busy && this.onIdle) this.onIdle();
-      });
+    } catch (e) {
+      // an animation error must never break the game
+    } finally {
+      this._draining = false;
+      this.busy--;
+      if (!this.busy && this.onIdle) this.onIdle();
+      if (this._pending.length && !this.disposed) this._drain();
+    }
   }
 
   /* ---------------- rotation & lifecycle ---------------- */
@@ -786,10 +2573,34 @@ export class Board3D {
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this._raf);
+    if (this._drawQueued) cancelAnimationFrame(this._drawQueued);
+    if (this._onVis) document.removeEventListener('visibilitychange', this._onVis);
+    this._pending = [];
+    // A disposed board must not answer a queued sound cue or keep spark assets.
+    if (this._cues) { this._cues.forEach(clearTimeout); this._cues = []; }
+    if (this._sparkGeo) { this._sparkGeo.dispose(); this._sparkGeo = null; }
+    if (this._sparkMats) { this._sparkMats.forEach((m) => m.dispose()); this._sparkMats.clear(); }
     if (this.ro) this.ro.disconnect();
     else window.removeEventListener('resize', this._onResize);
     this.canvas.removeEventListener('pointerup', this._onPointer);
+    this.canvas.removeEventListener('pointerup', this._onPointerUpCapture, true);
+    this.canvas.removeEventListener('pointercancel', this._onPointerCancel);
+    this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+    this.canvas.removeEventListener('pointermove', this._onPointerMove);
     this.matCache.forEach((m) => m.dispose());
+    if (this.glowMat) this.glowMat.dispose();
+    if (this.gridTex) this.gridTex.dispose();
+    // The wood and felt sets hold two textures each; the shade and AO rings are
+    // single ones. Disposing them keeps a map switch from leaking GPU memory.
+    if (this.woodTex) { this.woodTex.map.dispose(); this.woodTex.roughness.dispose(); this.woodTex = null; }
+    if (this.feltTex) { this.feltTex.map.dispose(); this.feltTex.bump.dispose(); this.feltTex = null; }
+    if (this.aoRingTex) { this.aoRingTex.dispose(); this.aoRingTex = null; }
+    if (this.shadeTex) { this.shadeTex.dispose(); this.shadeTex = null; }
+    if (this.gridTex) this.gridTex = null;
+    if (this.envRT) this.envRT.dispose();
+    [this.rtScene, this.rtBright, this.rtBlurA, this.rtBlurB].forEach((rt) => { if (rt) rt.dispose(); });
+    [this.brightMat, this.blurMat, this.compositeMat].forEach((m) => { if (m) m.dispose(); });
+    if (this.postQuad) this.postQuad.geometry.dispose();
     this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     this.renderer.dispose();
     if (this.canvas.parentNode) this.canvas.parentNode.removeChild(this.canvas);

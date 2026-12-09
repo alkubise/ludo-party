@@ -46,6 +46,12 @@ async function main() {
     assert.strictEqual(a.state.settings.timer, 15);
     assert.strictEqual(a.state.settings.bonusCapture, false);
     assert.strictEqual((await req(a.s, 'room:settings', { timer: 99 })).error, 'BAD_INPUT');
+    // bot difficulty: defaults to normal, host-selectable, validated
+    assert.strictEqual(a.state.settings.botLevel, 'normal');
+    assert((await req(a.s, 'room:settings', { botLevel: 'hard' })).ok);
+    await sleep(80);
+    assert.strictEqual(a.state.settings.botLevel, 'hard');
+    assert.strictEqual((await req(a.s, 'room:settings', { botLevel: 'insane' })).error, 'BAD_INPUT');
     const j = await req(b.s, 'room:join', { code: room.code, name: 'Guest', avatar: 1 });
     assert(j.ok);
     assert.strictEqual((await req(b.s, 'room:settings', { timer: 0 })).error, 'NOT_HOST');
@@ -108,6 +114,55 @@ async function main() {
     const h = await (await fetch(URL + '/healthz')).json();
     assert.strictEqual(h.rooms, 0, 'room removed when no humans remain');
     console.log('ok  rematch keeps bots ready; room cleaned up when last human leaves');
+
+    // --- pass & play: one device owns every seat, with the same server rules
+    const lx = client(); all.push(lx); await lx.ready;
+    assert.strictEqual((await req(lx.s, 'room:create', { mode: 'local', seats: [{ name: 'Solo', avatar: 0 }] })).error, 'BAD_INPUT', 'hotseat needs 2–4 seats');
+    assert.strictEqual((await req(lx.s, 'room:create', { mode: 'local', seats: [{ name: 'A', avatar: 0 }, { name: 'B', avatar: 99 }] })).error, 'BAD_INPUT', 'hotseat avatars are validated');
+    const plain = await req(lx.s, 'room:create', { name: 'Plain', avatar: 1, color: 'green' });
+    assert(plain.ok);
+    await sleep(80);
+    assert.strictEqual(lx.state.local, false, 'a classic room is not a shared-device room');
+    assert((await req(lx.s, 'room:leave', {})).ok);
+
+    const lc = client(); all.push(lc); await lc.ready;
+    const lr = await req(lc.s, 'room:create', {
+      mode: 'local',
+      seats: [{ name: 'ندى', avatar: 2 }, { name: 'سامر', avatar: 3 }, { name: 'ليان', avatar: 4 }]
+    });
+    assert(lr.ok && lr.local, 'hotseat room created');
+    await sleep(80);
+    assert.strictEqual(lc.state.local, true, 'state marks the room as shared-device');
+    assert.strictEqual(lc.state.phase, 'playing', 'a hotseat match starts at once, with no lobby');
+    assert.strictEqual(lc.state.players.filter(Boolean).length, 3, 'three seats sit on the one device');
+    assert.strictEqual(lc.state.settings.timer, 0, 'no turn timer: the device changes hands');
+    assert(lc.state.players.filter(Boolean).every((p) => !p.bot), 'every hotseat seat is a person');
+
+    // The single socket plays whichever seat is on turn; every roll and move is
+    // still validated by the same doRoll/doMove path as an online room.
+    let intents = 0;
+    await new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('a hotseat game never finished')), 90000);
+      lc.onState = (st) => {
+        if (st.phase === 'ended') { clearTimeout(t); lc.onState = null; resolve(); return; }
+        if (st.phase !== 'playing') return;
+        assert(st.players.some((p) => p && p.color === st.turn), 'the seat on turn exists');
+        if (st.dice === null) { intents++; req(lc.s, 'game:roll', {}); }
+        else if (st.legal.length) { intents++; req(lc.s, 'game:move', { token: st.legal[0] }); }
+      };
+      lc.onState(lc.state);
+    });
+    assert.strictEqual(lc.state.phase, 'ended', 'a full hotseat match finishes on one device');
+    assert(intents > 20, 'the shared device actually played the match: ' + intents);
+    const champ = lc.state.players.find((p) => p && p.color === lc.state.winner);
+    assert.strictEqual(champ.done, 4, 'the winner brought all four tokens home');
+
+    assert((await req(lc.s, 'game:again', {})).ok, 'a hotseat rematch is allowed');
+    await sleep(80);
+    assert.strictEqual(lc.state.phase, 'playing', 'the rematch starts in place instead of a lobby');
+    assert.strictEqual(lc.state.players.filter(Boolean).length, 3, 'the rematch keeps the same seats');
+    assert((await req(lc.s, 'room:leave', {})).ok);
+    console.log('ok  pass & play: 2–4 seats on one device, server-validated, rematch in place');
 
     // --- private chat: room chat, whispers, moderation, history
     {
@@ -180,7 +235,7 @@ async function main() {
       assert.strictEqual((await req(k.s, 'room:create', { name: 'Skin', avatar: 99 })).error, 'BAD_INPUT', 'avatar out of range rejected');
       const sk = await req(k.s, 'room:create', { name: 'Skin', avatar: C.AVATAR_COUNT - 1, color: 'red', skin: { pawn: 'crown', finish: 'gold', dice: 'onyx' } });
       assert(sk.ok, 'valid skin + last avatar accepted'); await sleep(80);
-      assert.deepStrictEqual(k.state.players[0].skin, { pawn: 'crown', finish: 'gold', dice: 'onyx' }, 'skin is part of the public state');
+      assert.deepStrictEqual(k.state.players[0].skin, { pawn: 'crown', finish: 'gold', dice: 'onyx', frame: 'none' }, 'skin is part of the public state');
       const d1 = client(); all.push(d1); await d1.ready;
       const jd = await req(d1.s, 'room:join', { code: sk.code, name: 'Def', avatar: 1, color: 'green' });
       assert(jd.ok); await sleep(80);
@@ -189,6 +244,10 @@ async function main() {
       assert.strictEqual((await req(d1.s, 'room:skin', { skin: { dice: 'lava' } })).error, 'BAD_INPUT');
       await sleep(80);
       assert.strictEqual(k.state.players[1].skin.pawn, 'gem', 'skin can be changed in the lobby and everyone sees it');
+      const heroPawn = C.CHARACTERS[0];
+      assert((await req(d1.s, 'room:skin', { skin: { pawn: heroPawn, finish: 'glossy', dice: 'ivory' } })).ok, 'character pawn accepted by server');
+      await sleep(80);
+      assert.strictEqual(k.state.players[1].skin.pawn, heroPawn, 'character pawn is shared with everyone');
       // every catalog emoji is accepted, anything else is not
       const e1 = client(); all.push(e1); await e1.ready; e1.em = [];
       e1.s.on('game:emoji', (m) => e1.em.push(m));
@@ -204,11 +263,52 @@ async function main() {
       assert((await req(e1.s, 'game:chat', { id: C.QUICK_CHAT - 1 })).ok, 'all 12 quick phrases usable');
       await sleep(720);
       assert.strictEqual((await req(e1.s, 'game:chat', { id: C.QUICK_CHAT })).error, 'BAD_INPUT');
-      // skins cannot change once the game started
+      // cosmetics can repaint a live match without touching server-authoritative play
       for (const x of [d1, e1]) await req(x.s, 'room:ready', { ready: true });
       assert((await req(k.s, 'game:start', {})).ok);
-      assert.strictEqual((await req(d1.s, 'room:skin', { skin: { pawn: 'orb' } })).error, 'BAD_STATE', 'no skin change mid-game');
-      console.log('ok  skins validated + shared, 40 avatars, full emoji catalog, 12 phrases, lobby-only skin changes');
+      await sleep(80);
+      const core = (st) => JSON.stringify({
+        phase: st.phase, turn: st.turn, dice: st.dice, rollId: st.rollId, legal: st.legal, winner: st.winner,
+        players: st.players.map((p) => p && ({ color: p.color, ready: p.ready, tokens: p.tokens, done: p.done, stats: p.stats }))
+      });
+      const beforePlay = core(k.state);
+      assert((await req(d1.s, 'room:skin', { skin: { pawn: 'orb' } })).ok, 'skin can change mid-game');
+      await sleep(80);
+      assert.strictEqual(k.state.players[1].skin.pawn, 'orb', 'mid-game skin is shared with everyone');
+      assert.strictEqual(core(k.state), beforePlay, 'a cosmetic change never alters dice, turns, legality, moves or captures');
+      console.log('ok  skins validated + shared (including characters), 40 avatars, full emoji catalog, 12 phrases, live cosmetic changes');
+    }
+
+    // --- admin gifts: cosmetic relay only; never a game-state change
+    {
+      const C = require('../shared/catalog');
+      const g1 = client(); all.push(g1); await g1.ready; g1.gifts = [];
+      g1.s.on('game:gift', (m) => g1.gifts.push(m));
+      const g2 = client(); all.push(g2); await g2.ready; g2.gifts = [];
+      g2.s.on('game:gift', (m) => g2.gifts.push(m));
+      const gm = await req(g1.s, 'room:create', { name: 'Gifter', avatar: 0, color: 'red' });
+      assert(gm.ok);
+      assert((await req(g2.s, 'room:join', { code: gm.code, name: 'Guest', avatar: 2, color: 'green' })).ok);
+      await sleep(80);
+      const before = JSON.stringify(g1.state);
+      assert((await req(g1.s, 'game:gift', { gift: C.GIFTS[0].id, to: 'green' })).ok);
+      await sleep(80);
+      assert.strictEqual(g1.gifts.length, 1, 'sender sees the gift');
+      assert.strictEqual(g2.gifts.length, 1, 'recipient sees the gift');
+      assert.strictEqual(g2.gifts[0].emoji, C.GIFTS[0].emoji);
+      assert.strictEqual(g2.gifts[0].to, 'green');
+      assert.strictEqual(JSON.stringify(g1.state), before, 'gifts never change game state');
+      assert.strictEqual((await req(g1.s, 'game:gift', { gift: 'nuke' })).error, 'BAD_INPUT');
+      assert.strictEqual((await req(g1.s, 'game:gift', { gift: C.GIFTS[0].id, to: 'red' })).error, 'BAD_INPUT', 'cannot gift yourself');
+      const outsider = client(); all.push(outsider); await outsider.ready;
+      assert.strictEqual((await req(outsider.s, 'game:gift', { gift: C.GIFTS[0].id })).error, 'NOT_IN_ROOM');
+      assert((await req(g1.s, 'game:gift', { gift: C.GIFTS[1].id })).ok);
+      await sleep(80);
+      assert(g2.gifts.length === 2 && g2.gifts[1].to === null, 'room-wide gift reaches everyone');
+      let limited = false;
+      for (let i = 0; i < 40; i++) { const r = await req(g1.s, 'game:gift', { gift: C.GIFTS[0].id }); if (r.error === 'RATE') limited = true; }
+      assert(limited, 'gift flood is rate limited');
+      console.log('ok  gifts: validated, shared, rate limited, no state change');
     }
 
     // --- bonus rules: with bonuses off a capture must pass the turn; verify via a simulated sequence of many games

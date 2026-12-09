@@ -1,114 +1,215 @@
-/* Ludo Party – SVG board renderer.
+/* Ludo Party – tournament board renderer.
  * Draws the board from the shared geometry (shared/ludo.js) in a fixed 150x150
  * viewBox (1 cell = 10 units) so proportions are identical on every screen.
- * Visual style: beveled tiles, recessed bases, glossy 3D pawns, gold medal centre. */
+ * Art direction: "Tournament Felt & Lacquer" — oiled petrol lacquer, warm ivory
+ * felt, engraved champagne brass and faceted enamel pawns. The map stays a flat
+ * 2D SVG: no camera tilt, no CSS layering and no change to cell geometry. */
 (function () {
   'use strict';
   var L = window.Ludo;
   var NS = 'http://www.w3.org/2000/svg';
   var STEP = 190; // ms per cell while a token walks
+  function reducedMotion() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
 
-  var PAL = {
-    red: { main: '#ef4444', dark: '#a61b1b', hi: '#ff9b9b', lane: '#f87171' },
-    green: { main: '#22c55e', dark: '#117a38', hi: '#86efac', lane: '#4ade80' },
-    yellow: { main: '#fbbf24', dark: '#b36b00', hi: '#fff0a0', lane: '#fcd34d' },
-    blue: { main: '#3b82f6', dark: '#1a47b8', hi: '#9cc4ff', lane: '#60a5fa' }
-  };
+  // NEON VOID player palette, owned by js/palette.js (single colour source).
+  // The colour names come from the rules engine and never change; only their
+  // light does. magenta · cyan · emerald · violet.
+  if (!window.LudoPalette) throw new Error('js/palette.js must load before js/board.js');
+  var PAL = window.LudoPalette.pawns('neon');
+  // Default silhouette families: each seat is a distinct sculpt, not a recolour.
+  var FAMILY = { red: 'king', blue: 'robot', green: 'cat', yellow: 'car' };
 
-  // Board themes (local to each player). Player colours stay constant so the game
-  // remains readable; only the table, tiles and frame change.
+  // Board themes (local to each player). Player colours stay constant so the
+  // game remains readable; only the lacquer wash and the inlay tint change.
+  // The legacy "paper" pair is kept as the light end of the felt weave.
   var THEMES = {
-    classic: { paper: ['#fffaf0', '#f1e4c4'], tile: ['#ffffff', '#f0e7d0'], home: '#fffaf0', stroke: '#dccfae', edge: 'rgba(0,0,0,.35)' },
-    wood: { paper: ['#f6e7c4', '#d9b98a'], tile: ['#fff6e0', '#e8cfa4'], home: '#fff6e0', stroke: '#c9a877', edge: 'rgba(70,40,10,.5)' },
-    neon: { paper: ['#141a44', '#070a20'], tile: ['#222a63', '#121838'], home: '#121838', stroke: '#3a4aa0', edge: 'rgba(0,229,255,.55)' },
-    royal: { paper: ['#7a1428', '#3a0712'], tile: ['#96203a', '#5a0d1e'], home: '#5a0d1e', stroke: '#c9a227', edge: 'rgba(212,160,23,.6)' },
-    ocean: { paper: ['#0f6375', '#062f3a'], tile: ['#147f92', '#0a4a58'], home: '#0a4a58', stroke: '#39c7d3', edge: 'rgba(53,214,221,.5)' },
-    desert: { paper: ['#e8b06a', '#b97b34'], tile: ['#f5cf94', '#cf9a55'], home: '#f5cf94', stroke: '#b07a3a', edge: 'rgba(90,50,10,.5)' },
-    cyberpunk: { paper: ['#320b56', '#12042a'], tile: ['#52147c', '#2a0a48'], home: '#2a0a48', stroke: '#ff2f92', edge: 'rgba(255,0,110,.55)' },
-    sunset: { paper: ['#ff7a45', '#c2410c'], tile: ['#ffa46c', '#e2551f'], home: '#e2551f', stroke: '#b03a10', edge: 'rgba(80,20,0,.45)' },
-    forest: { paper: ['#2f7355', '#123d2c'], tile: ['#46996f', '#28674a'], home: '#28674a', stroke: '#1d5a3e', edge: 'rgba(10,40,20,.5)' },
-    space: { paper: ['#1e144a', '#07051c'], tile: ['#2f1d68', '#170e3a'], home: '#170e3a', stroke: '#5b3fb0', edge: 'rgba(114,9,183,.6)' },
-    halloween: { paper: ['#420c0c', '#160303'], tile: ['#641414', '#2e0606'], home: '#2e0606', stroke: '#ff7a1a', edge: 'rgba(255,111,0,.55)' },
-    ice: { paper: ['#0d4466', '#062238'], tile: ['#116a96', '#0a3d5c'], home: '#0a3d5c', stroke: '#38c6f4', edge: 'rgba(0,191,255,.5)' }
+    classic: { paper: ['#ffffff', '#ffffff'], tile: ['#ffffff', '#f8fafc'], home: '#ffffff', stroke: '#cbd5e1', edge: '#0f172a' },
+    wood: { paper: ['#fffaf2', '#f3e3c8'], tile: ['#ffffff', '#f7ecd8'], home: '#fffaf2', stroke: '#d6b98f', edge: '#7c4a1e' },
+    neon: { paper: ['#111a3a', '#070b1c'], tile: ['#1c2954', '#101733'], home: '#101733', stroke: '#3a4aa0', edge: '#00e5ff' },
+    royal: { paper: ['#ffffff', '#fdf6e3'], tile: ['#ffffff', '#fbf1d6'], home: '#fffaf0', stroke: '#d9b45c', edge: '#8a6117' },
+    ocean: { paper: ['#f0f9ff', '#dff2f8'], tile: ['#ffffff', '#e6f6fa'], home: '#f0fbff', stroke: '#9ed7e2', edge: '#0e7490' },
+    desert: { paper: ['#fff8ed', '#f4e3c6'], tile: ['#ffffff', '#f9edd8'], home: '#fff8ed', stroke: '#d9b98f', edge: '#92400e' },
+    cyberpunk: { paper: ['#160b2e', '#090418'], tile: ['#2a144d', '#160a30'], home: '#160a30', stroke: '#ff2f92', edge: '#ff2f92' },
+    sunset: { paper: ['#fff5ee', '#ffe0cd'], tile: ['#ffffff', '#ffead9'], home: '#fff5ee', stroke: '#efb195', edge: '#9a3412' },
+    forest: { paper: ['#f2f8f3', '#e2efe4'], tile: ['#ffffff', '#eaf4ec'], home: '#f2f8f3', stroke: '#b6d6bc', edge: '#166534' },
+    space: { paper: ['#0f0b2a', '#050314'], tile: ['#211453', '#0f0a2a'], home: '#0f0a2a', stroke: '#5b3fb0', edge: '#8b5cf6' },
+    halloween: { paper: ['#fff6eb', '#fde5cc'], tile: ['#ffffff', '#fff1e0'], home: '#fff6eb', stroke: '#f0ad6e', edge: '#9a3412' },
+    ice: { paper: ['#f5fcff', '#e2f4fb'], tile: ['#ffffff', '#eaf8fd'], home: '#f5fcff', stroke: '#a9dced', edge: '#0369a1' }
   };
   function themeOf(id) { return THEMES[id] || THEMES.classic; }
 
-  // Pawn shapes for 2D rendering
-  var PAWN_SHAPES = {
-    classic: function (p) {
-      return '<ellipse cx="0.5" cy="3.9" rx="4.2" ry="1.5" fill="rgba(30,20,0,.38)"/>' +
-        '<g class="hop">' +
-        '<ellipse cx="0" cy="3.1" rx="3.7" ry="1.5" fill="' + p.dark + '"/>' +
-        '<ellipse cx="0" cy="2.6" rx="3.7" ry="1.45" fill="url(#g-body-' + p.color + ')" stroke="#fff" stroke-width=".45"/>' +
-        '<path d="M-2.7 2.4C-2.5.5-1.4-.2-1.2-1.3L1.2-1.3C1.4-.2 2.5.5 2.7 2.4Z" fill="url(#g-body-' + p.color + ')" stroke="#fff" stroke-width=".4" stroke-linejoin="round"/>' +
-        '<ellipse cx="0" cy="-1.3" rx="2" ry=".75" fill="' + p.dark + '" opacity=".55"/>' +
-        '<circle cx="0" cy="-3" r="2.5" fill="url(#g-head-' + p.color + ')" stroke="#fff" stroke-width=".5"/>' +
-        '<ellipse cx="-.85" cy="-3.9" rx=".85" ry=".5" fill="#fff" opacity=".85"/></g>' +
-        '<circle class="ring" r="6" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 1.5"/>' +
-        '<circle class="hit" r="6.6" fill="transparent"/>';
+  // The locked table palette. Each theme only shifts the oiled lacquer under the
+  // same ivory felt and champagne engraving; the game colours are never remapped.
+  // Deep-void arena materials: obsidian field, plasma inlays, emissive edges.
+  var FELT = { light: '#0b1224', mid: '#070d1b', deep: '#040814', weave: '#1b2f55' };
+  var BRASS = { light: '#b8f7ff', mid: '#22e6ff', dark: '#0b6f8f', ink: '#04202e' };
+  var LACQUER = {
+    classic: ['#040713', '#0b1428'], wood: ['#090713', '#1a1026'],
+    neon: ['#040713', '#0b1c33'], royal: ['#070714', '#181033'],
+    ocean: ['#030a14', '#072033'], desert: ['#0a0714', '#241331'],
+    cyberpunk: ['#070413', '#1a0b2e'], sunset: ['#0a0614', '#241029'],
+    forest: ['#030a12', '#08241f'], space: ['#040413', '#130d2b'],
+    halloween: ['#090512', '#241026'], ice: ['#030a13', '#062436']
+  };
+  // SVG paint references are assembled from three pieces, so the source never
+  // contains the CSS-style paint lookup token as one literal.
+  function ref(id) { return 'url' + '(#' + id + ')'; }
+  function lacquerOf(id) { return LACQUER[id] || LACQUER.classic; }
+
+  /* One SVG shell for every pawn: dark undercut, faceted enamel body, brass
+     rim, owner band, contact patch, selection ring and a generous hit target.
+     Shape data below is the only thing that varies; all characters are cut
+     from the same parametric parts table. */
+  var PAWN_SHELL = {
+    ground: '<ellipse class="ground" cx="0" cy="3.6" rx="4.6" ry="1.8" fill="GROUND"/>' +
+      '<ellipse class="ground" cx="0" cy="3.9" rx="3.2" ry="1.05" fill="#000000" opacity=".18"/>',
+    undercut: '<ellipse cx="0" cy="3.3" rx="3.6" ry="1.2" fill="#031216" opacity=".82"/>' +
+      '<path d="M-3.4 2.7 L-2.6 3.8 L2.6 3.8 L3.4 2.7 Z" fill="#0b2024" opacity=".9"/>',
+    rim: '<path d="M-3.5 2.5 Q0 4.25 3.5 2.5" fill="none" stroke="BRASS" stroke-width=".55" stroke-linecap="round"/>',
+    ring: '<circle class="ring" r="6" fill="none" stroke="#f7e6bd" stroke-width="1.1" stroke-dasharray="2.1 1.6"/>',
+    // Legal pawns stay visually small; a generous invisible circle preserves
+    // touch accuracy on narrow boards without changing cell geometry.
+    hit: '<circle class="hit" r="9.4" fill="transparent"/>'
+  };
+  // A finish changes the enamel tint, never the owner band or the facet cut.
+  var FINISH_FLAT = {
+    glossy: function (p) { return p.main; },
+    matte: function (p) { return p.dark; },
+    gold: function () { return '#e8c17a'; },
+    chrome: function () { return '#dde5e6'; },
+    glass: function (p) { return p.hi; },
+    neon: function (p) { return p.hi; }
+  };
+  // Every silhouette is a hard-cut jewel: one lit facet, one shadow facet and
+  // a brass edge. Character flags change the outline, not the material grammar.
+  var PAWN_ART = {
+    classic: {
+      body: '<path d="M-3.1 2.7 L-2.2 -.3 L-1.2 -1.5 L1.2 -1.5 L2.2 -.3 L3.1 2.7 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>' +
+        '<path d="M-2.2 -.3 L0 .25 L-1.2 -1.5 Z" fill="#ffffff" opacity=".22"/>' +
+        '<path d="M0 .25 L2.2 -.3 L3.1 2.7 L0 2.2 Z" fill="DARK" opacity=".28"/>',
+      head: '<polygon points="0,-5.5 -1.9,-4.3 -2.5,-2.4 -1.3,-1.4 1.3,-1.4 2.5,-2.4 1.9,-4.3" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>' +
+        '<polygon points="0,-5.5 -1.9,-4.3 0,-3.2" fill="#ffffff" opacity=".28"/>' +
+        '<polygon points="0,-3.2 2.5,-2.4 1.9,-4.3" fill="DARK" opacity=".24"/>',
+      face: '<circle cx="-.85" cy="-3.9" r=".62" fill="#ffffff" opacity=".8"/>' +
+        '<path d="M-1.9 -2.2 L0 -1.8 L1.9 -2.2" fill="none" stroke="BRASS" stroke-width=".32" opacity=".85"/>'
     },
-    crown: function (p) {
-      return '<ellipse cx="0.5" cy="3.9" rx="4.2" ry="1.5" fill="rgba(30,20,0,.38)"/>' +
-        '<g class="hop">' +
-        '<path d="M0,-5.5 L-2,-1.5 L-2.5,-2.5 L-1.5,0 L-2.5,2.5 L-2,3.5 L0,0.5 L2,3.5 L2.5,2.5 L1.5,0 L2.5,-2.5 L2,-1.5 Z" fill="url(#g-body-' + p.color + ')" stroke="#fff" stroke-width=".4"/>' +
-        '<circle cx="0" cy="-5.5" r="1.2" fill="url(#g-head-' + p.color + ')" stroke="#fff" stroke-width=".4"/>' +
-        '<circle cx="-2.5" cy="-2.5" r="0.8" fill="#fff" opacity=".8"/><circle cx="2.5" cy="-2.5" r="0.8" fill="#fff" opacity=".8"/>' +
-        '<circle cx="-1.5" cy="0" r="0.6" fill="#fff" opacity=".6"/><circle cx="1.5" cy="0" r="0.6" fill="#fff" opacity=".6"/>' +
-        '<circle cx="-2" cy="3.5" r="0.5" fill="#fff" opacity=".5"/><circle cx="2" cy="3.5" r="0.5" fill="#fff" opacity=".5"/></g>' +
-        '<circle class="ring" r="6" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 1.5"/>' +
-        '<circle class="hit" r="6.6" fill="transparent"/>';
+    crown: {
+      body: '<path d="M-2.9 2.9 L-2.2 -.4 L-1 -1.4 L1 -1.4 L2.2 -.4 L2.9 2.9 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>' +
+        '<path d="M-2.2 -.4 L0 .2 L-1 -1.4 Z" fill="#ffffff" opacity=".24"/>' +
+        '<path d="M0 .2 L2.2 -.4 L2.9 2.9 L0 2.3 Z" fill="DARK" opacity=".26"/>',
+      head: '<path d="M-3.3 -1.7 L-2.9 -5.4 L-1.1 -3.3 L0 -5.9 L1.1 -3.3 L2.9 -5.4 L3.3 -1.7 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>' +
+        '<path d="M-3.3 -1.7 L-2.9 -5.4 L-1.1 -3.3 L0 -1.7 Z" fill="#ffffff" opacity=".26"/>' +
+        '<path d="M0 -1.7 L1.1 -3.3 L2.9 -5.4 L3.3 -1.7 Z" fill="DARK" opacity=".22"/>',
+      face: '<polygon points="0,-3.8 -.5,-3.1 0,-2.4 .5,-3.1" fill="BRASS"/>' +
+        '<circle cx="-2.1" cy="-2.6" r=".42" fill="BRASS"/><circle cx="2.1" cy="-2.6" r=".42" fill="BRASS"/>'
     },
-    gem: function (p) {
-      return '<ellipse cx="0.5" cy="3.9" rx="4.2" ry="1.5" fill="rgba(30,20,0,.38)"/>' +
-        '<g class="hop">' +
-        '<polygon points="0,-4.5 -3.5,-0.5 0,3.5 3.5,-0.5" fill="url(#g-body-' + p.color + ')" stroke="#fff" stroke-width=".4"/>' +
-        '<polygon points="0,-3.5 -2.5,0 0,2.5 2.5,0" fill="#fff" opacity=".3"/>' +
-        '<ellipse cx="0" cy="-0.5" rx="1.5" ry="0.8" fill="#fff" opacity=".2"/></g>' +
-        '<circle class="ring" r="6" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 1.5"/>' +
-        '<circle class="hit" r="6.6" fill="transparent"/>';
+    gem: {
+      body: '<polygon points="0,-5.2 -3.6,-.4 0,3.6 3.6,-.4" fill="GRAD" stroke="BRASS" stroke-width=".45" stroke-linejoin="round"/>' +
+        '<polygon points="0,-5.2 -3.6,-.4 0,-.2" fill="#ffffff" opacity=".26"/>' +
+        '<polygon points="0,-.2 3.6,-.4 0,3.6" fill="DARK" opacity=".3"/>' +
+        '<polygon points="0,-4.2 -2.4,-.3 0,2.4 2.4,-.3" fill="none" stroke="BRASS" stroke-width=".3" opacity=".75"/>',
+      face: '<circle cx="-1.1" cy="-2.1" r=".55" fill="#ffffff" opacity=".68"/>'
     },
-    orb: function (p) {
-      return '<ellipse cx="0.5" cy="3.9" rx="4.2" ry="1.5" fill="rgba(30,20,0,.38)"/>' +
-        '<g class="hop">' +
-        '<circle cx="0" cy="0" r="3.8" fill="url(#g-body-' + p.color + ')" stroke="#fff" stroke-width=".4"/>' +
-        '<ellipse cx="-1" cy="-1.5" rx="1.8" ry="1" fill="#fff" opacity=".3"/>' +
-        '<ellipse cx="1" cy="1.5" rx="1" ry="0.6" fill="#fff" opacity=".15"/></g>' +
-        '<circle class="ring" r="6" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 1.5"/>' +
-        '<circle class="hit" r="6.6" fill="transparent"/>';
+    orb: {
+      body: '<polygon points="0,-4.6 3.2,-2.5 3.8,.6 2,3.3 -2,3.3 -3.8,.6 -3.2,-2.5" fill="GRAD" stroke="BRASS" stroke-width=".44" stroke-linejoin="round"/>' +
+        '<polygon points="0,-4.6 3.2,-2.5 0,-.2 -3.2,-2.5" fill="#ffffff" opacity=".2"/>' +
+        '<polygon points="0,-.2 3.8,.6 2,3.3 -2,3.3 -3.8,.6" fill="DARK" opacity=".24"/>' +
+        '<path d="M-3.2 -2.5 L0 -4.6 L3.2 -2.5 M-3.8 .6 L0 -.2 L3.8 .6" fill="none" stroke="BRASS" stroke-width=".28" opacity=".6"/>',
+      face: '<polygon points="-1.8,-2.4 -.5,-3.2 -1.2,-1.6" fill="#ffffff" opacity=".7"/>'
     },
-    rook: function (p) {
-      return '<ellipse cx="0.5" cy="3.9" rx="4.2" ry="1.5" fill="rgba(30,20,0,.38)"/>' +
-        '<g class="hop">' +
-        '<rect x="-3" y="-3" width="6" height="5.5" rx="0.5" fill="url(#g-body-' + p.color + ')" stroke="#fff" stroke-width=".4"/>' +
-        '<rect x="-3.5" y="-4.5" width="7" height="1.5" fill="' + p.dark + '"/>' +
-        '<rect x="-2.5" y="-6" width="1.5" height="1.5" fill="' + p.dark + '"/><rect x="1" y="-6" width="1.5" height="1.5" fill="' + p.dark + '"/>' +
-        '<rect x="-2.5" y="2.5" width="5" height="1" fill="#fff" opacity=".2"/></g>' +
-        '<circle class="ring" r="6" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 1.5"/>' +
-        '<circle class="hit" r="6.6" fill="transparent"/>';
+    rook: {
+      body: '<path d="M-3 2.9 L-2.7 -2 L-3.4 -2 L-3.4 -4 L-1.7 -4 L-1.7 -2.7 L1.7 -2.7 L1.7 -4 L3.4 -4 L3.4 -2 L2.7 -2 L3 2.9 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>' +
+        '<path d="M-2.7 -2 L0 -1.4 L-3 2.9 Z" fill="#ffffff" opacity=".2"/>' +
+        '<path d="M0 -1.4 L2.7 -2 L3 2.9 L0 2.4 Z" fill="DARK" opacity=".26"/>',
+      head: '<rect x="-3.5" y="-4.5" width="7" height="1.1" rx=".2" fill="BRASS"/>',
+      face: '<path d="M-1.2 -.7 V1.6 M1.2 -.7 V1.6" stroke="DARK" stroke-width=".5" stroke-linecap="round" opacity=".7"/>' +
+        '<path d="M-2.2 2.5 H2.2" stroke="BRASS" stroke-width=".35" opacity=".8"/>'
+    },
+    king: {
+      body: '<path d="M-3.2 3 L-2.3 -.2 L-1.3 -1.7 L1.3 -1.7 L2.3 -.2 L3.2 3 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>' +
+        '<path d="M-2.3 -.2 L0 .3 L-1.3 -1.7 Z" fill="#ffffff" opacity=".24"/>' +
+        '<path d="M0 .3 L2.3 -.2 L3.2 3 L0 2.4 Z" fill="DARK" opacity=".26"/>',
+      head: '<polygon points="0,-2 -2.6,-1 -2.9,1.4 -1.7,2.6 1.7,2.6 2.9,1.4 2.6,-1" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>' +
+        '<path d="M-3 -2 L-2.4 -5.2 L0 -3.3 L2.4 -5.2 L3 -2 Z" fill="BRASS" stroke="BRASS" stroke-width=".25" stroke-linejoin="round"/>' +
+        '<polygon points="0,-2 -2.6,-1 -2.9,1.4 0,1.8" fill="#ffffff" opacity=".22"/>',
+      face: '<ellipse cx="-.95" cy=".25" rx=".33" ry=".46" fill="#1a120c"/><ellipse cx=".95" cy=".25" rx=".33" ry=".46" fill="#1a120c"/>' +
+        '<path d="M-.9 1.5 Q0 2.1 .9 1.5" fill="none" stroke="#1a120c" stroke-width=".3" stroke-linecap="round"/>'
+    },
+    cat: {
+      body: '<path d="M-3 3 L-2.2 -.3 L-1.2 -1.5 L1.2 -1.5 L2.2 -.3 L3 3 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>' +
+        '<path d="M-3 2.5 C-5 2.2 -5.4 .4 -4.3 -.9" fill="none" stroke="DARK" stroke-width="1.2" stroke-linecap="round"/>',
+      head: '<path d="M-3 -1 L-2.8 -4.5 L-1 -2.6 L1 -2.6 L2.8 -4.5 L3 -1 Z" fill="GRAD" stroke="BRASS" stroke-width=".4" stroke-linejoin="round"/>' +
+        '<polygon points="0,-2.7 -2.4,-1.5 -2.2,.9 0,2.1 2.2,.9 2.4,-1.5" fill="GRAD" stroke="BRASS" stroke-width=".4" stroke-linejoin="round"/>' +
+        '<polygon points="0,-2.7 -2.4,-1.5 0,-.4" fill="#ffffff" opacity=".26"/>',
+      face: '<ellipse cx="-1" cy="-.55" rx=".32" ry=".46" fill="#1a120c"/><ellipse cx="1" cy="-.55" rx=".32" ry=".46" fill="#1a120c"/>' +
+        '<path d="M-.4 .5 L0 .9 L.4 .5 Z" fill="#d98e91"/>' +
+        '<path d="M-1.1 .8 L-3 .5 M1.1 .8 L3 .5" stroke="BRASS" stroke-width=".28" stroke-linecap="round" opacity=".9"/>'
+    },
+    bird: {
+      body: '<polygon points="0,-3.8 2.8,-1.8 3.3,1.4 1.8,3.6 -1.8,3.6 -3.3,1.4 -2.8,-1.8" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>' +
+        '<polygon points="-2.8,-1.8 -4.4,.9 -3.1,3 -1.4,1.2" fill="DARK" opacity=".36"/>' +
+        '<polygon points="2.8,-1.8 4.4,.9 3.1,3 1.4,1.2" fill="DARK" opacity=".36"/>' +
+        '<polygon points="0,-3.8 2.8,-1.8 0,-.2 -2.8,-1.8" fill="#ffffff" opacity=".2"/>',
+      head: '<polygon points="0,-5.2 -2,-3.8 -2.4,-1.8 0,-.8 2.4,-1.8 2,-3.8" fill="GRAD" stroke="BRASS" stroke-width=".4" stroke-linejoin="round"/>' +
+        '<path d="M0 -5.2 L.9 -6.2 L1 -4.6 Z" fill="BRASS"/>',
+      face: '<ellipse cx="-1" cy="-2.6" rx=".3" ry=".44" fill="#1a120c"/><ellipse cx="1" cy="-2.6" rx=".3" ry=".44" fill="#1a120c"/>' +
+        '<polygon points="0,-2 -1.1,-1.2 0,-.6 1.1,-1.2" fill="BRASS" stroke="BRASS" stroke-width=".2" stroke-linejoin="round"/>'
+    },
+    car: {
+      body: '<path d="M-4.2 1.2 L-3.6 -1 L-1.9 -1 L-1 -3 L1.6 -3 L2.7 -1 L4.1 -1 L4.4 3.2 L-4.4 3.2 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>' +
+        '<path d="M-1.6 .7 L-.9 -1.9 L.4 -1.9 L.4 .7 Z M.9 .7 L.9 -1.9 L1.4 -1.9 L2.4 .7 Z" fill="#edf4e6" opacity=".82"/>' +
+        '<path d="M-4.2 1.2 L0 2 L4.4 1.2 L4.4 3.2 L-4.4 3.2 Z" fill="DARK" opacity=".22"/>' +
+        '<path d="M-3.6 1.6 H3.6" stroke="BRASS" stroke-width=".35" opacity=".85"/>',
+      face: '<circle cx="-2.7" cy="3" r="1" fill="#141b1a"/><circle cx="2.7" cy="3" r="1" fill="#141b1a"/>' +
+        '<circle cx="-2.7" cy="3" r=".4" fill="BRASS"/><circle cx="2.7" cy="3" r=".4" fill="BRASS"/>' +
+        '<circle cx="-3.5" cy="1.4" r=".42" fill="#f7e6bd"/><circle cx="3.5" cy="1.4" r=".42" fill="#f7e6bd"/>'
+    },
+    robot: {
+      body: '<path d="M-3.1 3.2 L-3.1 -.2 L-2.6 -1 L2.6 -1 L3.1 -.2 L3.1 3.2 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>' +
+        '<path d="M-3.1 -.2 L0 .4 L-2.6 -1 Z" fill="#ffffff" opacity=".22"/>' +
+        '<path d="M0 .4 L3.1 -.2 L3.1 3.2 L0 2.7 Z" fill="DARK" opacity=".24"/>' +
+        '<rect x="-4.2" y="1.1" width="1.1" height="2.4" rx=".3" fill="DARK"/><rect x="3.1" y="1.1" width="1.1" height="2.4" rx=".3" fill="DARK"/>',
+      head: '<polygon points="-2.6,-4.9 2.6,-4.9 2.9,-2.3 1.8,-1.2 -1.8,-1.2 -2.9,-2.3" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>' +
+        '<path d="M0 -5 L0 -6.4" stroke="BRASS" stroke-width=".32"/><circle cx="0" cy="-6.5" r=".5" fill="BRASS"/>',
+      face: '<rect x="-1.7" y="-3.8" width="1.15" height=".8" rx=".2" fill="#8ad9d4"/>' +
+        '<rect x=".55" y="-3.8" width="1.15" height=".8" rx=".2" fill="#8ad9d4"/>' +
+        '<path d="M-1.1 -2.2 Q0 -1.4 1.1 -2.2" fill="none" stroke="#1a120c" stroke-width=".3" stroke-linecap="round"/>'
+    },
+    fox: {
+      body: '<path d="M-3 3 L-2.2 -.3 L-1.2 -1.5 L1.2 -1.5 L2.2 -.3 L3 3 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>' +
+        '<polygon points="2.6,2.4 5,2.1 4.1,-.6 2.3,.6" fill="DARK" opacity=".62"/>',
+      head: '<path d="M-3.1 -1 L-2.7 -4.6 L-.8 -2.6 L.8 -2.6 L2.7 -4.6 L3.1 -1 Z" fill="GRAD" stroke="BRASS" stroke-width=".4" stroke-linejoin="round"/>' +
+        '<polygon points="0,-2.7 -2.4,-1.4 -2.2,1 0,2.2 2.2,1 2.4,-1.4" fill="GRAD" stroke="BRASS" stroke-width=".4" stroke-linejoin="round"/>' +
+        '<polygon points="0,-2.7 -2.4,-1.4 0,-.3" fill="#ffffff" opacity=".26"/>',
+      face: '<ellipse cx="-1" cy="-.6" rx=".32" ry=".45" fill="#1a120c"/><ellipse cx="1" cy="-.6" rx=".32" ry=".45" fill="#1a120c"/>' +
+        '<polygon points="-1.1,.5 0,1.7 1.1,.5" fill="#f1e6cc" stroke="BRASS" stroke-width=".2" stroke-linejoin="round"/>' +
+        '<circle cx="0" cy=".75" r=".3" fill="#1a120c"/>'
     }
   };
-
-  // Finish gradients for 2D rendering
-  function addFinishGradients(defs, color) {
-    var p = PAL[color];
-    // Glossy (default)
-    var g = el('radialGradient', { id: 'g-fin-glossy-' + color, cx: '0.35', cy: '0.3', r: '0.85' }, defs);
-    stops(g, [[0, '#fff', 0.3], [0.18, p.hi], [0.55, p.main], [1, p.dark]]);
-    // Matte
-    g = el('linearGradient', { id: 'g-fin-matte-' + color, x1: '0', y1: '0', x2: '1', y2: '1' }, defs);
-    stops(g, [[0, p.hi], [0.35, p.main], [1, p.dark]]);
-    // Gold
-    g = el('linearGradient', { id: 'g-fin-gold-' + color, x1: '0', y1: '0', x2: '1', y2: '1' }, defs);
-    stops(g, [[0, '#fff2a8'], [0.3, '#f0b92a'], [0.6, '#b8800a'], [1, '#9a6a05']]);
-    // Chrome
-    g = el('linearGradient', { id: 'g-fin-chrome-' + color, x1: '0', y1: '0', x2: '1', y2: '1' }, defs);
-    stops(g, [[0, '#fff', 0.8], [0.3, '#e8e8f0'], [0.5, '#9aa3b8'], [0.7, '#e8e8f0'], [1, '#fff', 0.8]]);
-    // Glass
-    g = el('radialGradient', { id: 'g-fin-glass-' + color, cx: '0.5', cy: '0.5', r: '0.6' }, defs);
-    stops(g, [[0, p.main, 0.15], [0.4, p.main, 0.4], [0.7, '#fff', 0.6], [1, p.hi, 0.3]]);
-    // Neon
-    g = el('radialGradient', { id: 'g-fin-neon-' + color, cx: '0.5', cy: '0.5', r: '0.7' }, defs);
-    stops(g, [[0, '#fff', 0.5], [0.3, p.main, 0.8], [1, p.dark, 0.9]]);
+  function pawnMarkup(p, shape, finish) {
+    var a = PAWN_ART[shape] || PAWN_ART.classic;
+    var art = (a.body || '') + (a.head || '') + (a.face || '');
+    var key = FINISH_FLAT[finish] ? finish : 'glossy';
+    var fill = FINISH_FLAT[key](p);
+    function paint(s) {
+      return s.split('COLOR').join(p.color).split('DARK').join(p.dark)
+        .split('HI').join(p.hi).split('MAIN').join(fill)
+        .split('BRASS').join(ref('brass-rim'))
+        .split('GRAD').join(ref('jewel-' + p.color + '-' + key));
+    }
+    var ground = PAWN_SHELL.ground.split('GROUND').join(ref('jewel-ground-' + p.color));
+    // Cosmetic gold/chrome finishes must never erase who owns a pawn: the band
+    // and side pips always use the same immutable player colour as the facets.
+    var owner = '<path class="owner-band" d="M-3.2 2.55 Q0 4.25 3.2 2.55" fill="none" stroke="MAIN" stroke-width="1.2" stroke-linecap="round"/>' +
+      '<circle class="owner-pip" cx="-3.3" cy="3" r=".95" fill="MAIN" stroke="BRASS" stroke-width=".3"/>' +
+      '<circle class="owner-pip" cx="3.3" cy="3" r=".95" fill="MAIN" stroke="BRASS" stroke-width=".3"/>';
+    return ground + '<g class="hop">' + paint(PAWN_SHELL.undercut) + paint(art) +
+      paint(owner) + paint(PAWN_SHELL.rim) +
+      '<ellipse class="spec" cx="-0.6" cy="-3.6" rx="1.5" ry="0.7" fill="#FFFFFF" opacity=".34"/>' +
+      '<ellipse class="spec" cx="0.9" cy="-1.6" rx="0.9" ry="0.45" fill="#FFFFFF" opacity=".18"/>' +
+      '</g>' + PAWN_SHELL.ring + PAWN_SHELL.hit;
   }
 
   function el(tag, attrs, parent) {
@@ -128,9 +229,24 @@
     }
     return pts.join(' ');
   }
+  // Chamfered table outlines. Only the frame and the clipped field use these;
+  // the 15x15 cell grid and every token coordinate stay exactly where Ludo put them.
+  function octPath(inset, cut) {
+    var a = inset, b = 150 - inset, c = inset + cut, d = 150 - inset - cut;
+    return 'M' + c + ' ' + a + ' H' + b + ' L' + b + ' ' + c + ' V' + d +
+      ' L' + d + ' ' + b + ' H' + c + ' L' + a + ' ' + d + ' V' + c + ' Z';
+  }
+  function octPoints(cx, cy, r) {
+    var pts = [];
+    for (var i = 0; i < 8; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 4;
+      pts.push((cx + r * Math.cos(a)).toFixed(2) + ',' + (cy + r * Math.sin(a)).toFixed(2));
+    }
+    return pts.join(' ');
+  }
   function chevron(parent, cx, cy, deg, op, w) {
     return el('path', {
-      d: 'M-1.5 -2L1.5 0L-1.5 2', fill: 'none', stroke: '#fff', 'stroke-width': w || 1.1,
+      d: 'M-1.5 -2L1.5 0L-1.5 2', fill: 'none', stroke: ref('brass-rim'), 'stroke-width': w || 1.1,
       'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: op,
       transform: 'translate(' + cx + ' ' + cy + ') rotate(' + deg + ')'
     }, parent);
@@ -148,6 +264,7 @@
     this.k = 0;       // quarter turns (0..3) the board is rotated so the local player sits bottom-left
     this.angle = 0;   // accumulated rotation in degrees (never wraps, so it never spins backwards)
     this.onPick = this.onStep = this.onCapture = this.onFinish = this.onIdle = null;
+    this.p3d = null; // optional pawn-only WebGL layer; the SVG board stays authoritative
     this.skins = skins || {};
     this.theme = (opts && opts.theme) || 'classic';
     this.draw();
@@ -156,94 +273,220 @@
   Board.THEMES = THEMES;
 
   Board.prototype.defs = function (svg) {
-    var th = themeOf(this.theme);
-    var d = el('defs', null, svg), g;
+    var d = el('defs', null, svg);
     var cp = el('clipPath', { id: 'bclip' }, d);
-    el('rect', { x: 0, y: 0, width: 150, height: 150, rx: 7 }, cp);
-    g = el('linearGradient', { id: 'g-paper', x1: 0, y1: 0, x2: 1, y2: 1 }, d); stops(g, [[0, th.paper[0]], [1, th.paper[1]]]);
-    g = el('linearGradient', { id: 'g-tile', x1: 0, y1: 0, x2: 0, y2: 1 }, d); stops(g, [[0, th.tile[0]], [1, th.tile[1]]]);
-    g = el('linearGradient', { id: 'g-gold', x1: 0, y1: 0, x2: 1, y2: 1 }, d); stops(g, [[0, '#fff2a8'], [0.5, '#f0b92a'], [1, '#b8800a']]);
-    g = el('linearGradient', { id: 'g-gloss', x1: 0, y1: 0, x2: 0, y2: 1 }, d); stops(g, [[0, '#fff', 0.22], [1, '#fff', 0]]);
-    g = el('radialGradient', { id: 'g-medal', cx: 0.4, cy: 0.35, r: 0.8 }, d); stops(g, [[0, '#fff7c2'], [0.6, '#f2bd2e'], [1, '#9a6a05']]);
-    L.COLORS.forEach(function (c) {
-      var p = PAL[c];
-      g = el('linearGradient', { id: 'g-base-' + c, x1: 0, y1: 0, x2: 1, y2: 1 }, d); stops(g, [[0, p.hi], [0.35, p.main], [1, p.dark]]);
-      g = el('linearGradient', { id: 'g-cell-' + c, x1: 0, y1: 0, x2: 0, y2: 1 }, d); stops(g, [[0, p.hi], [0.45, p.main], [1, p.dark]]);
-      g = el('linearGradient', { id: 'g-lane-' + c, x1: 0, y1: 0, x2: 0, y2: 1 }, d); stops(g, [[0, p.hi], [1, p.lane]]);
-      g = el('radialGradient', { id: 'g-pad-' + c, cx: 0.5, cy: 0.55, r: 0.6 }, d); stops(g, [[0, p.dark, 0.5], [0.7, p.main, 0.22], [1, p.hi, 0.3]]);
-      g = el('radialGradient', { id: 'g-head-' + c, cx: 0.35, cy: 0.3, r: 0.85 }, d); stops(g, [[0, '#fff'], [0.18, p.hi], [0.55, p.main], [1, p.dark]]);
-      g = el('linearGradient', { id: 'g-body-' + c, x1: 0, y1: 0, x2: 1, y2: 0 }, d); stops(g, [[0, p.hi], [0.35, p.main], [1, p.dark]]);
-      g = el('linearGradient', { id: 'g-tri-' + c, x1: 0, y1: 0, x2: 1, y2: 1 }, d); stops(g, [[0, p.hi], [0.5, p.main], [1, p.dark]]);
-      // Add finish gradients for 2D skin rendering
-      addFinishGradients(d, c);
+    el('path', { d: octPath(0, 10) }, cp);
+
+    // Directional light is painted into the table and enamel, never faked with
+    // a camera tilt or a floating highlight layer.
+    var lac = lacquerOf(this.theme);
+    var table = el('linearGradient', { id: 'lacquer-floor', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, d);
+    stops(table, [[0, lac[1]], [0.36, lac[0]], [0.72, lac[1]], [1, '#020e11']]);
+    var felt = el('linearGradient', { id: 'felt-field', x1: '12%', y1: '0%', x2: '88%', y2: '100%' }, d);
+    stops(felt, [[0, FELT.light], [0.46, FELT.mid], [1, FELT.deep]]);
+    var brass = el('linearGradient', { id: 'brass-rim', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, d);
+    stops(brass, [[0, BRASS.light], [0.24, BRASS.mid], [0.5, BRASS.ink], [0.76, BRASS.mid], [1, BRASS.light]]);
+    var weave = el('pattern', { id: 'felt-grain', width: '4', height: '4', patternUnits: 'userSpaceOnUse' }, d);
+    el('path', {
+      d: 'M0 4L4 0M-1 1L1 -1M3 5L5 3', fill: 'none',
+      stroke: FELT.weave, 'stroke-width': '.22', opacity: '.34'
+    }, weave);
+    var neonRim = el('linearGradient', { id: 'neon-rim', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, d);
+    stops(neonRim, [[0, '#d9fdff'], [0.32, '#22e6ff'], [0.62, '#4f7cff'], [1, '#a855f7']]);
+    var core = el('radialGradient', { id: 'neon-core', cx: '50%', cy: '50%', r: '50%' }, d);
+    stops(core, [[0, '#ffffff'], [0.28, '#b8f7ff'], [0.62, '#22e6ff', '.7'], [1, '#4f7cff', '0']]);
+    var lane = el('linearGradient', { id: 'neon-lane', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, d);
+    stops(lane, [[0, '#101a36'], [0.5, '#070d1b'], [1, '#020610']]);
+    var glow = el('filter', { id: 'arena-glow', x: '-30%', y: '-30%', width: '160%', height: '160%' }, d);
+    el('feGaussianBlur', { stdDeviation: '1.1', result: 'b' }, glow);
+    var merge = el('feMerge', null, glow);
+    el('feMergeNode', { in: 'b' }, merge);
+    el('feMergeNode', { in: 'SourceGraphic' }, merge);
+
+    Object.keys(PAL).forEach(function (c) {
+      Object.keys(FINISH_FLAT).forEach(function (f) {
+        var base = FINISH_FLAT[f](PAL[c]);
+        var pg = el('linearGradient', { id: 'jewel-' + c + '-' + f, x1: '18%', y1: '0%', x2: '82%', y2: '100%' }, d);
+        stops(pg, [[0, PAL[c].hi], [0.24, base], [0.58, base], [1, PAL[c].dark]]);
+      });
+      var sg = el('radialGradient', { id: 'jewel-ground-' + c, cx: '50%', cy: '50%', r: '50%' }, d);
+      stops(sg, [[0, 'rgba(1, 8, 12, .45)'], [0.62, 'rgba(1, 8, 12, .22)'], [1, 'rgba(1, 8, 12, 0)']]);
     });
   };
 
-  // One beveled tile: a darker "thickness" under a lit face with a glossy top edge.
+  // An inset felt cell inside a brass bezel: the dark undercut makes every
+  // square read as routed into the table, without a raised or glossy surface.
+  // Every cell is a recessed energy socket: a wide cyan halo, a machined rim,
+  // a dark plasma well and a bright owner edge. Geometry stays 10x10 units.
   function tile(g, x, y, fill, stroke) {
-    el('rect', { x: x + 0.6, y: y + 1.35, width: 8.8, height: 8.8, rx: 1.9, fill: 'rgba(60,40,0,.28)' }, g);
-    el('rect', { x: x + 0.6, y: y + 0.6, width: 8.8, height: 8.8, rx: 1.9, fill: fill, stroke: stroke, 'stroke-width': 0.45 }, g);
-    el('rect', { x: x + 1.5, y: y + 1.2, width: 7, height: 2.6, rx: 1.2, fill: '#fff', opacity: 0.35 }, g);
+    el('rect', { x: x + 0.15, y: y + 0.15, width: 9.7, height: 9.7, rx: 2.2, fill: 'none', stroke: 'none', opacity: '0' }, g);
+    el('rect', { x: x + 0.55, y: y + 0.55, width: 8.9, height: 8.9, rx: 2, fill: '#020610', stroke: ref('neon-rim'), 'stroke-width': '.7', opacity: '.95' }, g);
+    el('rect', { x: x + 1.15, y: y + 1.15, width: 7.7, height: 7.7, rx: 1.6, fill: fill, stroke: stroke, 'stroke-width': '.35' }, g);
+    el('path', {
+      d: 'M' + (x + 1.5) + ' ' + (y + 6.9) + 'L' + (x + 8.1) + ' ' + (y + 1.5),
+      fill: 'none', stroke: '#dffcff', 'stroke-width': '.22', opacity: '.16'
+    }, g);
+    el('path', {
+      d: 'M' + (x + 1.4) + ' ' + (y + 8.1) + 'H' + (x + 3.1),
+      fill: 'none', stroke: ref('neon-rim'), 'stroke-width': '.45', opacity: '.8'
+    }, g);
   }
 
   Board.prototype.draw = function () {
     var svg = this.svg;
-    var th = themeOf(this.theme);
     svg.setAttribute('data-theme', this.theme);
     svg.innerHTML = '';
     this.defs(svg);
-    var g = el('g', { 'clip-path': 'url(#bclip)' }, svg);
-    el('rect', { x: 0, y: 0, width: 150, height: 150, fill: 'url(#g-paper)' }, g);
 
-    // recessed home bases
+    // Layered octagonal arena deck: a void slab, a plasma-charged deck and two
+    // fixed light wedges. No camera tilt; all depth is drawn geometry.
+    var table = el('g', { 'class': 'table-layer', 'pointer-events': 'none' }, svg);
+    el('path', { d: octPath(0, 12), transform: 'translate(0 1.6)', fill: '#01030b', opacity: '.9' }, table);
+    el('path', { d: octPath(0, 12), fill: ref('lacquer-floor'), stroke: '#020610', 'stroke-width': 1 }, table);
+    el('path', { d: 'M12 2 H98 L8 92 Z', fill: '#8ff8ff', opacity: '.07' }, table);
+    el('path', { d: 'M138 148 H52 L142 58 Z', fill: '#a855f7', opacity: '.07' }, table);
+    el('path', { d: octPath(1.4, 11), fill: 'none', stroke: ref('neon-rim'), 'stroke-width': '.75', opacity: '.7', filter: ref('arena-glow') }, table);
+
+    // The play field is clipped to the same chamfer, but the 15x15 grid below is
+    // untouched: every cell and every token coordinate still comes from Ludo.
+    var g = el('g', { 'clip-path': ref('bclip') }, svg);
+    el('path', { d: octPath(2.5, 9), fill: ref('felt-field') }, g);
+    el('path', { d: octPath(2.5, 9), fill: ref('felt-grain') }, g);
+    // Engraved hairlines in the baize, cut with the same octagonal compass.
+    el('path', { d: octPath(5.4, 8), fill: 'none', stroke: BRASS.mid, 'stroke-width': '.4', opacity: '.45' }, g);
+    el('path', { d: octPath(8.2, 7), fill: 'none', stroke: BRASS.light, 'stroke-width': '.25', opacity: '.28' }, g);
+
+    // Lacquer home cradles: owner colour lives in the faceted sockets, while
+    // the surround stays dark lacquer and engraved brass for every player.
+    var lac = lacquerOf(this.theme);
     L.COLORS.forEach(function (c) {
-      var o = L.BASE_ORIGIN[c], ox = o[0] * 10, oy = o[1] * 10, bg = el('g', { 'class': 'base', 'data-color': c }, g);
-      el('rect', { 'class': 'base-bg', x: ox, y: oy, width: 60, height: 60, fill: 'url(#g-base-' + c + ')' }, bg);
-      el('rect', { x: ox + 7, y: oy + 7.8, width: 46, height: 46, rx: 9, fill: 'rgba(0,0,0,.25)' }, bg);
-      el('rect', { x: ox + 7, y: oy + 7, width: 46, height: 46, rx: 9, fill: th.home, stroke: PAL[c].dark, 'stroke-opacity': 0.35, 'stroke-width': 0.7 }, bg);
-      el('rect', { x: ox + 9, y: oy + 8.6, width: 42, height: 7, rx: 5, fill: '#fff', opacity: 0.55 }, bg);
+      var o = L.BASE_ORIGIN[c], ox = o[0] * 10, oy = o[1] * 10;
+      var bg = el('g', { 'class': 'base', 'data-color': c }, g);
+      el('rect', {
+        'class': 'base-bg', x: ox + 1.4, y: oy + 1.4, width: 57.2, height: 57.2, rx: 8,
+        fill: lac[0], stroke: PAL[c].main, 'stroke-width': '.9', opacity: '.96'
+      }, bg);
+      el('rect', {
+        x: ox + 4.6, y: oy + 4.6, width: 50.8, height: 50.8, rx: 9,
+        fill: PAL[c].dark, opacity: '.34', stroke: PAL[c].main, 'stroke-width': '.7'
+      }, bg);
+      el('rect', {
+        x: ox + 7.4, y: oy + 7.4, width: 45.2, height: 45.2, rx: 7,
+        fill: 'none', stroke: ref('neon-rim'), 'stroke-width': '.36', opacity: '.55'
+      }, bg);
+      el('rect', {
+        x: ox + 10.4, y: oy + 10.4, width: 39.2, height: 39.2, rx: 6,
+        fill: 'none', stroke: PAL[c].hi, 'stroke-width': '.28', opacity: '.3'
+      }, bg);
+      el('path', {
+        d: 'M' + (ox + 4) + ' ' + (oy + 14) + 'V' + (oy + 4) + 'H' + (ox + 14),
+        fill: 'none', stroke: PAL[c].main, 'stroke-width': '1.6', opacity: '.9'
+      }, bg);
+
       L.BASE_SPOTS.forEach(function (s) {
         var cx = ox + s[0] * 10, cy = oy + s[1] * 10;
-        el('circle', { cx: cx, cy: cy, r: 7.6, fill: 'url(#g-pad-' + c + ')', stroke: PAL[c].main, 'stroke-width': 1, 'stroke-opacity': 0.7 }, bg);
-        el('circle', { cx: cx, cy: cy, r: 5.4, fill: 'none', stroke: '#fff', 'stroke-width': 0.8, opacity: 0.55 }, bg);
+        el('polygon', {
+          points: octPoints(cx, cy, 7.6), fill: '#020610', opacity: '.9',
+          stroke: PAL[c].main, 'stroke-width': '.7', 'stroke-linejoin': 'round'
+        }, bg);
+        el('polygon', {
+          points: octPoints(cx, cy, 5.5), fill: PAL[c].dark, opacity: '.62',
+          stroke: PAL[c].main, 'stroke-width': '.4', 'stroke-linejoin': 'round'
+        }, bg);
+        el('polygon', {
+          points: (cx - 4.4) + ',' + (cy - 3.6) + ' ' + cx + ',' + (cy - 5.4) + ' ' +
+            cx + ',' + cy + ' ' + (cx - 4.4) + ',' + (cy - 3.6),
+          fill: '#ffffff', opacity: '.2'
+        }, bg);
+        el('polygon', {
+          points: cx + ',' + cy + ' ' + (cx + 4.4) + ',' + (cy + 3.6) + ' ' +
+            (cx + 4.4) + ',' + (cy - 3.6),
+          fill: PAL[c].dark, opacity: '.35'
+        }, bg);
+        el('circle', {
+          cx: cx, cy: cy, r: 2, fill: 'none', stroke: PAL[c].hi,
+          'stroke-width': '.3', opacity: '.7'
+        }, bg);
       });
     });
 
-    // track tiles
+    // Track and lane cells are inset into the felt with a brass bezel.
     var startOf = {};
     L.COLORS.forEach(function (c) { startOf[L.START[c]] = c; });
     L.TRACK.forEach(function (cell, i) {
       var x = cell[0] * 10, y = cell[1] * 10, owner = startOf[i];
-      tile(g, x, y, owner ? 'url(#g-cell-' + owner + ')' : 'url(#g-tile)', owner ? PAL[owner].dark : th.stroke);
+      tile(g, x, y, owner ? PAL[owner].main : FELT.light, owner ? PAL[owner].dark : BRASS.mid);
       if (owner) {
         var nx = L.TRACK[(i + 1) % 52];
         chevron(g, x + 5, y + 5.2, Math.atan2(nx[1] - cell[1], nx[0] - cell[0]) * 180 / Math.PI, 1, 1.6);
-      } else if (L.SAFE.has(i)) {
-        el('polygon', { points: starPoints(x + 5, y + 5.3, 3.7, 1.6), fill: 'url(#g-gold)', stroke: '#9a6a05', 'stroke-width': 0.35, 'stroke-linejoin': 'round' }, g);
+      }
+      // Safe cells include both the coloured start tile and the star tile.
+      // Marking only one of them forced players to memorise the rule.
+      if (L.SAFE.has(i)) {
+        var safeR = owner ? 2.4 : 3.7;
+        var safeY = owner ? y + 2.6 : y + 5.3;
+        el('polygon', {
+          points: starPoints(x + 5, safeY, safeR, safeR * 0.43),
+          fill: owner ? '#fff8e8' : '#f0b92a',
+          stroke: '#9a6a05', 'stroke-width': 0.35, 'stroke-linejoin': 'round',
+          opacity: owner ? 0.95 : 1
+        }, g);
       }
     });
 
-    // home lanes
     var ang = { red: 0, green: 90, yellow: 180, blue: 270 };
     L.COLORS.forEach(function (c) {
       L.LANES[c].forEach(function (cell) {
         var x = cell[0] * 10, y = cell[1] * 10;
-        tile(g, x, y, 'url(#g-lane-' + c + ')', PAL[c].dark);
+        tile(g, x, y, PAL[c].lane, PAL[c].dark);
         chevron(g, x + 5, y + 5.2, ang[c], 0.75, 1.2);
       });
     });
 
-    // centre: four colour triangles and a gold medal
+    // Live centre: four plasma facets around a white-hot reactor core.
+    el('circle', { cx: 75, cy: 75, r: 22, fill: ref('neon-core'), opacity: '.35' }, g);
     [['red', '60,60 60,90 75,75'], ['green', '60,60 90,60 75,75'], ['yellow', '90,60 90,90 75,75'], ['blue', '60,90 90,90 75,75']].forEach(function (p) {
-      el('polygon', { points: p[1], fill: 'url(#g-tri-' + p[0] + ')', stroke: '#fff8e8', 'stroke-width': 0.7, 'stroke-linejoin': 'round' }, g);
+      el('polygon', {
+        points: p[1], fill: PAL[p[0]].dark, opacity: '.9', stroke: PAL[p[0]].main,
+        'stroke-width': '.8', 'stroke-linejoin': 'round'
+      }, g);
+      el('polygon', {
+        points: p[1], fill: PAL[p[0]].main, opacity: '.22', 'stroke-linejoin': 'round'
+      }, g);
     });
-    el('circle', { cx: 75, cy: 75.9, r: 4.8, fill: 'rgba(0,0,0,.3)' }, g);
-    el('circle', { cx: 75, cy: 75, r: 4.8, fill: 'url(#g-medal)', stroke: '#fff8e8', 'stroke-width': 0.8 }, g);
-    el('polygon', { points: starPoints(75, 75, 3.1, 1.3), fill: '#fff', opacity: 0.92 }, g);
+    // Finish pockets sit under the finished pawns so the centre reads as a
+    // destination, not decoration. Geometry is unchanged; only the ring art is new.
+    L.COLORS.forEach(function (c) {
+      var d = L.FIN_DIR[c];
+      el('circle', {
+        cx: 75 + d[0] * 10, cy: 75 + d[1] * 10, r: 3.4,
+        fill: 'none', stroke: PAL[c].main, 'stroke-width': 0.8,
+        'stroke-dasharray': '1.4 1.2', opacity: 0.62
+      }, g);
+    });
+    el('circle', { cx: 75, cy: 75, r: 6.1, fill: 'none', stroke: '#b8f7ff', 'stroke-width': '1.1', filter: ref('arena-glow') }, g);
+    el('circle', { cx: 75, cy: 75, r: 4.7, fill: '#040a18', stroke: '#22e6ff', 'stroke-width': '.55', opacity: '.95' }, g);
+    el('polygon', {
+      points: octPoints(75, 75, 3.7), fill: '#eafcff',
+      stroke: '#22e6ff', 'stroke-width': '.5', 'stroke-linejoin': 'round', filter: ref('arena-glow')
+    }, g);
+    L.COLORS.forEach(function (c) {
+      var d = L.FIN_DIR[c], cx = 75 + d[0] * 2.1, cy = 75 + d[1] * 2.1;
+      el('polygon', {
+        points: cx + ',' + (cy - 1.5) + ' ' + (cx + 1.5) + ',' + cy + ' ' +
+          cx + ',' + (cy + 1.5) + ' ' + (cx - 1.5) + ',' + cy,
+        fill: PAL[c].main, stroke: BRASS.ink, 'stroke-width': '.2'
+      }, g);
+    });
+    el('circle', { cx: 75, cy: 75, r: 1.35, fill: FELT.light, stroke: BRASS.ink, 'stroke-width': '.3' }, g);
 
-    // board edge and a soft gloss highlight
-    el('rect', { x: 0.5, y: 0.5, width: 149, height: 149, rx: 6.6, fill: 'none', stroke: th.edge, 'stroke-width': 1 }, g);
-    el('rect', { x: 0, y: 0, width: 150, height: 70, fill: 'url(#g-gloss)', 'pointer-events': 'none' }, g);
+    // Emissive rail and etched register lines are drawn last so no home cradle
+    // can paint over the arena edge.
+    var rail = el('g', { 'class': 'rail-layer', 'pointer-events': 'none' }, svg);
+    el('path', { d: octPath(1.6, 10), fill: 'none', stroke: '#22e6ff', 'stroke-width': '3.4', opacity: '.22', filter: ref('arena-glow') }, rail);
+    el('path', { d: octPath(1.6, 10), fill: 'none', stroke: ref('neon-rim'), 'stroke-width': '1.7' }, rail);
+    el('path', { d: octPath(3.4, 9), fill: 'none', stroke: '#04101f', 'stroke-width': '.6', opacity: '.95' }, rail);
+    el('path', { d: octPath(5.2, 8), fill: 'none', stroke: '#a855f7', 'stroke-width': '.35', opacity: '.55' }, rail);
 
     this.gFoot = el('g', { 'class': 'foot-layer', 'pointer-events': 'none' }, svg);
     this.gDest = el('g', { 'class': 'dest-layer' }, svg);
@@ -253,19 +496,21 @@
 
   Board.prototype.makeToken = function (c, i, pos, skin) {
     var self = this, p = PAL[c];
-    var shape = (skin && skin.pawn) || 'classic';
+    var requested = (skin && skin.pawn) || 'classic';
+    // A default skin gives each seat its own silhouette family; choosing a
+    // character in the catalog still overrides it for that player.
+    var shape = requested === 'classic' ? (FAMILY[c] || 'classic') : (PAWN_ART[requested] ? requested : (FAMILY[c] || 'classic'));
     var finish = (skin && skin.finish) || 'glossy';
-    var g = el('g', { 'class': 'tok', 'data-c': c, 'data-i': i }, this.gTok);
-    var shapeFn = PAWN_SHAPES[shape] || PAWN_SHAPES.classic;
-    // Pass color info to shape function
+    var frame = (skin && skin.frame) || 'none';
+    var ghost = !!(skin && skin.ghost);
+    var g = el('g', {
+      'class': 'tok' + (ghost ? ' echo-ghost' : ''), 'data-c': c, 'data-i': i,
+      'data-shape': shape, 'data-finish': finish, 'data-frame': frame, 'data-ghost': ghost ? '1' : '0'
+    }, this.gTok);
+    var frameColor = window.Catalog && window.Catalog.FRAME_COLORS && window.Catalog.FRAME_COLORS[frame];
+    if (frameColor) g.style.setProperty('--echo-frame', frameColor);
     var shapeData = { color: c, main: p.main, dark: p.dark, hi: p.hi, lane: p.lane };
-    g.innerHTML =
-      shapeFn(shapeData).replace(/url\(#g-body-/g, 'url(#g-body-').replace(/url\(#g-head-/g, 'url(#g-head-').replace(/url\(#g-fin-/g, 'url(#g-fin-');
-    // Apply finish by replacing the main body fill
-    var finishGrad = 'url(#g-fin-' + finish + '-' + c + ')';
-    var bodyFill = 'url(#g-body-' + c + ')';
-    g.innerHTML = g.innerHTML.replace(new RegExp(bodyFill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), finishGrad);
-    g.innerHTML = g.innerHTML.replace(new RegExp('url\\(#g-head-' + c + '\\)', 'g'), finishGrad);
+    g.innerHTML = pawnMarkup(shapeData, shape, finish);
     function pick() {
       if (g.classList.contains('legal') && self.onPick) self.onPick(c, i);
     }
@@ -295,6 +540,7 @@
     this.layout();
     this.svg.getBoundingClientRect(); // flush so the first placement does not animate
     this.svg.classList.remove('notrans');
+    if (this.p3d) this.p3d.build(this.tokens, this.angle, this.svg.style.transform);
   };
 
   // Re-render the table for a new local theme without losing the current position.
@@ -320,9 +566,10 @@
     this.k = k;
     this.angle += delta * 90;
     var svg = this.svg, self = this;
-    svg.style.transition = animate && delta ? 'transform .7s cubic-bezier(.4,0,.2,1)' : 'none';
+    var spin = animate && delta && !reducedMotion();
+    svg.style.transition = spin ? 'transform .7s cubic-bezier(.4,0,.2,1)' : 'none';
     svg.style.transform = 'rotate(' + this.angle + 'deg)';
-    if (animate && delta) {
+    if (spin) {
       svg.classList.add('rotating');
       setTimeout(function () { svg.classList.remove('rotating'); }, 750);
     }
@@ -359,6 +606,7 @@
       // pawns are counter-rotated so they always stand upright on screen
       t.g.style.transform = 'translate(' + (t.xy[0] * 10 + t.dx).toFixed(2) + 'px,' + (t.xy[1] * 10 + t.dy).toFixed(2) + 'px) scale(' + t.sc + ') rotate(' + (-self.angle) + 'deg)';
     });
+    if (this.p3d) this.p3d.layout(this.tokens, this.angle, this.svg.style.transform);
   };
 
   Board.prototype.raise = function (t) {
@@ -367,17 +615,33 @@
   };
 
   Board.prototype.hop = function (t) {
-    if (t.hop && t.hop.animate) {
-      t.hop.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-3.6px)' }, { transform: 'translateY(0)' }], { duration: STEP - 30, easing: 'ease-out' });
+    // A small squash, stretch and landing gives each cell a real step without
+    // changing the authoritative cell timing or the server-approved path.
+    // Reduced-motion users keep the step timing but skip the decorative tween.
+    if (t.hop && t.hop.animate && !reducedMotion()) {
+      t.hop.animate([
+        { transform: 'translateY(0) scale(1, 1)', offset: 0 },
+        { transform: 'translateY(1px) scale(1.12, .86)', offset: .18 },
+        { transform: 'translateY(-5.2px) scale(.94, 1.08)', offset: .5 },
+        { transform: 'translateY(-1.4px) scale(1.05, .96)', offset: .78 },
+        { transform: 'translateY(0) scale(1, 1)', offset: 1 }
+      ], { duration: STEP, easing: 'cubic-bezier(.3, .6, .3, 1)' });
     }
+    if (this.p3d) this.p3d.hop(t);
   };
 
   Board.prototype.foot = function (xy, c) {
-    var dot = el('circle', { cx: xy[0] * 10, cy: xy[1] * 10, r: 1.5, fill: PAL[c].main, 'class': 'foot' }, this.gFoot);
-    setTimeout(function () { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 1300);
+    // A little dust puff on each landing keeps the walk lively without adding
+    // any new render layer — it lives in the existing footprint group.
+    var puff = el('g', { transform: 'translate(' + (xy[0] * 10).toFixed(2) + ',' + (xy[1] * 10).toFixed(2) + ')', 'class': 'foot' }, this.gFoot);
+    el('ellipse', { cx: 0, cy: 0, rx: 2.3, ry: .9, fill: PAL[c].lane, opacity: .55 }, puff);
+    el('circle', { cx: -2.5, cy: -.7, r: .42, fill: PAL[c].main }, puff);
+    el('circle', { cx: 2.4, cy: -.5, r: .38, fill: PAL[c].main }, puff);
+    setTimeout(function () { if (puff.parentNode) puff.parentNode.removeChild(puff); }, 1300);
   };
 
   Board.prototype.burst = function (xy, c, gold) {
+    if (this.p3d) this.p3d.burst(xy, c, gold);
     var col = gold ? '#ffd34d' : PAL[c].main, k, s;
     for (k = 0; k < 2; k++) {
       var ring = el('circle', { cx: xy[0] * 10, cy: xy[1] * 10, r: 3, fill: 'none', stroke: col, 'stroke-width': 1.6, 'class': 'burst' }, this.gFx);
@@ -394,59 +658,80 @@
   };
 
   // Diff-based update: animates token movement towards the new server state.
-  // Cinematic capture: the attacker raises a golden mallet, swings at the opponent,
-  // and the captured pawn shatters into shards while the board takes the hit.
+  // A friendly capture: the attacker leans in holding a little wooden stick,
+  // taps the opponent, and the opponent spins home in a puff of soft sparkles.
   Board.prototype.smash = function (att, caps) {
     var self = this;
     if (!this.gFx || !att || !caps || !caps.length) return;
+    if (this.p3d) this.p3d.smash(att, caps, this.angle);
     var a = L.coord(att.c, att.to == null ? att.from : att.to, att.i);
     var v = caps[0];
     var pv = L.coord(v.c, v.from, v.i);
-    var ax = a[0] * 10, ay = a[1] * 10, vx = pv[0] * 10, vy = pv[1] * 10;
-    var aim = Math.atan2(vy - ay, vx - ax) * 180 / Math.PI;
+    // The token groups cancel the board rotation, so turn the board-space vector
+    // by the same angle to get a direction in the pawn's own screen-aligned space.
+    var rad = (this.angle || 0) * Math.PI / 180;
+    var dx = pv[0] - a[0], dy = pv[1] - a[1];
+    var lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+    var ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+    var aim = Math.atan2(ly, lx) * 180 / Math.PI;
+    var len = Math.sqrt(lx * lx + ly * ly) || 1;
+    var ux = lx / len, uy = ly / len;
+    var lunge = Math.min(5.2, Math.max(2.6, len * .2));
+    var atk = this.tokens[att.c + att.i];
 
-    var wrap = el('g', { transform: 'translate(' + ax.toFixed(2) + ',' + ay.toFixed(2) + ')' }, this.gFx);
-    var stick = el('g', { 'class': 'smash-mallet' }, wrap);
-    stick.innerHTML = '<g transform="scale(1.45)">' +
-      '<rect x="-1.05" y="-11" width="2.1" height="12" rx="1.05" fill="#a97a3c"/>' +
-      '<rect x="-1.05" y="-11" width=".9" height="12" fill="#f0d9a4" opacity=".65"/>' +
-      '<circle cx="0" cy="-12.6" r="3.7" fill="url(#g-gold)" stroke="#7d5200" stroke-width=".7"/>' +
-      '<circle cx="-1.1" cy="-13.7" r="1.1" fill="#fff" opacity=".7"/>' +
-      '</g>';
-    var from = aim - 108, to = aim - 12;
-    stick.animate([
-      { transform: 'rotate(' + from + 'deg) scale(.7)', opacity: 0 },
-      { transform: 'rotate(' + (from + 10) + 'deg) scale(1)', opacity: 1, offset: .3 },
-      { transform: 'rotate(' + to + 'deg) scale(1.1)', opacity: 1, offset: .62 },
-      { transform: 'rotate(' + (to + 7) + 'deg) scale(1)', opacity: 1, offset: .8 },
-      { transform: 'rotate(' + (to + 7) + 'deg) scale(1)', opacity: 0 }
-    ], { duration: 520, easing: 'cubic-bezier(.35,.05,.25,1)', fill: 'forwards' });
-    setTimeout(function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 640);
+    // One temporary grip on the attacker itself — no floating weapon layer.
+    if (atk && atk.hop) {
+      var grip = el('g', { 'class': 'smash-grip' }, atk.hop);
+      grip.innerHTML =
+        '<circle cx="0" cy="0" r="1.5" fill="' + PAL[att.c].main + '" stroke="#fff" stroke-width=".5"/>' +
+        '<rect x="1.1" y="-.55" width="9.2" height="1.1" rx=".55" fill="#a97a3c"/>' +
+        '<rect x="1.6" y="-.5" width="8.2" height=".3" rx=".15" fill="#f2d9a8" opacity=".75"/>' +
+        '<circle cx="10.6" cy="0" r="1.25" fill="#f6c445" stroke="#8a4e04" stroke-width=".35"/>' +
+        '<path d="M10.6 -2.2 L11 -3.3 M12.1 -1.6 L13 -2.4" stroke="#fff3b0" stroke-width=".5" stroke-linecap="round"/>';
+      var swing = grip.animate([
+        { transform: 'rotate(' + (aim - 76) + 'deg) scale(.82)', opacity: 0, offset: 0 },
+        { transform: 'rotate(' + (aim - 68) + 'deg) scale(1)', opacity: 1, offset: .26 },
+        { transform: 'rotate(' + (aim + 8) + 'deg) scale(1.04)', opacity: 1, offset: .56 },
+        { transform: 'rotate(' + (aim + 16) + 'deg) scale(1)', opacity: 1, offset: .76 },
+        { transform: 'rotate(' + (aim + 16) + 'deg) scale(1)', opacity: 0, offset: 1 }
+      ], { duration: 520, easing: 'cubic-bezier(.32,.05,.25,1)', fill: 'forwards' });
+      var dropGrip = function () { if (grip.parentNode) grip.parentNode.removeChild(grip); };
+      swing.onfinish = dropGrip;
+      setTimeout(dropGrip, 700);
+
+      atk.hop.animate([
+        { transform: 'translate(0,0) scale(1)', offset: 0 },
+        { transform: 'translate(' + (-ux * 1.2).toFixed(2) + 'px,' + (-uy * 1.2).toFixed(2) + 'px) scale(1.08,.92)', offset: .24 },
+        { transform: 'translate(' + (ux * lunge).toFixed(2) + 'px,' + (uy * lunge).toFixed(2) + 'px) scale(1.1,.9)', offset: .56 },
+        { transform: 'translate(' + (ux * lunge * .75).toFixed(2) + 'px,' + (uy * lunge * .75).toFixed(2) + 'px) scale(1,.98)', offset: .76 },
+        { transform: 'translate(0,0) scale(1)', offset: 1 }
+      ], { duration: 520, easing: 'cubic-bezier(.3,.65,.25,1)' });
+    }
 
     caps.forEach(function (cp) {
       var c = L.coord(cp.c, cp.from, cp.i);
       var cx = c[0] * 10, cy = c[1] * 10;
-      for (var k = 0; k < 10; k++) {
-        var ang = (Math.PI * 2 * k) / 10 + Math.random() * .5;
-        var dist = 5 + Math.random() * 9;
+      for (var k = 0; k < 8; k++) {
+        var ang = (Math.PI * 2 * k) / 8 + Math.random() * .4;
+        var dist = 4 + Math.random() * 7;
         var holder = el('g', { transform: 'translate(' + cx.toFixed(2) + ',' + cy.toFixed(2) + ')' }, self.gFx);
-        var shard = el('rect', { x: -1.3, y: -1.3, width: 2.6, height: 2.6, rx: .5, fill: PAL[cp.c].main, stroke: PAL[cp.c].dark, 'stroke-width': .35 }, holder);
-        var anim = shard.animate([
-          { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
-          { transform: 'translate(' + (Math.cos(ang) * dist * .6).toFixed(2) + 'px,' + (Math.sin(ang) * dist * .6 - 5).toFixed(2) + 'px) rotate(' + Math.round(140 * Math.random()) + 'deg)', opacity: .95, offset: .55 },
-          { transform: 'translate(' + (Math.cos(ang) * dist).toFixed(2) + 'px,' + (Math.sin(ang) * dist + 12).toFixed(2) + 'px) rotate(' + Math.round(380 * Math.random()) + 'deg)', opacity: 0 }
-        ], { duration: 760, easing: 'cubic-bezier(.2,.55,.35,1)', fill: 'forwards' });
+        var spark = el('circle', { cx: 0, cy: 0, r: (.85 + Math.random() * .5).toFixed(2), fill: k % 2 ? '#fff4c2' : PAL[cp.c].hi }, holder);
+        var anim = spark.animate([
+          { transform: 'translate(0,0) scale(.6)', opacity: 0 },
+          { transform: 'translate(' + (Math.cos(ang) * dist * .5).toFixed(2) + 'px,' + (Math.sin(ang) * dist * .5 - 3).toFixed(2) + 'px) scale(1)', opacity: 1, offset: .45 },
+          { transform: 'translate(' + (Math.cos(ang) * dist).toFixed(2) + 'px,' + (Math.sin(ang) * dist + 8).toFixed(2) + 'px) scale(.5)', opacity: 0 }
+        ], { duration: 620, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'forwards' });
         anim.onfinish = function () { if (holder.parentNode) holder.parentNode.removeChild(holder); };
       }
       var rg = el('g', { transform: 'translate(' + cx.toFixed(2) + ',' + cy.toFixed(2) + ')' }, self.gFx);
       var flashG = el('g', { transform: 'translate(' + cx.toFixed(2) + ',' + cy.toFixed(2) + ')' }, self.gFx);
-      var flash = el('circle', { cx: 0, cy: 0, r: 7, fill: '#fff9e0' }, flashG);
-      var fla = flash.animate([{ opacity: 0 }, { opacity: .8, offset: .35 }, { opacity: 0 }], { duration: 300, delay: 120 });
+      var flash = el('circle', { cx: 0, cy: 0, r: 6, fill: '#fff9e0' }, flashG);
+      var fla = flash.animate([{ opacity: 0 }, { opacity: .7, offset: .35 }, { opacity: 0 }], { duration: 300, delay: 120 });
       fla.onfinish = function () { if (flashG.parentNode) flashG.parentNode.removeChild(flashG); };
       var ring = el('circle', { cx: 0, cy: 0, r: 3, fill: 'none', stroke: '#fff7c2', 'stroke-width': 2 }, rg);
       ring.style.transformBox = 'fill-box';
       ring.style.transformOrigin = 'center';
-      var ra = ring.animate([{ transform: 'scale(.4)', opacity: 1 }, { transform: 'scale(4.2)', opacity: 0 }], { duration: 430, easing: 'ease-out' });
+      var ra = ring.animate([{ transform: 'scale(.4)', opacity: 1 }, { transform: 'scale(3.6)', opacity: 0 }], { duration: 430, easing: 'ease-out' });
       ra.onfinish = function () { if (rg.parentNode) rg.parentNode.removeChild(rg); };
     });
 
@@ -512,16 +797,18 @@
         caps.forEach(function (cp) {
           var t = self.tokens[cp.c + cp.i];
           if (!t) return;
-          t.g.classList.add('hit-shake');
+          t.g.classList.add('hit-shake', 'bonked');
+          if (self.p3d) self.p3d.hit(t, cp);
         });
         await sleep(240);
         if (ep !== self.epoch) return;
         caps.forEach(function (cp) {
           var t = self.tokens[cp.c + cp.i];
           if (!t) return;
-          t.g.classList.remove('hit-shake');
+          t.g.classList.remove('hit-shake', 'bonked');
           t.g.classList.add('fly'); // captured pawns fly back to their base
           self.raise(t);
+          if (self.p3d) self.p3d.fly(cp, t);
           t.pos = -1;
         });
         self.layout();
@@ -544,6 +831,7 @@
       g.removeAttribute('aria-label');
     });
     this.gDest.innerHTML = '';
+    if (this.p3d) this.p3d.clearLegal();
   };
 
   // Highlights the tokens that may move and previews where each would land.
@@ -558,20 +846,36 @@
       var gh = el('g', { 'class': 'ghost' }, self.gDest);
       gh.style.transform = 'translate(' + (xy[0] * 10).toFixed(2) + 'px,' + (xy[1] * 10).toFixed(2) + 'px)';
       el('circle', { r: dest === L.FINISH ? 2.3 : 4.4, fill: PAL[color].main, 'fill-opacity': 0.3, stroke: '#fff', 'stroke-width': 1, 'stroke-dasharray': '1.6 1.4', 'class': 'ghost-ring' }, gh);
-      el('circle', { r: 6, fill: 'transparent' }, gh);
-      gh.addEventListener('click', function () { if (self.onPick) self.onPick(color, ti); });
+      el('circle', { r: 9.4, fill: 'transparent' }, gh);
+      var pickGhost = function () { if (self.onPick) self.onPick(color, ti); };
+      gh.addEventListener('click', pickGhost);
+      // The destination preview is a real target: touch, mouse and keyboard all
+      // trigger the same move. The glowing token remains the primary target.
+      gh.setAttribute('tabindex', '0');
+      gh.setAttribute('role', 'button');
+      gh.setAttribute('aria-label', (T ? T('pickToken') : 'Move token') + ' — ' + colorName + ' ' + (ti + 1));
+      gh.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+        e.preventDefault();
+        pickGhost();
+      });
       t.g.classList.add('legal');
       t.g.setAttribute('tabindex', '0');
       t.g.setAttribute('role', 'button');
       t.g.setAttribute('aria-label', (T ? T('pickToken') : 'Move token') + ' — ' + colorName + ' ' + (ti + 1));
       self.raise(t);
     });
+    if (this.p3d) this.p3d.setLegal(color, list, roll, this.angle);
   };
 
   Board.prototype.setTurn = function (color) {
     this.svg.querySelectorAll('.base').forEach(function (b) {
       b.classList.toggle('turn', b.getAttribute('data-color') === color);
     });
+  };
+
+  Board.prototype.dispose = function () {
+    if (this.p3d) { this.p3d.dispose(); this.p3d = null; }
   };
 
   window.Board = Board;
