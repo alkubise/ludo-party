@@ -8,7 +8,7 @@
  * unavailable the SVG pawns stay visible and the game is unchanged.
  */
 import * as THREE from '/vendor/three.module.js';
-import { PAL, createKnightPawn } from '/js/board3d.js?v=8.13.39';
+import { PAL, createKnightPawn } from '/js/board3d.js?v=8.13.58';
 
 const STEP = 190;                 // matches board.js; never changes server timing
 const BASE_Y = 0.08;

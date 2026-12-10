@@ -50,20 +50,34 @@ export const CHARACTER_MODELS = {
   fox:   { body: 'robe', head: 'round', ears: true, snout: true, tail: true, tailSide: 1, face: true }
 };
 
-/* Table looks. Player colours never change — only the table, tiles and frame. */
+/* Table looks. Player colours never change — only the table, tiles and frame.
+   surf = the surface family of the skin: each one brings its own grain and gloss
+   (see SURF), so a marble skin is marble and a metal skin is brushed metal. */
 const THEMES = {
-  classic: { tile: 0xfffbf0, tileDark: 0xf0e4cb, felt: 0x101b21, frame: 0x3a2314, edge: 0xd9b25f },
-  wood: { tile: 0xfff3d8, tileDark: 0xe4c9a0, felt: 0x4a2f18, frame: 0x8a5a30, edge: 0xd8a95a },
-  neon: { tile: 0x2a3272, tileDark: 0x161c46, felt: 0x090d26, frame: 0x2b2f6e, edge: 0x00e5ff },
-  royal: { tile: 0x9a2440, tileDark: 0x6d1529, felt: 0x3a0712, frame: 0x6d1a2a, edge: 0xe8c25a },
-  ocean: { tile: 0x16889c, tileDark: 0x0b5666, felt: 0x062f3a, frame: 0x0d5d6a, edge: 0x39c7d3 },
-  desert: { tile: 0xf5cf94, tileDark: 0xd2a05f, felt: 0x8c5a24, frame: 0xb07a3a, edge: 0xf0c56a },
-  cyberpunk: { tile: 0x52147c, tileDark: 0x330b52, felt: 0x12042a, frame: 0x3d0f63, edge: 0xff2f92 },
-  sunset: { tile: 0xffa46c, tileDark: 0xdd5a22, felt: 0x7a2a0c, frame: 0xa8481a, edge: 0xffc46a },
-  forest: { tile: 0x46996f, tileDark: 0x2b6b4c, felt: 0x123d2c, frame: 0x25604a, edge: 0x7fd8a3 },
-  space: { tile: 0x2f1d68, tileDark: 0x1b1140, felt: 0x07051c, frame: 0x241452, edge: 0x8f6cf0 },
-  halloween: { tile: 0x641414, tileDark: 0x3d0a0a, felt: 0x160303, frame: 0x4a0f0f, edge: 0xff7a1a },
-  ice: { tile: 0x116a96, tileDark: 0x0a415c, felt: 0x062238, frame: 0x0d4d6b, edge: 0x38c6f4 }
+  classic: { tile: 0xfffbf0, tileDark: 0xf0e4cb, felt: 0x101b21, frame: 0x3a2314, edge: 0xd9b25f, surf: 'lacquer' },
+  wood: { tile: 0xfff3d8, tileDark: 0xe4c9a0, felt: 0x4a2f18, frame: 0x8a5a30, edge: 0xd8a95a, surf: 'wood' },
+  neon: { tile: 0x2a3272, tileDark: 0x161c46, felt: 0x090d26, frame: 0x2b2f6e, edge: 0x00e5ff, surf: 'metal' },
+  royal: { tile: 0x9a2440, tileDark: 0x6d1529, felt: 0x3a0712, frame: 0x6d1a2a, edge: 0xe8c25a, surf: 'marble' },
+  ocean: { tile: 0x16889c, tileDark: 0x0b5666, felt: 0x062f3a, frame: 0x0d5d6a, edge: 0x39c7d3, surf: 'marble' },
+  desert: { tile: 0xf5cf94, tileDark: 0xd2a05f, felt: 0x8c5a24, frame: 0xb07a3a, edge: 0xf0c56a, surf: 'stone' },
+  cyberpunk: { tile: 0x52147c, tileDark: 0x330b52, felt: 0x12042a, frame: 0x3d0f63, edge: 0xff2f92, surf: 'metal' },
+  sunset: { tile: 0xffa46c, tileDark: 0xdd5a22, felt: 0x7a2a0c, frame: 0xa8481a, edge: 0xffc46a, surf: 'stone' },
+  forest: { tile: 0x46996f, tileDark: 0x2b6b4c, felt: 0x123d2c, frame: 0x25604a, edge: 0x7fd8a3, surf: 'stone' },
+  space: { tile: 0x2f1d68, tileDark: 0x1b1140, felt: 0x07051c, frame: 0x241452, edge: 0x8f6cf0, surf: 'metal' },
+  halloween: { tile: 0x641414, tileDark: 0x3d0a0a, felt: 0x160303, frame: 0x4a0f0f, edge: 0xff7a1a, surf: 'stone' },
+  ice: { tile: 0x116a96, tileDark: 0x0a415c, felt: 0x062238, frame: 0x0d4d6b, edge: 0x38c6f4, surf: 'frost' }
+};
+
+/* How each surface family behaves under light. The tile shader takes the same
+   numbers for every skin of a family, so one marble table and the next differ in
+   colour only, and both stay true to the material. */
+const SURF = {
+  lacquer: { tex: 'lacquer', roughness: 0.34, metalness: 0.03, clearcoat: 0.62, coatRough: 0.16, frame: { roughness: 0.5, metalness: 0.04, clearcoat: 0.9, clearcoatRoughness: 0.2 } },
+  wood: { tex: 'wood', roughness: 0.46, metalness: 0.02, clearcoat: 0.4, coatRough: 0.3, frame: { roughness: 0.58, metalness: 0.04, clearcoat: 0.86, clearcoatRoughness: 0.26 } },
+  marble: { tex: 'marble', roughness: 0.18, metalness: 0.02, clearcoat: 0.82, coatRough: 0.08, frame: { roughness: 0.42, metalness: 0.04, clearcoat: 0.92, clearcoatRoughness: 0.18 } },
+  stone: { tex: 'stone', roughness: 0.88, metalness: 0.01, clearcoat: 0, coatRough: 1, frame: { roughness: 0.78, metalness: 0.02, clearcoat: 0.3, clearcoatRoughness: 0.5 } },
+  metal: { tex: 'metal', roughness: 0.38, metalness: 0.4, clearcoat: 0.35, coatRough: 0.2, frame: { roughness: 0.44, metalness: 0.14, clearcoat: 0.52, clearcoatRoughness: 0.24 } },
+  frost: { tex: 'frost', roughness: 0.24, metalness: 0.04, clearcoat: 0.7, coatRough: 0.12, frame: { roughness: 0.46, metalness: 0.04, clearcoat: 0.8, clearcoatRoughness: 0.22 } }
 };
 
 /* Pip layout per face, row-major on a 3x3 grid — the same table the HUD die
@@ -471,6 +485,12 @@ export class Board3D {
     // with an unbound method and then threw "Cannot set properties of undefined
     // (setting '_raf')" on the first callback.
     this._loop = this._loop.bind(this);
+    // The floor arrows breathe on their own clock. It is throttled and it stops
+    // when the table is off screen, so a glowing arrow never spins the GPU.
+    this._pulseLoop = this._pulseLoop.bind(this);
+    this._pulseTimer = 0;
+    this._pulseSlow = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this.neonBits = [];
     this._raf = 0;
     this._pending = [];
     this._draining = false;
@@ -1198,6 +1218,265 @@ export class Board3D {
     return { map, bump };
   }
 
+  /* One grain per surface family. The colour map stays near white, so the theme
+     colour still sets the hue and the grain only shapes the light. The roughness
+     map comes from the same strokes: veins, pores and brush lines catch light
+     differently from the ground, and that is what tells marble, stone and metal
+     apart at a glance instead of a printed sheet of colour. */
+  _surfTextures(kind) {
+    this.surfTex = this.surfTex || {};
+    if (this.surfTex[kind]) return this.surfTex[kind];
+    const S = 256;
+    const col = document.createElement('canvas');
+    const rgh = document.createElement('canvas');
+    col.width = col.height = rgh.width = rgh.height = S;
+    const cx = col.getContext('2d');
+    const rx = rgh.getContext('2d');
+    cx.fillStyle = '#f4f4f4';
+    cx.fillRect(0, 0, S, S);
+    rx.fillStyle = '#8a8a8a';
+    rx.fillRect(0, 0, S, S);
+    const line = (p, w, color, rough) => {
+      cx.lineWidth = w; cx.strokeStyle = color; cx.stroke(p);
+      rx.lineWidth = w; rx.strokeStyle = rough; rx.stroke(p);
+    };
+    if (kind === 'marble') {
+      for (let i = 0; i < 16; i++) {
+        const p = new Path2D();
+        let y = Math.random() * S;
+        for (let x = 0; x <= S; x += 8) {
+          y = Math.max(0, Math.min(S, y + (Math.random() - 0.5) * 10));
+          if (x === 0) p.moveTo(x, y); else p.lineTo(x, y);
+        }
+        line(p, 0.5 + Math.random() * 2.2,
+          'rgba(96,82,90,' + (0.05 + Math.random() * 0.13) + ')',
+          'rgba(215,215,215,' + (0.2 + Math.random() * 0.4) + ')');
+      }
+      for (let i = 0; i < 900; i++) {
+        cx.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.05 + ')';
+        cx.fillRect(Math.random() * S, Math.random() * S, 2, 2);
+      }
+    } else if (kind === 'wood') {
+      for (let i = 0; i < 90; i++) {
+        const p = new Path2D();
+        const y = Math.random() * S;
+        const ph = Math.random() * 6;
+        for (let x = 0; x <= S; x += 12) {
+          const wy = y + Math.sin(x * 0.02 + ph) * 3;
+          if (x === 0) p.moveTo(x, wy); else p.lineTo(x, wy);
+        }
+        const light = Math.random() < 0.5;
+        line(p, 0.6 + Math.random() * 3,
+          light ? 'rgba(226,206,178,' + (0.06 + Math.random() * 0.12) + ')' : 'rgba(112,86,60,' + (0.05 + Math.random() * 0.12) + ')',
+          light ? 'rgba(205,205,205,.25)' : 'rgba(95,95,95,.35)');
+      }
+    } else if (kind === 'metal') {
+      for (let i = 0; i < 420; i++) {
+        const y = Math.random() * S;
+        const w = 20 + Math.random() * 180;
+        const x = Math.random() * S;
+        const a = Math.random() * 0.1;
+        cx.strokeStyle = Math.random() < 0.5 ? 'rgba(255,255,255,' + a + ')' : 'rgba(70,70,70,' + a + ')';
+        cx.lineWidth = 0.6 + Math.random() * 1.4;
+        cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + w, y + (Math.random() - 0.5) * 2); cx.stroke();
+        rx.strokeStyle = 'rgba(255,255,255,' + a * 0.9 + ')';
+        rx.lineWidth = cx.lineWidth;
+        rx.beginPath(); rx.moveTo(x, y); rx.lineTo(x + w, y + (Math.random() - 0.5) * 2); rx.stroke();
+      }
+    } else if (kind === 'frost') {
+      for (let i = 0; i < 260; i++) {
+        const x = Math.random() * S;
+        const y = Math.random() * S;
+        const r = 2 + Math.random() * 9;
+        const g = cx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, 'rgba(255,255,255,' + (0.1 + Math.random() * 0.25) + ')');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        cx.fillStyle = g;
+        cx.beginPath(); cx.arc(x, y, r, 0, Math.PI * 2); cx.fill();
+        rx.fillStyle = 'rgba(225,225,225,.35)';
+        rx.beginPath(); rx.arc(x, y, r * 0.7, 0, Math.PI * 2); rx.fill();
+      }
+    } else if (kind === 'stone') {
+      const img = cx.getImageData(0, 0, S, S);
+      const rimg = rx.getImageData(0, 0, S, S);
+      for (let i = 0; i < S * S; i++) {
+        const n = (Math.random() - 0.5) * 26 + (Math.random() - 0.5) * 14;
+        const o = i * 4;
+        img.data[o] += n; img.data[o + 1] += n; img.data[o + 2] += n;
+        rimg.data[o] += n * 1.1; rimg.data[o + 1] += n * 1.1; rimg.data[o + 2] += n * 1.1;
+      }
+      cx.putImageData(img, 0, 0);
+      rx.putImageData(rimg, 0, 0);
+      for (let i = 0; i < 160; i++) {
+        cx.fillStyle = 'rgba(70,60,50,' + (0.04 + Math.random() * 0.1) + ')';
+        cx.beginPath();
+        cx.arc(Math.random() * S, Math.random() * S, 0.6 + Math.random() * 2.2, 0, Math.PI * 2);
+        cx.fill();
+      }
+    } else {
+      for (let i = 0; i < 500; i++) {
+        cx.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.06 + ')';
+        cx.fillRect(Math.random() * S, Math.random() * S, 2, 2);
+      }
+    }
+    const map = new THREE.CanvasTexture(col);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    const rough = new THREE.CanvasTexture(rgh);
+    rough.wrapS = rough.wrapT = THREE.RepeatWrapping;
+    rough.anisotropy = 4;
+    const out = { map, rough };
+    this.surfTex[kind] = out;
+    return out;
+  }
+
+  /* Engraved detail, all drawn on canvases: a scroll band for the gold rails, the
+     cut border of every tile, the stitched hem of the felt, the riveted ring of a
+     home plate and the rosette of the centre seal. No image files, and each sheet
+     is built once per board and reused while the page lives. */
+  _craftTextures() {
+    const sheet = (w, h) => {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const x = c.getContext('2d');
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      return { c, x, t };
+    };
+
+    // 1. Rail band: one scroll unit, tiled along the gold strip.
+    const rail = sheet(256, 64);
+    {
+      const x = rail.x;
+      const paths = [];
+      for (let k = 0; k < 4; k++) {
+        const ox = k * 64;
+        const p1 = new Path2D(); p1.arc(ox + 32, 32, 17, Math.PI * 0.15, Math.PI * 0.85);
+        const p2 = new Path2D(); p2.arc(ox + 32, 32, 17, Math.PI * 1.15, Math.PI * 1.85);
+        const p3 = new Path2D();
+        p3.moveTo(ox, 32); p3.quadraticCurveTo(ox + 16, 12, ox + 32, 32);
+        p3.quadraticCurveTo(ox + 48, 52, ox + 64, 32);
+        paths.push(p1, p2, p3);
+      }
+      // Cut the groove first, then lay the lit edge a hair above it: the pair
+      // reads as engraving on gold, on lacquer and on dark metal alike.
+      x.lineCap = 'round';
+      x.strokeStyle = 'rgba(26,14,4,.62)';
+      x.lineWidth = 5.5;
+      paths.forEach((p) => x.stroke(p));
+      x.save();
+      x.translate(0, -1.4);
+      x.strokeStyle = 'rgba(255,243,208,.95)';
+      x.lineWidth = 3;
+      paths.forEach((p) => x.stroke(p));
+      x.restore();
+      for (let k = 0; k < 4; k++) {
+        const ox = k * 64;
+        x.fillStyle = 'rgba(255,246,222,.65)';
+        x.beginPath(); x.arc(ox + 32, 32, 3, 0, Math.PI * 2); x.fill();
+        x.fillStyle = 'rgba(26,14,4,.7)';
+        x.beginPath(); x.arc(ox + 8, 32, 2.4, 0, Math.PI * 2); x.fill();
+        x.beginPath(); x.arc(ox + 56, 32, 2.4, 0, Math.PI * 2); x.fill();
+      }
+      rail.t.wrapS = rail.t.wrapT = THREE.RepeatWrapping;
+      rail.t.repeat.set(6, 1);
+    }
+
+    // 2. Tile borders: a cut line plus the light catch on its upper lip.
+    const cells = sheet(900, 900);
+    {
+      const x = cells.x, n = 15, s = 900 / n;
+      for (let gy = 0; gy < n; gy++) {
+        for (let gx = 0; gx < n; gx++) {
+          const px = gx * s + s * 0.07, py = gy * s + s * 0.07;
+          const w = s * 0.86, r = s * 0.16;
+          x.strokeStyle = 'rgba(40,24,12,.3)';
+          x.lineWidth = 1.6;
+          x.beginPath(); x.roundRect(px, py, w, w, r); x.stroke();
+          x.strokeStyle = 'rgba(255,255,255,.2)';
+          x.lineWidth = 1;
+          x.beginPath(); x.roundRect(px + 1.2, py + 1.2, w, w, r); x.stroke();
+        }
+      }
+    }
+
+    // 3. Felt hem: a run of stitching a machine would leave round the edge.
+    const stitch = sheet(512, 512);
+    {
+      const x = stitch.x;
+      x.strokeStyle = 'rgba(255,255,255,.42)';
+      x.lineWidth = 3;
+      x.setLineDash([10, 8]);
+      x.beginPath(); x.roundRect(14, 14, 484, 484, 16); x.stroke();
+      x.setLineDash([]);
+      x.strokeStyle = 'rgba(0,0,0,.35)';
+      x.lineWidth = 1.4;
+      x.beginPath(); x.roundRect(23, 23, 466, 466, 12); x.stroke();
+    }
+
+    // 4. Home base frame: a cast border with four rivets. It lives on the wide
+    //    base plate, outside the four sockets, so nothing crosses a hole.
+    const yard = sheet(512, 512);
+    {
+      const x = yard.x, inset = 16, size = 512 - inset * 2;
+      x.strokeStyle = 'rgba(20,10,4,.55)';
+      x.lineWidth = 5;
+      x.beginPath(); x.roundRect(inset, inset, size, size, 26); x.stroke();
+      x.strokeStyle = 'rgba(255,246,220,.4)';
+      x.lineWidth = 2;
+      x.beginPath(); x.roundRect(inset + 5, inset + 5, size - 10, size - 10, 22); x.stroke();
+      [[32, 32], [480, 32], [32, 480], [480, 480]].forEach((p) => {
+        x.fillStyle = 'rgba(20,10,4,.65)';
+        x.beginPath(); x.arc(p[0], p[1], 9, 0, Math.PI * 2); x.fill();
+        x.fillStyle = 'rgba(255,248,226,.7)';
+        x.beginPath(); x.arc(p[0] - 2, p[1] - 2, 3.4, 0, Math.PI * 2); x.fill();
+      });
+    }
+
+    // 5. Centre seal: petals of a struck medallion.
+    const seal = sheet(512, 512);
+    {
+      const x = seal.x, cx = 256, cy = 256;
+      x.strokeStyle = 'rgba(60,36,6,.75)';
+      x.lineWidth = 5;
+      x.beginPath(); x.arc(cx, cy, 232, 0, Math.PI * 2); x.stroke();
+      x.lineWidth = 3;
+      x.beginPath(); x.arc(cx, cy, 196, 0, Math.PI * 2); x.stroke();
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        x.beginPath();
+        x.moveTo(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60);
+        x.quadraticCurveTo(
+          cx + Math.cos(a + 0.18) * 150, cy + Math.sin(a + 0.18) * 150,
+          cx + Math.cos(a) * 188, cy + Math.sin(a) * 188
+        );
+        x.stroke();
+        x.beginPath();
+        x.moveTo(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60);
+        x.quadraticCurveTo(
+          cx + Math.cos(a - 0.18) * 150, cy + Math.sin(a - 0.18) * 150,
+          cx + Math.cos(a) * 188, cy + Math.sin(a) * 188
+        );
+        x.stroke();
+      }
+      x.fillStyle = 'rgba(255,244,206,.35)';
+      x.beginPath(); x.arc(cx, cy, 44, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = 'rgba(60,36,6,.8)';
+      x.lineWidth = 4;
+      x.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const r = i % 2 ? 26 : 46, a = -Math.PI / 2 + i * Math.PI / 8;
+        const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+        if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+      }
+      x.closePath(); x.stroke();
+    }
+
+    return { rail: rail.t, cells: cells.t, stitch: stitch.t, yard: yard.t, seal: seal.t };
+  }
+
   /* A one-way darkness gradient, laid on the field at the foot of the frame: the
      contact shadow that tells the eye the play surface is sunk into the table. */
   _shadeTexture() {
@@ -1419,11 +1698,14 @@ export class Board3D {
       this.feltTex = null;
     }
     if (this.aoRingTex) { this.aoRingTex.dispose(); this.aoRingTex = null; }
+    if (this.tileMat) { this.tileMat.dispose(); this.tileMat = null; }
+    this.neonBits = [];
     while (this.staticGroup.children.length) {
       const c = this.staticGroup.children.pop();
       this._kill(c);
     }
     const th = this.themeOf(this.theme);
+    const surf = SURF[th.surf] || SURF.lacquer;
     const L = window.Ludo;
     const add = (mesh) => { this.staticGroup.add(mesh); return mesh; };
     // Neon showcase finish: the table rim and safe stars catch the theme colour.
@@ -1431,14 +1713,15 @@ export class Board3D {
     this.rim.color.setHex(th.edge);
     this.rim.intensity = neon ? 34 : 26;
 
-    // table: one slab of varnished walnut, the play field dropped into it
+    // table: one slab of varnished walnut, the play field dropped into it. The
+    // finish of the skin sets how that wood answers the light.
     const wood = this.woodTex = this._woodTextures();
     const woodMat = new THREE.MeshPhysicalMaterial({
       map: wood.map, roughnessMap: wood.roughness,
       // The grain already carries the walnut: the theme tint only leans it.
       color: new THREE.Color(th.frame).lerp(new THREE.Color(0xffffff), 0.34),
-      roughness: 0.62, metalness: 0.04,
-      clearcoat: 0.82, clearcoatRoughness: 0.28
+      roughness: surf.frame.roughness, metalness: surf.frame.metalness,
+      clearcoat: surf.frame.clearcoat, clearcoatRoughness: surf.frame.clearcoatRoughness
     });
     const table = new THREE.Mesh(this._roundedBox(18.4, 0.7, 18.4, 0.5, 0.14), woodMat);
     table.position.y = -0.77;
@@ -1509,11 +1792,13 @@ export class Board3D {
     const tileGeo = this._tileGeometry();
     const grid = this.gridTex = this._gridTexture();
     const glow = neon ? 0.55 : 0.08;
-    // Glazed, like real moulded board tiles: the coat keeps a crisp highlight
-    // running along the bevel even where the key light only grazes a cell.
-    const ivory = this.mat('tile' + this.theme, th.tile, {
-      roughness: 0.42, metalness: 0.04, flatShading: true,
-      clearcoat: 0.35, clearcoatRoughness: 0.3,
+    // The neutral track tiles carry the skin's own surface: marble veins, sandstone
+    // pores, brushed steel or frost under a glaze, never a flat sheet of colour.
+    const stex = this._surfTextures(surf.tex);
+    const ivory = this.tileMat = new THREE.MeshPhysicalMaterial({
+      color: th.tile, map: stex.map, roughnessMap: stex.rough,
+      roughness: surf.roughness, metalness: surf.metalness, flatShading: true,
+      clearcoat: surf.clearcoat, clearcoatRoughness: surf.coatRough,
       emissive: th.edge, emissiveMap: grid, emissiveIntensity: glow
     });
 
@@ -1658,6 +1943,26 @@ export class Board3D {
       m.position.set(x - 7.5, BASE_Y + 0.003, z - 7.5);
       m.rotation.y = rot || 0;
       add(m);
+      return m;
+    };
+    // Neon inlay: the arrow carries the colour of the square it stands on and
+    // lights itself. One material per colour keeps four lanes at four materials.
+    const arrowMats = {};
+    const neonInlay = (c) => {
+      if (!arrowMats[c]) {
+        // Pale core of the player's own hue: the square under it already carries
+        // the full colour, so the inlay has to sit lighter to read at all.
+        const bright = new THREE.Color(PAL[c]).lerp(new THREE.Color(0xffffff), 0.62).getHex();
+        arrowMats[c] = this.mat('arrowNeon' + c, bright, {
+          roughness: 0.24, metalness: 0.1,
+          emissive: bright, emissiveIntensity: 1.1, toneMapped: false
+        });
+      }
+      return arrowMats[c];
+    };
+    const shine = (m, c, ph) => {
+      if (!m) return;
+      this.neonBits.push({ m, mat: arrowMats[c], ph });
     };
     const arrowShape = new THREE.Shape();
     arrowShape.moveTo(-0.26, -0.085);
@@ -1677,7 +1982,6 @@ export class Board3D {
     }
     starShape.closePath();
     const starGeo = flatShape(starShape);
-    const ivoryArrow = this.mat('arrow' + this.theme, th.tile, { roughness: 0.4 });
     const safeMat = this.mat('safe' + this.theme, th.edge, {
       roughness: 0.26, metalness: 0.55, envMapIntensity: 1.5,
       emissive: th.edge, emissiveIntensity: neon ? 0.45 : 0.12
@@ -1693,7 +1997,8 @@ export class Board3D {
       if (owner) {
         const nx = L.TRACK[(i + 1) % L.TRACK_LEN];
         const ang = Math.atan2(-(nx[1] - cell[1]), nx[0] - cell[0]);
-        inlay(arrowGeo, ivoryArrow, cell[0] + 0.5, cell[1] + 0.5, ang);
+        const arrow = inlay(arrowGeo, neonInlay(owner), cell[0] + 0.5, cell[1] + 0.5, ang);
+        shine(arrow, owner, 0);
       } else if (L.SAFE.has(i)) {
         inlay(starGeo, safeMat, cell[0] + 0.5, cell[1] + 0.5, Math.PI / 4);
         if (neon) this._sprite(th.edge, 1.4, cell[0] + 0.5 - 7.5, BASE_Y + 0.09, cell[1] + 0.5 - 7.5, 0.4);
@@ -1710,15 +2015,17 @@ export class Board3D {
     chevShape.lineTo(-0.06, -0.2);
     chevShape.closePath();
     const chevGeo = flatShape(chevShape);
-    const laneChev = this.mat('laneChev' + this.theme, th.tile, { roughness: 0.45 });
     const laneDir = { red: 0, green: -Math.PI / 2, yellow: Math.PI, blue: Math.PI / 2 };
     L.COLORS.forEach((c) => {
-      L.LANES[c].forEach((cell) => {
+      L.LANES[c].forEach((cell, k) => {
         cellMesh(cell[0] + 0.5, cell[1] + 0.5, this.mat('lane' + this.theme + c, PAL[c], {
           roughness: 0.45, flatShading: true, clearcoat: 0.32, clearcoatRoughness: 0.3,
           emissive: th.edge, emissiveMap: grid, emissiveIntensity: glow
         }), 'lane' + c);
-        inlay(chevGeo, laneChev, cell[0] + 0.5, cell[1] + 0.5, laneDir[c]);
+        // A wave of light: every chevron starts a little later than the one behind
+        // it, so the lane reads as a runway that pulls toward the centre.
+        const chev = inlay(chevGeo, neonInlay(c), cell[0] + 0.5, cell[1] + 0.5, laneDir[c]);
+        shine(chev, c, k * 0.75 + L.COLORS.indexOf(c) * 0.4);
       });
     });
     flushTiles();
@@ -1816,6 +2123,56 @@ export class Board3D {
       gem.castShadow = true;
       add(gem);
     }));
+
+    // ---- engraved detail, every sheet drawn on a canvas ----
+    if (this.craftMats) {
+      Object.keys(this.craftMats).forEach((k) => this.craftMats[k].dispose());
+      this.craftMats = null;
+    }
+    const craft = this.craftTex || (this.craftTex = this._craftTextures());
+    const decalMat = (tex, opacity) => new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, opacity, depthWrite: false, toneMapped: false,
+      polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
+    });
+    this.craftMats = {
+      rail: decalMat(craft.rail, 0.85),
+      cells: decalMat(craft.cells, 0.5),
+      stitch: decalMat(craft.stitch, 0.5),
+      yard: decalMat(craft.yard, 0.7),
+      seal: decalMat(craft.seal, 0.8)
+    };
+    const decal = (material, w, d, x, y, z, rot) => {
+      const g = new THREE.PlaneGeometry(w, d);
+      g.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, material);
+      m.position.set(x, y, z);
+      if (rot) m.rotation.y = rot;
+      m.renderOrder = 3;
+      add(m);
+      return m;
+    };
+    // the scroll of the gold rail
+    decal(this.craftMats.rail, 16.2, 0.4, 0, 0.4425, -7.8);
+    decal(this.craftMats.rail, 16.2, 0.4, 0, 0.4425, 7.8);
+    decal(this.craftMats.rail, 16.2, 0.4, -7.8, 0.4425, 0, Math.PI / 2);
+    decal(this.craftMats.rail, 16.2, 0.4, 7.8, 0.4425, 0, Math.PI / 2);
+    // the cut border of every tile
+    decal(this.craftMats.cells, 15, 15, 0, BASE_Y + 0.0016, 0);
+    // hem of the felt
+    decal(this.craftMats.stitch, 16.0, 16.0, 0, -0.0188, 0);
+    // riveted frame of each home base, then the struck seal
+    L.COLORS.forEach((c) => {
+      const o = L.BASE_ORIGIN[c];
+      decal(this.craftMats.yard, 5.6, 5.6, o[0] + 3 - 7.5, BASE_Y + 0.0022, o[1] + 3 - 7.5);
+    });
+    decal(this.craftMats.seal, 1.34, 1.34, 0, MEDAL_TOP + 0.0018, 0);
+
+    // The inlays exist now: light them once, then let the glow clock keep them
+    // moving. A reduced-motion user keeps the colour and loses only the pulse.
+    this._pulse();
+    if (!this._pulseSlow && !this._pulseTimer && !this.disposed) {
+      this._pulseTimer = setTimeout(this._pulseLoop, 60);
+    }
 
     this.dirty = true;
   }
@@ -2053,6 +2410,44 @@ export class Board3D {
     }
     // Keep RAF alive only while a tween is genuinely in progress.
     if (this.anims.length) this._scheduleRender();
+  }
+
+  /* ---------------- neon floor inlays ----------------
+     The arrows on the floor are lamps, not paint: each one holds the colour of
+     its square and breathes, and the chevrons of a home lane follow one another
+     in a slow wave toward the centre. The timer runs at roughly 18 frames a
+     second and only marks the board dirty, so the real drawing stays in the one
+     render loop and an idle table never costs a full 60 frames. */
+  _pulse() {
+    const bits = this.neonBits;
+    if (!bits || !bits.length) return;
+    const t = now() / 1000;
+    // One light level for all four colours, so the table breathes as one object.
+    const level = 0.55 + 1.05 * (0.5 + 0.5 * Math.sin(t * 2.6));
+    const lit = new Set();
+    for (const b of bits) {
+      if (b.mat && !lit.has(b.mat)) {
+        lit.add(b.mat);
+        b.mat.emissiveIntensity = level;
+      }
+      if (b.m) {
+        const w = 0.5 + 0.5 * Math.sin(t * 4 - b.ph);
+        b.m.scale.setScalar(1 + 0.14 * w);
+      }
+    }
+  }
+
+  _pulseLoop() {
+    this._pulseTimer = 0;
+    if (this.disposed) return;
+    // A hidden tab or a closed board makes no frames: wait, do not burn a timer.
+    if (document.visibilityState === 'hidden' || !this.host.getClientRects().length) {
+      this._pulseTimer = setTimeout(this._pulseLoop, 400);
+      return;
+    }
+    this._pulse();
+    this.dirty = true;
+    this._pulseTimer = setTimeout(this._pulseLoop, this._pulseSlow ? 240 : 55);
   }
 
   /* ---------------- movement ---------------- */
@@ -2563,6 +2958,36 @@ export class Board3D {
     this._tween(620, (p) => { this.root.rotation.y = from + (to - from) * p; }, easeInOut);
   }
 
+  /* The player plates are DOM, not meshes, so they need the home yard's pixel
+     position on the canvas. This reads the live map camera and the board's own
+     rotation: a resize or a turn of the table moves the plates with the board.
+     It only reads; no camera, size or rule is changed here. */
+  yardAnchors() {
+    const out = {};
+    const L = window.Ludo;
+    const cam = this.camera;
+    if (!L || !cam || !this.root) return out;
+    const w = this.host.clientWidth || 0;
+    const h = this.host.clientHeight || 0;
+    if (!w || !h) return out;
+    this.root.updateMatrixWorld(true);
+    cam.updateMatrixWorld(true);
+    cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+    const toPixels = (p) => {
+      this.root.localToWorld(p);
+      p.project(cam);
+      return { x: (p.x * 0.5 + 0.5) * w, y: (-p.y * 0.5 + 0.5) * h };
+    };
+    out.center = toPixels(new THREE.Vector3(0, BASE_Y, 0));
+    L.COLORS.forEach((c) => {
+      const o = L.BASE_ORIGIN[c];
+      // The centre of the home yard: where its gold crest stands.
+      const cx = o[0] + 3 - 7.5, cz = o[1] + 3 - 7.5;
+      out[c] = toPixels(new THREE.Vector3(cx, BASE_Y + 0.09, cz));
+    });
+    return out;
+  }
+
   celebrate() {
     const L = window.Ludo;
     L.COLORS.forEach((c, i) => {
@@ -2587,8 +3012,26 @@ export class Board3D {
     this.canvas.removeEventListener('pointercancel', this._onPointerCancel);
     this.canvas.removeEventListener('pointerdown', this._onPointerDown);
     this.canvas.removeEventListener('pointermove', this._onPointerMove);
+    if (this._pulseTimer) { clearTimeout(this._pulseTimer); this._pulseTimer = 0; }
+    this.neonBits = [];
     this.matCache.forEach((m) => m.dispose());
+    if (this.tileMat) { this.tileMat.dispose(); this.tileMat = null; }
     if (this.glowMat) this.glowMat.dispose();
+    if (this.surfTex) {
+      Object.keys(this.surfTex).forEach((k) => {
+        this.surfTex[k].map.dispose();
+        this.surfTex[k].rough.dispose();
+      });
+      this.surfTex = null;
+    }
+    if (this.craftMats) {
+      Object.keys(this.craftMats).forEach((k) => this.craftMats[k].dispose());
+      this.craftMats = null;
+    }
+    if (this.craftTex) {
+      Object.keys(this.craftTex).forEach((k) => this.craftTex[k].dispose());
+      this.craftTex = null;
+    }
     if (this.gridTex) this.gridTex.dispose();
     // The wood and felt sets hold two textures each; the shade and AO rings are
     // single ones. Disposing them keeps a map switch from leaking GPU memory.

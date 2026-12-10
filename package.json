@@ -1,6 +1,6 @@
 {
   "name": "ludo-party",
-  "version": "8.13.39",
+  "version": "8.13.58",
   "description": "Ludo Party – premium mobile-first multiplayer Ludo (Arabic RTL first) built with Express and Socket.IO",
   "main": "server.js",
   "private": true,

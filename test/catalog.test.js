@@ -209,7 +209,7 @@ console.log('ok  hidden admin panel saves validated ornaments and player progres
 const swSrc = fs.readFileSync(path.join(__dirname, '../public/sw.js'), 'utf8');
 const uiJsSrc = fs.readFileSync(path.join(__dirname, '../public/js/ui.js'), 'utf8');
 const pkg = require('../package.json');
-assert.strictEqual(pkg.version, '8.13.39', 'package version matches this shell');
+assert.strictEqual(pkg.version, '8.13.58', 'package version matches this shell');
 assert(swSrc.includes("var VERSION = '" + pkg.version + "';"), 'service worker cache version matches');
 assert(uiJsSrc.includes("var VERSION = '" + pkg.version + "';"), 'boot version matches');
 assert(html.includes('?v=' + pkg.version) && html.includes('content="' + pkg.version + '"'), 'asset URLs and meta version match');
