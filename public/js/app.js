@@ -874,6 +874,67 @@
     for (var corner = 0; corner < 4; corner++) {
       if (slots[corner]) slots[corner].appendChild(S.chips[at(corner)]);
     }
+    placeChipsOnYards();
+  }
+  /* Each plate sits outside the board, beside the corner of its own home yard,
+     and a thin gold line joins the two. The 3D table projects the yard corner
+     and the board centre; the SVG fallback keeps the old corner grid (the rules
+     only apply to .gl-live). */
+  var chipYardRO = null, chipYardRAF = 0;
+  function placeChipsOnYards() {
+    var pods = $('#pods');
+    var b = S.board;
+    if (!pods || !b || !b.yardAnchors || S.screen !== 'game') return;
+    var host = document.querySelector('#screen-game .board-frame.gl-board');
+    if (!host) return;
+    var anchors;
+    try { anchors = b.yardAnchors(); } catch (e) { return; }
+    var hr = host.getBoundingClientRect(), pr = pods.getBoundingClientRect();
+    if (!hr.width || !pr.width) return;
+    // The table is a diamond inside its box, so the board leaves a free band on
+    // each side. Each plate waits in that band, on the side of its own yard,
+    // and a thin gold line points from the plate to the yard.
+    var mid = anchors.center || { x: hr.width / 2, y: hr.height / 2 };
+    var needSize = false;
+    for (var corner = 0; corner < 4; corner++) {
+      var pod = pods.children[corner];
+      // Same corner order as placeChips: TL, TR, BR, BL.
+      var a = pod && anchors[L.COLORS[(corner - S.rot + 8) % 4]];
+      if (!a) continue;
+      var ax = hr.left - pr.left + a.x, ay = hr.top - pr.top + a.y;
+      var dx = a.x - mid.x, dy = a.y - mid.y;
+      var pw = pod.offsetWidth, ph = pod.offsetHeight;
+      var x = ax, y = ay;
+      if (!pw || !ph) needSize = true;
+      else {
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          x = (dx < 0 ? hr.left : hr.right) - pr.left + (dx < 0 ? 1 : -1) * (pw / 2 + 8);
+          y = ay;
+        } else {
+          y = (dy < 0 ? hr.top : hr.bottom) - pr.top + (dy < 0 ? 1 : -1) * (ph / 2 + 8);
+          x = ax;
+        }
+        // Keep the plate on screen on a narrow phone.
+        x = Math.max(pw / 2 + 4, Math.min(pr.width - pw / 2 - 4, x));
+        y = Math.max(ph / 2 + 4, Math.min(pr.height - ph / 2 - 4, y));
+      }
+      pod.style.setProperty('--cx', Math.round(x) + 'px');
+      pod.style.setProperty('--cy', Math.round(y) + 'px');
+      // The leader line runs from the plate centre to the yard.
+      var lx = ax - x, ly = ay - y;
+      pod.style.setProperty('--lw', Math.round(Math.sqrt(lx * lx + ly * ly)) + 'px');
+      pod.style.setProperty('--la', Math.round(Math.atan2(ly, lx) * 180 / Math.PI) + 'deg');
+    }
+    // The first pass can run before the plates have a size; clamp on the next.
+    if (needSize) scheduleChipYards();
+    if (!chipYardRO && window.ResizeObserver) {
+      chipYardRO = new ResizeObserver(scheduleChipYards);
+      chipYardRO.observe(host);
+    }
+  }
+  function scheduleChipYards() {
+    if (chipYardRAF) return;
+    chipYardRAF = requestAnimationFrame(function () { chipYardRAF = 0; placeChipsOnYards(); });
   }
   function rotationFor() {
     if (!prefs.rotate || !S.me) return 0;
@@ -916,7 +977,7 @@
   function loadGLBoard() {
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
-    glLoading = import('/js/board3d.js?v=8.13.39').then(function (m) {
+    glLoading = import('/js/board3d.js?v=8.13.58').then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
       // first game. If a game screen is already open, build its one board now.
@@ -929,7 +990,7 @@
   function attachPawns3D(b) {
     if (!b || b.p3d) return;
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.13.39').then(function (m) {
+    import('/js/pawns3d.js?v=8.13.58').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -1033,6 +1094,7 @@
     if (S.board && S.board.setDiceSkin) S.board.setDiceSkin.apply(S.board, diceSkinColors());
     if (S.board && S.board.setDice) S.board.setDice(st.dice);
     show('game');
+    scheduleChipYards();
   }
 
   /* 3D dice */
@@ -1145,11 +1207,16 @@
     // rebuilt and re-rendered from S.lastState as soon as it lands.
     if (!board) return;
     var k = rotationFor();
-    if (k !== S.rot) { S.rot = k; board.setRotation(k, !isEnter); placeChips(k); }
+    if (k !== S.rot) {
+      S.rot = k; board.setRotation(k, !isEnter); placeChips(k);
+      // The table turns for 620 ms; the plates must land on the new corners.
+      if (!isEnter) setTimeout(scheduleChipYards, 660);
+    }
     applyDiceSkin();
     board.update(snapshot(st), isEnter);
     board.setTurn(st.phase === 'playing' ? st.turn : null);
     renderChips(st);
+    scheduleChipYards();
     $('#g-code-text').textContent = '#' + st.code;
     paintRoomTitle(st);
     var gc = $('#g-count');
@@ -2106,16 +2173,6 @@
     if (ST.tab === 'board') {
       group(null);
       CAT.THEMES.forEach(function (id) { grid.appendChild(optCardL(T('t.' + id), mkSwatch('sw-theme', '', { '--a': THEME_SW[id][0], '--b': THEME_SW[id][1] }), profile.style.theme === id, function () { setStyle('theme', id); }, CAT.UNLOCK.theme[id])); });
-    } else if (ST.tab === 'pawn') {
-      [
-        { title: T('groupShape'), ids: CAT.CLASSIC_PAWNS },
-        { title: T('groupChar'), ids: CAT.CHARACTERS }
-      ].forEach(function (section) {
-        group(section.title);
-        section.ids.forEach(function (id) { grid.appendChild(optCardL(T('p.' + id), mkSwatch('sw-pawn', PAWN_GLYPH[id]), profile.style.pawn === id, function () { setStyle('pawn', id); }, CAT.UNLOCK.pawn[id])); });
-      });
-      group(T('groupFinish'));
-      CAT.FINISHES.forEach(function (id) { grid.appendChild(optCardL(T('f.' + id), mkSwatch('circle fin-' + id), profile.style.finish === id, function () { setStyle('finish', id); }, CAT.UNLOCK.finish[id])); });
     } else if (ST.tab === 'frame') {
       group(null);
       var currentSeason = CAT.seasonalFrame ? CAT.seasonalFrame(new Date()) : null;
@@ -2168,7 +2225,10 @@
   function schedulePreview() { clearTimeout(ST.timer); ST.timer = setTimeout(startPreview, 140); }
   function openStyle(from, tab) {
     ST.from = from;
-    if (tab && ['board', 'pawn', 'dice', 'frame'].indexOf(tab) >= 0) ST.tab = tab;
+    // Pawn pieces are switched off: the store offers boards, dice and frames, so a
+    // stale 'pawn' request opens the board tab instead of an empty sheet.
+    if (tab && ['board', 'dice', 'frame'].indexOf(tab) >= 0) ST.tab = tab;
+    if (ST.tab === 'pawn') ST.tab = 'board';
     show('style');
     renderStyle();
     startPreview();
@@ -2631,6 +2691,7 @@
     var sheetScrim = $('#chat-sheet-scrim');
     if (sheetScrim) sheetScrim.addEventListener('pointerdown', function () { window.Sound.click(); closeSheet(); });
     window.addEventListener('resize', placeChat);
+    window.addEventListener('resize', scheduleChipYards);
     window.addEventListener('hashchange', function () { syncAdminEntry(); if (adminRoute()) openAdmin(); });
     $$('[data-lang]').forEach(function (b) { b.addEventListener('click', function () { prefs.lang = b.getAttribute('data-lang'); save('ludo.prefs', prefs); applyLang(); window.Sound.click(); }); });
 

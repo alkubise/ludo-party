@@ -961,3 +961,8 @@ body {
   #screen-game #btn-roll,
   #screen-game .btn.roll { min-width: 108px; min-height: 46px; }
 }
+
+/* Pawn-piece picker is switched off: the store keeps boards, dice and frames.
+   Two ids beat the later skin rules that force every rail button to flex. */
+#screen-style #style-tabs button[hidden] { display: none !important; }
+#screen-game #btn-g-skins[hidden] { display: none !important; }
