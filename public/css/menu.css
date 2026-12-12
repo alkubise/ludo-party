@@ -368,3 +368,45 @@
   .menu-play { min-width: min(420px, 68vw); min-height: 50px; font-size: 1.1rem; }
   .menu-top { padding-block: 4px; }
 }
+
+/* ---------------- worn title + unlocked titles grid ---------------- */
+.pl-title {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-2);
+  background: rgba(210, 166, 78, .14);
+  color: var(--text-gold);
+  font-size: .68rem;
+  font-weight: 800;
+}
+
+.pl-title[hidden] { display: none; }
+
+.title-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 6px 0 4px;
+}
+
+.title-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  border: 1px solid var(--gold-2);
+  background: var(--panel);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.title-card.locked { opacity: .55; cursor: not-allowed; }
+.title-card.worn { border-color: var(--text-gold); box-shadow: inset 0 0 0 1px var(--text-gold); }
+.title-card:focus-visible { outline: 2px solid var(--text-gold); outline-offset: 2px; }
+.tc-name { font-size: .86rem; font-weight: 900; }
+.tc-cond { font-size: .7rem; color: var(--muted-2); }

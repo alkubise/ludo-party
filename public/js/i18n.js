@@ -186,6 +186,13 @@
   var EXTRA = {
     ar: {
       modeTitle: 'اختر طريقة اللعب',
+      resWin: 'فوز', resLose: 'خسارة',
+      sumCaps: 'أسرت {n}', sumHome: 'في المركز {n}/4', sumSixes: 'ستات {n}', sumTime: 'المدة {m}:{s}',
+      titlesTitle: 'الألقاب', titlesSub: 'تُفتح باللعب — اضغط على اللقب لتلبسه',
+      titleEquip: 'الْبَس', titleWorn: 'مُلبوس ✓', titleEquipped: 'تم لبس اللقب', titleRemoved: 'تم خلع اللقب',
+      'titleNeed.games': '{n} مباريات', 'titleNeed.wins': '{n} انتصارات', 'titleNeed.caps': '{n} أسر',
+      'tl.rookie': 'المبتدئ', 'tl.duelist': 'فارس المبارزة', 'tl.steady': 'أعصاب فولاذية',
+      'tl.hunter': 'صيّاد القطع', 'tl.veteran': 'محارب قديم', 'tl.champion': 'بطل الطاولة', 'tl.legend': 'أسطورة لودو',
       modeQuick: 'ضد الروبوتات',
       modeQuickSub: 'العب مع روبوتات مباشرة',
       modeJoin: 'لعب أونلاين',
@@ -269,6 +276,13 @@
     },
     en: {
       modeTitle: 'Choose game mode',
+      resWin: 'Win', resLose: 'Loss',
+      sumCaps: 'captured {n}', sumHome: 'home {n}/4', sumSixes: 'sixes {n}', sumTime: 'took {m}:{s}',
+      titlesTitle: 'Titles', titlesSub: 'Unlocked by play — tap a title to wear it',
+      titleEquip: 'Wear', titleWorn: 'Worn ✓', titleEquipped: 'Title worn', titleRemoved: 'Title removed',
+      'titleNeed.games': '{n} matches', 'titleNeed.wins': '{n} wins', 'titleNeed.caps': '{n} captures',
+      'tl.rookie': 'Rookie', 'tl.duelist': 'Duelist', 'tl.steady': 'Steady Nerves',
+      'tl.hunter': 'Pawn Hunter', 'tl.veteran': 'Veteran', 'tl.champion': 'Table Champion', 'tl.legend': 'Ludo Legend',
       modeQuick: 'Vs robots',
       modeQuickSub: 'Play against bots right away',
       modeJoin: 'Play online',

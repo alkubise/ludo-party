@@ -83,7 +83,7 @@ public/js/board3d.js Three.js game table: camera, lights, materials, pawn models
 public/js/pawns3d.js Pawn-only WebGL layer over the flat SVG fallback board
 shared/echo.js       Seeded replay spine, house rules, checksums and league keys
 public/js/echo.js    Read-only replay player for the story card
-public/js/sound.js   Procedural sound effects & music (WebAudio – no audio files, no licensing issues)
+public/js/sound.js   Sound effects & music: CC0 samples (Kenney, StarNinjas, RandomMind) with a WebAudio synth fallback – see docs/AUDIO-CREDITS.md
 public/js/app.js     Client logic and Socket.IO wiring
 test/                rules.test.js, echo.test.js + echo.e2e.test.js (seeded replays, ghosts, rules, league), ops.test.js (health, retention, rate limits, shutdown), e2e.test.js (real multiplayer games), features.test.js (bots, timer, settings, chat), catalog.test.js (skins, emoji, avatars, translations), adapter.test.js (state → renderer model)
 ```

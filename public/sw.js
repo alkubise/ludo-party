@@ -5,7 +5,7 @@
  */
 'use strict';
 
-var VERSION = '8.13.58';
+var VERSION = '8.13.84';
 var V = 'ludo-shell-' + VERSION;
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
 // Precache the whole UI shell: an offline reload then looks identical to online.
@@ -16,10 +16,24 @@ var SHELL = [
   '/css/tournament.css' + A, '/css/neon.css' + A,
   '/shared/ludo.js' + A, '/shared/catalog.js' + A, '/shared/echo.js' + A,
   '/js/i18n.js' + A, '/js/sound.js' + A, '/js/ui.js' + A,
-  '/js/palette.js' + A, '/js/board-adapter.js' + A, '/js/board.js' + A, '/js/echo.js' + A, '/js/board3d.js' + A, '/js/pawns3d.js' + A,
+  '/js/palette.js' + A, '/js/characters.js' + A, '/js/board-adapter.js' + A, '/js/board.js' + A, '/js/echo.js' + A, '/js/board3d.js' + A, '/js/pawns3d.js' + A,
   '/js/app.js' + A, '/js/menu.js' + A,
   '/vendor/three.module.js', '/vendor/three.core.js',
-  '/socket.io/socket.io.js'
+  '/socket.io/socket.io.js',
+  // CC0 sound files (~300KB total). Music is not precached: it loads only
+  // when the player turns music on.
+  '/assets/audio/ui/click.ogg', '/assets/audio/ui/click-soft.ogg',
+  '/assets/audio/ui/select.ogg', '/assets/audio/ui/confirm.ogg',
+  '/assets/audio/ui/error.ogg', '/assets/audio/ui/tick.ogg',
+  '/assets/audio/dice/shake-1.ogg', '/assets/audio/dice/shake-2.ogg',
+  '/assets/audio/dice/throw-1.ogg', '/assets/audio/dice/throw-2.ogg',
+  '/assets/audio/dice/throw-3.ogg',
+  '/assets/audio/piece/lay-1.ogg', '/assets/audio/piece/lay-2.ogg',
+  '/assets/audio/piece/lay-3.ogg',
+  '/assets/audio/steel/clash-1.ogg', '/assets/audio/steel/clash-2.ogg',
+  '/assets/audio/steel/clash-3.ogg', '/assets/audio/steel/clash-4.ogg',
+  '/assets/audio/steel/strike-1.ogg', '/assets/audio/steel/strike-2.ogg',
+  '/assets/audio/steel/strike-3.ogg', '/assets/audio/steel/strike-4.ogg'
 ];
 
 self.addEventListener('install', function (e) {

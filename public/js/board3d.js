@@ -100,16 +100,24 @@ const easeIn = (t) => t * t * t;
    lean = rider torso pitch, twist = rider torso yaw, arm = shoulder pitch,
    neck/head/tail = horse joints. */
 export const DUEL_POSE = Object.freeze({
-  rest: Object.freeze({ neck: 0, head: 0, tail: 0, lean: 0, twist: 0, sz: -0.48, sx: 0, arm: 0 }),
-  ready: Object.freeze({ neck: -0.3, head: -0.2, tail: 0.25, lean: -0.06, twist: 0.1, sz: -1.05, sx: 0.1, arm: -0.2 }),
-  guard: Object.freeze({ neck: -0.1, head: 0.1, tail: 0.15, lean: 0.04, twist: -0.35, sz: -1.35, sx: -0.75, arm: 0.35 }),
-  windup: Object.freeze({ neck: -0.35, head: -0.25, tail: 0.3, lean: -0.22, twist: 0.45, sz: -2.15, sx: 0.25, arm: -0.5 }),
-  strike: Object.freeze({ neck: 0.25, head: 0.15, tail: 0.1, lean: 0.3, twist: -0.25, sz: 0.75, sx: -0.35, arm: 0.6 }),
-  block: Object.freeze({ neck: 0.05, head: 0.05, tail: 0.1, lean: -0.1, twist: -0.5, sz: -1.6, sx: -1.05, arm: 0.4 }),
-  hurt: Object.freeze({ neck: 0.4, head: 0.3, tail: -0.2, lean: -0.45, twist: 0.2, sz: -0.2, sx: 0.4, arm: 0.9 }),
-  fall: Object.freeze({ neck: 0.5, head: 0.35, tail: -0.35, lean: -0.6, twist: 0.3, sz: 0.1, sx: 0.5, arm: 1.1 })
+  rest: Object.freeze({ neck: 0, head: 0, tail: 0, lean: 0, twist: 0, sz: -0.48, sx: 0, sy: 0, arm: 0 }),
+  ready: Object.freeze({ neck: -0.3, head: -0.2, tail: 0.25, lean: -0.06, twist: 0.1, sz: -1.05, sx: 0.1, sy: 1.45, arm: -0.2 }),
+  guard: Object.freeze({ neck: -0.1, head: 0.1, tail: 0.15, lean: 0.04, twist: -0.35, sz: -1.35, sx: -0.75, sy: 1.45, arm: 0.35 }),
+  windup: Object.freeze({ neck: -0.35, head: -0.25, tail: 0.3, lean: -0.22, twist: 0.45, sz: -2.15, sx: 0.25, sy: 1.45, arm: -0.5 }),
+  strike: Object.freeze({ neck: 0.25, head: 0.15, tail: 0.1, lean: 0.3, twist: -0.25, sz: 0.75, sx: -0.35, sy: 1.45, arm: 0.6 }),
+  block: Object.freeze({ neck: 0.05, head: 0.05, tail: 0.1, lean: -0.1, twist: -0.5, sz: -1.6, sx: -1.05, sy: 1.45, arm: 0.4 }),
+  hurt: Object.freeze({ neck: 0.4, head: 0.3, tail: -0.2, lean: -0.45, twist: 0.2, sz: -0.2, sx: 0.4, sy: 1.45, arm: 0.9 }),
+  fall: Object.freeze({ neck: 0.5, head: 0.35, tail: -0.35, lean: -0.6, twist: 0.3, sz: 0.1, sx: 0.5, sy: 1.2, arm: 1.1 }),
+  // The beats of a real exchange: a salute before the charge, a deep
+  // follow-through after the cut, the jolt of a stopped blow, a braced
+  // guard and the stagger that leads into the fall.
+  salute: Object.freeze({ neck: -0.42, head: -0.3, tail: 0.3, lean: -0.12, twist: 0.18, sz: -1.9, sx: 0.35, sy: 1.45, arm: -0.6 }),
+  follow: Object.freeze({ neck: 0.12, head: 0.06, tail: 0.22, lean: 0.44, twist: -0.55, sz: 1.2, sx: -0.1, sy: 1.45, arm: 0.9 }),
+  recoil: Object.freeze({ neck: -0.16, head: -0.12, tail: 0.05, lean: -0.32, twist: 0.3, sz: -1.7, sx: -1.15, sy: 1.45, arm: -0.35 }),
+  brace: Object.freeze({ neck: -0.06, head: 0.06, tail: 0.14, lean: -0.16, twist: -0.48, sz: -1.52, sx: -0.98, sy: 1.45, arm: 0.55 }),
+  stagger: Object.freeze({ neck: 0.38, head: 0.26, tail: -0.12, lean: -0.38, twist: 0.34, sz: -0.55, sx: 0.2, sy: 1.3, arm: 1 })
 });
-const DUEL_KEYS = ['neck', 'head', 'tail', 'lean', 'twist', 'sz', 'sx', 'arm'];
+const DUEL_KEYS = ['neck', 'head', 'tail', 'lean', 'twist', 'sz', 'sx', 'sy', 'arm'];
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -501,6 +509,14 @@ export class Board3D {
     this._duelSeen = new Set();
     this._cues = [];
     this.duelState = 'IDLE';
+    // Presentation clock. A duel can slow the world for the killing blow
+    // without touching the wall clock, the server or any rule.
+    this._speed = 1;
+    this._tlast = 0;
+    // Camera shake, used by the cinematic camera only.
+    this._shk = { amp: 0, dur: 1, t0: 0 };
+    // Reduced motion turns shake and slow motion off; the hits still show.
+    this._reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     this._createRenderer();
     this._createScene();
@@ -731,6 +747,17 @@ export class Board3D {
       bar.position.set(x, 0.09, z);
       g.add(bar);
     });
+    // A soft filled glow under the rim so the whole yard reads as "active".
+    const glowMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.12,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 5.8), glowMat);
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.set(0, 0.05, 0);
+    g.add(glow);
+    this.turnGlow = glow;
+    this.turnGlowMat = glowMat;
     g.visible = false;
     this.root.add(g);
     this.turnMat = mat;
@@ -1076,8 +1103,8 @@ export class Board3D {
     shape.lineTo(-s, -s + r);
     shape.quadraticCurveTo(-s, -s, -s + r, -s);
     const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.058, bevelEnabled: true, bevelThickness: 0.036,
-      bevelSize: 0.034, bevelSegments: 3, curveSegments: 6
+      depth: 0.058, bevelEnabled: true, bevelThickness: 0.045,
+      bevelSize: 0.042, bevelSegments: 3, curveSegments: 6
     });
     geo.rotateX(-Math.PI / 2);
     geo.computeVertexNormals();
@@ -1728,6 +1755,17 @@ export class Board3D {
     table.receiveShadow = true;
     table.castShadow = true;
     add(table);
+    // Brass corner ornaments: the frame reads as a crafted table, not a slab.
+    const cornerMat = this.mat('cornerOrn' + this.theme, 0xf0d79a, {
+      roughness: 0.26, metalness: 0.55, envMapIntensity: 1.4,
+      emissive: 0x3a2606, emissiveIntensity: 0.35
+    });
+    [[-8.0, -8.0], [8.0, -8.0], [-8.0, 8.0], [8.0, 8.0]].forEach(([x, z]) => {
+      const orn = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), cornerMat);
+      orn.position.set(x, -0.42, z);
+      orn.castShadow = true;
+      add(orn);
+    });
 
     // A soft pool of shadow on the floor under the table: without it the table
     // floats, and a floating board never reads as a real object.
@@ -1754,6 +1792,28 @@ export class Board3D {
     felt.position.y = -0.13;
     felt.receiveShadow = true;
     add(felt);
+
+    // A vignette over the felt: darkens the edges so the field reads as a
+    // recessed well instead of a flat sheet.
+    const vigCanvas = document.createElement('canvas');
+    vigCanvas.width = vigCanvas.height = 256;
+    const vigCtx = vigCanvas.getContext('2d');
+    const vigGrad = vigCtx.createRadialGradient(128, 128, 40, 128, 128, 128);
+    vigGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    vigGrad.addColorStop(0.6, 'rgba(0,0,0,0.18)');
+    vigGrad.addColorStop(1, 'rgba(0,0,0,0.55)');
+    vigCtx.fillStyle = vigGrad;
+    vigCtx.fillRect(0, 0, 256, 256);
+    const vigTex = new THREE.CanvasTexture(vigCanvas);
+    vigTex.colorSpace = THREE.SRGBColorSpace;
+    const vig = new THREE.Mesh(
+      new THREE.PlaneGeometry(16.2, 16.2),
+      new THREE.MeshBasicMaterial({ map: vigTex, transparent: true, opacity: 1, depthWrite: false })
+    );
+    vig.rotation.x = -Math.PI / 2;
+    vig.position.y = -0.015;
+    vig.renderOrder = 1;
+    add(vig);
 
     // Contact shading around the field: four gradient strips at the foot of the
     // frame. Real boards are recessed into their frame, and the eye only believes
@@ -1863,15 +1923,27 @@ export class Board3D {
       // instead of a pale square painted onto a coloured one.
       const wells = L.BASE_SPOTS.map((s) => [s[0] - 3, s[1] - 3]);
       const plateTop = BASE_Y + 0.085;
+      // Deeper wells: the plate is thicker so the home sockets read as real
+      // recesses instead of shallow dents.
+      const wellH = 0.22;
       const plate = new THREE.Mesh(
-        this._wellPlate(4.5, TILE_H, 4.5, 0.14, wells, 0.66),
+        this._wellPlate(4.5, wellH, 4.5, 0.14, wells, 0.66),
         this.mat('plate' + c + this.theme,
           new THREE.Color(PAL[c]).lerp(new THREE.Color(th.tile), 0.55).multiplyScalar(0.97).getHex(),
           { roughness: 0.46, metalness: 0.04, flatShading: true, clearcoat: 0.3, clearcoatRoughness: 0.32 })
       );
-      plate.position.set(cx, plateTop - TILE_H, cz);
+      plate.position.set(cx, plateTop - wellH, cz);
       plate.receiveShadow = true;
       add(plate);
+      // A brass rim around the yard: the plate reads as a tray, not a slab.
+      const rimH = 0.05;
+      const rimBar = (bw, bd) => new THREE.Mesh(new THREE.BoxGeometry(bw, rimH, bd), yardGold);
+      [[4.5, 0.12, 0, -2.19], [4.5, 0.12, 0, 2.19], [0.12, 4.5, -2.19, 0], [0.12, 4.5, 2.19, 0]].forEach(([bw, bd, ox, oz]) => {
+        const b = rimBar(bw, bd);
+        b.position.set(cx + ox, plateTop + rimH / 2, cz + oz);
+        b.castShadow = true;
+        add(b);
+      });
 
       // A gold crest in the middle of the yard: the detail that makes a home
       // base read as a designed citadel instead of a coloured square.
@@ -1880,6 +1952,14 @@ export class Board3D {
       crest.scale.set(1, 0.5, 1);
       crest.castShadow = true;
       add(crest);
+      // Brass studs at the four corners: the detail that makes a home yard read
+      // as a designed citadel instead of a coloured square.
+      [[-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9], [1.9, 1.9]].forEach(([ox, oz]) => {
+        const stud = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), yardGold);
+        stud.position.set(cx + ox, plateTop + 0.12, cz + oz);
+        stud.castShadow = true;
+        add(stud);
+      });
       const crestRing = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.028, 8, 28), yardGold);
       crestRing.rotation.x = Math.PI / 2;
       crestRing.position.set(cx, plateTop + 0.004, cz);
@@ -1986,6 +2066,7 @@ export class Board3D {
       roughness: 0.26, metalness: 0.55, envMapIntensity: 1.5,
       emissive: th.edge, emissiveIntensity: neon ? 0.45 : 0.12
     });
+    this.safeStars = [];
     L.TRACK.forEach((cell, i) => {
       const owner = startOf[i];
       cellMesh(cell[0] + 0.5, cell[1] + 0.5,
@@ -2000,7 +2081,15 @@ export class Board3D {
         const arrow = inlay(arrowGeo, neonInlay(owner), cell[0] + 0.5, cell[1] + 0.5, ang);
         shine(arrow, owner, 0);
       } else if (L.SAFE.has(i)) {
-        inlay(starGeo, safeMat, cell[0] + 0.5, cell[1] + 0.5, Math.PI / 4);
+        const star = inlay(starGeo, safeMat, cell[0] + 0.5, cell[1] + 0.5, Math.PI / 4);
+        star.position.y = BASE_Y + 0.045;
+        this.safeStars.push(star);
+        // A brass ring under the star so the safe cell reads as a marked
+        // landmark instead of a flat sticker.
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.022, 8, 24), yardGold);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(cell[0] + 0.5 - 7.5, BASE_Y + 0.006, cell[1] + 0.5 - 7.5);
+        add(ring);
         if (neon) this._sprite(th.edge, 1.4, cell[0] + 0.5 - 7.5, BASE_Y + 0.09, cell[1] + 0.5 - 7.5, 0.4);
       }
     });
@@ -2025,6 +2114,7 @@ export class Board3D {
         // A wave of light: every chevron starts a little later than the one behind
         // it, so the lane reads as a runway that pulls toward the centre.
         const chev = inlay(chevGeo, neonInlay(c), cell[0] + 0.5, cell[1] + 0.5, laneDir[c]);
+        chev.position.y = BASE_Y + 0.04;
         shine(chev, c, k * 0.75 + L.COLORS.indexOf(c) * 0.4);
       });
     });
@@ -2062,15 +2152,42 @@ export class Board3D {
       roughness: 0.24, metalness: 0.55, envMapIntensity: 1.5,
       emissive: 0x3d2707, emissiveIntensity: 0.45
     });
+    this.sealGoldMat = sealGold;
     const sealStep = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.94, 0.07, 48), sealGold);
     sealStep.position.set(0, 0.12, 0);
     sealStep.castShadow = true;
     sealStep.receiveShadow = true;
     add(sealStep);
+    this.sealStep = sealStep;
     const sealTop = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.76, 0.06, 44), sealGold);
     sealTop.position.set(0, MEDAL_TOP - 0.03, 0);
     sealTop.castShadow = true;
     add(sealTop);
+    this.sealTop = sealTop;
+    // A glossy disc on top of the seal: catches the light like polished brass.
+    const sealDiscMat = new THREE.MeshPhysicalMaterial({
+      color: 0xfff4dc, roughness: 0.12, metalness: 0.35,
+      clearcoat: 1.0, clearcoatRoughness: 0.06, envMapIntensity: 1.6,
+      transparent: true, opacity: 0.7
+    });
+    const sealDisc = new THREE.Mesh(new THREE.CircleGeometry(0.62, 40), sealDiscMat);
+    sealDisc.rotation.x = -Math.PI / 2;
+    sealDisc.position.set(0, MEDAL_TOP + 0.003, 0);
+    sealDisc.receiveShadow = true;
+    add(sealDisc);
+    this.sealDisc = sealDisc;
+    // A raised crown ring + finial so the centre reads as a medal, not a puck.
+    const sealCrown = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.032, 10, 40), sealGold);
+    sealCrown.rotation.x = Math.PI / 2;
+    sealCrown.position.set(0, MEDAL_TOP + 0.02, 0);
+    sealCrown.castShadow = true;
+    add(sealCrown);
+    this.sealCrown = sealCrown;
+    const sealFinial = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), sealGold);
+    sealFinial.position.set(0, MEDAL_TOP + 0.09, 0);
+    sealFinial.castShadow = true;
+    add(sealFinial);
+    this.sealFinial = sealFinial;
     const sealSeam = new THREE.Mesh(new THREE.TorusGeometry(0.755, 0.026, 10, 48), sealGold);
     sealSeam.rotation.x = Math.PI / 2;
     sealSeam.position.set(0, 0.155, 0);
@@ -2323,7 +2440,7 @@ export class Board3D {
     // only the selection rings are cleared: a mallet swing or a burst that is
     // already playing must never be cut off by the next render pass
     this.fxGroup.children.slice().forEach((o) => {
-      if (!o.userData.dest) return;
+      if (!o.userData.dest && !o.userData.path) return;
       if (o.material && o.material.dispose) o.material.dispose();
       this._kill(o);
     });
@@ -2359,6 +2476,17 @@ export class Board3D {
       halo.position.set(spot[0] - 7.5, BASE_Y + 0.03, spot[1] - 7.5);
       halo.userData.dest = { c: color, i: ti };
       this.fxGroup.add(halo);
+      // path trail: small dots along the cells the pawn will cross.
+      const pathMat = new THREE.MeshBasicMaterial({ color: PAL[color], transparent: true, opacity: 0.32, side: THREE.DoubleSide });
+      const start = t.pos === -1 ? 0 : t.pos + 1;
+      for (let p = start; p < dest; p++) {
+        const px = A().coord(color, p, ti);
+        const dot = new THREE.Mesh(new THREE.CircleGeometry(0.11, 12), pathMat);
+        dot.rotation.x = -Math.PI / 2;
+        dot.position.set(px[0] - 7.5, BASE_Y + 0.025, px[1] - 7.5);
+        dot.userData.path = true;
+        this.fxGroup.add(dot);
+      }
       t.g.scale.setScalar(t.scale * 1.12);
     });
     this.dirty = true;
@@ -2372,6 +2500,7 @@ export class Board3D {
         const o = window.Ludo.BASE_ORIGIN[color];
         this.turnRing.position.set(o[0] + 3 - 7.5, 0, o[1] + 3 - 7.5);
         this.turnMat.color.setHex(PAL[color]);
+        if (this.turnGlowMat) this.turnGlowMat.color.setHex(PAL[color]);
       }
     }
     this.dirty = true;
@@ -2380,16 +2509,21 @@ export class Board3D {
   /* ---------------- tweening ---------------- */
   _tween(dur, fn, ease) {
     return new Promise((resolve) => {
-      this.anims.push({ t0: now(), dur, fn, ease: ease || easeOut, resolve });
+      this.anims.push({ t0: now(), dur, acc: 0, fn, ease: ease || easeOut, resolve });
       this._scheduleRender();
     });
   }
 
   _advance(t) {
+    // Animations run on their own clock, so _slow() can stretch a beat without
+    // touching the timers, the server state or the tween list.
+    const dt = this._tlast ? Math.min(80, Math.max(0, t - this._tlast)) : 0;
+    this._tlast = t;
     if (!this.anims.length) return;
     const keep = [];
     for (const a of this.anims) {
-      const p = Math.min(1, (t - a.t0) / a.dur);
+      a.acc += dt * this._speed;
+      const p = Math.min(1, a.acc / a.dur);
       a.fn(a.ease(p), p);
       if (p >= 1) a.resolve(); else keep.push(a);
     }
@@ -2406,7 +2540,10 @@ export class Board3D {
     this._advance(t || now());
     if (this.dirty) {
       this._dirty = false;
-      this.renderer.render(this.scene, this.activeCamera || this.camera);
+      const cam = this.activeCamera || this.camera;
+      const held = this._shakeOffset(t || now(), cam);
+      this.renderer.render(this.scene, cam);
+      if (held) { cam.position.copy(held.pos); cam.rotation.z = held.rz; }
     }
     // Keep RAF alive only while a tween is genuinely in progress.
     if (this.anims.length) this._scheduleRender();
@@ -2420,8 +2557,38 @@ export class Board3D {
      render loop and an idle table never costs a full 60 frames. */
   _pulse() {
     const bits = this.neonBits;
-    if (!bits || !bits.length) return;
     const t = now() / 1000;
+    // Pulse the current-turn yard rim so it is obvious whose turn it is.
+    if (this.turnRing && this.turnRing.visible && this.turnMat) {
+      this.turnMat.opacity = 0.3 + 0.4 * (0.5 + 0.5 * Math.sin(t * 3.2));
+    }
+    if (this.turnGlowMat && this.turnRing && this.turnRing.visible) {
+      this.turnGlowMat.opacity = 0.08 + 0.1 * (0.5 + 0.5 * Math.sin(t * 2.6));
+    }
+    // The centre seal breathes and turns slowly, so the middle of the board
+    // never reads as a frozen puck.
+    if (this.sealTop) this.sealTop.rotation.y = t * 0.35;
+    if (this.sealStep) this.sealStep.rotation.y = -t * 0.2;
+    if (this.sealCrown) this.sealCrown.rotation.y = t * 0.6;
+    if (this.sealFinial) this.sealFinial.position.y = MEDAL_TOP + 0.09 + 0.02 * Math.sin(t * 2.4);
+    if (this.sealGoldMat) this.sealGoldMat.emissiveIntensity = 0.3 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2.2));
+    // Safe stars breathe: a subtle pulse so safe cells read as landmarks.
+    if (this.safeStars && this.safeStars.length) {
+      const sc = 1 + 0.12 * (0.5 + 0.5 * Math.sin(t * 2.4));
+      const li = 0.6 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2.4));
+      for (const s of this.safeStars) {
+        s.scale.setScalar(sc);
+        if (s.material) s.material.emissiveIntensity = li;
+      }
+    }
+    // Legal-move rings breathe while the player is choosing a token.
+    if (this.fxGroup) {
+      for (const o of this.fxGroup.children) {
+        if (!o.userData || !o.userData.dest) continue;
+        o.scale.setScalar(1 + 0.1 * Math.sin(t * 4.5 + o.position.x * 0.7));
+      }
+    }
+    if (!bits || !bits.length) return;
     // One light level for all four colours, so the table breathes as one object.
     const level = 0.55 + 1.05 * (0.5 + 0.5 * Math.sin(t * 2.6));
     const lit = new Set();
@@ -2454,6 +2621,15 @@ export class Board3D {
   async _walk(mv, steps, ep) {
     const t = this.tokens[mv.c + mv.i];
     if (!t) return;
+    // Leaving home is a moment: a little hop, dust and a hoof beat so the
+    // exit from the yard feels earned instead of a silent slide.
+    if (mv.from === -1) {
+      this._hoofDust(t, 1.6);
+      this._sound('hoof');
+      this._tween(200, (p) => {
+        t.g.scale.setScalar(1 + 0.16 * Math.sin(Math.PI * p));
+      }, easeOut).then(() => { if (t.g) t.g.scale.setScalar(1); });
+    }
     this.tokenGroup.add(t.g);   // draw on top of the others
     for (const step of steps) {
       if (ep !== this.epoch) return;
@@ -2464,22 +2640,53 @@ export class Board3D {
       // The horse turns into the step it takes, then keeps that heading.
       const yaw = this._heading(mv.c, step, mv.i);
       t.yaw = yaw;
+      const cav = this._cav(t);
+      t.dustStep = false;
       await this._tween(STEP, (p) => {
         const x = a[0] + (b[0] - a[0]) * p;
         const z = a[1] + (b[1] - a[1]) * p;
-        this._placeAt(t, x, z, Math.sin(Math.PI * p) * 0.38);
-        t.g.rotation.y = yaw + Math.sin(Math.PI * p) * 0.14;
+        // A step is a stride, not a jump: the body keeps a small rise, and the
+        // legs carry the weight of the move.
+        this._placeAt(t, x, z, Math.sin(Math.PI * p) * 0.1);
+        t.g.rotation.y = yaw + Math.sin(Math.PI * p) * 0.1;
+        if (cav) {
+          const gait = p * Math.PI * 2.2;
+          this._legs(t, gait, 0.55);
+          if (cav.horse) {
+            cav.horse.position.y = 0.04 + (1 - Math.abs(Math.cos(gait))) * 0.03;
+            cav.horse.rotation.x = Math.sin(gait) * 0.045;
+          }
+          if (cav.neck) cav.neck.rotation.x = Math.sin(gait + 0.4) * 0.07;
+          if (cav.head) cav.head.rotation.x = Math.sin(gait + 1.1) * 0.06;
+          if (cav.tailPivot) cav.tailPivot.rotation.x = Math.sin(gait * 0.8) * 0.2;
+          if (cav.rider) {
+            cav.rider.rotation.x = -Math.sin(gait) * 0.045;
+            cav.rider.position.y = 0.98 + (1 - Math.abs(Math.cos(gait))) * 0.015;
+          }
+          if (!t.dustStep && p > 0.55) { t.dustStep = true; this._hoofDust(t, 1.1); }
+        }
       }, easeInOut);
       if (ep !== this.epoch) return;
       this._placeAt(t, b[0], b[1], 0);
       t.g.rotation.y = yaw;
+      if (cav) {
+        this._legs(t, 0, 0);
+        if (cav.horse) { cav.horse.position.y = 0.04; cav.horse.rotation.x = 0; }
+        if (cav.neck) cav.neck.rotation.x = 0;
+        if (cav.head) cav.head.rotation.set(0, 0, 0);
+        if (cav.tailPivot) cav.tailPivot.rotation.x = 0;
+        if (cav.rider) { cav.rider.rotation.set(0, 0, 0); cav.rider.position.y = 0.98; }
+      }
       if (this.onStep) this.onStep(mv, step);
       this._sound('hoof');
     }
     if (mv.to === window.Ludo.FINISH) {
       const home = A().coord(mv.c, window.Ludo.FINISH, mv.i);
-      this._burst(home, 0xffe9a6, 10);
+      this._burst(home, 0xffe9a6, 14);
       this._shockwave(home, 0x00e5ff);
+      this._shake(0.05, 300);
+      this._slow(0.55);
+      setTimeout(() => this._slow(1), 260);
       if (this.onFinish) this.onFinish(mv);
     }
   }
@@ -2545,10 +2752,17 @@ export class Board3D {
     if (c.tailPivot) c.tailPivot.rotation.x = o.tail || 0;
     if (c.rider) { c.rider.rotation.x = o.lean || 0; c.rider.rotation.y = o.twist || 0; }
     if (c.swordPivot) {
+      // sy turns the whole swing plane toward the opponent, so the blade cuts at
+      // the enemy instead of sweeping past the rider's own shoulder.
       c.swordPivot.rotation.z = o.sz == null ? -0.48 : o.sz;
       c.swordPivot.rotation.x = o.sx || 0;
+      c.swordPivot.rotation.y = o.sy || 0;
     }
-    if (c.arms) c.arms.forEach((arm) => { arm.rotation.x = o.arm || 0; });
+    // The shield arm counterbalances the sword arm, so the torso never looks
+    // like one rigid piece while the blade moves.
+    if (c.arms) c.arms.forEach((arm, n) => {
+      arm.rotation.x = n === 0 ? -(o.arm || 0) * 0.45 : (o.arm || 0);
+    });
     this.dirty = true;
   }
 
@@ -2566,15 +2780,22 @@ export class Board3D {
     return this._tween(dur, (p) => this._poseMix(t, a, b, p), easeInOut);
   }
 
-  /* Four legs, two diagonal pairs: the gait a walking horse actually uses. */
+  /* Four legs in a two-beat gait: each hind leg leads its own front leg by half
+     a stride, and the right side trails the left. The knee folds only on the
+     swing and the hoof lifts with it, so the horse drives off the ground instead
+     of skating over it. amp 0 puts every joint back on its rest value. */
   _legs(t, phase, amp) {
     const c = this._cav(t);
     if (!c || !c.legs) return;
-    c.legs.forEach((L, idx) => {
-      const off = idx === 0 || idx === 3 ? 0 : Math.PI;
-      const s = Math.sin(phase + off);
-      L.hip.rotation.x = s * amp;
-      L.knee.rotation.x = Math.max(0, -s) * amp * 1.5;
+    const amt = amp || 0;
+    c.legs.forEach((L) => {
+      const side = L.hip.position.x > 0 ? Math.PI * 0.12 : 0;
+      const off = (L.front ? Math.PI * 0.55 : 0) + side;
+      const swing = Math.sin(phase + off);
+      const lift = Math.max(0, Math.sin(phase + off + 0.9));
+      L.hip.rotation.x = swing * amt;
+      L.knee.rotation.x = lift * amt * 2;
+      L.hip.position.y = 0.48 + lift * amt * 0.06;
     });
   }
 
@@ -2625,12 +2846,120 @@ export class Board3D {
     this.dirty = true;
   }
 
-  _sparksBetween(a, b, n) {
+  /* The point where two blades meet, in world space. */
+  _midPoint(a, b) {
     const p = this._bladeTip(a);
     const q = this._bladeTip(b);
-    if (!p && !q) return;
-    const at = p && q ? p.clone().add(q).multiplyScalar(0.5) : (p || q);
-    this._sparks(at, n);
+    if (p && q) return p.clone().add(q).multiplyScalar(0.5);
+    return p || q || new THREE.Vector3(0, BASE_Y + 0.6, 0);
+  }
+
+  _sparksBetween(a, b, n) {
+    this._sparks(this._midPoint(a, b), n);
+  }
+
+  /* A short white flash on the contact point. It pops and is gone in 200 ms,
+     which is long enough for the eye to catch the hit and short enough to keep
+     the frame from looking like a photo flash. */
+  _flash(world, size, color) {
+    if (!this.fxGroup) return;
+    const at = this.fxGroup.worldToLocal(world.clone());
+    const z = size || 1.2;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this._glowTexture(), color: color == null ? 0xfff4d0 : color,
+      transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    s.scale.set(z * 0.4, z * 0.4, 1);
+    s.position.copy(at);
+    s.renderOrder = 6;
+    this.fxGroup.add(s);
+    this._tween(200, (p) => {
+      const k = z * (0.4 + p * 1.3);
+      s.scale.set(k, k, 1);
+      s.material.opacity = 0.95 * (1 - p) * (1 - p);
+    }, easeOut).then(() => { this._kill(s); s.material.dispose(); });
+    this.dirty = true;
+  }
+
+  /* A cut, not a slide: the blade starts slow out of the wind-up and arrives
+     fast, so the contact frame carries the weight of the swing. */
+  _strike(t, from, to, dur) {
+    return this._tween(dur, (p) => this._poseMix(t, from, to, p), (x) => x * x);
+  }
+
+  /* Ground dust: a puff of board-coloured powder that grows, rises and fades.
+     It lives in the effect group like the sparks, and removes itself, so the
+     board never keeps a particle that has finished its life. */
+  _dust(world, n, power, color) {
+    if (!this.fxGroup) return;
+    const at = this.fxGroup.worldToLocal(world.clone());
+    at.y = 0.03;
+    const pw = power || 1;
+    for (let k = 0; k < (n || 3); k++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: color == null ? 0xd8cbb2 : color, transparent: true, opacity: 0, depthWrite: false
+      });
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 7, 5), mat);
+      const ang = Math.random() * Math.PI * 2;
+      const off = Math.random() * 0.2 * pw;
+      const start = 0.06 + Math.random() * 0.05;
+      m.position.set(at.x + Math.cos(ang) * off, at.y, at.z + Math.sin(ang) * off);
+      m.scale.setScalar(start);
+      m.renderOrder = 3;
+      this.fxGroup.add(m);
+      const rise = (0.12 + Math.random() * 0.22) * pw;
+      const grow = (0.18 + Math.random() * 0.26) * pw;
+      const life = 420 + Math.random() * 280;
+      this._tween(life, (p) => {
+        m.position.y = at.y + rise * p;
+        m.scale.setScalar(start + grow * p);
+        mat.opacity = 0.4 * (1 - p) * (1 - p);
+      }, easeOut).then(() => { this._kill(m); mat.dispose(); });
+    }
+    this.dirty = true;
+  }
+
+  /* Dust from the hooves that are actually planted: the two back legs lift the
+     most powder, so two live leg positions are sampled per call. */
+  _hoofDust(t, power) {
+    const c = this._cav(t);
+    if (!c || !c.legs) return;
+    t.g.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    let used = 0;
+    c.legs.forEach((L) => {
+      if (used >= 2 || Math.random() < 0.25) return;
+      L.hip.getWorldPosition(v);
+      used++;
+      this._dust(v, 1, power || 1);
+    });
+  }
+
+  /* Bright arc that trails the blade through a swing. It hangs off the rider, so
+     it follows the lean and the twist, and it removes itself at the end. */
+  _bladeTrail(t, dur) {
+    const c = this._cav(t);
+    if (!c || !c.swordPivot || !c.rider) return Promise.resolve();
+    const geo = new THREE.RingGeometry(0.2, 0.92, 24, 1, 0, 1.15);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xfff2cc, transparent: true, opacity: 0, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.copy(c.swordPivot.position);
+    m.renderOrder = 4;
+    c.rider.add(m);
+    return this._tween(dur, (p) => {
+      // The arc lies in the same plane as the blade, so it reads as a real cut.
+      m.rotation.y = c.swordPivot.rotation.y;
+      m.rotation.z = c.swordPivot.rotation.z + Math.PI / 2 - 1.15;
+      mat.opacity = Math.sin(Math.PI * Math.min(1, p * 1.05)) * 0.72;
+    }, (x) => x).then(() => {
+      if (m.parent) m.parent.remove(m);
+      geo.dispose();
+      mat.dispose();
+      this.dirty = true;
+    });
   }
 
   _knock(t, axis, dist) {
@@ -2643,6 +2972,35 @@ export class Board3D {
     }, easeOut);
   }
 
+  /* A short, decaying camera shake on an impact. It only ever moves the
+     cinematic camera: the map camera must stay on its approved shot. */
+  _shake(amp, dur) {
+    if (this._reduce) return;
+    this._shk = { amp: amp || 0.05, dur: dur || 220, t0: 0 };
+    this.dirty = true;
+  }
+
+  /* Offset the camera for this frame only, then put it back, so the shake never
+     leaks into the next camera move. Returns the saved state. */
+  _shakeOffset(t, cam) {
+    const s = this._shk;
+    if (!s.amp || cam !== this.cine) return null;
+    if (!s.t0) s.t0 = t;
+    const p = (t - s.t0) / s.dur;
+    if (p >= 1) { s.amp = 0; s.t0 = 0; return null; }
+    const k = (1 - p) * (1 - p) * s.amp;
+    const held = { pos: cam.position.clone(), rz: cam.rotation.z };
+    cam.position.x += Math.sin(t * 0.11) * k;
+    cam.position.y += Math.sin(t * 0.17 + 1.3) * k * 0.75;
+    cam.rotation.z = held.rz + Math.sin(t * 0.09 + 0.6) * k * 0.35;
+    this.dirty = true;   // keep frames coming while the shake runs
+    return held;
+  }
+
+  /* Slow motion: 0.4 runs the animation clock at 40%. _endDuel always restores
+     normal speed, so a cancelled scene can never leave the table in slow-mo. */
+  _slow(v) { this._speed = this._reduce ? 1 : v; }
+
   _cineSet(pos, look) {
     this._cineLook.copy(look);
     this.cine.position.copy(pos);
@@ -2654,8 +3012,12 @@ export class Board3D {
   _cineTo(pos, look, dur) {
     const p0 = this.cine.position.clone(), l0 = this._cineLook.clone();
     if (this.activeCamera !== this.cine) { this._cineSet(pos, look); return Promise.resolve(); }
+    // A short crane lift over the table in the middle of the move: the camera
+    // travels on an arc instead of sliding along a straight line.
+    const lift = Math.min(0.55, p0.distanceTo(pos) * 0.1);
     return this._tween(dur || 300, (p) => {
       this.cine.position.lerpVectors(p0, pos, p);
+      this.cine.position.y += Math.sin(Math.PI * p) * lift;
       this._cineLook.lerpVectors(l0, look, p);
       this.cine.lookAt(this._cineLook);
       this.dirty = true;
@@ -2673,6 +3035,9 @@ export class Board3D {
     if (!this._duelOn) return;
     this._duelOn = false;
     this._duelAbort = false;
+    this._slow(1);
+    this._shk = { amp: 0, dur: 1, t0: 0 };
+    if (this.host) this.host.classList.remove('is-cinema');
     this._cues.forEach(clearTimeout);
     this._cues = [];
     // Release any tween still waiting so no await stays pending.
@@ -2703,6 +3068,51 @@ export class Board3D {
     this.dirty = true;
   }
 
+  /* One exchange of the fight, built on the beats a real sword clash has:
+     anticipation (the body coils before the blade moves), a fast cut that stops
+     on steel, a hit-stop of a few frames so the eye reads the contact, then a
+     wide follow-through and a late reaction from the defender.
+     Returns false when the scene was cancelled. */
+  async _exchange(a, b, o) {
+    const P = DUEL_POSE;
+    const k = o.k || 1;
+    const axis = o.axis;
+    // 1 · anticipation: the shoulder, the torso and the horse all coil back
+    await this._poseTween(a, o.from || P.ready, P.windup, 180 * k);
+    if (o.stop()) return false;
+    // 2 · the cut, while the defender raises a guard one beat later
+    this._bladeTrail(a, 180 * k);
+    this._sound('strike');
+    const guard = this._poseTween(b, o.def0 || P.guard, P.block, 110 * k);
+    await Promise.all([this._strike(a, P.windup, P.strike, 105 * k), guard]);
+    if (o.stop()) return false;
+    // 3 · contact frame: steel, spark, flash and the shove land together
+    this._sparksBetween(a, b, o.sparks || 10);
+    this._flash(this._midPoint(a, b), 1.05);
+    this._sound('clash');
+    if (axis) { this._knock(b, axis, 0.13); this._knock(a, axis, -0.04); }
+    this._hoofDust(b, 1.1);
+    this._shake(o.shake == null ? 0.028 : o.shake, 190);
+    // 4 · hit-stop: for a few frames nothing moves, so the hit reads
+    await sleep(o.hold == null ? 50 : o.hold);
+    if (o.stop()) return false;
+    // 5 · follow-through, with the defender's reaction a beat behind it
+    await Promise.all([
+      this._poseTween(a, P.strike, P.follow, 145 * k),
+      (async () => {
+        await sleep(45);
+        await this._poseTween(b, P.block, P.recoil, 130 * k);
+      })()
+    ]);
+    if (o.stop()) return false;
+    // 6 · both settle back to a guard for the next exchange
+    await Promise.all([
+      this._poseTween(a, P.follow, o.from || P.ready, 210 * k),
+      this._poseTween(b, P.recoil, P.guard, 210 * k)
+    ]);
+    return !o.stop();
+  }
+
   async _duel(att, caps, ep) {
     const victim = caps && caps[0];
     const aT = att ? this.tokens[att.c + att.i] : null;
@@ -2718,9 +3128,10 @@ export class Board3D {
 
     this._duelOn = true;
     this._duelAbort = false;
+    if (this.host) this.host.classList.add('is-cinema');
     this._cues = [];
     const stop = () => this._duelAbort || !this._duelOn || this.disposed || ep !== this.epoch;
-    const guard = setTimeout(() => { this._duelAbort = true; }, 9000);
+    const guard = setTimeout(() => { this._duelAbort = true; }, 12000);
     const P = DUEL_POSE;
 
     try {
@@ -2751,122 +3162,185 @@ export class Board3D {
         .setY(mid.y + h);
       const look = (h) => new THREE.Vector3(mid.x, mid.y + (h == null ? 0.6 : h), mid.z);
 
-      // 1 · COMBAT_PREPARE — turn to face, draw steel, take guard
+      // 1 · COMBAT_PREPARE — turn to face, draw steel, then salute
       this.duelState = 'COMBAT_PREPARE';
-      this._cineSet(camAt(6.6, 3.4, 1.6), look(0.75));
+      this._cineSet(camAt(7, 5.6, 1.5), look(1));
       this._sound('draw');
       const aY0 = aT.g.rotation.y, dY0 = dT.g.rotation.y;
-      await this._tween(460, (p) => {
+      await this._tween(380, (p) => {
         aT.g.rotation.y = aY0 + (aYaw - aY0) * p;
         dT.g.rotation.y = dY0 + (dYaw - dY0) * p;
         this._poseMix(aT, P.rest, P.ready, p);
         this._poseMix(dT, P.rest, P.guard, p);
       }, easeInOut);
       if (stop()) return;
+      // Both horses rear a little and both riders raise the sword: a challenge
+      // before the charge, the way a mounted duel opens.
+      const aCavP = this._cav(aT), dCavP = this._cav(dT);
+      await this._tween(300, (p) => {
+        this._poseMix(aT, P.ready, P.salute, p);
+        this._poseMix(dT, P.guard, P.salute, p);
+        const rear = -0.17 * Math.sin(Math.PI * p);
+        if (aCavP && aCavP.horse) aCavP.horse.rotation.x = rear;
+        if (dCavP && dCavP.horse) dCavP.horse.rotation.x = rear * 0.85;
+      }, easeInOut);
+      if (stop()) return;
+      this._hoofDust(aT, 1);
+      this._sound('hoof');
 
-      // 2 · APPROACH — both ride in and stop at the gap
+      // 2 · APPROACH — the charge starts soft and arrives fast
       this.duelState = 'APPROACH';
-      this._cineTo(camAt(5.6, 2.8, 0.8), look(0.7), 340);
+      this._cineTo(camAt(6.4, 5, 0.8), look(0.95), 380);
       this._sound('gallop');
-      this._cue(360, () => this._sound('gallop'));
+      this._cue(340, () => this._sound('gallop'));
       const aP0 = aT.g.position.clone(), dP0 = dT.g.position.clone();
+      let dustA = 0, dustD = 0, beatA = 0;
       await this._tween(700, (p) => {
-        aT.g.position.lerpVectors(aP0, aLocal, p);
-        dT.g.position.lerpVectors(dP0, dLocal, p);
+        // The horses build speed, so the stop at the gap reads as a brake.
+        const g = p * p * (0.4 + 0.6 * p);
+        aT.g.position.lerpVectors(aP0, aLocal, g);
+        dT.g.position.lerpVectors(dP0, dLocal, g);
         this._shadowFollow(aT);
         this._shadowFollow(dT);
-        this._legs(aT, p * Math.PI * 7, 0.55);
-        this._legs(dT, p * Math.PI * 7 + Math.PI * 0.6, 0.5);
-        this._poseMix(aT, P.ready, P.windup, p * 0.4);
-        this._poseMix(dT, P.guard, P.block, p * 0.4);
-      }, easeInOut);
+        const ph = g * Math.PI * 9;
+        this._legs(aT, ph, 0.62);
+        this._legs(dT, ph + Math.PI * 0.6, 0.55);
+        // The body rises and falls with the stride instead of gliding flat.
+        if (aCavP && aCavP.horse) aCavP.horse.position.y = 0.04 + Math.abs(Math.sin(ph)) * 0.045;
+        if (dCavP && dCavP.horse) dCavP.horse.position.y = 0.04 + Math.abs(Math.sin(ph + Math.PI * 0.6)) * 0.04;
+        this._poseMix(aT, P.salute, P.windup, g);
+        this._poseMix(dT, P.salute, P.guard, g);
+        // Hooves tear dust off the tiles all the way in, on both horses.
+        if (dustA === 0 && g > 0.16) { dustA = 1; this._hoofDust(aT, 1.1); }
+        else if (dustA === 1 && g > 0.55) { dustA = 2; this._hoofDust(aT, 1.3); }
+        else if (dustA === 2 && g > 0.88) { dustA = 3; this._hoofDust(aT, 1.5); }
+        if (dustD === 0 && g > 0.32) { dustD = 1; this._hoofDust(dT, 1.1); }
+        else if (dustD === 1 && g > 0.72) { dustD = 2; this._hoofDust(dT, 1.35); }
+        // One hoof beat per stride, so the sound follows the legs.
+        if (beatA === 0 && g > 0.2) { beatA = 1; this._sound('hoof'); }
+        else if (beatA === 1 && g > 0.6) { beatA = 2; this._sound('hoof'); }
+      }, (x) => x);
       if (stop()) return;
       this._legs(aT, 0, 0);
       this._legs(dT, 0, 0);
+      if (aCavP && aCavP.horse) aCavP.horse.position.y = 0.04;
+      if (dCavP && dCavP.horse) dCavP.horse.position.y = 0.04;
+      // Braking skid: the horses slide, then rear up and pull the riders back.
+      this._dust(mid.clone().setY(BASE_Y), 5, 1.6);
+      this._sound('hoof');
+      await this._tween(200, (p) => {
+        const rear = Math.sin(Math.PI * p) * 0.24;
+        if (aCavP && aCavP.horse) aCavP.horse.rotation.x = -rear;
+        if (dCavP && dCavP.horse) dCavP.horse.rotation.x = -rear * 0.8;
+        this._poseMix(aT, P.windup, P.ready, p);
+      }, easeInOut);
+      if (stop()) return;
 
-      // 3 · SWORD_CLASH — three exchanges, each with a real contact point
+      // 3 · SWORD_CLASH — three exchanges, each one a full beat of the fight
       this.duelState = 'SWORD_CLASH';
-      this._cineTo(camAt(4.2, 2.2, 0.3), look(0.7), 300);
-      await this._poseTween(aT, P.windup, P.strike, 170);
-      this._sparksBetween(aT, dT, 9);
-      this._sound('clash');
-      this._knock(dT, axis, 0.16);
-      await Promise.all([
-        this._poseTween(dT, P.block, P.guard, 220),
-        this._poseTween(aT, P.strike, P.ready, 220)
-      ]);
-      if (stop()) return;
-      await this._poseTween(dT, P.guard, P.strike, 180);
-      this._sparksBetween(dT, aT, 6);
-      this._sound('block');
-      this._knock(aT, axis, -0.1);
-      await Promise.all([
-        this._poseTween(aT, P.ready, P.block, 200),
-        this._poseTween(dT, P.strike, P.guard, 200)
-      ]);
-      if (stop()) return;
+      this._cineTo(camAt(5.7, 4.3, 0.2), look(0.95), 320);
+      if (!await this._exchange(aT, dT, { stop, axis, k: 1 })) return;
+      // Second cut comes from the defender: the fight goes both ways.
+      this._cineTo(camAt(5.9, 4.4, -0.4), look(0.95), 280);
+      if (!await this._exchange(dT, aT, { stop, axis: axis.clone().negate(), k: 0.95, from: P.guard, def0: P.ready })) return;
+      // Third cut is faster and lower: the two are closing in.
+      this._cineTo(camAt(5.3, 4.1, 0.3), look(0.92), 280);
+      if (!await this._exchange(aT, dT, { stop, axis, k: 0.85, sparks: 12 })) return;
 
-      // 4 · FINAL_ATTACK — wind up, then the decisive blow
+      // 4 · FINAL_ATTACK — a slow coil, then the decisive blow in one beat
       this.duelState = 'FINAL_ATTACK';
-      this._cineTo(camAt(4.6, 2.0, 1.6), look(0.75), 300);
-      await this._poseTween(aT, P.ready, P.windup, 260);
+      this._cineTo(camAt(5.6, 3.9, 1.0), look(0.95), 460);
+      await this._poseTween(aT, P.ready, P.windup, 340);
       if (stop()) return;
       const aCav = this._cav(aT);
       if (aCav && aCav.horse) {
-        this._tween(220, (p) => {
-          aCav.horse.rotation.x = -0.3 * p;
-          aCav.horse.position.y = 0.04 + 0.06 * p;
-        }, easeOut);
+        await this._tween(240, (p) => {
+          aCav.horse.rotation.x = -0.34 * p;
+          aCav.horse.position.y = 0.04 + 0.07 * p;
+        }, easeInOut);
       }
-      await this._poseTween(aT, P.windup, P.strike, 190);
-      this._sparksBetween(aT, dT, 14);
+      if (stop()) return;
+      this._hoofDust(aT, 1.3);
+      this._bladeTrail(aT, 200);
       this._sound('strike');
+      await this._strike(aT, P.windup, P.strike, 110);
+      if (stop()) return;
+      // The decisive contact: double dust, a wide flash and a long hit-stop.
+      this._sparksBetween(aT, dT, 20);
+      this._flash(this._midPoint(aT, dT), 1.9);
+      this._dust(mid.clone().setY(BASE_Y), 8, 2.2);
+      this._hoofDust(dT, 1.5);
+      this._sound('clash');
+      // The killing blow lands fast, then the world drops to 40% for a heartbeat,
+      // so the eye reads the hit before the fall.
+      this._shake(0.06, 340);
+      this._slow(0.4);
+      if (aCav && aCav.horse) this._tween(300, (p) => {
+        aCav.horse.rotation.x = -0.34 * (1 - p);
+        aCav.horse.position.y = 0.04 + 0.07 * (1 - p);
+      }, easeInOut);
+      await sleep(95);
+      if (stop()) return;
       if (this.onCapture) this.onCapture(caps, att);
-      this._knock(dT, axis, 0.3);
-      if (aCav && aCav.horse) this._tween(240, (p) => { aCav.horse.rotation.x = -0.3 * (1 - p); }, easeInOut);
+      this._knock(dT, axis, 0.34);
+      this._knock(aT, axis, -0.06);
 
-      // 5 · HIT_REACTION — the defender takes the hit
+      // 5 · HIT_REACTION — the defender takes it late and heavy
       this.duelState = 'HIT_REACTION';
-      this._cineTo(camAt(4.2, 1.9, -1.2), look(0.7), 320);
+      this._cineTo(camAt(5.5, 3.7, -1.0), look(0.9), 340);
       this._sound('thud', 1);
       await Promise.all([
-        this._poseTween(dT, P.guard, P.hurt, 260),
-        this._tween(260, (p) => {
-          dT.g.rotation.z = 0.3 * p;
-          dT.g.rotation.x = -0.12 * p;
+        this._poseTween(aT, P.strike, P.follow, 280),
+        this._poseTween(dT, P.guard, P.stagger, 300),
+        this._tween(300, (p) => {
+          dT.g.rotation.z = 0.32 * p;
+          dT.g.rotation.x = -0.14 * p;
         }, easeOut)
       ]);
       if (stop()) return;
       await sleep(120);
+      // Back to normal speed before the fall, so the body drops with real weight.
+      this._slow(1);
       if (stop()) return;
 
-      // 6 · FALL — the horse and rider go down together and settle on the tile
+      // 6 · FALL — the horse goes down under the rider and the pair settles
       this.duelState = 'FALL';
-      this._cineTo(camAt(5.4, 2.5, 0.3), look(0.5), 340);
+      this._cineTo(camAt(6.4, 4.2, 0.4), look(0.7), 380);
       this._sound('fall');
       const fallFrom = dT.g.position.clone();
-      await this._tween(760, (p) => {
-        this._poseMix(dT, P.hurt, P.fall, p);
-        dT.g.rotation.z = 0.3 + 1.05 * p;
-        dT.g.rotation.x = -0.12 - 0.1 * p;
-        // Lift as the body turns over, so no part can pass through the board.
-        dT.g.position.set(fallFrom.x, fallFrom.y + 0.34 * p, fallFrom.z);
+      const dCav = this._cav(dT);
+      await this._tween(640, (p) => {
+        this._poseMix(dT, P.stagger, P.fall, p);
+        dT.g.rotation.z = 0.32 + 1.02 * p;
+        dT.g.rotation.x = -0.14 - 0.12 * p;
+        // Gravity, not a soft curve: the body hangs, then drops fast.
+        dT.g.position.set(fallFrom.x, fallFrom.y + 0.3 * (1 - p * p), fallFrom.z);
+        if (dCav && dCav.horse) {
+          dCav.horse.rotation.x = 0.25 * p;
+          dCav.horse.rotation.z = 0.3 * p;
+        }
         this._shadowFollow(dT);
-      }, easeInOut);
+      }, (x) => x);
       if (stop()) return;
+      // Ground impact: a wide dust ring, grit in the air and one small bounce.
       const dustAt = dT.g.getWorldPosition(new THREE.Vector3());
-      dustAt.y = BASE_Y + 0.06;
-      this._sparks(dustAt, 8, 0xcfc2a8);
-      await sleep(140);
+      dustAt.y = BASE_Y + 0.05;
+      this._dust(dustAt, 9, 2.2);
+      this._hoofDust(dT, 1.5);
+      this._sparks(dustAt, 6, 0xcfc2a8);
+      this._flash(dustAt, 0.9, 0xd8cbb2);
+      await this._tween(140, (p) => {
+        dT.g.position.y = fallFrom.y + 0.05 * Math.sin(Math.PI * p);
+      }, easeOut);
       if (stop()) return;
 
       // 7 · CLEANUP — the captured piece leaves the scene in place
       this.duelState = 'CLEANUP';
-      this._cineTo(camAt(6.6, 3.3, 1.4), look(0.8), 380);
+      this._cineTo(camAt(7.6, 5.4, 1.2), look(1), 380);
       const s0 = dT.g.scale.clone();
-      await this._tween(280, (p) => {
+      await this._tween(240, (p) => {
         dT.g.scale.copy(s0).multiplyScalar(1 - 0.94 * p);
-        dT.g.position.y = fallFrom.y + 0.34 - 0.2 * p;
+        dT.g.position.y = fallFrom.y + 0.05 * Math.cos(Math.PI * 0.5 * p) - 0.02 * p;
         if (dT.shadow) dT.shadow.visible = false;
       }, easeIn);
     } catch (e) {

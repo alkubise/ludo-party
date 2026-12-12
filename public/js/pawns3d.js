@@ -8,7 +8,7 @@
  * unavailable the SVG pawns stay visible and the game is unchanged.
  */
 import * as THREE from '/vendor/three.module.js';
-import { PAL, createKnightPawn } from '/js/board3d.js?v=8.13.58';
+import { PAL, createKnightPawn } from '/js/board3d.js?v=8.13.84';
 
 const STEP = 190;                 // matches board.js; never changes server timing
 const BASE_Y = 0.08;
@@ -145,6 +145,114 @@ export class Pawns3D {
 
   _world(x, y) { return { x: x - 7.5, z: y - 7.5 }; }
 
+  /* ---------------- cavalry motion effects ----------------
+     Everything below is cosmetic: it reads only the token it is handed, it
+     never decides a move, and every effect removes itself when it ends. */
+
+  /* Soft powder kicked off the stone by a hoof. */
+  dust(x, z, n, power, tint) {
+    if (!this.ok) return;
+    const pw = power || 1;
+    for (let k = 0; k < (n || 2); k++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: tint == null ? 0xe4d8bf : tint, transparent: true, opacity: 0, depthWrite: false
+      });
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 7, 5), mat);
+      m.userData.ownMaterial = true;
+      const ang = Math.random() * Math.PI * 2, off = Math.random() * 0.22 * pw;
+      m.position.set(x + Math.cos(ang) * off, 0.02, z + Math.sin(ang) * off);
+      m.scale.setScalar(0.06 + Math.random() * 0.04);
+      m.renderOrder = 2;
+      this.fxGroup.add(m);
+      const start = m.scale.x;
+      const rise = (0.14 + Math.random() * 0.2) * pw;
+      const grow = (0.2 + Math.random() * 0.24) * pw;
+      const life = 380 + Math.random() * 300;
+      this._tween(life, (q) => {
+        m.position.y = 0.02 + rise * q;
+        m.scale.setScalar(start + grow * q);
+        mat.opacity = 0.42 * (1 - q) * (1 - q);
+      }, easeOut).then(() => this._remove(m));
+    }
+  }
+
+  /* Two or three hooves puff together, taken from the live leg positions so the
+     dust starts under the horse and not in the middle of the tile. */
+  _hoofDust(p, power) {
+    const cv = p && p.g.userData.cavalry;
+    if (!cv) return;
+    p.holder.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    let used = 0;
+    cv.legs.forEach((leg) => {
+      if (used >= 2 || Math.random() < 0.3) return;
+      leg.hip.getWorldPosition(v);
+      used++;
+      this.dust(v.x, v.z, 1, power || 1);
+    });
+    if (!used) this.dust(p.holder.position.x, p.holder.position.z, 1, power || 1);
+  }
+
+  /* Hot sparks thrown out where the two blades meet. */
+  _sparks(x, y, z, n) {
+    if (!this.ok) return;
+    const count = n || 12;
+    for (let k = 0; k < count; k++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: k % 3 ? 0xfff0b8 : 0xffffff, transparent: true, opacity: 1,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035, 0), mat);
+      m.userData.ownMaterial = true;
+      m.position.set(x, y, z);
+      m.scale.set(1, 2.4, 1);
+      this.fxGroup.add(m);
+      const ang = Math.random() * Math.PI * 2;
+      const sp = 0.7 + Math.random() * 1.5;
+      const vy = 0.7 + Math.random() * 1.5;
+      const life = 280 + Math.random() * 280;
+      this._tween(life, (q) => {
+        const t = (q * life) / 1000;
+        m.position.set(x + Math.cos(ang) * sp * q, y + vy * t - 4.4 * t * t, z + Math.sin(ang) * sp * q);
+        m.scale.set(1 - q * 0.7, 2.4 * (1 - q * 0.85), 1 - q * 0.7);
+        mat.opacity = 1 - q * q;
+      }, (t) => t).then(() => this._remove(m));
+    }
+  }
+
+  /* One bright flash at the contact point of the blades. */
+  _flash(x, y, z, color) {
+    if (!this.ok) return;
+    const mat = new THREE.MeshBasicMaterial({
+      color: color == null ? 0xfff7da : color, transparent: true, opacity: 0.95,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), mat);
+    m.userData.ownMaterial = true;
+    m.position.set(x, y, z);
+    this.fxGroup.add(m);
+    this._tween(220, (q) => {
+      m.scale.setScalar(1 + q * 2.8);
+      mat.opacity = 0.95 * (1 - q) * (1 - q);
+    }, easeOut).then(() => this._remove(m));
+  }
+
+  /* Bright arc that trails the blade while it swings. It hangs off the rider so
+     it follows the body lean, and it is disposed the moment the duel ends. */
+  _bladeArc(cv) {
+    if (!this.ok || !cv || !cv.swordPivot) return null;
+    const geo = new THREE.RingGeometry(0.24, 0.96, 22, 1, 0, 1.05);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xfff2cc, transparent: true, opacity: 0, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.copy(cv.swordPivot.position);
+    m.renderOrder = 3;
+    cv.rider.add(m);
+    return { m, mat, geo };
+  }
+
   _remove(obj) {
     if (!obj) return;
     obj.traverse((o) => {
@@ -258,6 +366,11 @@ export class Pawns3D {
     this.dirty = true;
   }
 
+  /* One board cell of walking. The four legs run a two-beat gait: each hind leg
+     leads its own front leg by half a stride, and the legs of one side trail
+     the other by a quarter stride. The knee folds only while the hoof is in the
+     air, the barrel dips on each stance, the neck and tail swing, and the rider
+     rides the bounce instead of being glued to the saddle. */
   hop(t) {
     if (!this.ok) return;
     const p = this.tokens[t.c + t.i];
@@ -270,38 +383,52 @@ export class Pawns3D {
     const startYaw = p.holder.rotation.y;
     const endYaw = p.targetYaw == null ? startYaw : p.targetYaw;
     p.hopping = true;
+    this.dust(p.holder.position.x, p.holder.position.z, 1, 0.8);
     this._tween(STEP, (q, raw) => {
       if (seq !== p.hopSeq) return;
       p.holder.position.lerpVectors(from, to, q);
       // Smoothly face the next cell; no sideways sliding around corners.
-      let delta = ((endYaw - startYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      const delta = ((endYaw - startYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       p.holder.rotation.y = startYaw + delta * q;
-      const gait = raw * Math.PI * 2.15;
+      // Two strides per cell, eased so the last hoof settles before the next cell.
+      const gait = raw * Math.PI * 2.2;
       if (cavalry) {
-        const stride = Math.sin(gait);
         cavalry.legs.forEach((leg, index) => {
-          const phase = ((index === 0 || index === 3) ? 0 : Math.PI) + (leg.front ? 0 : Math.PI * 0.28);
-          leg.hip.rotation.x = Math.sin(gait + phase) * 0.42;
-          leg.knee.rotation.x = Math.max(0, Math.sin(gait + phase + 0.65)) * 0.62;
+          const phase = (leg.front ? Math.PI * 0.55 : 0) + (index >= 2 ? Math.PI * 0.12 : 0);
+          const swing = Math.sin(gait + phase);
+          const lift = Math.max(0, Math.sin(gait + phase + 0.9));
+          leg.hip.rotation.x = swing * 0.55;
+          leg.knee.rotation.x = lift * 1.0;
+          leg.hip.position.y = 0.48 + lift * 0.03;
         });
-        cavalry.horse.position.y = 0.02 + Math.abs(Math.sin(gait * 2)) * 0.025;
-        cavalry.neck.rotation.x = -0.24 + Math.sin(gait) * 0.035;
-        cavalry.head.rotation.x = Math.sin(gait + 0.6) * 0.045;
-        cavalry.tailPivot.rotation.x = Math.sin(gait * 0.7) * 0.13;
-        cavalry.rider.rotation.x = -Math.sin(gait * 2) * 0.025;
+        cavalry.horse.position.y = 0.04 + (1 - Math.abs(Math.cos(gait))) * 0.035;
+        cavalry.horse.rotation.x = Math.sin(gait) * 0.05;
+        cavalry.neck.rotation.x = Math.sin(gait + 0.4) * 0.07;
+        cavalry.head.rotation.x = Math.sin(gait + 1.1) * 0.06;
+        cavalry.tailPivot.rotation.x = Math.sin(gait * 0.8) * 0.2;
+        cavalry.rider.rotation.x = -Math.sin(gait) * 0.05;
+        cavalry.rider.rotation.z = Math.sin(gait * 0.5) * 0.025;
+        cavalry.rider.position.y = 0.98 + (1 - Math.abs(Math.cos(gait))) * 0.018;
       }
       p.g.position.y = ground;
+      if (raw > 0.58 && !p.footed) { p.footed = true; this._hoofDust(p, 1.15); }
     }, easeInOut).then(() => {
       if (seq !== p.hopSeq) return;
       p.holder.position.copy(to);
       p.holder.rotation.y = endYaw;
       p.g.position.y = ground;
+      p.footed = false;
       if (cavalry) {
-        cavalry.legs.forEach((leg) => { leg.hip.rotation.x = 0; leg.knee.rotation.x = 0; });
-        cavalry.horse.position.y = 0.02;
-        cavalry.neck.rotation.x = -0.24;
+        cavalry.legs.forEach((leg) => {
+          leg.hip.rotation.x = 0; leg.knee.rotation.x = 0; leg.hip.position.y = 0.48;
+        });
+        cavalry.horse.position.y = 0.04;
+        cavalry.horse.rotation.x = 0;
+        cavalry.neck.rotation.x = 0;
         cavalry.head.rotation.set(0, 0, 0);
+        cavalry.tailPivot.rotation.x = 0;
         cavalry.rider.rotation.set(0, 0, 0);
+        cavalry.rider.position.y = 0.98;
       }
       p.hopping = false;
       p.moveFrom = p.moveTo = null;
@@ -349,52 +476,143 @@ export class Pawns3D {
     });
   }
 
-  /* Cavalry sword clash: decorative only; SVG/server state remains authoritative. */
+  /* Cavalry duel: decorative only; the SVG board and the server stay
+     authoritative. Four beats: rear up and wind the blade back, charge with a
+     full gallop while the blade sweeps down, sparks where the blades meet, then
+     recoil and settle. The loser's body is left to hit() so the two animations
+     never write the same joints. */
   smash(att, caps, angle) {
     if (!this.ok || !att || !caps || !caps.length) return;
-    const L=window.Ludo, victim=caps[0];
-    const attacker=this.tokens[att.c+att.i], target=this.tokens[victim.c+victim.i];
-    if(!attacker || !target) return;
-    const av=L.coord(att.c,att.to==null?att.from:att.to,att.i);
-    const vv=L.coord(victim.c,victim.from,victim.i);
-    const a=this._world(av[0],av[1]), v=this._world(vv[0],vv[1]);
-    const base=attacker.holder.position.clone(), victimBase=target.holder.position.clone();
-    const cavalry=attacker.g.userData.cavalry, sword=cavalry && cavalry.swordPivot;
-    const aim=-Math.atan2(v.z-a.z,v.x-a.x);
-    attacker.holder.rotation.y=aim;
-    const clash=()=>{
-      this.burst(vv,victim.c,false);
-      target.g.rotation.z=-.45;
-      target.g.position.y=BASE_Y+.22;
-    };
-    this._tween(220,(q,raw)=>{
-      const k=Math.sin(Math.PI*raw);
-      attacker.holder.position.set(base.x+(v.x-a.x)*.12*k,0,base.z+(v.z-a.z)*.12*k);
-      if(sword) sword.rotation.z=-.5-1.0*q;
-      target.g.rotation.z=-.12*k;
-    },easeInOut)
-    .then(()=>this._tween(170,(q)=>{
-      if(sword) sword.rotation.z=-1.5+2.45*q;
-      target.g.rotation.z=-.5*q;
-      this._shadow(target,.12);
-    },easeInOut))
-    .then(()=>{
-      clash();
-      return this._tween(260,(q,raw)=>{
-        target.g.rotation.z=-.45-1.05*q;
-        target.g.position.y=BASE_Y+.22+Math.sin(Math.PI*raw)*.18;
-        if(sword) sword.rotation.z=.95*q;
-      },easeInOut);
-    })
-    .then(()=>{
-      attacker.holder.position.copy(base);
-      target.holder.position.copy(victimBase);
-      target.g.position.y=target.baseY;
-      target.g.rotation.z=0;
-      if(sword) sword.rotation.z=-.5;
-      attacker.holder.rotation.y=0;
-      this._shadow(target,.26);
-    });
+    const L = window.Ludo, victim = caps[0];
+    const attacker = this.tokens[att.c + att.i], target = this.tokens[victim.c + victim.i];
+    if (!attacker || !target) return;
+    const av = L.coord(att.c, att.to == null ? att.from : att.to, att.i);
+    const vv = L.coord(victim.c, victim.from, victim.i);
+    const a = this._world(av[0], av[1]), v = this._world(vv[0], vv[1]);
+    const base = attacker.holder.position.clone();
+    const victimBase = target.holder.position.clone();
+    const acv = attacker.g.userData.cavalry, tcv = target.g.userData.cavalry;
+    const aSword = acv && acv.swordPivot, tSword = tcv && tcv.swordPivot;
+    const startYaw = attacker.holder.rotation.y;
+    const d = Math.max(0.001, Math.hypot(v.x - a.x, v.z - a.z));
+    const ux = (v.x - a.x) / d, uz = (v.z - a.z) / d;
+    const aim = Math.atan2(v.x - a.x, v.z - a.z);
+    const turn = ((aim - startYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    const lunge = Math.min(0.42, Math.max(0.12, d - 0.66));
+    const cx = a.x + (v.x - a.x) * 0.52, cz = a.z + (v.z - a.z) * 0.52;
+    const REST = -0.48, UP = -2.25, HIT = 0.72;
+    const arc = this._bladeArc(acv);
+    let rearDust = false, chargeDust = 0;
+
+    // 1) Rear up, turn to face the target and wind the blade back.
+    this._tween(150, (q, raw) => {
+      const k = Math.sin(Math.PI * raw);
+      attacker.holder.rotation.y = startYaw + turn * q;
+      attacker.holder.position.set(base.x - ux * 0.06 * q, 0, base.z - uz * 0.06 * q);
+      if (acv) {
+        acv.horse.rotation.x = -0.2 * k;
+        acv.legs.forEach((leg) => {
+          leg.hip.rotation.x = leg.front ? -0.95 * k : 0.22 * k;
+          leg.knee.rotation.x = leg.front ? 0.9 * k : 0.16 * k;
+        });
+        acv.neck.rotation.x = -0.24 * k;
+        acv.head.rotation.x = -0.14 * k;
+        acv.tailPivot.rotation.x = 0.34 * k;
+        acv.rider.rotation.x = -0.16 * k;
+        if (aSword) aSword.rotation.z = REST + (UP - REST) * q;
+      }
+      if (tcv && tSword) {
+        tcv.rider.rotation.x = -0.06 * q;
+        tcv.neck.rotation.x = -0.12 * q;
+        tSword.rotation.z = REST - 0.8 * q;
+      }
+      if (!rearDust && raw > 0.4) { rearDust = true; this._hoofDust(attacker, 0.9); }
+    }, easeInOut)
+    // 2) Drive in with a gallop and bring the blade down in one fast arc.
+      .then(() => this._tween(140, (q, raw) => {
+        attacker.holder.position.set(base.x + ux * lunge * q, 0, base.z + uz * lunge * q);
+        if (acv) {
+          const gait = raw * Math.PI * 2.8;
+          acv.horse.rotation.x = 0.1 * Math.sin(Math.PI * raw);
+          acv.legs.forEach((leg, index) => {
+            const phase = (leg.front ? Math.PI * 0.55 : 0) + (index >= 2 ? Math.PI * 0.12 : 0);
+            leg.hip.rotation.x = Math.sin(gait + phase) * 0.78;
+            leg.knee.rotation.x = Math.max(0, Math.sin(gait + phase + 0.9)) * 1.15;
+            leg.hip.position.y = 0.48 + Math.max(0, Math.sin(gait + phase + 0.9)) * 0.05;
+          });
+          acv.rider.rotation.x = 0.16 * q;
+          acv.neck.rotation.x = 0.2 * q;
+          if (aSword) aSword.rotation.z = UP + (HIT - UP) * q;
+          if (arc) {
+            arc.m.rotation.z = (aSword ? aSword.rotation.z : 0) + Math.PI / 2 - 1.05;
+            arc.mat.opacity = Math.sin(Math.PI * Math.min(1, raw * 1.15)) * 0.75;
+          }
+        }
+        if (chargeDust === 0 && raw > 0.25) { chargeDust = 1; this._hoofDust(attacker, 1.2); }
+        else if (chargeDust === 1 && raw > 0.7) { chargeDust = 2; this._hoofDust(attacker, 1.4); }
+      }, (t) => t))
+    // 3) Clash: sparks at the blade contact, then the loser reels back.
+      .then(() => {
+        if (arc) arc.mat.opacity = 0;
+        this._flash(cx, 1.02, cz);
+        this._sparks(cx, 1.02, cz, 14);
+        this.dust(cx, cz, 4, 1.6);
+        this._hoofDust(target, 1.3);
+        return this._tween(160, (q, raw) => {
+          const k = Math.sin(Math.PI * raw);
+          attacker.holder.position.set(base.x + ux * lunge * (1 - q), 0, base.z + uz * lunge * (1 - q));
+          if (acv) {
+            acv.rider.rotation.x = 0.16 - 0.34 * q;
+            acv.neck.rotation.x = 0.2 - 0.28 * q;
+            acv.horse.rotation.x = 0.1 * (1 - q);
+            acv.legs.forEach((leg) => {
+              leg.hip.rotation.x *= 1 - q;
+              leg.knee.rotation.x *= 1 - q;
+              leg.hip.position.y = 0.48 + (leg.hip.position.y - 0.48) * (1 - q);
+            });
+            if (aSword) aSword.rotation.z = HIT + (REST - HIT) * q;
+          }
+          if (tcv) {
+            tcv.rider.rotation.x = -0.55 * k;
+            tcv.neck.rotation.x = -0.34 * k;
+            tcv.head.rotation.x = 0.24 * k;
+            tcv.tailPivot.rotation.x = -0.45 * k;
+            tcv.legs.forEach((leg) => { leg.hip.rotation.x = -0.3 * k; leg.knee.rotation.x = 0.24 * k; });
+            if (tSword) tSword.rotation.z = REST - 0.8 - 0.9 * k;
+          }
+          target.holder.position.set(victimBase.x + (base.x - victimBase.x) * 0.07 * k, 0, victimBase.z + (base.z - victimBase.z) * 0.07 * k);
+        }, easeInOut);
+      })
+    // 4) Settle every joint back to rest. Restored before the loser flies home.
+      .then(() => {
+        attacker.holder.position.copy(base);
+        attacker.holder.rotation.y = startYaw;
+        target.holder.position.copy(victimBase);
+        if (acv) {
+          acv.horse.rotation.x = 0;
+          acv.legs.forEach((leg) => { leg.hip.rotation.x = 0; leg.knee.rotation.x = 0; leg.hip.position.y = 0.48; });
+          acv.neck.rotation.x = 0;
+          acv.head.rotation.x = 0;
+          acv.tailPivot.rotation.x = 0;
+          acv.rider.rotation.set(0, 0, 0);
+          acv.rider.position.y = 0.98;
+          if (aSword) aSword.rotation.z = REST;
+        }
+        if (tcv) {
+          tcv.legs.forEach((leg) => { leg.hip.rotation.x = 0; leg.knee.rotation.x = 0; });
+          tcv.neck.rotation.x = 0;
+          tcv.head.rotation.x = 0;
+          tcv.tailPivot.rotation.x = 0;
+          tcv.rider.rotation.set(0, 0, 0);
+          if (tSword) tSword.rotation.z = REST;
+        }
+        if (arc) {
+          if (arc.m.parent) arc.m.parent.remove(arc.m);
+          arc.geo.dispose();
+          arc.mat.dispose();
+        }
+        this.dirty = true;
+      });
   }
 
   burst(xy, c, gold) {

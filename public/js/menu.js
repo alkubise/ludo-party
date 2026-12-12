@@ -93,6 +93,12 @@
     var coins = $('#menu-coins'), gems = $('#menu-gems'), badge = $('#dev-badge');
     if (coins) coins.textContent = money(coinsOf(p));
     if (gems) gems.textContent = String(gemsOf(p));
+    var worn = $('#menu-title');
+    if (worn) {
+      var id = titleOf(p);
+      worn.hidden = !id;
+      worn.textContent = id ? '🎖 ' + titleName(id) : '';
+    }
     if (badge) {
       badge.hidden = !isDev(p);
       badge.classList.toggle('admin', isAdmin(p));
@@ -129,11 +135,72 @@
     });
   }
 
+  /* ---------------- titles: unlocked by play, worn by choice ----------------
+     A title is a local cosmetic. It unlocks from matches on this device and
+     can be worn or removed; it never reaches the server or the rules. */
+  var TITLES = [
+    { id: 'rookie', metric: 'games', need: 1 },
+    { id: 'duelist', metric: 'caps', need: 5 },
+    { id: 'steady', metric: 'wins', need: 3 },
+    { id: 'hunter', metric: 'caps', need: 20 },
+    { id: 'veteran', metric: 'games', need: 25 },
+    { id: 'champion', metric: 'wins', need: 10 },
+    { id: 'legend', metric: 'wins', need: 50 }
+  ];
+  function metricOf(p, d) {
+    if (d.metric === 'wins') return p.wins || 0;
+    if (d.metric === 'caps') return p.caps || 0;
+    return p.games || 0;
+  }
+  function titleDef(id) {
+    for (var i = 0; i < TITLES.length; i++) if (TITLES[i].id === id) return TITLES[i];
+    return null;
+  }
+  function titleOpen(p, d) { return isDev(p) || metricOf(p, d) >= d.need; }
+  function titleOf(p) {
+    p = p || readProfile();
+    var d = titleDef(p.title);
+    return d && titleOpen(p, d) ? d.id : '';
+  }
+  function titleName(id) { return window.I18N ? window.I18N.t('tl.' + id) : id; }
+  // Equip or remove a title; a locked title is ignored.
+  function equipTitle(id) {
+    var p = readProfile(), d = titleDef(id);
+    if (d && !titleOpen(p, d)) return false;
+    p.title = p.title === id ? '' : id;
+    writeProfile(p);
+    refresh(); buildTitles();
+    if (window.App && window.App.toast) window.App.toast(window.I18N ? window.I18N.t(p.title ? 'titleEquipped' : 'titleRemoved') : '', 'good');
+    return true;
+  }
+  function buildTitles() {
+    var box = $('#title-grid');
+    if (!box) return;
+    var p = readProfile(), worn = titleOf(p), dev = isDev(p);
+    box.innerHTML = '';
+    TITLES.forEach(function (d) {
+      var open = titleOpen(p, d), cur = Math.min(d.need, dev ? d.need : metricOf(p, d));
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'title-card' + (open ? '' : ' locked') + (worn === d.id ? ' worn' : '');
+      btn.disabled = !open;
+      btn.setAttribute('aria-pressed', String(worn === d.id));
+      btn.innerHTML = '<b class="tc-name"></b><span class="tc-cond"></span>';
+      btn.querySelector('.tc-name').textContent = titleName(d.id);
+      btn.querySelector('.tc-cond').textContent = open
+        ? (worn === d.id ? window.I18N.t('titleWorn') : window.I18N.t('titleEquip'))
+        : window.I18N.t('titleNeed.' + d.metric, { n: d.need }) + ' · ' + cur + '/' + d.need;
+      btn.addEventListener('click', function () { window.Sound.click(); equipTitle(d.id); });
+      box.appendChild(btn);
+    });
+  }
+
   function openRewards() {
     var m = document.getElementById('modal-rewards');
     if (!m) return;
     buildRewards();
     buildQuests();
+    buildTitles();
     if (window.App && window.App.openModal) window.App.openModal('modal-rewards');
     else {
       m.hidden = false;
@@ -184,7 +251,8 @@
 
   window.Menu = {
     refresh: refresh, levelOf: levelOf, coinsOf: coinsOf, gemsOf: gemsOf, isDev: isDev, isAdmin: isAdmin,
-    openRewards: openRewards, bump: bump, quests: QUESTS
+    openRewards: openRewards, bump: bump, quests: QUESTS,
+    titles: TITLES, titleOf: titleOf, titleName: titleName, equipTitle: equipTitle
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { wire(); sync(); });
