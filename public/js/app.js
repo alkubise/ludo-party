@@ -5,7 +5,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  var CAT = window.Catalog, E = window.Echo;
+  var CAT = window.Catalog, E = window.Echo, CHARS = window.Characters;
   // index 11 (robot) is reserved for bots and is never offered in the picker
   var AVATARS = ['🦁', '🐯', '🦊', '🐼', '🐸', '🐙', '🦄', '🐲', '🦅', '🐬', '🐱', '🤖',
     '🐶', '🐺', '🦉', '🐢', '🦈', '🐒', '🦋', '🐧', '🦖', '🐘', '🦓', '🐨', '🦜', '🐝', '🦔', '🐳',
@@ -97,7 +97,7 @@
     screen: 'menu', room: null, me: null, connected: false, everConnected: false, wasDown: false,
     board: null, lastRollId: -1, lastActionId: null, prevTurn: null, diceAnim: false, rolling: false, moving: false,
     resultShown: false, joinColor: null, joinTaken: [], joinOk: false, peekTimer: null, diceTimer: null,
-    chips: null, rot: 0, spin: 0, clockOffset: 0, autoPick: null, lastTick: 0,
+    chips: null, rot: 0, spin: 0, clockOffset: 0, autoPick: null, lastTick: 0, matchStart: 0,
     diceBuilt: false, boardTheme: null,
     echo: { replay: null, player: null, key: 'daily', verified: false, card: null, cardText: '' }
   };
@@ -151,6 +151,45 @@
     d.textContent = msg;
     box.appendChild(d);
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2700);
+  }
+  /* ---------- character reactions (cosmetic, one speech bubble) ----------
+     A capture plays two lines: the attacker boasts, then each victim yelps. The
+     lines are queued so two quick captures never cut each other off. Nothing
+     here reads or changes the server state. */
+  var sayQ = [], sayBusy = false;
+  function speak(player, kind, delay) {
+    if (!CHARS || !player) return;
+    setTimeout(function () {
+      if (sayQ.length > 3) return;
+      sayQ.push({ avatar: player.avatar, color: player.color, kind: kind });
+      pumpSay();
+    }, delay || 0);
+  }
+  function pumpSay() {
+    if (sayBusy || !sayQ.length) return;
+    var box = $('#char-bubble');
+    if (!box) { sayQ.length = 0; return; }
+    var it = sayQ.shift(), ch = CHARS.of(it.avatar), text = CHARS.line(ch, it.kind);
+    if (!text) return pumpSay();
+    sayBusy = true;
+    var av = box.querySelector('.cb-av');
+    av.textContent = AVATARS[it.avatar] || '🎭';
+    av.style.setProperty('--ac', PAL[it.color] ? PAL[it.color].main : '#fff');
+    box.querySelector('.cb-name').textContent = CHARS.name(ch);
+    box.querySelector('.cb-line').textContent = text;
+    box.dataset.kind = it.kind;
+    box.hidden = false;
+    void box.offsetWidth;
+    box.classList.add('on');
+    CHARS.voice(ch, it.kind);
+    setTimeout(function () {
+      box.classList.remove('on');
+      setTimeout(function () {
+        box.hidden = true;
+        sayBusy = false;
+        pumpSay();
+      }, 380);
+    }, 2200);
   }
   function errText(code) { return T('err.' + code) === 'err.' + code ? T('err.BAD_INPUT') : T('err.' + code); }
   function setLoader(on) { $('#loader').hidden = !on; }
@@ -656,7 +695,7 @@
   function leaveRoom() {
     request('room:leave', {}, { noLoader: true });
     clearSession();
-    S.me = null; S.room = null; S.resultShown = false; passFor = null;
+    S.me = null; S.room = null; S.resultShown = false; S.matchStart = 0; passFor = null;
     resetChat();
     $('#modal-result').classList.remove('open');
     if (S.board) S.board.snap = null;
@@ -711,12 +750,20 @@
     if (chatOpen()) { renderChatTo(); $('#chat-input').disabled = !chatOn(); $('#btn-chat-send').disabled = !chatOn(); $('#chat-off').hidden = chatOn(); }
     S.moving = false;
     if (st.phase === 'lobby') {
-      if (S.screen !== 'lobby') { S.resultShown = false; $('#modal-result').classList.remove('open'); $('#modal-result').hidden = true; if (S.board) S.board.snap = null; show('lobby'); }
+      if (S.screen !== 'lobby') { S.resultShown = false; S.matchStart = 0; $('#modal-result').classList.remove('open'); $('#modal-result').hidden = true; if (S.board) S.board.snap = null; show('lobby'); }
       renderLobby();
       return;
     }
     var enter = S.screen !== 'game';
     if (enter) enterGame(st);
+    // A capture is being played on the table: the fight finishes before the
+    // turn can change hands or the die can move again.
+    if (!enter && boardBusy()) {
+      deferState();
+      renderControls();
+      if (st.phase === 'ended') scheduleResult(st);
+      return;
+    }
     renderGame(st, enter);
     if (st.phase === 'ended') scheduleResult(st);
     else { S.resultShown = false; }
@@ -953,9 +1000,23 @@
     b.onStep = function () { window.Sound.step(); };
     b.onCapture = function (caps, att) {
       window.Sound.capture(); vibrate(60);
-      if (att && S.room && att.c === actColor(S.room) && window.Menu) {
-        var paid = window.Menu.bump('caps', (caps && caps.length) || 1);
-        if (paid) toast(T('questDone', { n: paid }), 'good');
+      var st = S.room, list = caps || [], i;
+      if (st && att) {
+        var attacker = playerOf(st, att.c);
+        if (attacker) speak(attacker, 'taunt', 140);
+        for (i = 0; i < list.length && i < 3; i++) {
+          var victim = playerOf(st, list[i].c);
+          if (victim) speak(victim, 'hurt', 1300 + i * 240);
+        }
+      }
+      if (att && st && att.c === actColor(st)) {
+        // Lifetime captures feed the local titles; nothing leaves this device.
+        profile.caps = (profile.caps || 0) + (list.length || 1);
+        save('ludo.profile', profile);
+        if (window.Menu) {
+          var paid = window.Menu.bump('caps', list.length || 1);
+          if (paid) toast(T('questDone', { n: paid }), 'good');
+        }
       }
     };
     b.onFinish = function () { window.Sound.home(); };
@@ -977,7 +1038,7 @@
   function loadGLBoard() {
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
-    glLoading = import('/js/board3d.js?v=8.13.58').then(function (m) {
+    glLoading = import('/js/board3d.js?v=8.13.84').then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
       // first game. If a game screen is already open, build its one board now.
@@ -990,7 +1051,7 @@
   function attachPawns3D(b) {
     if (!b || b.p3d) return;
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.13.58').then(function (m) {
+    import('/js/pawns3d.js?v=8.13.84').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -1213,6 +1274,7 @@
       if (!isEnter) setTimeout(scheduleChipYards, 660);
     }
     applyDiceSkin();
+    if (st.phase === 'playing' && !S.matchStart) S.matchStart = Date.now();
     board.update(snapshot(st), isEnter);
     board.setTurn(st.phase === 'playing' ? st.turn : null);
     renderChips(st);
@@ -1277,6 +1339,25 @@
     var g = $('#pass-gate');
     return !!(g && !g.hidden);
   }
+  /* The table owns the fight. While a move plays or the combat scene runs, no
+     input is accepted and the die does not move. busy covers the queued moves;
+     duelState covers the combat scene itself. */
+  function boardBusy() {
+    var b = S.board;
+    return !!(b && (b.busy > 0 || (b.duelState && b.duelState !== 'IDLE')));
+  }
+  /* A state that lands during the fight waits for it. Only the newest state is
+     used: the table is redrawn once, from S.room, as soon as it is idle. */
+  var stateWait = 0;
+  function deferState() {
+    if (stateWait) return;
+    (function wait() {
+      if (!S.room || S.screen !== 'game' || !S.board) { stateWait = 0; return; }
+      if (boardBusy()) { stateWait = setTimeout(wait, 120); return; }
+      stateWait = 0;
+      renderGame(S.room, false);
+    })();
+  }
   /* The shared device shows one seat at a time: the board stays covered until the
      player whose turn it is takes the phone. Presentation only — the server has
      already decided whose turn it is and validates the roll and the move. */
@@ -1300,7 +1381,7 @@
     if (!st || !board || S.screen !== 'game' || !S.me) return;
     var acting = actColor(st);
     var playing = st.phase === 'playing', mine = playing && st.turn === acting;
-    var busy = board.busy > 0 || gateOpen();
+    var busy = boardBusy() || gateOpen();
     var canRoll = mine && st.dice === null && !S.rolling && !S.diceAnim && !busy && socket.connected;
     var btn = $('#btn-roll');
     btn.disabled = !canRoll;
@@ -1341,7 +1422,7 @@
   }
 
   function roll() {
-    if ($('#btn-roll').disabled) return;
+    if ($('#btn-roll').disabled || boardBusy()) return;
     S.rolling = true; renderControls();
     request('game:roll', {}, { noLoader: true }).then(function (r) {
       S.rolling = false;
@@ -1351,7 +1432,7 @@
   }
   function pick(color, i) {
     var acting = actColor(S.room);
-    if (!S.me || !acting || color !== acting || S.moving || gateOpen()) return;
+    if (!S.me || !acting || color !== acting || S.moving || boardBusy() || gateOpen()) return;
     S.moving = true;
     clearTimeout(S.autoPick);
     S.board.clearLegal();
@@ -1396,6 +1477,29 @@
     $('#res-title').textContent = T('winTitle', { name: decoratedText(nameOf(st, w)) });
     $('#res-sub').textContent = won ? T('youWon') : (st.action && st.action.forfeit ? T('forfeitWin') : T('someoneWon'));
     $('#modal-result .sheet').style.setProperty('--c', PAL[w.color].main);
+    // A plain W/L word first: the player reads the outcome before any number.
+    var outcome = $('#res-outcome');
+    if (outcome) {
+      outcome.textContent = won ? T('resWin') : T('resLose');
+      outcome.className = 'res-outcome ' + (won ? 'win' : 'lose');
+      outcome.hidden = false;
+    }
+    // One line from a character: the winner celebrates, the loser answers.
+    var myP = S.me ? playerOf(st, S.me.color) : null;
+    var winCh = CHARS ? CHARS.of(w.avatar) : null;
+    var myCh = CHARS && myP ? CHARS.of(myP.avatar) : null;
+    var speaker = won ? winCh : myCh;
+    var quote = speaker ? CHARS.line(speaker, won ? 'win' : 'lose') : '';
+    var lineEl = $('#res-line');
+    if (lineEl) {
+      lineEl.hidden = !quote;
+      if (quote) {
+        $('#res-line-name').textContent = CHARS.name(speaker);
+        $('#res-line-text').textContent = quote;
+      }
+    }
+    if (speaker && !won) setTimeout(function () { CHARS.voice(speaker, 'lose'); }, 420);
+    if (speaker && won) setTimeout(function () { CHARS.voice(speaker, 'win'); }, 260);
     var rows = st.players.filter(Boolean).sort(function (a, b) {
       return (b.color === st.winner ? 1e6 : 0) + progress(b) - ((a.color === st.winner ? 1e6 : 0) + progress(a));
     });
@@ -1421,6 +1525,27 @@
       r.appendChild(cn);
       tbl.appendChild(r);
     });
+    // A short round summary: what this player did, in one line.
+    var sum = $('#res-summary');
+    if (sum && myP) {
+      var secs = S.matchStart ? Math.max(1, Math.round((Date.now() - S.matchStart) / 1000)) : 0;
+      var caps = (myP.stats && myP.stats.captures) || 0, sixes = (myP.stats && myP.stats.sixes) || 0;
+      var chips = [
+        ['⚔', T('sumCaps', { n: caps })],
+        ['🏠', T('sumHome', { n: myP.done || 0 })],
+        ['🎲', T('sumSixes', { n: sixes })]
+      ];
+      if (secs) chips.push(['⏱', T('sumTime', { m: Math.floor(secs / 60), s: ('0' + (secs % 60)).slice(-2) })]);
+      sum.innerHTML = '';
+      chips.forEach(function (c) {
+        var chip = document.createElement('span');
+        chip.className = 'sum-chip';
+        chip.textContent = c[0] + ' ' + c[1];
+        sum.appendChild(chip);
+      });
+      sum.hidden = false;
+    }
+    S.matchStart = 0;
     var lvBefore = 1 + Math.floor((profile.games || 0) / 3);
     profile.games = (profile.games || 0) + 1;
     if (won) profile.wins = (profile.wins || 0) + 1;
@@ -2738,7 +2863,7 @@
   socket.on('game:chat', function (m) { floatBubble(m.color, T('chat' + m.id), true); });
 
   // Small public surface for sibling UI modules so every dialog uses one path.
-  window.App = { openModal: openModal, closeModals: closeModals, show: show };
+  window.App = { openModal: openModal, closeModals: closeModals, show: show, toast: toast };
 
   // Fetch the 3D table while the player is still in the menu, so the first
   // game opens on the engine board instead of flickering through the fallback.

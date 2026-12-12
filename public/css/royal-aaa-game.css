@@ -829,6 +829,30 @@
   #screen-game.gl-live .chip { max-width: min(30vw, 104px) !important; }
 }
 
+/* Cinematic focus while a duel plays: a screen-space vignette that pulls the
+   eye to the two riders. It is not a depth-of-field render pass; the table
+   keeps one forward pass, so a mid-range phone holds its frame rate. */
+/* The id is needed: lumen.css hides every frame pseudo-element with
+   `#screen-game ... { display: none !important }` and this rule must win. */
+#screen-game .board-frame.gl-board.is-cinema::after {
+  content: '';
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+  background: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0) 34%, rgba(12, 3, 6, .30) 74%, rgba(8, 2, 4, .48) 100%);
+  animation: ludo-cine-focus .45s ease-out both;
+}
+@keyframes ludo-cine-focus { from { opacity: 0; } to { opacity: 1; } }
+
+/* A player who asks for less motion still gets the vignette, but no shake and
+   no slow motion: those are switched off in board3d.js. */
+@media (prefers-reduced-motion: reduce) {
+  .board-frame.gl-board.is-cinema::after { animation: none; }
+}
+
 /* A thin gold leader line joins each plate to the corner of its home yard.
    It starts at the plate centre, so the plate itself hides the inner half. */
 #screen-game.gl-live .pod::after {
@@ -845,4 +869,98 @@
   transform: rotate(var(--la, 0deg));
   pointer-events: none;
   z-index: -1;
+}
+
+/* ---- character speech bubble -------------------------------------------
+   One line at a time under the game bar: the attacker boasts, then each
+   victim answers. Presentation only, so it never blocks a tap. */
+#screen-game .char-bubble {
+  position: fixed;
+  top: 74px;
+  left: 50%;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 24px));
+  padding: 9px 15px 9px 9px;
+  border-radius: 16px;
+  border: 1px solid var(--ra-gold-line);
+  background: linear-gradient(180deg, rgba(60, 15, 26, .97), rgba(24, 5, 11, .98));
+  box-shadow: 0 12px 26px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 240, 202, .14);
+  opacity: 0;
+  transform: translate(-50%, -8px) scale(.96);
+  transition: opacity .22s ease, transform .22s ease;
+  pointer-events: none;
+}
+#screen-game .char-bubble[hidden] { display: none; }
+#screen-game .char-bubble.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#screen-game .char-bubble[data-kind="hurt"] { border-color: rgba(196, 48, 60, .75); }
+.char-bubble .cb-av { width: 38px; height: 38px; flex: 0 0 auto; font-size: 1.2rem; }
+.char-bubble .cb-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.char-bubble .cb-name { font-family: var(--ra-display); font-size: .72rem; letter-spacing: .04em; color: var(--ra-gold-0); }
+.char-bubble .cb-line { font-size: .86rem; font-weight: 700; line-height: 1.35; color: var(--ra-champagne); }
+
+@media (prefers-reduced-motion: reduce) {
+  #screen-game .char-bubble { transition: opacity .12s linear; transform: translate(-50%, 0); }
+}
+
+/* ---- quick win / loss panel --------------------------------------------
+   The word comes first, then the character line, then the short round
+   summary; the detailed table stays below it. */
+#modal-result .res-outcome {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 6px;
+  padding: 3px 20px;
+  border-radius: 999px;
+  font-family: var(--ra-display);
+  font-weight: 900;
+  font-size: .92rem;
+  letter-spacing: .08em;
+}
+#modal-result .res-outcome.win {
+  color: #1d2b12;
+  background: linear-gradient(180deg, #f6e2a8, #d9a94a);
+  border: 1px solid #f8ecc6;
+  box-shadow: 0 0 18px rgba(217, 169, 74, .45);
+}
+#modal-result .res-outcome.lose {
+  color: #f4c9cf;
+  background: rgba(120, 24, 36, .55);
+  border: 1px solid rgba(196, 48, 60, .7);
+}
+#modal-result .res-line {
+  margin: 6px auto 8px;
+  max-width: 420px;
+  padding: 7px 12px;
+  border-inline-start: 3px solid var(--ra-gold-1);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .26);
+  font-size: .84rem;
+  line-height: 1.45;
+  color: var(--ra-champagne);
+  text-align: start;
+}
+#modal-result .res-line b { color: var(--ra-gold-1); margin-inline-end: 6px; }
+#modal-result .res-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+#modal-result .res-summary[hidden] { display: none; }
+#modal-result .sum-chip {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(210, 166, 78, .34);
+  background: rgba(210, 166, 78, .1);
+  font-size: .74rem;
+  font-weight: 700;
+  color: var(--ra-champagne);
+}
+@media (max-width: 520px) {
+  #screen-game .char-bubble { top: 62px; }
+  .char-bubble .cb-line { font-size: .8rem; }
 }
