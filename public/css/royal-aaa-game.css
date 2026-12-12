@@ -964,3 +964,17 @@
   #screen-game .char-bubble { top: 62px; }
   .char-bubble .cb-line { font-size: .8rem; }
 }
+
+/* royal gold enhancement */
+#screen-menu .menu-logo { transform: scale(1.12); transform-origin: center; }
+#screen-menu .party-play { min-height: 76px !important; padding: 10px 26px !important; }
+
+/* AAA menu enhancements */
+#screen-menu { background: radial-gradient(120% 80% at 50% 0%, #3a1f28 0%, #1a0e14 60%, #0a0608 100%) !important; }
+#screen-menu .menu-top { backdrop-filter: blur(8px); background: rgba(40,18,26,.55); border-radius: 18px; padding: 8px 10px; box-shadow: 0 8px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,215,120,.12); }
+#screen-menu .menu-logo { animation: aaaLogoIn .7s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes aaaLogoIn { from { opacity:0; transform: translateY(-12px) scale(.92); } to { opacity:1; transform: translateY(0) scale(1); } }
+#screen-menu .party-play { box-shadow: 0 12px 30px rgba(212,150,40,.45), 0 0 0 1px rgba(255,215,120,.35) inset; animation: aaaPlayPulse 2.2s ease-in-out infinite; }
+@keyframes aaaPlayPulse { 0%,100% { box-shadow: 0 12px 30px rgba(212,150,40,.45), 0 0 0 1px rgba(255,215,120,.35) inset; } 50% { box-shadow: 0 16px 40px rgba(255,190,60,.6), 0 0 0 1px rgba(255,225,140,.5) inset; } }
+#screen-menu .pp-sub { transition: transform .18s ease, box-shadow .18s ease; }
+#screen-menu .pp-sub:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(0,0,0,.4); }

@@ -60,12 +60,12 @@ const THEMES = {
   royal: { tile: 0x9a2440, tileDark: 0x6d1529, felt: 0x3a0712, frame: 0x6d1a2a, edge: 0xe8c25a, surf: 'marble' },
   ocean: { tile: 0x16889c, tileDark: 0x0b5666, felt: 0x062f3a, frame: 0x0d5d6a, edge: 0x39c7d3, surf: 'marble' },
   desert: { tile: 0xf5cf94, tileDark: 0xd2a05f, felt: 0x8c5a24, frame: 0xb07a3a, edge: 0xf0c56a, surf: 'stone' },
-  cyberpunk: { tile: 0x52147c, tileDark: 0x330b52, felt: 0x12042a, frame: 0x3d0f63, edge: 0xff2f92, surf: 'metal' },
-  sunset: { tile: 0xffa46c, tileDark: 0xdd5a22, felt: 0x7a2a0c, frame: 0xa8481a, edge: 0xffc46a, surf: 'stone' },
-  forest: { tile: 0x46996f, tileDark: 0x2b6b4c, felt: 0x123d2c, frame: 0x25604a, edge: 0x7fd8a3, surf: 'stone' },
-  space: { tile: 0x2f1d68, tileDark: 0x1b1140, felt: 0x07051c, frame: 0x241452, edge: 0x8f6cf0, surf: 'metal' },
-  halloween: { tile: 0x641414, tileDark: 0x3d0a0a, felt: 0x160303, frame: 0x4a0f0f, edge: 0xff7a1a, surf: 'stone' },
-  ice: { tile: 0x116a96, tileDark: 0x0a415c, felt: 0x062238, frame: 0x0d4d6b, edge: 0x38c6f4, surf: 'frost' }
+  iraq: { tile: 0xffffff, tileDark: 0xe8e8e8, felt: 0x1a3a2a, frame: 0x1a1a1a, edge: 0xc41e3a, surf: 'lacquer' },
+  saudi: { tile: 0xffffff, tileDark: 0xe8f5e9, felt: 0x0d4f2b, frame: 0xffffff, edge: 0x1a7a3d, surf: 'marble' },
+  turkey: { tile: 0xffffff, tileDark: 0xfde8e8, felt: 0x7a1a1a, frame: 0xffffff, edge: 0xc41e3a, surf: 'marble' },
+  uae: { tile: 0xffffff, tileDark: 0xe8f5e9, felt: 0x00732f, frame: 0x000000, edge: 0xce1126, surf: 'lacquer' },
+  egypt: { tile: 0xffffff, tileDark: 0xfde8e8, felt: 0x000000, frame: 0xce1126, edge: 0xce1126, surf: 'marble' },
+  morocco: { tile: 0x006233, tileDark: 0x004d28, felt: 0xc1272d, frame: 0x006233, edge: 0x006233, surf: 'stone' }
 };
 
 /* How each surface family behaves under light. The tile shader takes the same

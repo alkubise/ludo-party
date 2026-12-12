@@ -17,25 +17,26 @@
 <!-- One board module, one URL. The pawn-only WebGL layer (pawns3d.js) is not
      preloaded: the 3D table draws its own knights, so that layer loads only for
      the no-WebGL fallback. -->
-<link rel="modulepreload" href="/js/board3d.js?v=8.13.84">
+<link rel="modulepreload" href="/js/board3d.js?v=8.14.01">
 <link rel="modulepreload" href="/vendor/three.module.js">
 
-<link rel="stylesheet" href="/css/style.css?v=8.13.84">
-<link rel="stylesheet" href="/css/tokens.css?v=8.13.84">
-<link rel="stylesheet" href="/css/ui.css?v=8.13.84">
-<link rel="stylesheet" href="/css/boot.css?v=8.13.84">
-<link rel="stylesheet" href="/css/menu.css?v=8.13.84">
-<link rel="stylesheet" href="/css/screens.css?v=8.13.84">
+<link rel="stylesheet" href="/css/style.css?v=8.14.01">
+<link rel="stylesheet" href="/css/tokens.css?v=8.14.01">
+<link rel="stylesheet" href="/css/ui.css?v=8.14.01">
+<link rel="stylesheet" href="/css/boot.css?v=8.14.01">
+<link rel="stylesheet" href="/css/menu.css?v=8.14.01">
+<link rel="stylesheet" href="/css/screens.css?v=8.14.01">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="ludo-version" content="8.13.84">
-<link rel="stylesheet" href="/css/party.css?v=8.13.84">
-<link rel="stylesheet" href="/css/reference.css?v=8.13.84">
-<link rel="stylesheet" href="/css/tournament.css?v=8.13.84">
-<link rel="stylesheet" href="/css/neon.css?v=8.13.84">
-<link rel="stylesheet" href="/css/lumen.css?v=8.13.84">
-<link rel="stylesheet" href="/css/royal.css?v=8.13.84">
-<link rel="stylesheet" href="/css/royal-aaa.css?v=8.13.84">
-<link rel="stylesheet" href="/css/royal-aaa-game.css?v=8.13.84">
+<meta name="ludo-version" content="8.14.01">
+<link rel="stylesheet" href="/css/party.css?v=8.14.01">
+<link rel="stylesheet" href="/css/reference.css?v=8.14.01">
+<link rel="stylesheet" href="/css/tournament.css?v=8.14.01">
+<link rel="stylesheet" href="/css/neon.css?v=8.14.01">
+<link rel="stylesheet" href="/css/lumen.css?v=8.14.01">
+<link rel="stylesheet" href="/css/royal.css?v=8.14.01">
+<link rel="stylesheet" href="/css/royal-aaa.css?v=8.14.01">
+  <link rel="stylesheet" href="/css/royal-aaa-game.css?v=8.14.01">
+  <style>#screen-menu .menu-side,#screen-menu .menu-stats{display:none !important}</style>
 </head>
 <body data-screen="menu">
 <h1 class="sr-only">Ludo Party — لودو بارتي</h1>
@@ -64,7 +65,7 @@
     <p class="boot-status" id="boot-status" data-i18n="loadingFiles">جارٍ تحميل الملفات…</p>
   </div>
   <div class="boot-meta">
-    <span class="boot-ver"><span data-i18n="versionWord">الإصدار</span> <b id="boot-version">8.13.84</b></span>
+    <span class="boot-ver"><span data-i18n="versionWord">الإصدار</span> <b id="boot-version">8.14.01</b></span>
     <span class="boot-sep" aria-hidden="true">•</span>
     <span><span data-i18n="credit">تصميم وتطوير</span>: <b>ليث الكبيسي</b></span>
     <span class="boot-sep" aria-hidden="true">•</span>
@@ -324,7 +325,7 @@
         </div>
       </div>
 
-      <img class="mode-hero" src="/assets/art/neon-champion.jpg?v=8.13.84" alt="">
+      <img class="mode-hero" src="/assets/art/neon-champion.jpg?v=8.14.01" alt="">
     </div>
   </section>
 
@@ -730,19 +731,19 @@
 </div>
 
 <script defer src="/socket.io/socket.io.js"></script>
-<script defer src="/shared/ludo.js?v=8.13.84"></script>
-<script defer src="/shared/catalog.js?v=8.13.84"></script>
-<script defer src="/shared/echo.js?v=8.13.84"></script>
-<script defer src="/js/i18n.js?v=8.13.84"></script>
-<script defer src="/js/sound.js?v=8.13.84"></script>
-<script defer src="/js/ui.js?v=8.13.84"></script>
-<script defer src="/js/palette.js?v=8.13.84"></script>
-<script defer src="/js/characters.js?v=8.13.84"></script>
-<script defer src="/js/board-adapter.js?v=8.13.84"></script>
-<script defer src="/js/board.js?v=8.13.84"></script>
-<script defer src="/js/board-art.js?v=8.13.84"></script>
-<script defer src="/js/echo.js?v=8.13.84"></script>
-<script defer src="/js/app.js?v=8.13.84"></script>
-<script defer src="/js/menu.js?v=8.13.84"></script>
+<script defer src="/shared/ludo.js?v=8.14.01"></script>
+<script defer src="/shared/catalog.js?v=8.14.01"></script>
+<script defer src="/shared/echo.js?v=8.14.01"></script>
+<script defer src="/js/i18n.js?v=8.14.01"></script>
+<script defer src="/js/sound.js?v=8.14.01"></script>
+<script defer src="/js/ui.js?v=8.14.01"></script>
+<script defer src="/js/palette.js?v=8.14.01"></script>
+<script defer src="/js/characters.js?v=8.14.01"></script>
+<script defer src="/js/board-adapter.js?v=8.14.01"></script>
+<script defer src="/js/board.js?v=8.14.01"></script>
+<script defer src="/js/board-art.js?v=8.14.01"></script>
+<script defer src="/js/echo.js?v=8.14.01"></script>
+<script defer src="/js/app.js?v=8.14.01"></script>
+<script defer src="/js/menu.js?v=8.14.01"></script>
 </body>
 </html>

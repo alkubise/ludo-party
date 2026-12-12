@@ -3218,3 +3218,10 @@ body { background: var(--paper-1) !important; }
 #screen-game .board-camera-map-picker button.is-active {
   color: var(--paper-0, #FFFDF6); background: var(--paper-ink, #1D1913); font-weight: 700;
 }
+
+/* compact menu: hide side cards + stats */
+.menu-screen .menu-side { display: none !important; }
+.menu-screen .menu-stats { display: none !important; }
+
+#screen-menu .menu-side { display: none !important; }
+#screen-menu .menu-stats { display: none !important; }

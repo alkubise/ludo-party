@@ -233,9 +233,9 @@ async function main() {
       assert.strictEqual((await req(k.s, 'room:create', { name: 'Skin', avatar: 0, skin: { pawn: 'dragon' } })).error, 'BAD_INPUT', 'unknown pawn shape rejected');
       assert.strictEqual((await req(k.s, 'room:create', { name: 'Skin', avatar: 0, skin: 'gold' })).error, 'BAD_INPUT', 'non-object skin rejected');
       assert.strictEqual((await req(k.s, 'room:create', { name: 'Skin', avatar: 99 })).error, 'BAD_INPUT', 'avatar out of range rejected');
-      const sk = await req(k.s, 'room:create', { name: 'Skin', avatar: C.AVATAR_COUNT - 1, color: 'red', skin: { pawn: 'crown', finish: 'gold', dice: 'onyx' } });
+      const sk = await req(k.s, 'room:create', { name: 'Skin', avatar: C.AVATAR_COUNT - 1, color: 'red', skin: { pawn: 'crown', finish: 'gold', dice: 'neon' } });
       assert(sk.ok, 'valid skin + last avatar accepted'); await sleep(80);
-      assert.deepStrictEqual(k.state.players[0].skin, { pawn: 'crown', finish: 'gold', dice: 'onyx', frame: 'none' }, 'skin is part of the public state');
+      assert.deepStrictEqual(k.state.players[0].skin, { pawn: 'crown', finish: 'gold', dice: 'neon', frame: 'none' }, 'skin is part of the public state');
       const d1 = client(); all.push(d1); await d1.ready;
       const jd = await req(d1.s, 'room:join', { code: sk.code, name: 'Def', avatar: 1, color: 'green' });
       assert(jd.ok); await sleep(80);

@@ -198,7 +198,9 @@
   transition: transform .14s var(--ease-out), filter .18s var(--ease-out), border-color .18s;
 }
 
-.side-btn:hover { filter: brightness(1.12); }
+.side-btn:hover { filter: brightness(1.12); transform: translateY(-2px); transition: transform .15s ease; }
+@keyframes menuPlayPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+.party-play { animation: menuPlayPulse 2.4s ease-in-out infinite; }
 .side-btn:focus-visible { outline: 3px solid var(--gold-0); outline-offset: 3px; }
 
 .side-ic {
@@ -281,13 +283,8 @@
 .menu-sub .n-btn { font-size: clamp(.86rem, 1vw, .98rem); }
 .menu-sub .ic { width: 18px; height: 18px; }
 
-.menu-stats {
-  align-items: center;
-  gap: 10px;
-  font-size: .8rem;
-  color: var(--muted);
-  font-weight: 700;
-}
+.menu-stats { display: none; }
+.menu-side { display: none; }
 
 .menu-stats b { color: var(--text-gold); font-size: .95rem; }
 

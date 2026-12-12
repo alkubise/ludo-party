@@ -161,7 +161,7 @@
     if (!CHARS || !player) return;
     setTimeout(function () {
       if (sayQ.length > 3) return;
-      sayQ.push({ avatar: player.avatar, color: player.color, kind: kind });
+      sayQ.push({ avatar: player.avatar, color: player.color, name: player.name || '', kind: kind });
       pumpSay();
     }, delay || 0);
   }
@@ -175,7 +175,7 @@
     var av = box.querySelector('.cb-av');
     av.textContent = AVATARS[it.avatar] || '🎭';
     av.style.setProperty('--ac', PAL[it.color] ? PAL[it.color].main : '#fff');
-    box.querySelector('.cb-name').textContent = CHARS.name(ch);
+    box.querySelector('.cb-name').textContent = it.name || CHARS.name(ch);
     box.querySelector('.cb-line').textContent = text;
     box.dataset.kind = it.kind;
     box.hidden = false;
@@ -1038,7 +1038,7 @@
   function loadGLBoard() {
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
-    glLoading = import('/js/board3d.js?v=8.13.84').then(function (m) {
+    glLoading = import('/js/board3d.js?v=8.14.01').then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
       // first game. If a game screen is already open, build its one board now.
@@ -1051,7 +1051,7 @@
   function attachPawns3D(b) {
     if (!b || b.p3d) return;
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.13.84').then(function (m) {
+    import('/js/pawns3d.js?v=8.14.01').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -1128,7 +1128,7 @@
     }
     // Remember the built board only when there is one, so a pending module
     // load is retried instead of leaving the screen without a map.
-    if (S.board) { S.boardTheme = theme; S.boardSkinSig = skinSig; }
+    if (S.board) { S.boardTheme = theme; S.boardSkinSig = skinSig; applyDiceSkin(); if (S.board.setDiceSkin) S.board.setDiceSkin.apply(S.board, diceSkinColors()); }
     // With the 3D table the die itself is on the board; the dock keeps the turn
     // line and the roll button instead of a second die.
     var scr = $('#screen-game');
@@ -1172,13 +1172,16 @@
   }
   // The dice shows the skin of the player who rolled it (server-broadcast skin).
   function applyDiceSkin() {
-    var id = (rollerSkin() || profile.style.dice || 'ivory');
+    var r = rollerSkin(); if (!r || !DICE_SW[r]) r = null;
+    var id = r || profile.style.dice || 'ivory';
     var sw = DICE_SW[id] || DICE_SW.ivory;
     var dice = $('#dice');
-    if (!dice) return;
-    dice.style.setProperty('--dice-face', sw[0]);
-    dice.style.setProperty('--dice-pip', sw[1]);
-    dice.setAttribute('data-dice', id);
+    if (dice) {
+      dice.style.setProperty('--dice-face', sw[0]);
+      dice.style.setProperty('--dice-pip', sw[1]);
+      dice.setAttribute('data-dice', id);
+    }
+    if (S.board && S.board.setDiceSkin) S.board.setDiceSkin(sw[0], sw[1]);
   }
   function orient(v, spin) {
     var cube = $('#cube'), o = ORI[v] || ORI[1];
@@ -1189,7 +1192,8 @@
   function rollerSkin() { var p = S.room && S.room.turn ? playerOf(S.room, S.room.turn) : null; return p && p.skin ? p.skin.dice : null; }
   /* [face, pip] colours of the die about to be thrown: the roller's own skin. */
   function diceSkinColors() {
-    var id = rollerSkin() || profile.style.dice || 'ivory';
+    var r = rollerSkin(); if (!r || !DICE_SW[r]) r = null;
+    var id = r || profile.style.dice || 'ivory';
     return DICE_SW[id] || DICE_SW.ivory;
   }
   function setDiceLabel(v) {
@@ -1494,7 +1498,8 @@
     if (lineEl) {
       lineEl.hidden = !quote;
       if (quote) {
-        $('#res-line-name').textContent = CHARS.name(speaker);
+        var speakerName = (won && w) ? nameOf(st, w) : (myP ? nameOf(st, myP) : CHARS.name(speaker));
+        $('#res-line-name').textContent = speakerName;
         $('#res-line-text').textContent = quote;
       }
     }
@@ -2228,14 +2233,14 @@
     royal: ['#b8860b', '#ffffff'],
     ocean: ['#0e7490', '#f0f9ff'],
     desert: ['#92400e', '#fff8ed'],
-    cyberpunk: ['#ff2f92', '#160b2e'],
-    sunset: ['#9a3412', '#fff5ee'],
-    forest: ['#166534', '#f2f8f3'],
-    space: ['#8b5cf6', '#0f0b2a'],
-    halloween: ['#9a3412', '#fff6eb'],
-    ice: ['#0369a1', '#f5fcff']
+    iraq: ['#c41e3a', '#ffffff'],
+    saudi: ['#1a7a3d', '#ffffff'],
+    turkey: ['#c41e3a', '#ffffff'],
+    uae: ['#00732f', '#ffffff'],
+    egypt: ['#ce1126', '#ffffff'],
+    morocco: ['#c1272d', '#006233']
   };
-  var DICE_SW = { ivory: ['#ffffff', '#0f172a'], ruby: ['#c91f33', '#ffffff'], onyx: ['#17171f', '#ffd36a'], ice: ['#bfe6ff', '#2d6fa8'], neon: ['#0a0a22', '#7df9ff'], wood: ['#a66a2f', '#fff2d2'] };
+  var DICE_SW = { ivory: ['#ffffff', '#0f172a'], neon: ['#0a0a22', '#7df9ff'], wood: ['#a66a2f', '#fff2d2'], iraq: ['#c41e3a', '#ffffff'], saudi: ['#1a7a3d', '#ffffff'], turkey: ['#c41e3a', '#ffffff'], uae: ['#00732f', '#ffffff'], egypt: ['#ce1126', '#ffffff'], morocco: ['#c1272d', '#006233'] };
   var PAWN_GLYPH = {
     classic: '\u265F\uFE0E', crown: '\u265B\uFE0E', gem: '\u25C6', orb: '\u25CF', rook: '\u265C\uFE0E',
     king: '\uD83D\uDC51', cat: '\uD83D\uDC31', bird: '\uD83D\uDC26', car: '\uD83D\uDE97', robot: '\uD83E\uDD16', fox: '\uD83E\uDD8A'

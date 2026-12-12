@@ -186,6 +186,36 @@
       face: '<ellipse cx="-1" cy="-.6" rx=".32" ry=".45" fill="#1a120c"/><ellipse cx="1" cy="-.6" rx=".32" ry=".45" fill="#1a120c"/>' +
         '<polygon points="-1.1,.5 0,1.7 1.1,.5" fill="#f1e6cc" stroke="BRASS" stroke-width=".2" stroke-linejoin="round"/>' +
         '<circle cx="0" cy=".75" r=".3" fill="#1a120c"/>'
+    },
+    flag_iraq: {
+      body: '<path d="M-3.1 2.7 L-2.2 -.3 L-1.2 -1.5 L1.2 -1.5 L2.2 -.3 L3.1 2.7 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>',
+      head: '<rect x="-2.6" y="-5.6" width="5.2" height="1.1" fill="#ce1126"/><rect x="-2.6" y="-4.5" width="5.2" height="1.1" fill="#ffffff"/><rect x="-2.6" y="-3.4" width="5.2" height="1.1" fill="#000000"/>',
+      face: ''
+    },
+    flag_saudi: {
+      body: '<path d="M-3.1 2.7 L-2.2 -.3 L-1.2 -1.5 L1.2 -1.5 L2.2 -.3 L3.1 2.7 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>',
+      head: '<rect x="-2.6" y="-5.6" width="5.2" height="3.3" fill="#006c35"/>',
+      face: ''
+    },
+    flag_turkey: {
+      body: '<path d="M-3.1 2.7 L-2.2 -.3 L-1.2 -1.5 L1.2 -1.5 L2.2 -.3 L3.1 2.7 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>',
+      head: '<rect x="-2.6" y="-5.6" width="5.2" height="3.3" fill="#e30a17"/>',
+      face: ''
+    },
+    flag_uae: {
+      body: '<path d="M-3.1 2.7 L-2.2 -.3 L-1.2 -1.5 L1.2 -1.5 L2.2 -.3 L3.1 2.7 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>',
+      head: '<rect x="-2.6" y="-5.6" width="1.4" height="3.3" fill="#ce1126"/><rect x="-1.2" y="-5.6" width="3.8" height="1.1" fill="#00732f"/><rect x="-1.2" y="-4.5" width="3.8" height="1.1" fill="#ffffff"/><rect x="-1.2" y="-3.4" width="3.8" height="1.1" fill="#000000"/>',
+      face: ''
+    },
+    flag_egypt: {
+      body: '<path d="M-3.1 2.7 L-2.2 -.3 L-1.2 -1.5 L1.2 -1.5 L2.2 -.3 L3.1 2.7 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>',
+      head: '<rect x="-2.6" y="-5.6" width="5.2" height="1.1" fill="#ce1126"/><rect x="-2.6" y="-4.5" width="5.2" height="1.1" fill="#ffffff"/><rect x="-2.6" y="-3.4" width="5.2" height="1.1" fill="#000000"/>',
+      face: ''
+    },
+    flag_morocco: {
+      body: '<path d="M-3.1 2.7 L-2.2 -.3 L-1.2 -1.5 L1.2 -1.5 L2.2 -.3 L3.1 2.7 Z" fill="GRAD" stroke="BRASS" stroke-width=".42" stroke-linejoin="round"/>',
+      head: '<rect x="-2.6" y="-5.6" width="5.2" height="3.3" fill="#c1272d"/>',
+      face: ''
     }
   };
   function pawnMarkup(p, shape, finish) {
