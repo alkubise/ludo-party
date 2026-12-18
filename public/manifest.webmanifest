@@ -1,12 +1,12 @@
 {
-  "name": "Ludo Party",
-  "short_name": "Ludo Party",
+  "name": "لودو بارتي",
+  "short_name": "لودو",
   "description": "Premium mobile-first multiplayer Ludo (Arabic RTL first)",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b1220",
-  "theme_color": "#0b1220",
-  "orientation": "any",
+  "background_color": "#1a050b",
+  "theme_color": "#5a0a1b",
+  "orientation": "portrait",
   "icons": [
     { "src": "/assets/icons/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/assets/icons/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }

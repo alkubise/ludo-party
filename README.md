@@ -32,6 +32,22 @@ npm test
 
 `GET /health` returns an operational snapshot (`ok`, `uptime`, `rooms`, `replays`, `leagues`, `version`) with no seeds, names, client ids or room codes. Server logs are one JSON object per line on stdout/stderr and include only allowlisted fields.
 
+## AgentMail - the host inbox (optional)
+
+`agentmail.js` gives the server its own email address through [AgentMail](https://www.agentmail.to), so the game can answer mail about a room. Mail is presentation only, exactly like chat and gifts: it cannot roll dice, move a token or change a room.
+
+- `npm run mail` creates the inbox once (a retried create reuses it) and prints its address.
+- `POST /webhooks/agentmail` receives `message.received` from Svix. The signature is checked with `AGENTMAIL_WEBHOOK_SECRET` before the body is read, and deliveries are de-duplicated on `event_id`.
+- A verified reply that carries a 5-character room code is answered with the live lobby status (players, ready count, or "the match is playing"). Bulk senders (`no-reply@...`) are never answered.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `AGENTMAIL_API_KEY` | unset | API key from the AgentMail console. Unset leaves mail off and the webhook route answers `503`. |
+| `AGENTMAIL_INBOX_ID` | unset | Pin an existing inbox id (or address) instead of creating one on first use. |
+| `AGENTMAIL_WEBHOOK_SECRET` | unset | Signing secret (`whsec_...`) of the webhook that points at `/webhooks/agentmail`. |
+
+Setup: put the key in the environment (`.env.example` lists every name), run `npm run mail`, then register `https://<your-host>/webhooks/agentmail` in the AgentMail console for `message.received` and copy its signing secret into `AGENTMAIL_WEBHOOK_SECRET`.
+
 ## How to play
 
 1. Press **العب الآن / Play now** (or **Create room**) – you get a 5-character room code and an invite link.
@@ -73,6 +89,7 @@ CSS is loaded in a fixed cascade order — `style.css` → `tokens.css` (design 
 
 ```
 server.js            Authoritative Express + Socket.IO server (rooms, turns, validation)
+agentmail.js         AgentMail inbox + signature-verified reply webhook (optional, no game authority)
 shared/ludo.js       Rules + board geometry shared by server and client (single source of truth)
 public/index.html    All screens (menu, create, join, lobby, game) and modals
 public/css/style.css Design system, responsive layouts, animations

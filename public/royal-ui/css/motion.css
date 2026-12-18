@@ -1,0 +1,69 @@
+/* Royal UI Engine — motion & effects (Phase 5) */
+:root {
+  --ru-motion-ok: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --ru-motion-ok: 0; }
+}
+
+html body .aaa-header-global,
+#app .screen,
+#app .modal .sheet,
+#app .mcard,
+#app .slot,
+#app .chip {
+  transition: transform var(--ru-dur-base) var(--ru-ease),
+              opacity var(--ru-dur-base) var(--ru-ease),
+              box-shadow var(--ru-dur-base) var(--ru-ease),
+              border-color var(--ru-dur-base) var(--ru-ease);
+}
+
+#app .party-play,
+#app .btn.primary,
+#app .btn.roll {
+  transition: transform var(--ru-dur-fast) var(--ru-ease),
+              filter var(--ru-dur-fast) var(--ru-ease),
+              box-shadow var(--ru-dur-fast) var(--ru-ease);
+}
+#app .party-play:hover,
+#app .btn.primary:hover,
+#app .btn.roll:hover {
+  transform: translateY(-1px);
+}
+#app .party-play:active,
+#app .btn.primary:active,
+#app .btn.roll:active {
+  transform: translateY(1px) scale(.99);
+}
+
+@keyframes ru-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#app .screen.active {
+  animation: ru-fade-in var(--ru-dur-slow) var(--ru-ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  #app .screen.active { animation: none; }
+}
+
+@keyframes ru-gold-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+#app #screen-menu .party-play {
+  background-size: 200% 100%;
+  animation: ru-gold-shimmer 4s linear infinite;
+  animation-play-state: running;
+}
+@media (prefers-reduced-motion: reduce) {
+  #app #screen-menu .party-play { animation: none; }
+}
+
+/* Reward modal entrance */
+#app .modal .sheet {
+  animation: ru-fade-in var(--ru-dur-base) var(--ru-ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  #app .modal .sheet { animation: none; }
+}

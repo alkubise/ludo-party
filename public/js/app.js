@@ -326,6 +326,7 @@
     if (fade) { fade.classList.remove('run'); void fade.offsetWidth; fade.classList.add('run'); }
     S.screen = name;
     document.body.setAttribute('data-screen', name);
+    if (window.syncHeader) window.syncHeader();
     $$('.screen').forEach(function (s) {
       var on = s.id === 'screen-' + name;
       s.classList.toggle('active', on);
@@ -477,12 +478,42 @@
   }
   function syncProfileUI() {
     $$('#inp-name, .name-input').forEach(function (i) { if (i.value !== profile.name) i.value = profile.name; });
-    setAvatar($('#menu-avatar'), profile.avatar, profile.color);
+    var ma = $('#menu-avatar'); if (ma) setAvatar(ma, profile.avatar, profile.color);
     $$('[data-avatar-view]').forEach(function (n) { setAvatar(n, profile.avatar, profile.color); });
     var badge = $('#dev-badge');
     if (badge) badge.hidden = !profile.dev;
     renderMenuStats();
+    syncHeader();
   }
+  function syncHeader() {
+    var p = profile || {};
+    var nameEl = $('#hudPlayerName');
+    if (nameEl) nameEl.textContent = (typeof currentName === 'function') ? currentName() : (p.name || '');
+    var av = $('#btn-avatar-menu');
+    if (av) setAvatar(av, p.avatar, p.color);
+    var coinsEl = $('#hudCoins');
+    if (coinsEl) {
+      var c = (window.Menu && window.Menu.coinsOf) ? window.Menu.coinsOf(p) : (p.coins || 0);
+      coinsEl.textContent = String(c || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+    var gemsEl = $('#hudGems');
+    if (gemsEl) {
+      var g = (window.Menu && window.Menu.gemsOf) ? window.Menu.gemsOf(p) : (p.gems || 0);
+      gemsEl.textContent = String(g || 0);
+    }
+    var xpEl = $('#hudXpFill');
+    if (xpEl) {
+      var isDev = (window.Menu && window.Menu.isDev) ? window.Menu.isDev(p) : false;
+      var pct = isDev ? 100 : Math.round(((p.games || 0) % 3) / 3 * 100);
+      xpEl.style.width = pct + '%';
+    }
+    var lvEl = $('#hudLevel');
+    if (lvEl) {
+      var lv = (window.Menu && window.Menu.levelOf) ? window.Menu.levelOf(p) : 1 + Math.floor((p.games || 0) / 3);
+      lvEl.textContent = String(lv);
+    }
+  }
+  window.syncHeader = syncHeader;
   function renderColors(box, selected, taken, onPick) {
     box.innerHTML = '';
     L.COLORS.forEach(function (c) {
@@ -494,7 +525,7 @@
       b.disabled = taken.indexOf(c) >= 0 && c !== selected;
       b.setAttribute('aria-label', T('c.' + c));
       b.setAttribute('aria-pressed', String(c === selected));
-      b.innerHTML = '<svg class="ic"><use href="#i-check"/></svg>';
+      b.innerHTML = '<img class="ic" src="/assets/icons/with/check_mark.svg" alt="" draggable="false">';
       b.addEventListener('click', function () { window.Sound.click(); onPick(c); });
       box.appendChild(b);
     });
@@ -798,17 +829,17 @@
         var av = document.createElement('span'); av.className = 'avatar'; setAvatar(av, p.avatar, c);
         var info = document.createElement('div'); info.className = 'slot-info';
         var nm = document.createElement('b'); paintName(nm, nameOf(st, p), c); info.appendChild(nm);
-        if (c === st.host) { var h = document.createElement('span'); h.className = 'tag'; h.innerHTML = '<svg class="ic"><use href="#i-crown"/></svg>'; h.appendChild(document.createTextNode(T('host'))); info.appendChild(h); }
+        if (c === st.host) { var h = document.createElement('span'); h.className = 'tag'; h.innerHTML = '<img class="ic" src="/assets/icons/with/crown.svg" alt="" draggable="false">'; h.appendChild(document.createTextNode(T('host'))); info.appendChild(h); }
         slot.appendChild(av); slot.appendChild(info);
         if (p.bot && iAmHost) {
-          var x = document.createElement('button'); x.className = 'slot-x'; x.type = 'button'; x.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>'; x.setAttribute('aria-label', T('removeBot'));
+          var x = document.createElement('button'); x.className = 'slot-x'; x.type = 'button'; x.innerHTML = '<img class="ic" aria-hidden="true" src="/assets/icons/with/cross_mark.svg" alt="" draggable="false">'; x.setAttribute('aria-label', T('removeBot'));
           x.addEventListener('click', function () { window.Sound.click(); request('room:removeBot', { color: c }, { noLoader: true }).then(function (r) { if (!r.ok) toast(errText(r.error), 'bad'); }); });
           slot.appendChild(x);
         } else {
           var bd = document.createElement('span');
           var state = !p.connected ? 'off' : p.ready ? 'ok' : 'wait';
           bd.className = 'badge ' + state;
-          bd.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-' + (state === 'off' ? 'wifi-off' : state === 'ok' ? 'check' : 'hourglass') + '"/></svg><span></span>';
+          bd.innerHTML = '<img class="ic" aria-hidden="true" src="/assets/icons/with/' + (state === 'off' ? 'warning' : state === 'ok' ? 'check_mark' : 'hourglass_not_done') + '.svg" alt="" draggable="false"><span></span>';
           bd.lastChild.textContent = !p.connected ? '—' : p.ready ? T('ready') : '…';
           slot.appendChild(bd);
         }
@@ -906,10 +937,10 @@
       var d = document.createElement('div');
       d.className = 'chip'; d.setAttribute('data-color', c);
       d.style.setProperty('--c', PAL[c].main);
-      d.innerHTML = '<svg class="chip-crown" aria-hidden="true"><use href="#i-crown"/></svg>' +
+      d.innerHTML = '<img class="chip-crown" aria-hidden="true" src="/assets/icons/with/crown.svg" alt="" draggable="false">' +
         '<span class="chip-crest" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#i-crest"/></svg></span>' +
         '<div class="av"><svg class="ring" viewBox="0 0 44 44"><circle class="rt" cx="22" cy="22" r="19.5"/><circle class="rf" cx="22" cy="22" r="19.5" pathLength="100"/></svg><span class="avatar sm"></span></div>' +
-        '<div class="chip-info"><div class="chip-name"></div><div class="chip-state"></div><div class="chip-pips"><i></i><i></i><i></i><i></i></div></div><svg class="ic chip-off"><use href="#i-wifi-off"/></svg>';
+        '<div class="chip-info"><div class="chip-name"></div><div class="chip-state"></div><div class="chip-pips"><i></i><i></i><i></i><i></i></div></div><img class="ic chip-off" src="/assets/icons/with/warning.svg" alt="" draggable="false">';
       S.chips[c] = d;
     });
   }
@@ -960,6 +991,13 @@
         } else {
           y = (dy < 0 ? hr.top : hr.bottom) - pr.top + (dy < 0 ? 1 : -1) * (ph / 2 + 8);
           x = ax;
+        }
+        // Ludo classic: two name plates above the top yards and two below the
+        // bottom yards, centered over each yard.
+        if (document.body.classList.contains('ludo-classic')) {
+          var topRow = corner < 2;
+          x = hr.left - pr.left + hr.width * (corner % 2 === 0 ? 0.25 : 0.75);
+          y = (topRow ? hr.top : hr.bottom) - pr.top + (topRow ? 1 : -1) * (ph / 2 - 4);
         }
         // Keep the plate on screen on a narrow phone.
         x = Math.max(pw / 2 + 4, Math.min(pr.width - pw / 2 - 4, x));
@@ -1035,10 +1073,16 @@
   function webglEnabled() {
     return !/(?:\?|&)webgl=0(?:&|$)/.test(location.search);
   }
+  function battleMode() {
+    return /(?:\?|&)battle=1(?:&|$)/.test(location.search);
+  }
   function loadGLBoard() {
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
-    glLoading = import('/js/board3d.js?v=8.14.01').then(function (m) {
+    var modPromise = battleMode()
+      ? import('/js/board3d-battle.js?v=8.14.71')
+      : import('/js/board3d.js?v=8.14.71');
+    glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
       // first game. If a game screen is already open, build its one board now.
@@ -1050,8 +1094,15 @@
   }
   function attachPawns3D(b) {
     if (!b || b.p3d) return;
+    if (battleMode()) {
+      if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
+      import('/js/pawns3d-battle.js?v=8.14.71').then(function (m) {
+        if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
+      }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
+      return;
+    }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.14.01').then(function (m) {
+    import('/js/pawns3d.js?v=8.14.71').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -1171,9 +1222,9 @@
     applyDiceSkin();
   }
   // The dice shows the skin of the player who rolled it (server-broadcast skin).
-  function applyDiceSkin() {
+  function applyDiceSkin(forceId) {
     var r = rollerSkin(); if (!r || !DICE_SW[r]) r = null;
-    var id = r || profile.style.dice || 'ivory';
+    var id = forceId || r || profile.style.dice || 'ivory';
     var sw = DICE_SW[id] || DICE_SW.ivory;
     var dice = $('#dice');
     if (dice) {
@@ -1557,7 +1608,7 @@
     // slow local coin economy (no purchases): a win pays more than a loss
     var earned = won ? 15 : 6;
     profile.coins = (profile.coins || 0) + earned;
-    save('ludo.profile', profile); renderMenuStats();
+    save('ludo.profile', profile); renderMenuStats(); if (window.syncHeader) window.syncHeader();
     var lvAfter = 1 + Math.floor((profile.games || 0) / 3);
     var prize = $('#res-prize');
     if (prize) {
@@ -2073,7 +2124,7 @@
     p.appendChild(tabs); p.appendChild(body);
     var co = document.createElement('button');
     co.type = 'button'; co.className = 'chat-open';
-    co.innerHTML = '<svg class="ic"><use href="#i-chat"/></svg><span></span><span class="chat-badge" hidden></span>';
+    co.innerHTML = '<img class="ic" src="/assets/icons/with/speech_balloon.svg" alt="" draggable="false"><span></span><span class="chat-badge" hidden></span>';
     co.children[1].textContent = T('chatOpen');
     co.addEventListener('click', function () { window.Sound.click(); openChat(); });
     p.appendChild(co);
@@ -2326,7 +2377,7 @@
       if (S.board && S.board.setTheme) S.board.setTheme(val);
     } else {
       syncSkin();
-      if (key === 'dice') applyDiceSkin();
+      if (key === 'dice') applyDiceSkin(profile.style.dice);
     }
   }
   function stopPreview() {
@@ -2372,7 +2423,7 @@
 
   /* ---------- settings ---------- */
   function syncSettingsUI() {
-    ['#btn-sound use', '#btn-g-sound use'].forEach(function (s) { $(s).setAttribute('href', prefs.sfx ? '#i-sound' : '#i-mute'); });
+    ['#btn-sound img.ic', '#btn-g-sound img.ic'].forEach(function (s) { var el = $(s); if (el) el.setAttribute('src', '/assets/icons/with/' + (prefs.sfx ? 'speaker_high_volume' : 'muted_speaker') + '.svg'); });
     $('#tg-sfx').setAttribute('aria-checked', String(prefs.sfx));
     $('#tg-music').setAttribute('aria-checked', String(prefs.music));
     $('#tg-auto').setAttribute('aria-checked', String(prefs.autoMove));
@@ -2600,7 +2651,7 @@
     $$('.modal').forEach(function (m) { m.addEventListener('pointerdown', function (e) { if (e.target === m) closeModals(); }); });
 
     $$('#inp-name, .name-input').forEach(function (i) {
-      i.addEventListener('input', function () { profile.name = i.value.slice(0, 14); save('ludo.profile', profile); $$('#inp-name, .name-input').forEach(function (o) { if (o !== i) o.value = profile.name; }); });
+      i.addEventListener('input', function () { profile.name = i.value.slice(0, 14); save('ludo.profile', profile); $$('#inp-name, .name-input').forEach(function (o) { if (o !== i) o.value = profile.name; }); if (window.syncHeader) window.syncHeader(); });
     });
     var grid = $('#avatar-grid');
     grid.classList.add('many');
@@ -2634,39 +2685,39 @@
       renderControls();
     });
 
-    $('#btn-play').addEventListener('click', function () { window.Sound.click(); renderModeAvatars(); show('mode'); });
-    var quickBtn = $('#btn-quick');
-    if (quickBtn) quickBtn.addEventListener('click', function (e) { quickPlay(e.currentTarget); });
+    var classicBtn = $('#btn-quick');
+    if (classicBtn) classicBtn.addEventListener('click', function () { window.Sound.click(); renderModeAvatars(); show('mode'); });
+    var homeBtn = $('#btn-home');
+    if (homeBtn) homeBtn.addEventListener('click', function () {
+      window.Sound.click(); closeModals(); show('menu');
+      homeBtn.classList.remove('rm-tap'); void homeBtn.offsetWidth; homeBtn.classList.add('rm-tap');
+    });
+    $$('.hdr-player-info').forEach(function (el) {
+      el.addEventListener('click', function () { window.Sound.click(); openModal('modal-avatar'); });
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
+    });
+    $$('.hdr-coins, .hdr-gems').forEach(function (el) {
+      el.addEventListener('click', function () { var s = $('#btn-style'); if (s) s.click(); });
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
+    });
+    $$('.rm-crown, .rm-title').forEach(function (el) {
+      el.addEventListener('click', function () {
+        window.Sound.click();
+        el.classList.remove('rm-tap'); void el.offsetWidth; el.classList.add('rm-tap');
+      });
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
+    });
     var modeQuick = $('#mode-quick');
     if (modeQuick) modeQuick.addEventListener('click', function (e) { quickPlay(e.currentTarget); });
-    [['#mode-echo-daily', 'daily', true], ['#mode-echo-ghost', 'ghost', true], ['#mode-echo-friend', 'ghost', false], ['#mode-echo-weekly', 'weekly', true]].forEach(function (x) {
-      var b = $(x[0]); if (b) b.addEventListener('click', function (e) { quickEcho(x[1], x[2], e.currentTarget); });
-    });
-    var leagueBtn = $('#btn-league');
-    if (leagueBtn) leagueBtn.addEventListener('click', function () { window.Sound.click(); openLeague('daily'); });
     $$('#league-tabs button').forEach(function (b) {
       b.addEventListener('click', function () { window.Sound.click(); openLeague(b.getAttribute('data-key')); });
     });
-    $('#btn-create').addEventListener('click', function () { window.Sound.click(); renderCreateColors(); show('create'); });
+    $('#btn-create').addEventListener('click', function (e) { renderCreateColors(); createRoom(e.currentTarget); });
     $('#btn-join').addEventListener('click', function () { window.Sound.click(); S.joinTaken = []; renderJoinColors(); show('join'); });
-    var modeJoin = $('#mode-join');
-    if (modeJoin) modeJoin.addEventListener('click', function () {
-      var v = ($('#mode-code').value || '').trim().toUpperCase();
-      $('#inp-code').value = v;
-      if (!S.joinColor) S.joinColor = profile.color;
-      renderJoinColors();
-      if (v.length === 5) { joinRoom(modeJoin); return; }
-      window.Sound.click(); show('join');
-    });
-    var modeCode = $('#mode-code');
-    if (modeCode) {
-      modeCode.addEventListener('input', function (e) {
-        e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-      });
-      modeCode.addEventListener('keydown', function (e) { if (e.key === 'Enter' && modeJoin) modeJoin.click(); });
-    }
     var bell = $('#btn-bell');
-    if (bell) bell.addEventListener('click', function () { window.Sound.click(); if (window.Menu) window.Menu.openRewards(); });
+    if (bell) bell.addEventListener('click', function () { window.Sound.click(); location.href = '/battle.html'; });
+    var battleBtn = $('#btn-battle');
+    if (battleBtn) battleBtn.addEventListener('click', function () { window.Sound.click(); location.href = '/battle.html'; });
     var gChat = $('#btn-g-chat');
     if (gChat) gChat.addEventListener('click', function () { window.Sound.click(); openChat(); });
     var avNext = $('#av-next'), avPrev = $('#av-prev');
@@ -2758,7 +2809,20 @@
     var recapSave = $('#recap-save');
     if (recapSave) recapSave.addEventListener('click', saveRecapCard);
 
-    ['#btn-settings', '#btn-g-settings', '#btn-lobby-settings'].forEach(function (s) { $(s).addEventListener('click', function () { window.Sound.click(); syncSettingsUI(); openModal('modal-settings'); }); });
+    ['#btn-settings', '#btn-g-settings'].forEach(function (s) { $(s).addEventListener('click', function () { window.Sound.click(); syncSettingsUI(); openModal('modal-settings'); }); });
+    (function () {
+      var scrim = $('#lobby-settings-scrim'), sheet = $('#lobby-settings-sheet');
+      function open() { if (scrim) scrim.hidden = false; if (sheet) sheet.hidden = false; document.addEventListener('click', onDoc, true); }
+      function close() { if (scrim) scrim.hidden = true; if (sheet) sheet.hidden = true; document.removeEventListener('click', onDoc, true); }
+      function onDoc(e) { if (sheet && !sheet.contains(e.target) && !(btn && btn.contains(e.target))) { close(); } }
+      var btn = $('#btn-lobby-settings');
+      if (btn) btn.addEventListener('click', function () { window.Sound.click(); open(); });
+      var cb = $('#btn-lobby-settings-close');
+      if (cb) cb.addEventListener('click', function () { window.Sound.click(); close(); });
+      if (scrim) scrim.addEventListener('click', close);
+      var appBtn = $('#btn-lobby-app-settings');
+      if (appBtn) appBtn.addEventListener('click', function () { window.Sound.click(); close(); syncSettingsUI(); openModal('modal-settings'); });
+    })();
     $('#btn-data-export').addEventListener('click', function () { window.Sound.click(); exportData(); });
     $('#btn-data-delete').addEventListener('click', function () { window.Sound.click(); deleteData(); });
     $('#btn-help').addEventListener('click', function () { window.Sound.click(); openModal('modal-help'); });
@@ -2839,6 +2903,9 @@
     S.everConnected = true;
     tryRejoin();
     renderControls();
+    if (typeof battleMode === 'function' && battleMode()) {
+      socket.emit('battle:ping', {}, function (r) { if (r && r.ok) console.log('[battle] pong', r.version); });
+    }
   });
   socket.on('disconnect', function () {
     S.connected = false; S.wasDown = true; S.moving = false; S.rolling = false;

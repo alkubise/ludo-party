@@ -1,0 +1,55 @@
+/* Royal UI Engine — components (Phase 4) */
+#app .modal .sheet {
+  background: linear-gradient(180deg, rgba(49, 9, 20, .96), rgba(24, 9, 13, .99));
+  border: 1px solid var(--ru-gold-antique);
+  color: var(--ru-champagne);
+  box-shadow: var(--ru-shadow-md);
+}
+#app .modal .sheet h3 {
+  color: var(--ru-gold-polished);
+}
+#app .modal .sheet .btn.primary {
+  background: var(--ru-gold-grad);
+  color: var(--ru-velvet-dark);
+  border: 1px solid var(--ru-gold-antique);
+}
+#app .modal .sheet .btn.secondary {
+  background: rgba(24, 9, 13, .7);
+  border: 1px solid var(--ru-gold-antique);
+  color: var(--ru-champagne);
+}
+#app .modal .sheet .btn.danger {
+  background: var(--ru-ruby);
+  color: var(--ru-champagne);
+  border: 1px solid #8a1a2e;
+}
+#app .n-icon,
+#app .btn.icon {
+  background: rgba(24, 9, 13, .55);
+  border: 1px solid rgba(183, 122, 36, .35);
+  color: var(--ru-gold-polished);
+}
+#app .switch {
+  background: rgba(24, 9, 13, .7);
+  border: 1px solid var(--ru-gold-antique);
+}
+#app .switch i {
+  background: var(--ru-gold-polished);
+}
+#app .seg button.on {
+  background: var(--ru-gold-grad);
+  color: var(--ru-velvet-dark);
+}
+
+/* ---- Phase 2: shell polish ---------------------------------------------
+   A single, consistent focus ring. outline/offset do not participate in
+   layout, so this never shifts the board, controls or room cards.          */
+html body #app :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ru-gold-polished) !important;
+  outline-offset: 2px !important;
+}
+html body #app .modal .sheet {
+  border-color: rgba(183, 122, 36, .6) !important;
+  box-shadow: inset 0 1px 0 rgba(245, 212, 124, .18),
+              0 18px 40px rgba(0, 0, 0, .55) !important;
+}

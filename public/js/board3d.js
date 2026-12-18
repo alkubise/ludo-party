@@ -133,6 +133,14 @@ function lowEndDevice() {
    layer both call these, so every character keeps exactly one 3D model table. */
 const BRASS3D = 0xd9b45e;
 const UNDERCUT3D = 0x14100a;
+const FLAG_STRIPES = {
+  flag_iraq: ['#ce1126', '#ffffff', '#000000'],
+  flag_egypt: ['#ce1126', '#ffffff', '#000000'],
+  flag_saudi: ['#006c35', '#ffffff', '#006c35'],
+  flag_turkey: ['#e30a17', '#ffffff', '#e30a17'],
+  flag_uae: ['#00732f', '#ffffff', '#000000'],
+  flag_morocco: ['#c1272d', '#006233', '#c1272d']
+};
 
 // Cosmetic finishes tint the enamel exactly as the SVG facets do; the owner band
 // below always uses PAL[c], so gold/chrome pieces never lose their player.
@@ -363,6 +371,28 @@ export function createKnightPawn(THREE, c, i, skin, mat, opts) {
   mesh(new THREE.BoxGeometry(.19,.035,.045),gold,0,.1,0,swordPivot);
   swordPivot.rotation.z=-.48;
   g.userData.cavalry={horse,legs,rider,swordPivot,neck,head,tailPivot,arms};
+  // Flag pawns carry a small country flag on the rider so the chosen country is
+  // readable on the 3D board instead of collapsing into the generic knight.
+  const flagName = skin && skin.pawn;
+  const flagStripes = flagName && FLAG_STRIPES[flagName];
+  if (flagStripes && rider) {
+    const cv = document.createElement('canvas');
+    cv.width = 64; cv.height = 40;
+    const cx = cv.getContext('2d');
+    const sh = cv.height / flagStripes.length;
+    flagStripes.forEach((col, idx) => {
+      cx.fillStyle = col;
+      cx.fillRect(0, idx * sh, cv.width, sh + 1);
+    });
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const poleMat = mat('flagPole', BRASS3D, { roughness: 0.3, metalness: 0.6 });
+    const clothMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, side: THREE.DoubleSide });
+    clothMat.userData.ownMaterial = true;
+    mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6), poleMat, -0.32, 0.95, -0.12, rider);
+    const cloth = mesh(new THREE.PlaneGeometry(0.34, 0.22), clothMat, -0.15, 1.08, -0.12, rider);
+    cloth.rotation.y = Math.PI / 2;
+  }
   return { c, i, pos: opts.pos, g, head:headR, scale: opts.pos===opts.finish?.72:1 };
 }
 
@@ -466,6 +496,7 @@ function createPawn(THREE, c, i, skin, mat, opts) {
 export class Board3D {
   constructor(host, skins, opts) {
     this.host = host;
+    this.viewport = (host && host.closest && host.closest('#screen-game')) || host;
     this.skins = skins || {};
     this.theme = (opts && opts.theme) || 'classic';
     this.opts = opts || {};
@@ -1103,8 +1134,8 @@ export class Board3D {
     shape.lineTo(-s, -s + r);
     shape.quadraticCurveTo(-s, -s, -s + r, -s);
     const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.058, bevelEnabled: true, bevelThickness: 0.045,
-      bevelSize: 0.042, bevelSegments: 3, curveSegments: 6
+      depth: 0.058, bevelEnabled: false, bevelThickness: 0,
+      bevelSize: 0, bevelSegments: 0, curveSegments: 6
     });
     geo.rotateX(-Math.PI / 2);
     geo.computeVertexNormals();
@@ -1560,6 +1591,78 @@ export class Board3D {
     return t;
   }
 
+  _crystalHoleTexture() {
+    if (this._crystalHoleTex) return this._crystalHoleTex;
+    const S = 128;
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const x = c.getContext('2d');
+    const cx = S / 2, cy = S / 2, r = S * 0.28;
+    // Highlight glow.
+    let g = x.createRadialGradient(cx, cy, r * 0.3, cx, cy, r * 2.2);
+    g.addColorStop(0, 'rgba(0,255,200,0.28)'); g.addColorStop(1, 'rgba(0,255,200,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r * 2.2, 0, Math.PI * 2); x.fill();
+    // Outer crystal energy glow.
+    g = x.createRadialGradient(cx, cy, r * 1.2, cx, cy, r * 1.8);
+    g.addColorStop(0, 'rgba(0,180,220,0.6)'); g.addColorStop(1, 'rgba(0,80,120,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r * 1.8, 0, Math.PI * 2); x.fill();
+    // Crystal ring gradient.
+    g = x.createRadialGradient(cx - r * 0.15, cy - r * 0.18, r * 0.5, cx, cy, r * 1.52);
+    g.addColorStop(0, 'rgba(180,230,255,0.9)');
+    g.addColorStop(0.25, 'rgba(120,200,240,0.85)');
+    g.addColorStop(0.5, 'rgba(60,160,220,0.78)');
+    g.addColorStop(0.75, 'rgba(30,100,160,0.7)');
+    g.addColorStop(0.9, 'rgba(15,60,100,0.65)');
+    g.addColorStop(1, 'rgba(8,30,55,0.5)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r * 1.52, 0, Math.PI * 2); x.fill();
+    // Ring strokes: hide faint outer cyan border; keep soft inner ring.
+    x.strokeStyle = 'rgba(150,230,255,0.2)'; x.lineWidth = r * 0.025;
+    x.beginPath(); x.arc(cx, cy, r * 1.48, 0, Math.PI * 2); x.stroke();
+    // Inner shadow.
+    g = x.createRadialGradient(cx, cy + r * 0.3, r * 0.3, cx, cy, r * 1.52);
+    g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r * 1.52, 0, Math.PI * 2); x.fill();
+    // 12 crystal nodes.
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2 - Math.PI / 2;
+      const nx = cx + Math.cos(a) * r * 1.3, ny = cy + Math.sin(a) * r * 1.3;
+      const dr = r * 0.09;
+      x.fillStyle = 'rgba(150,220,255,0.7)'; x.beginPath(); x.arc(nx, ny, dr, 0, Math.PI * 2); x.fill();
+      x.fillStyle = 'rgba(255,255,255,0.55)'; x.beginPath(); x.arc(nx - dr * 0.3, ny - dr * 0.3, dr * 0.3, 0, Math.PI * 2); x.fill();
+    }
+    // Bevel.
+    g = x.createRadialGradient(cx - r * 0.12, cy - r * 0.12, r * 0.5, cx, cy, r * 1.1);
+    g.addColorStop(0, 'rgba(140,200,240,0.6)');
+    g.addColorStop(0.3, 'rgba(80,140,200,0.55)');
+    g.addColorStop(0.7, 'rgba(20,50,90,0.7)');
+    g.addColorStop(1, 'rgba(5,10,25,0.9)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r * 1.1, 0, Math.PI * 2); x.fill();
+    // Dark pit center.
+    g = x.createRadialGradient(cx + r * 0.08, cy + r * 0.1, r * 0.03, cx, cy, r);
+    g.addColorStop(0, 'rgba(2,6,12,1)');
+    g.addColorStop(0.4, 'rgba(5,12,22,0.99)');
+    g.addColorStop(0.8, 'rgba(10,22,40,0.95)');
+    g.addColorStop(1, 'rgba(18,35,60,0.9)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+    // Rim stroke.
+    x.strokeStyle = 'rgba(0,180,220,0.45)'; x.lineWidth = r * 0.06;
+    x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke();
+    // Inner glow.
+    g = x.createRadialGradient(cx, cy, 0, cx, cy, r * 0.46);
+    g.addColorStop(0, 'rgba(184,247,255,0.92)'); g.addColorStop(1, 'rgba(34,230,255,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r * 0.46, 0, Math.PI * 2); x.fill();
+    // Top-left highlight.
+    g = x.createRadialGradient(cx - r * 0.3, cy + r * 0.25, 0, cx - r * 0.2, cy + r * 0.15, r * 0.3);
+    g.addColorStop(0, 'rgba(180,240,255,0.28)'); g.addColorStop(1, 'rgba(80,160,220,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+    // Colored indicator dot.
+    x.fillStyle = '#22e6ff'; x.beginPath(); x.arc(cx, cy, r * 0.16, 0, Math.PI * 2); x.fill();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    this._crystalHoleTex = t;
+    return t;
+  }
+
   _sprite(color, size, x, y, z, opacity) {
     // One material per sprite: a shared material would repaint every glow with
     // the colour of the last theme accent that asked for one.
@@ -1727,6 +1830,7 @@ export class Board3D {
     if (this.aoRingTex) { this.aoRingTex.dispose(); this.aoRingTex = null; }
     if (this.tileMat) { this.tileMat.dispose(); this.tileMat = null; }
     this.neonBits = [];
+    this.holeRings = [];
     while (this.staticGroup.children.length) {
       const c = this.staticGroup.children.pop();
       this._kill(c);
@@ -1755,6 +1859,7 @@ export class Board3D {
     table.receiveShadow = true;
     table.castShadow = true;
     add(table);
+    table.visible = false;
     // Brass corner ornaments: the frame reads as a crafted table, not a slab.
     const cornerMat = this.mat('cornerOrn' + this.theme, 0xf0d79a, {
       roughness: 0.26, metalness: 0.55, envMapIntensity: 1.4,
@@ -1765,6 +1870,7 @@ export class Board3D {
       orn.position.set(x, -0.42, z);
       orn.castShadow = true;
       add(orn);
+      orn.visible = false;
     });
 
     // A soft pool of shadow on the floor under the table: without it the table
@@ -1780,6 +1886,7 @@ export class Board3D {
     floor.position.y = -0.79;
     floor.renderOrder = -1;
     add(floor);
+    floor.visible = false;
 
     const feltTex = this.feltTex = this._feltTextures();
     const felt = new THREE.Mesh(
@@ -1792,6 +1899,7 @@ export class Board3D {
     felt.position.y = -0.13;
     felt.receiveShadow = true;
     add(felt);
+    felt.visible = false;
 
     // A vignette over the felt: darkens the edges so the field reads as a
     // recessed well instead of a flat sheet.
@@ -1814,6 +1922,7 @@ export class Board3D {
     vig.position.y = -0.015;
     vig.renderOrder = 1;
     add(vig);
+    vig.visible = false;
 
     // Contact shading around the field: four gradient strips at the foot of the
     // frame. Real boards are recessed into their frame, and the eye only believes
@@ -1830,6 +1939,7 @@ export class Board3D {
       m.position.set(x, 0.145, z);
       m.renderOrder = 2;
       add(m);
+      m.visible = false;
     };
     shadeStrip(0, -6.85, 0);
     shadeStrip(Math.PI, 6.85, 0);
@@ -1848,10 +1958,11 @@ export class Board3D {
     grout.position.y = (BASE_Y - 0.023) - 0.1;
     grout.receiveShadow = true;
     add(grout);
+    grout.visible = false;
 
     const tileGeo = this._tileGeometry();
     const grid = this.gridTex = this._gridTexture();
-    const glow = neon ? 0.55 : 0.08;
+    const glow = 0;
     // The neutral track tiles carry the skin's own surface: marble veins, sandstone
     // pores, brushed steel or frost under a glaze, never a flat sheet of colour.
     const stex = this._surfTextures(surf.tex);
@@ -1859,7 +1970,7 @@ export class Board3D {
       color: th.tile, map: stex.map, roughnessMap: stex.rough,
       roughness: surf.roughness, metalness: surf.metalness, flatShading: true,
       clearcoat: surf.clearcoat, clearcoatRoughness: surf.coatRough,
-      emissive: th.edge, emissiveMap: grid, emissiveIntensity: glow
+      emissive: 0x000000, emissiveMap: null, emissiveIntensity: 0
     });
 
     // Tiles are batched per material into InstancedMesh: one draw call per colour
@@ -1916,6 +2027,7 @@ export class Board3D {
       base.position.set(cx, BASE_Y - 0.14, cz);
       base.receiveShadow = true;
       add(base);
+      base.visible = false;
 
       // The dais: one cast block in the yard's deep enamel, raised 10 mm over the
       // track and cut with four real sockets. Deep enamel inside a bright outer
@@ -1935,6 +2047,7 @@ export class Board3D {
       plate.position.set(cx, plateTop - wellH, cz);
       plate.receiveShadow = true;
       add(plate);
+      plate.visible = false;
       // A brass rim around the yard: the plate reads as a tray, not a slab.
       const rimH = 0.05;
       const rimBar = (bw, bd) => new THREE.Mesh(new THREE.BoxGeometry(bw, rimH, bd), yardGold);
@@ -1943,6 +2056,7 @@ export class Board3D {
         b.position.set(cx + ox, plateTop + rimH / 2, cz + oz);
         b.castShadow = true;
         add(b);
+        b.visible = false;
       });
 
       // A gold crest in the middle of the yard: the detail that makes a home
@@ -1952,6 +2066,7 @@ export class Board3D {
       crest.scale.set(1, 0.5, 1);
       crest.castShadow = true;
       add(crest);
+      crest.visible = false;
       // Brass studs at the four corners: the detail that makes a home yard read
       // as a designed citadel instead of a coloured square.
       [[-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9], [1.9, 1.9]].forEach(([ox, oz]) => {
@@ -1959,11 +2074,13 @@ export class Board3D {
         stud.position.set(cx + ox, plateTop + 0.12, cz + oz);
         stud.castShadow = true;
         add(stud);
+        stud.visible = false;
       });
       const crestRing = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.028, 8, 28), yardGold);
       crestRing.rotation.x = Math.PI / 2;
       crestRing.position.set(cx, plateTop + 0.004, cz);
       add(crestRing);
+      crestRing.visible = false;
 
       // Sockets: the hole is cut clean through the dais and a dish is dropped
       // 50 mm inside it, under a moulded enamel lip. That depth is the whole
@@ -1982,6 +2099,7 @@ export class Board3D {
         { roughness: 0.9, metalness: 0 })
       const rimGeo = new THREE.TorusGeometry(0.66, 0.045, 10, 40);
       const rimMat = this.mat('wellRim' + c + this.theme, PAL[c], { roughness: 0.3, metalness: 0.1 });
+      const crystalTex = this._crystalHoleTexture();
       wells.forEach((s) => {
         const wx = cx + s[0];
         const wz = cz + s[1];
@@ -1989,20 +2107,57 @@ export class Board3D {
         bore.position.set(wx, WELL_FLOOR + 0.055, wz);
         bore.receiveShadow = true;
         add(bore);
+        bore.visible = false;
         const floor = new THREE.Mesh(floorGeo, floorMat);
         floor.position.set(wx, WELL_FLOOR + 0.001, wz);
         floor.receiveShadow = true;
         add(floor);
+        floor.visible = false;
         // the moulded lip: a ring, so the cut edge never reads as a raw boolean
         const rim = new THREE.Mesh(rimGeo, rimMat);
         rim.rotation.x = -Math.PI / 2;
         rim.position.set(wx, plateTop + 0.012, wz);
         rim.castShadow = true;
         add(rim);
+        rim.visible = false;
         const halo = new THREE.Mesh(haloGeo, haloMat);
         halo.position.set(wx, plateTop + 0.002, wz);
         halo.renderOrder = 2;
         add(halo);
+        halo.visible = false;
+        // Crystal hole plane (drawHole design) — copied from battle.
+        const holePlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.5, 1.5),
+          new THREE.MeshBasicMaterial({ map: crystalTex, transparent: true, depthWrite: false, toneMapped: false })
+        );
+        holePlane.rotation.x = -Math.PI / 2;
+        holePlane.position.set(wx, plateTop + 0.006, wz);
+        holePlane.renderOrder = 3;
+        add(holePlane);
+        // Colored outer ring around the crystal hole (red/blue/green/yellow per player).
+        // HDR colour above the bloom threshold, so the ring glows like a neon tube.
+        const ringCoreMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(PAL[c]).lerp(new THREE.Color(0xffffff), 0.18).multiplyScalar(2.1),
+          transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending,
+          depthWrite: false, toneMapped: false
+        });
+        const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.05, 12, 48), ringCoreMat);
+        ringMesh.rotation.x = -Math.PI / 2;
+        ringMesh.position.set(wx, plateTop + 0.009, wz);
+        ringMesh.renderOrder = 4;
+        add(ringMesh);
+        // Soft outer halo under the core, so the glow reads even without bloom.
+        const ringHaloMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(PAL[c]).multiplyScalar(1.15),
+          transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending,
+          depthWrite: false, toneMapped: false
+        });
+        const ringHalo = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.11, 12, 48), ringHaloMat);
+        ringHalo.rotation.x = -Math.PI / 2;
+        ringHalo.position.set(wx, plateTop + 0.007, wz);
+        ringHalo.renderOrder = 4;
+        add(ringHalo);
+        this.holeRings.push({ core: ringCoreMat, halo: ringHaloMat, haloMesh: ringHalo });
       });
     });
 
@@ -2054,17 +2209,12 @@ export class Board3D {
     arrowShape.lineTo(-0.26, 0.085);
     arrowShape.closePath();
     const arrowGeo = flatShape(arrowShape);
-    const starShape = new THREE.Shape();
-    for (let i = 0; i < 10; i++) {
-      const r = i % 2 ? 0.115 : 0.26, a = Math.PI / 2 + i * Math.PI / 5;
-      const px = Math.cos(a) * r, py = Math.sin(a) * r;
-      if (i === 0) starShape.moveTo(px, py); else starShape.lineTo(px, py);
-    }
-    starShape.closePath();
-    const starGeo = flatShape(starShape);
-    const safeMat = this.mat('safe' + this.theme, th.edge, {
-      roughness: 0.26, metalness: 0.55, envMapIntensity: 1.5,
-      emissive: th.edge, emissiveIntensity: neon ? 0.45 : 0.12
+    // Safe marker: a flat icon decal sized to the safe tile.
+    const safeIconTex = new THREE.TextureLoader().load('/assets/icons/horse_shield_marker_64.png');
+    safeIconTex.colorSpace = THREE.SRGBColorSpace;
+    const safeIconMat = new THREE.MeshBasicMaterial({
+      map: safeIconTex, transparent: true, depthWrite: false,
+      side: THREE.DoubleSide
     });
     this.safeStars = [];
     L.TRACK.forEach((cell, i) => {
@@ -2072,7 +2222,7 @@ export class Board3D {
       cellMesh(cell[0] + 0.5, cell[1] + 0.5,
         owner ? this.mat('cell' + this.theme + owner, PAL[owner], {
           roughness: 0.5, flatShading: true, clearcoat: 0.32, clearcoatRoughness: 0.3,
-          emissive: th.edge, emissiveMap: grid, emissiveIntensity: glow
+          emissive: 0x000000, emissiveMap: null, emissiveIntensity: 0
         }) : ivory,
         owner ? 'cell' + owner : 'track');
       if (owner) {
@@ -2081,16 +2231,11 @@ export class Board3D {
         const arrow = inlay(arrowGeo, neonInlay(owner), cell[0] + 0.5, cell[1] + 0.5, ang);
         shine(arrow, owner, 0);
       } else if (L.SAFE.has(i)) {
-        const star = inlay(starGeo, safeMat, cell[0] + 0.5, cell[1] + 0.5, Math.PI / 4);
-        star.position.y = BASE_Y + 0.045;
-        this.safeStars.push(star);
-        // A brass ring under the star so the safe cell reads as a marked
-        // landmark instead of a flat sticker.
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.022, 8, 24), yardGold);
-        ring.rotation.x = Math.PI / 2;
-        ring.position.set(cell[0] + 0.5 - 7.5, BASE_Y + 0.006, cell[1] + 0.5 - 7.5);
-        add(ring);
-        if (neon) this._sprite(th.edge, 1.4, cell[0] + 0.5 - 7.5, BASE_Y + 0.09, cell[1] + 0.5 - 7.5, 0.4);
+        const icon = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), safeIconMat);
+        icon.rotation.x = -Math.PI / 2;
+        icon.position.set(cell[0] + 0.5 - 7.5, BASE_Y + 0.004, cell[1] + 0.5 - 7.5);
+        add(icon);
+        this.safeStars.push(icon);
       }
     });
 
@@ -2109,7 +2254,7 @@ export class Board3D {
       L.LANES[c].forEach((cell, k) => {
         cellMesh(cell[0] + 0.5, cell[1] + 0.5, this.mat('lane' + this.theme + c, PAL[c], {
           roughness: 0.45, flatShading: true, clearcoat: 0.32, clearcoatRoughness: 0.3,
-          emissive: th.edge, emissiveMap: grid, emissiveIntensity: glow
+          emissive: 0x000000, emissiveMap: null, emissiveIntensity: 0
         }), 'lane' + c);
         // A wave of light: every chevron starts a little later than the one behind
         // it, so the lane reads as a runway that pulls toward the centre.
@@ -2208,6 +2353,7 @@ export class Board3D {
       b.castShadow = true;
       b.receiveShadow = true;
       add(b);
+      b.visible = false;
       // A slim brass inlay down the middle of each rail: a 1-unit brass cap
       // turns the whole table into a gold picture frame.
       const alongX = w > d;
@@ -2216,6 +2362,7 @@ export class Board3D {
       ), trimMat);
       t.position.set(x, 0.395, z);
       add(t);
+      t.visible = false;
     };
     bar(16.6, 1.0, 0, -7.8);
     bar(16.6, 1.0, 0, 7.8);
@@ -2234,11 +2381,13 @@ export class Board3D {
       post.position.set(sx * 7.92, 0.52, sz * 7.92);
       post.castShadow = true;
       add(post);
+      post.visible = false;
       const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0), gemMat);
       gem.position.set(sx * 7.92, 0.74, sz * 7.92);
       gem.rotation.y = Math.PI / 4;
       gem.castShadow = true;
       add(gem);
+      gem.visible = false;
     }));
 
     // ---- engraved detail, every sheet drawn on a canvas ----
@@ -2268,15 +2417,13 @@ export class Board3D {
       add(m);
       return m;
     };
-    // the scroll of the gold rail
-    decal(this.craftMats.rail, 16.2, 0.4, 0, 0.4425, -7.8);
-    decal(this.craftMats.rail, 16.2, 0.4, 0, 0.4425, 7.8);
-    decal(this.craftMats.rail, 16.2, 0.4, -7.8, 0.4425, 0, Math.PI / 2);
-    decal(this.craftMats.rail, 16.2, 0.4, 7.8, 0.4425, 0, Math.PI / 2);
-    // the cut border of every tile
-    decal(this.craftMats.cells, 15, 15, 0, BASE_Y + 0.0016, 0);
-    // hem of the felt
-    decal(this.craftMats.stitch, 16.0, 16.0, 0, -0.0188, 0);
+    // decorations removed per user request
+    // decal(this.craftMats.rail, 16.2, 0.4, 0, 0.4425, -7.8);
+    // decal(this.craftMats.rail, 16.2, 0.4, 0, 0.4425, 7.8);
+    // decal(this.craftMats.rail, 16.2, 0.4, -7.8, 0.4425, 0, Math.PI / 2);
+    // decal(this.craftMats.rail, 16.2, 0.4, 7.8, 0.4425, 0, Math.PI / 2);
+    // decal(this.craftMats.cells, 15, 15, 0, BASE_Y + 0.0016, 0);
+    // decal(this.craftMats.stitch, 16.0, 16.0, 0, -0.0188, 0);
     // riveted frame of each home base, then the struck seal
     L.COLORS.forEach((c) => {
       const o = L.BASE_ORIGIN[c];
@@ -2291,6 +2438,7 @@ export class Board3D {
       this._pulseTimer = setTimeout(this._pulseLoop, 60);
     }
 
+    this._courtyardBackdrop();
     this.dirty = true;
   }
 
@@ -2299,6 +2447,42 @@ export class Board3D {
       if (o.geometry) o.geometry.dispose();
     });
     if (obj.parent) obj.parent.remove(obj);
+  }
+
+  /* Battle-only portrait backdrop, ported to Ludo so the classic map shares
+     the same courtyard background. */
+  _courtyardBackdrop() {
+    if (!this.scene || !this.viewport) return;
+    if (!this._courtyardBackdropOriginal) {
+      const style = this.viewport.style;
+      const properties = ['background-image', 'background-size', 'background-position', 'background-repeat', 'background-color'];
+      this._courtyardBackdropOriginal = {};
+      properties.forEach((property) => {
+        this._courtyardBackdropOriginal[property] = {
+          value: style.getPropertyValue(property),
+          priority: style.getPropertyPriority(property)
+        };
+      });
+    }
+    const style = this.viewport.style;
+    style.setProperty('background-image', 'url("/assets/bg/battle-stone-background.webp")', 'important');
+    style.setProperty('background-size', 'cover', 'important');
+    style.setProperty('background-position', 'center center', 'important');
+    style.setProperty('background-repeat', 'no-repeat', 'important');
+    style.setProperty('background-color', '#24170f', 'important');
+    this.scene.background = null;
+    this.scene.fog = null;
+  }
+
+  _clearCourtyardBackdrop() {
+    if (!this._courtyardBackdropOriginal || !this.viewport) return;
+    const style = this.viewport.style;
+    const original = this._courtyardBackdropOriginal;
+    Object.entries(original).forEach(([property, saved]) => {
+      if (saved.value) style.setProperty(property, saved.value, saved.priority);
+      else style.removeProperty(property);
+    });
+    this._courtyardBackdropOriginal = null;
   }
 
   /* ---------------- pawns ---------------- */
@@ -2495,7 +2679,7 @@ export class Board3D {
   setTurn(color) {
     this.turnColor = color;
     if (this.turnRing) {
-      this.turnRing.visible = !!color;
+      this.turnRing.visible = false;
       if (color) {
         const o = window.Ludo.BASE_ORIGIN[color];
         this.turnRing.position.set(o[0] + 3 - 7.5, 0, o[1] + 3 - 7.5);
@@ -2558,13 +2742,8 @@ export class Board3D {
   _pulse() {
     const bits = this.neonBits;
     const t = now() / 1000;
-    // Pulse the current-turn yard rim so it is obvious whose turn it is.
-    if (this.turnRing && this.turnRing.visible && this.turnMat) {
-      this.turnMat.opacity = 0.3 + 0.4 * (0.5 + 0.5 * Math.sin(t * 3.2));
-    }
-    if (this.turnGlowMat && this.turnRing && this.turnRing.visible) {
-      this.turnGlowMat.opacity = 0.08 + 0.1 * (0.5 + 0.5 * Math.sin(t * 2.6));
-    }
+    // Turn glow removed per user request.
+    if (this.turnRing) this.turnRing.visible = false;
     // The centre seal breathes and turns slowly, so the middle of the board
     // never reads as a frozen puck.
     if (this.sealTop) this.sealTop.rotation.y = t * 0.35;
@@ -2572,20 +2751,21 @@ export class Board3D {
     if (this.sealCrown) this.sealCrown.rotation.y = t * 0.6;
     if (this.sealFinial) this.sealFinial.position.y = MEDAL_TOP + 0.09 + 0.02 * Math.sin(t * 2.4);
     if (this.sealGoldMat) this.sealGoldMat.emissiveIntensity = 0.3 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2.2));
-    // Safe stars breathe: a subtle pulse so safe cells read as landmarks.
-    if (this.safeStars && this.safeStars.length) {
-      const sc = 1 + 0.12 * (0.5 + 0.5 * Math.sin(t * 2.4));
-      const li = 0.6 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2.4));
-      for (const s of this.safeStars) {
-        s.scale.setScalar(sc);
-        if (s.material) s.material.emissiveIntensity = li;
-      }
-    }
+    // Safe stars are static: no breathing animation.
     // Legal-move rings breathe while the player is choosing a token.
     if (this.fxGroup) {
       for (const o of this.fxGroup.children) {
         if (!o.userData || !o.userData.dest) continue;
         o.scale.setScalar(1 + 0.1 * Math.sin(t * 4.5 + o.position.x * 0.7));
+      }
+    }
+    // Colored hole rings glow: the core pulses and the halo breathes with it.
+    if (this.holeRings && this.holeRings.length) {
+      const rl = 0.5 + 0.5 * Math.sin(t * 2.2);
+      for (const hr of this.holeRings) {
+        hr.core.opacity = 0.8 + 0.2 * rl;
+        hr.halo.opacity = 0.16 + 0.2 * rl;
+        hr.haloMesh.scale.setScalar(1 + 0.04 * rl);
       }
     }
     if (!bits || !bits.length) return;

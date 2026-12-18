@@ -1,13 +1,14 @@
 {
   "name": "ludo-party",
-  "version": "8.14.01",
+  "version": "8.14.71",
   "description": "Ludo Party – premium mobile-first multiplayer Ludo (Arabic RTL first) built with Express and Socket.IO",
   "main": "server.js",
   "private": true,
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test": "node test/rules.test.js && node test/echo.test.js && node test/ops.test.js && node test/e2e.test.js && node test/features.test.js && node test/echo.e2e.test.js && node test/catalog.test.js && node test/adapter.test.js",
+    "mail": "node agentmail.js",
+    "test": "node test/rules.test.js && node test/battle.test.js && node test/echo.test.js && node test/ops.test.js && node test/e2e.test.js && node test/battle.e2e.test.js && node test/features.test.js && node test/echo.e2e.test.js && node test/catalog.test.js && node test/adapter.test.js",
     "check:version": "node tools/check-version.js",
     "check:css": "node tools/check-css.js",
     "check": "npm run check:version && npm run check:css",
@@ -17,8 +18,10 @@
     "node": ">=18"
   },
   "dependencies": {
+    "agentmail": "0.5.58",
     "express": "^4.19.2",
     "socket.io": "^4.7.5",
+    "svix": "1.99.1",
     "three": "^0.187.0"
   },
   "devDependencies": {

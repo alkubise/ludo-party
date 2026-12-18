@@ -1,0 +1,34 @@
+/* UI kit integration (Gilded Fantasy + Classic Dark Fantasy).
+   Loaded after aaa-metrics.css. Uses the downloaded kit assets as 9-slice
+   panels/buttons so the existing markup keeps working. */
+.card.code-card,
+.rewards-sheet {
+  border: none;
+  border-width: 48px;
+  border-style: solid;
+  border-image: url('/assets/ui-kits/Classic%20Dark%20Fantasy%20RPG%20UI%20Kit/png/windows_panels/panel_stone_ornate.png') 48 fill / 48px stretch;
+  background: transparent;
+  padding: 12px;
+}
+
+.party-play {
+  background-image: url('/assets/ui-kits/GildedFantasyUIKit_Lite/Buttons/button_gold_normal.png');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-color: transparent;
+  border: none;
+  color: #2a1a06;
+  text-shadow: 0 1px 0 rgba(255, 240, 180, .6);
+}
+
+.party-play:hover {
+  background-image: url('/assets/ui-kits/GildedFantasyUIKit_Lite/Buttons/button_gold_hover.png');
+}
+
+.party-play:active {
+  background-image: url('/assets/ui-kits/GildedFantasyUIKit_Lite/Buttons/button_gold_pressed.png');
+}
+
+.party-play:disabled {
+  background-image: url('/assets/ui-kits/GildedFantasyUIKit_Lite/Buttons/button_gold_disabled.png');
+}

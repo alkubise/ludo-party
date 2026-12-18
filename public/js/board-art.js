@@ -106,6 +106,12 @@
     stops(halo, [[0, '#FFF0C4', 0.5], [0.5, '#E3C078', 0.22], [1, '#E3C078', 0]]);
     var sealFace = el('radialGradient', { id: 'seal-face', cx: '38%', cy: '30%', r: '72%' }, d);
     stops(sealFace, [[0, '#FFFDF6'], [0.52, '#F7EDD6'], [1, '#E1CB9C']]);
+    // arena-glow filter (needed by pit/crystal hole design).
+    var glow = el('filter', { id: 'arena-glow', x: '-30%', y: '-30%', width: '160%', height: '160%' }, d);
+    el('feGaussianBlur', { stdDeviation: '1.1', result: 'b' }, glow);
+    var merge = el('feMerge', null, glow);
+    el('feMergeNode', { in: 'b' }, merge);
+    el('feMergeNode', { in: 'SourceGraphic' }, merge);
 
     L.COLORS.forEach(function (c) {
       var p = JEWEL[c];
@@ -121,6 +127,11 @@
       /* pawn well: a shallow recessed cup */
       var well = el('radialGradient', { id: 'well-' + c, cx: '38%', cy: '30%', r: '74%' }, d);
       stops(well, [[0, '#FFFFFF', 0.98], [0.6, '#FFFDF6', 0.9], [1, p.pale]]);
+      /* pit glow/ring (crystal hole design) */
+      var pg = el('radialGradient', { id: 'pit-glow-' + c, cx: '50%', cy: '50%', r: '50%' }, d);
+      stops(pg, [[0, p.hi, '.55'], [0.45, p.main, '.28'], [1, p.main, '0']]);
+      var pr = el('radialGradient', { id: 'pit-ring-' + c, cx: '50%', cy: '50%', r: '50%' }, d);
+      stops(pr, [[0, p.hi, '.9'], [0.25, p.main, '.85'], [0.5, p.main, '.78'], [0.75, p.dark, '.7'], [0.9, p.dark, '.65'], [1, '#081e37', '.5']]);
       /* seal quadrant: the seat's colour at half strength under the gold */
       var seal = el('linearGradient', { id: 'seal-' + c, x1: '0%', y1: '0%', x2: '80%', y2: '100%' }, d);
       stops(seal, [[0, p.lane], [0.5, p.main], [1, p.dark]]);
@@ -261,18 +272,11 @@
     // pawn wells: recessed cups for the four pieces
     L.BASE_SPOTS.forEach(function (s) {
       var cx = (o[0] + s[0]) * 10, cy = (o[1] + s[1]) * 10;
-      el('circle', { cx: cx + 0.2, cy: cy + 0.45, r: 7.15, fill: GOLD.ink, opacity: '.13' }, bg);
-      el('circle', { cx: cx, cy: cy, r: 7.0, fill: ref('well-' + c), stroke: GOLD.deep, 'stroke-width': '.38' }, bg);
-      el('path', {
-        d: 'M' + (cx - 5.9) + ' ' + (cy - 2.2) + ' A6.2 6.2 0 0 1 ' + (cx - 2.2) + ' ' + (cy - 5.9),
-        fill: 'none', stroke: '#FFFFFF', 'stroke-width': '.65', opacity: '.75', 'stroke-linecap': 'round'
-      }, bg);
-      el('circle', { cx: cx, cy: cy, r: 5.85, fill: 'none', stroke: p.main, 'stroke-width': '.34', opacity: '.55' }, bg);
-      el('polygon', {
-        points: cx + ',' + (cy - 1.35) + ' ' + (cx + 1.0) + ',' + cy + ' ' +
-          cx + ',' + (cy + 1.35) + ' ' + (cx - 1.0) + ',' + cy,
-        fill: GOLD.mid, opacity: '.4'
-      }, bg);
+      el('circle', { cx: cx + 0.2, cy: cy + 0.45, r: 4.6, fill: GOLD.ink, opacity: '.13' }, bg);
+      // Crystal hole (copied from battle drawHole design) replaces the pawn well.
+      if (window.Board && typeof window.Board.pit === 'function') {
+        window.Board.pit(bg, cx, cy, c, { r: 3.6, markers: true, colored: true });
+      }
     });
   }
 

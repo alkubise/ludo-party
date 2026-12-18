@@ -5,13 +5,16 @@
  */
 'use strict';
 
-var VERSION = '8.14.01';
+var VERSION = '8.14.71';
 var V = 'ludo-shell-' + VERSION;
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
+// The boot screen stylesheet is versioned on its own so a loading-screen
+// redesign reaches returning visitors without a full release bump.
+var BOOT_CSS = '/css/boot.css?v=8.14.71';
 // Precache the whole UI shell: an offline reload then looks identical to online.
 var SHELL = [
   '/', '/manifest.webmanifest', '/assets/icons/app-192.png',
-  '/css/style.css' + A, '/css/tokens.css' + A, '/css/ui.css' + A, '/css/boot.css' + A,
+  '/css/style.css' + A, '/css/tokens.css' + A, '/css/ui.css' + A, BOOT_CSS,
   '/css/menu.css' + A, '/css/screens.css' + A, '/css/party.css' + A, '/css/reference.css' + A,
   '/css/tournament.css' + A, '/css/neon.css' + A,
   '/shared/ludo.js' + A, '/shared/catalog.js' + A, '/shared/echo.js' + A,

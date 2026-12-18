@@ -7,7 +7,10 @@ const V = pkg.version;
 const checks = [
   { file: 'package.json', test: (s) => /"version":\s*"([^"]+)"/.exec(s)?.[1] === V },
   { file: 'package-lock.json', test: (s) => /"version":\s*"([^"]+)"/.exec(s)?.[1] === V },
-  { file: 'public/index.html', test: (s) => s.includes('ludo-version" content="' + V + '"') && s.includes('id="boot-version">' + V + '<') && (s.match(/\?v=[0-9.]+/g) || []).every((u) => u === '?v=' + V) },
+  // boot.css is versioned independently of the app release, so its ?v= is exempt
+  // and checked for internal consistency (index.html link === sw.js BOOT_CSS).
+  { file: 'public/index.html', test: (s) => s.includes('ludo-version" content="' + V + '"') && s.includes('id="boot-version">' + V + '<') && (s.match(/\?v=[0-9.]+/g) || []).filter((u) => !s.includes('/css/boot.css' + u)).every((u) => u === '?v=' + V) },
+  { file: 'public/sw.js', test: (s) => { const m = /BOOT_CSS = '\/css\/boot\.css(\?v=[0-9.]+)'/.exec(s); const h = /\/css\/boot\.css(\?v=[0-9.]+)/.exec(fs.readFileSync(path.join(root, 'public/index.html'), 'utf8')); return !!m && !!h && m[1] === h[1]; } },
   { file: 'public/sw.js', test: (s) => s.includes("var VERSION = '" + V + "'") },
   { file: 'public/js/ui.js', test: (s) => s.includes("var VERSION = '" + V + "'") },
   { file: 'public/js/app.js', test: (s) => s.includes("?v=" + V) },

@@ -1525,9 +1525,8 @@ body {
   display: block !important;
   width: 30px !important;
   height: 30px !important;
-  clip-path: circle(29% at 50% 55%);
 }
-#screen-menu .menu-wallet .coin-pill img { clip-path: circle(29% at 50% 55%); }
+#screen-menu .menu-wallet .coin-pill img { clip-path: none; }
 #screen-style .store-wallet .coin-pill::before { content: none !important; display: none !important; }
 #screen-style .store-wallet .gem {
   width: 15px !important; height: 15px !important;

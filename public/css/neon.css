@@ -640,8 +640,8 @@ input,
 
 .menu-screen .side-btn .side-ic img {
   width: clamp(28px, 2.8vw, 40px);
-  filter: grayscale(1) brightness(2.2) sepia(1) hue-rotate(150deg) saturate(4);
-  opacity: .9;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .45));
+  opacity: .95;
 }
 
 .menu-screen .menu-stats b { color: var(--nv-cyan); }
@@ -1940,3 +1940,167 @@ input,
   }
   #screen-game .board-frame { transform: none; }
 }
+
+/* Ludo classic: no wooden frame, no ground already removed in 3D. */
+body.ludo-classic #screen-game .board-frame {
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  transform: none !important;
+}
+body.ludo-classic #screen-game .board-frame::before,
+body.ludo-classic #screen-game .board-frame::after {
+  display: none !important;
+}
+
+/* Ludo classic: hide board-wrap decoration (chain-like border). */
+body.ludo-classic #screen-game .board-wrap::before {
+  display: none !important;
+}
+body.ludo-classic #screen-game .board-wrap {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* Ludo classic: hide #bg patterned background. */
+body.ludo-classic #bg {
+  display: none !important;
+}
+
+/* Ludo classic: remove any remaining outlines/borders. */
+body.ludo-classic #screen-game,
+body.ludo-classic #screen-game .stage,
+body.ludo-classic #screen-game .board-wrap,
+body.ludo-classic #screen-game .board-frame {
+  outline: none !important;
+  border-image: none !important;
+}
+
+/* Ludo classic: remove body background gradient. */
+body.ludo-classic {
+  background: #1a0a10 !important;
+}
+
+/* Ludo classic: hide top bar and all its buttons. */
+body.ludo-classic #screen-game .game-bar {
+  display: none !important;
+}
+
+/* Ludo classic: hide map picker tabs. */
+body.ludo-classic #screen-game .board-camera-map-picker {
+  display: none !important;
+}
+
+/* Ludo classic: make bottom dock transparent. */
+body.ludo-classic #screen-game .dock {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  clip-path: none !important;
+}
+
+/* Ludo classic: stack avatar above name in each pod. */
+body.ludo-classic #screen-game .pod .chip {
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  text-align: center !important;
+}
+body.ludo-classic #screen-game .pod .av {
+  order: 0 !important;
+}
+body.ludo-classic #screen-game .pod .chip-info {
+  order: 1 !important;
+  align-items: center !important;
+}
+body.ludo-classic #screen-game .pod .chip-name {
+  max-width: none !important;
+  text-align: center !important;
+}
+
+/* Ludo classic: make pod avatar a circle. */
+body.ludo-classic #screen-game .pod .avatar {
+  border-radius: 50% !important;
+  clip-path: none !important;
+  width: 36px !important;
+  height: 36px !important;
+}
+
+/* Ludo classic: stack avatar above name in each pod (fix). */
+body.ludo-classic #screen-game .pod .chip {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  text-align: center !important;
+}
+
+/* Ludo classic: make pod avatar bigger and circular (override). */
+body.ludo-classic #screen-game .pod .av .avatar {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  clip-path: none !important;
+}
+body.ludo-classic #screen-game .pod .av {
+  width: 34px !important;
+  height: 34px !important;
+}
+
+/* Ludo classic: name plates have no frame or window. */
+body.ludo-classic #screen-game .pod .chip {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  width: auto !important;
+  border-radius: 0 !important;
+}
+body.ludo-classic #screen-game .pod .chip::before,
+body.ludo-classic #screen-game .pod .chip::after,
+body.ludo-classic #screen-game .pod::after {
+  display: none !important;
+}
+body.ludo-classic #screen-game .pod .chip-crown,
+body.ludo-classic #screen-game .pod .chip-crest,
+body.ludo-classic #screen-game .pod .ring {
+  display: none !important;
+}
+body.ludo-classic #screen-game .pod .chip-name {
+  font-size: .72rem !important;
+  font-weight: 800 !important;
+  color: #fff !important;
+  text-shadow: 0 1px 3px #000, 0 0 6px rgba(0, 0, 0, .8) !important;
+}
+
+/* Ludo classic: larger avatar and name, more space between them. */
+body.ludo-classic #screen-game .pod .av .avatar {
+  width: 44px !important;
+  height: 44px !important;
+}
+body.ludo-classic #screen-game .pod .av {
+  width: 46px !important;
+  height: 46px !important;
+}
+body.ludo-classic #screen-game .pod .chip {
+  gap: 9px !important;
+}
+body.ludo-classic #screen-game .pod .chip-name {
+  font-size: .95rem !important;
+}
+
+/* Ludo classic: force avatar box size in the column layout. */
+body.ludo-classic #screen-game .pod .av {
+  flex: 0 0 46px !important;
+}
+
+/* Fluent emoji image icons */
+img.ic { object-fit: contain; }

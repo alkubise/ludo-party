@@ -11,10 +11,12 @@ const zlib = require('zlib');
 const express = require('express');
 const { Server } = require('socket.io');
 const L = require('./shared/ludo');
+const B = require('./shared/battle');
 const C = require('./shared/catalog');
 const E = require('./shared/echo');
 const STORE = require('./store');
 const FLAGS = require('./shared/flags');
+const MAIL = require('./agentmail');
 
 const PORT = process.env.PORT || 3000;
 const FAST = process.env.LUDO_FAST === '1'; // shortens delays (used by tests only)
@@ -47,6 +49,7 @@ const RETENTION = {
 const LIMITS = { replays: FAST ? 100 : 1000, clients: FAST ? 200 : 10000, leagueKeys: 40 };
 
 const rooms = new Map();
+const battleRooms = new Map();
 // Ludo Echo: sealed replays and weekly/daily leaderboards live in memory like
 // rooms. A restart clears them, which is fine — nothing here is authoritative
 // progress, and every entry can be re-verified from its sealed replay.
@@ -133,6 +136,24 @@ app.use((req, res, next) => {
   next();
 });
 
+// AgentMail delivery. The Svix signature is checked in agentmail.js against the
+// raw body, so this route must never run a JSON parser first. A verified reply
+// only gets the lobby status back: no socket event and no game state is touched.
+app.post('/webhooks/agentmail', express.raw({ type: 'application/json' }), (req, res) => {
+  MAIL.handleWebhook(req.body, req.headers, roomBrief)
+    .then((out) => {
+      log(out.status === 204 ? 'info' : 'warn', 'mail.webhook', {
+        status: out.status, skipped: out.skipped || null, replied: !!out.replied, error: out.error || null
+      });
+      if (out.status === 204) return res.status(204).end();
+      res.status(out.status).json({ ok: false, error: out.error });
+    })
+    .catch((err) => {
+      log('error', 'mail.webhook', { status: 500, error: String((err && err.message) || err).slice(0, 120) });
+      res.status(500).json({ ok: false, error: 'webhook_failed' });
+    });
+});
+
 app.use((req, res, next) => {
   if (req.method !== 'GET' || req.headers.range || !/\bgzip\b/i.test(req.headers['accept-encoding'] || '')) return next();
   const url = (req.path || '').split('?')[0];
@@ -182,7 +203,17 @@ app.get('/health', (req, res) => { res.setHeader('Cache-Control', 'no-store'); r
 app.get('/healthz', (req, res) => res.json({ ok: true, rooms: rooms.size }));
 
 const server = http.createServer(app);
-const io = new Server(server, { pingInterval: 10000, pingTimeout: 8000 });
+// Only pages served by this server may open the game socket. A native client
+// (tests, tools) sends no Origin header and is still allowed.
+function sameOriginRequest(req, callback) {
+  const origin = req.headers && req.headers.origin;
+  if (!origin) return callback(null, true);
+  try {
+    const host = String((req.headers && req.headers.host) || '');
+    callback(null, !!host && new URL(origin).host === host);
+  } catch (e) { callback(null, false); }
+}
+const io = new Server(server, { pingInterval: 10000, pingTimeout: 8000, allowRequest: sameOriginRequest });
 
 /* ---------- helpers ---------- */
 const ack = (cb) => (typeof cb === 'function' ? cb : () => {});
@@ -192,6 +223,16 @@ const seated = (r) => L.COLORS.filter((c) => r.players[c]);
 const active = (r) => seated(r).filter((c) => !r.players[c].left);
 const humans = (r) => active(r).filter((c) => !r.players[c].bot);
 const automated = (p) => !!p && (p.bot || p.auto || !p.connected);
+
+// Public summary for the mail agent: phase and counts only - never a name, a
+// client id or anything a mailbox could replay into the game.
+function roomBrief(code) {
+  const r = rooms.get(code);
+  if (!r) return null;
+  const list = seated(r);
+  return { phase: r.phase, players: list.length, ready: list.filter((c) => r.players[c].ready).length };
+}
+
 // Chat text: collapse whitespace, drop control chars and invisible bidi/zero-width characters (RTL spoofing), cap the length.
 const cleanChat = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ')
   .replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').trim().slice(0, CHAT_MAX);
@@ -784,6 +825,123 @@ function chatHistoryFor(r, p) {
 }
 
 /* ---------- sockets ---------- */
+/* ---------- Battle Arena rooms (Slice B) ---------- */
+function genBattleCode() { let c; do { c = ''; for (let i = 0; i < 5; i++) c += ALPHABET[Math.floor(Math.random() * ALPHABET.length)]; } while (battleRooms.has(c)); return c; }
+function genBattlePid() { return crypto.randomBytes(8).toString('hex'); }
+function battleCtx(socket) {
+  const code = socket.data.battleCode;
+  const r = code ? battleRooms.get(code) : null;
+  if (!r) return null;
+  const color = socket.data.battleColor;
+  const p = r.players[color];
+  if (!p || p.pid !== socket.data.battlePid || p.socketId !== socket.id) return null;
+  return { r: r, p: p, color: color };
+}
+function leaveBattleCurrent(socket) {
+  const code = socket.data.battleCode;
+  if (!code) return;
+  const r = battleRooms.get(code);
+  if (r) {
+    const color = socket.data.battleColor;
+    const p = r.players[color];
+    if (p && p.socketId === socket.id) {
+      p.connected = false; p.socketId = null;
+      if (!r.started) { delete r.players[color]; r.colors = r.colors.filter((c) => c !== color); if (r.host === color) r.host = r.colors[0] || null; }
+    }
+  }
+  socket.data.battleCode = null; socket.data.battleColor = null; socket.data.battlePid = null;
+  try { socket.leave('battle:' + code); } catch (e) { /* ignore */ }
+}
+function battlePublicState(r) {
+  const players = r.colors.map(function (c) {
+    const p = r.players[c];
+    return p ? { color: c, name: p.name, avatar: p.avatar, ready: p.ready, connected: p.connected } : null;
+  });
+  return { code: r.code, mode: 'battle', players: players, started: r.started, host: r.host, game: r.game ? B.clone(r.game) : null, version: r.version };
+}
+function hasBots(r) { return !!(r && r.colors && r.colors.some(function (c) { return r.players[c] && r.players[c].isBot; })); }
+// If the host leaves, a connected human takes the room so a rematch stays possible.
+function battlePickHost(r) {
+  if (r.host && r.players[r.host] && r.players[r.host].connected) return;
+  const next = (r.colors || []).find(function (c) {
+    const q = r.players[c];
+    return q && q.connected && !q.isBot;
+  });
+  if (next) r.host = next;
+}
+function scheduleBotIfNeeded(r) {
+  if (!r || !r.started || !r.game || r.botRunning) return;
+  if (r.game.winner) return;
+  const color = B.currentColor(r.game);
+  const p = r.players[color];
+  // Bots play at once. A disconnected or idle human is played for, so the
+  // table never freezes waiting for a seat that is not there.
+  const auto = r.autoColor === color;
+  if (!p || (!p.isBot && p.connected && !auto)) return;
+  r.botRunning = true;
+  setTimeout(function () { runBotStep(r, color); }, 700);
+}
+function runBotStep(r, color) {
+  try {
+    if (!r.started || !r.game || B.currentColor(r.game) !== color) { r.botRunning = false; scheduleBotIfNeeded(r); return; }
+    const g = r.game;
+    // The seat came back online, so the auto-pilot stops at once.
+    const seat = r.players[color];
+    if (seat && !seat.isBot && seat.connected && r.autoColor !== color) { r.botRunning = false; return; }
+    const diff = (r.players[color] && r.players[color].difficulty) || 'normal';
+    if (g.turnPhase === 'roll') {
+      // Power-ups are played at the start of the turn, before the roll.
+      if (!g.turnActionUsed) {
+        const pw = B.botChoosePowerup(g, color, diff);
+        if (pw) {
+          try { B.usePowerup(g, color, pw.kind, pw, 'bot-pw-' + g.version); } catch (e) {}
+          broadcastBattle(r);
+          setTimeout(function () { runBotStep(r, color); }, 450);
+          return;
+        }
+      }
+      const roll = crypto.randomInt(1, 7);
+      const res = B.rollDice(g, color, roll, 'bot-roll-' + g.version);
+      if (res.ok) broadcastBattle(r);
+      setTimeout(function () { runBotStep(r, color); }, 500);
+      return;
+    }
+    if (g.turnPhase === 'move') {
+      const piece = B.botChooseMove(g, color, diff);
+      if (piece == null) {
+        B.endTurn(g, color, 'bot-end-' + g.version);
+        broadcastBattle(r);
+        r.botRunning = false;
+        scheduleBotIfNeeded(r);
+        return;
+      }
+      const mv = B.movePiece(g, color, piece, 'bot-move-' + g.version);
+      if (mv.ok) broadcastBattle(r);
+      setTimeout(function () { runBotStep(r, color); }, 500);
+      return;
+    }
+    if (g.turnPhase === 'collect') {
+      try { B.skipCollect(g, color, 'bot-skip-' + g.version); } catch (e) {}
+      broadcastBattle(r);
+      setTimeout(function () { runBotStep(r, color); }, 400);
+      return;
+    }
+    r.botRunning = false;
+    scheduleBotIfNeeded(r);
+  } catch (e) {
+    console.error('bot step error', e);
+    r.botRunning = false;
+  }
+}
+function broadcastBattle(r) {
+  r.version = (r.version || 0) + 1;
+  r.lastActive = Date.now();
+  // Auto-play ends as soon as the turn passes to another colour.
+  if (r.autoColor && r.game && B.currentColor(r.game) !== r.autoColor) r.autoColor = null;
+  io.to('battle:' + r.code).emit('battle:state', battlePublicState(r));
+  scheduleBotIfNeeded(r);
+}
+
 io.on('connection', (socket) => {
   socket.data = { code: null, color: null };
 
@@ -1014,6 +1172,14 @@ io.on('connection', (socket) => {
     cb({ ok: true, metrics: echoMetrics() });
   });
 
+  // Battle Arena scaffold (additive). No game rules yet; events are registered
+  // so the client can probe/extend without changing existing Ludo behaviour.
+  socket.on('battle:ping', (d, cb) => {
+    cb = ack(cb);
+    if (rateLimited(socket, 'battlePing', 60)) return cb({ ok: false, error: 'RATE' });
+    cb({ ok: true, pong: true, version: VERSION });
+  });
+
   socket.on('room:addBot', (d, cb) => {
     cb = ack(cb);
     if (rateLimited(socket, 'addBot', 100)) return cb({ ok: false, error: 'RATE' });
@@ -1221,7 +1387,220 @@ io.on('connection', (socket) => {
     cb({ ok: true, list: chatHistoryFor(c.r, c.p) });
   });
 
+  /* ---------- Battle Arena socket events (Slice B) ---------- */
+  socket.on('battle:create-room', (d, cb) => {
+    cb = ack(cb);
+    if (rateLimited(socket, 'battleCreate', 20)) return cb({ ok: false, error: 'RATE' });
+    const prof = readProfile(d);
+    if (!prof) return cb({ ok: false, error: 'BAD_INPUT' });
+    leaveBattleCurrent(socket);
+    const r = { code: genBattleCode(), players: {}, colors: [], host: null, started: false, game: null, version: 0 };
+    const color = (prof.color && L.COLORS.includes(prof.color)) ? prof.color : L.COLORS[0];
+    const pid = genBattlePid();
+    r.players[color] = { name: prof.name, avatar: prof.avatar, skin: prof.skin, color: color, pid: pid, socketId: socket.id, connected: true, ready: false };
+    r.colors.push(color); r.host = color;
+    battleRooms.set(r.code, r);
+    socket.data.battleCode = r.code; socket.data.battleColor = color; socket.data.battlePid = pid;
+    socket.join('battle:' + r.code);
+    cb({ ok: true, code: r.code, pid: pid, color: color });
+    broadcastBattle(r);
+  });
+
+  socket.on('battle:join-room', (d, cb) => {
+    cb = ack(cb);
+    if (rateLimited(socket, 'battleJoin', 40)) return cb({ ok: false, error: 'RATE' });
+    const prof = readProfile(d);
+    if (!prof) return cb({ ok: false, error: 'BAD_INPUT' });
+    const code = (d && d.code) ? String(d.code).toUpperCase() : '';
+    const r = battleRooms.get(code);
+    if (!r) return cb({ ok: false, error: 'ROOM_NOT_FOUND' });
+    if (r.started) return cb({ ok: false, error: 'ALREADY_STARTED' });
+    if (r.colors.length >= 4) return cb({ ok: false, error: 'ROOM_FULL' });
+    leaveBattleCurrent(socket);
+    let color = prof.color && L.COLORS.includes(prof.color) && !r.players[prof.color] ? prof.color : null;
+    if (!color) color = L.COLORS.find((c) => !r.players[c]);
+    if (!color) return cb({ ok: false, error: 'ROOM_FULL' });
+    const pid = genBattlePid();
+    r.players[color] = { name: prof.name, avatar: prof.avatar, skin: prof.skin, color: color, pid: pid, socketId: socket.id, connected: true, ready: false };
+    r.colors.push(color);
+    socket.data.battleCode = r.code; socket.data.battleColor = color; socket.data.battlePid = pid;
+    socket.join('battle:' + r.code);
+    cb({ ok: true, code: r.code, pid: pid, color: color });
+    broadcastBattle(r);
+  });
+
+  socket.on('battle:rejoin', (d, cb) => {
+    cb = ack(cb);
+    if (rateLimited(socket, 'battleRejoin', 40)) return cb({ ok: false, error: 'RATE' });
+    const code = (d && d.code) ? String(d.code).toUpperCase() : '';
+    const r = battleRooms.get(code);
+    if (!r) return cb({ ok: false, error: 'ROOM_NOT_FOUND' });
+    const pid = d && d.pid;
+    const color = r.colors.find((c) => r.players[c] && r.players[c].pid === pid);
+    if (!color) return cb({ ok: false, error: 'NO_SESSION' });
+    const p = r.players[color];
+    p.connected = true; p.socketId = socket.id;
+    socket.data.battleCode = r.code; socket.data.battleColor = color; socket.data.battlePid = pid;
+    socket.join('battle:' + r.code);
+    cb({ ok: true, code: r.code, pid: pid, color: color });
+    broadcastBattle(r);
+  });
+
+  socket.on('battle:leave-room', (d, cb) => {
+    cb = ack(cb);
+    const ctx = battleCtx(socket);
+    if (!ctx) return cb({ ok: false, error: 'NOT_IN_ROOM' });
+    const { r, p, color } = ctx;
+    if (r.started) {
+      p.connected = false; p.socketId = null;
+      battlePickHost(r);
+    } else {
+      delete r.players[color]; r.colors = r.colors.filter((c) => c !== color);
+      if (r.host === color) r.host = r.colors[0] || null;
+    }
+    socket.data.battleCode = null; socket.data.battleColor = null; socket.data.battlePid = null;
+    socket.leave('battle:' + r.code);
+    if (r.colors.length === 0) battleRooms.delete(r.code);
+    else broadcastBattle(r);
+    cb({ ok: true });
+  });
+
+  socket.on('battle:ready', (d, cb) => {
+    cb = ack(cb);
+    const ctx = battleCtx(socket);
+    if (!ctx) return cb({ ok: false, error: 'NOT_IN_ROOM' });
+    const { r, p } = ctx;
+    if (r.started) return cb({ ok: false, error: 'ALREADY_STARTED' });
+    p.ready = !!(d && d.ready);
+    broadcastBattle(r);
+    cb({ ok: true });
+  });
+
+  socket.on('battle:start', (d, cb) => {
+    cb = ack(cb);
+    const ctx = battleCtx(socket);
+    if (!ctx) return cb({ ok: false, error: 'NOT_IN_ROOM' });
+    const { r, color } = ctx;
+    if (r.host !== color) return cb({ ok: false, error: 'NOT_HOST' });
+    if (r.started) return cb({ ok: false, error: 'ALREADY_STARTED' });
+    if (r.colors.length < 2) return cb({ ok: false, error: 'NOT_ENOUGH_PLAYERS' });
+    if (!r.colors.every((c) => r.players[c].ready)) return cb({ ok: false, error: 'NOT_READY' });
+    r.started = true;
+    r.game = B.newGame(r.colors);
+    broadcastBattle(r);
+    cb({ ok: true });
+  });
+
+  function battleRequire(ctx, cb) {
+    if (!ctx) { if (cb) cb({ ok: false, error: 'NOT_IN_ROOM' }); return null; }
+    if (!ctx.r.started || !ctx.r.game) { if (cb) cb({ ok: false, error: 'NOT_STARTED' }); return null; }
+    if (B.currentColor(ctx.r.game) !== ctx.color) { if (cb) cb({ ok: false, error: 'NOT_YOUR_TURN' }); return null; }
+    return ctx;
+  }
+
+  socket.on('battle:roll-dice', (d, cb) => {
+    cb = ack(cb);
+    const ctx = battleRequire(battleCtx(socket), cb);
+    if (!ctx) return;
+    ctx.r.autoColor = null; // the player is back in control
+    const roll = crypto.randomInt(1, 7);
+    const res = B.rollDice(ctx.r.game, ctx.color, roll, d && d.opId);
+    if (!res.ok) return cb({ ok: false, error: res.error });
+    broadcastBattle(ctx.r);
+    cb({ ok: true, roll: roll });
+  });
+
+  socket.on('battle:move-piece', (d, cb) => {
+    cb = ack(cb);
+    const ctx = battleRequire(battleCtx(socket), cb);
+    if (!ctx) return;
+    ctx.r.autoColor = null;
+    const piece = d && d.piece;
+    const res = B.movePiece(ctx.r.game, ctx.color, piece, d && d.opId);
+    if (!res.ok) return cb({ ok: false, error: res.error });
+    broadcastBattle(ctx.r);
+    cb({ ok: true });
+  });
+
+  socket.on('battle:use-powerup', (d, cb) => {
+    cb = ack(cb);
+    const ctx = battleRequire(battleCtx(socket), cb);
+    if (!ctx) return;
+    ctx.r.autoColor = null;
+    const res = B.usePowerup(ctx.r.game, ctx.color, d && d.kind, d || {}, d && d.opId);
+    if (!res.ok) return cb({ ok: false, error: res.error });
+    broadcastBattle(ctx.r);
+    cb({ ok: true, action: res.action });
+  });
+
+  socket.on('battle:restart', (d, cb) => {
+    cb = ack(cb);
+    const ctx = battleCtx(socket);
+    if (!ctx) return cb({ ok: false, error: 'NOT_IN_ROOM' });
+    const r = ctx.r;
+    if (r.host !== ctx.color) return cb({ ok: false, error: 'NOT_HOST' });
+    if (!r.started || !r.game || !r.game.winner) return cb({ ok: false, error: 'BAD_STATE' });
+    r.game = B.newGame(r.colors);
+    r.botRunning = false;
+    broadcastBattle(r);
+    cb({ ok: true });
+  });
+
+  socket.on('battle:request-state', (d, cb) => {
+    cb = ack(cb);
+    const ctx = battleCtx(socket);
+    if (!ctx) return cb({ ok: false, error: 'NOT_IN_ROOM' });
+    cb({ ok: true, state: battlePublicState(ctx.r) });
+  });
+
+  socket.on('battle:create-bot-match', (d, cb) => {
+    cb = ack(cb);
+    const prof = readProfile(d);
+    if (!prof) return cb({ ok: false, error: 'BAD_INPUT' });
+    const botCount = Math.max(1, Math.min(3, parseInt(d && d.botCount, 10) || 1));
+    const difficulty = (d && ['easy','normal','hard'].indexOf(d.difficulty) >= 0) ? d.difficulty : 'normal';
+    const total = 1 + botCount;
+    if (total > 4) return cb({ ok: false, error: 'BAD_INPUT' });
+    leaveBattleCurrent(socket);
+    const r = { code: genBattleCode(), players: {}, colors: [], host: null, started: true, game: null, version: 0, botRunning: false };
+    const botNames = ['Royal Bot', 'Shadow Bot', 'Golden Bot'];
+    const colors = L.COLORS.slice(0, total);
+    // host color first
+    const hostColor = (prof.color && L.COLORS.includes(prof.color)) ? prof.color : colors[0];
+    // ensure host color included
+    const orderedColors = [hostColor].concat(colors.filter((c) => c !== hostColor).slice(0, total - 1));
+    const pid = genBattlePid();
+    r.players[hostColor] = { name: prof.name, avatar: prof.avatar, skin: prof.skin, color: hostColor, pid: pid, socketId: socket.id, connected: true, ready: true, isBot: false };
+    r.colors.push(hostColor); r.host = hostColor;
+    socket.data.battleCode = r.code; socket.data.battleColor = hostColor; socket.data.battlePid = pid;
+    socket.join('battle:' + r.code);
+    for (let i = 0; i < botCount; i++) {
+      const bc = orderedColors[i + 1];
+      const bpid = genBattlePid();
+      r.players[bc] = { name: botNames[i] || ('Bot ' + (i + 1)), avatar: 0, skin: prof.skin, color: bc, pid: bpid, socketId: null, connected: true, ready: true, isBot: true, difficulty: difficulty };
+      r.colors.push(bc);
+    }
+    r.game = B.newGame(orderedColors);
+    battleRooms.set(r.code, r);
+    cb({ ok: true, code: r.code, pid: pid, color: hostColor });
+    broadcastBattle(r);
+  });
+
   socket.on('disconnect', () => {
+    // Battle Arena disconnect handling
+    const bcode = socket.data.battleCode;
+    const br = bcode ? battleRooms.get(bcode) : null;
+    if (br) {
+      const bcolor = socket.data.battleColor;
+      const bp = br.players[bcolor];
+      if (bp && bp.socketId === socket.id) {
+        bp.connected = false; bp.socketId = null;
+        battlePickHost(br);
+        if (br.started && br.game) { /* keep state */ }
+        if (!br.started) { /* keep seat for rejoin */ }
+        broadcastBattle(br);
+      }
+    }
     const c = ctxOf(socket);
     if (!c) return;
     const { r, p } = c;
@@ -1239,6 +1618,34 @@ io.on('connection', (socket) => {
     }
   });
 });
+
+// Battle rooms keep no timer. This watchdog plays for a disconnected seat so a
+// match can never freeze, and drops rooms that nobody is using.
+const BATTLE_AUTO_MS = FAST ? 100 : 7000;
+const BATTLE_IDLE_MS = FAST ? 500 : 30000; // a present player who stops acting
+const BATTLE_DROP_MS = FAST ? 3000 : 5 * 60 * 1000;
+const battleWatch = setInterval(() => {
+  const now = Date.now();
+  battleRooms.forEach((r) => {
+    const anyone = (r.colors || []).some((c) => r.players[c] && r.players[c].connected);
+    const idle = now - (r.lastActive || 0);
+    if (!anyone && idle > BATTLE_DROP_MS) { battleRooms.delete(r.code); return; }
+    if (!r.started || !r.game || r.game.winner) return;
+    const color = B.currentColor(r.game);
+    const p = r.players[color];
+    if (!p || p.isBot || r.botRunning) return;
+    if (!p.connected) {
+      if (idle > BATTLE_AUTO_MS) scheduleBotIfNeeded(r);
+      return;
+    }
+    // Present but idle: play for the seat so one person cannot stall the table.
+    if (idle > BATTLE_IDLE_MS) {
+      r.autoColor = color;
+      scheduleBotIfNeeded(r);
+    }
+  });
+}, 2000);
+if (battleWatch.unref) battleWatch.unref();
 
 // Remove abandoned rooms.
 const roomPrune = setInterval(() => {

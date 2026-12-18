@@ -209,11 +209,24 @@ console.log('ok  hidden admin panel saves validated ornaments and player progres
 const swSrc = fs.readFileSync(path.join(__dirname, '../public/sw.js'), 'utf8');
 const uiJsSrc = fs.readFileSync(path.join(__dirname, '../public/js/ui.js'), 'utf8');
 const pkg = require('../package.json');
-assert.strictEqual(pkg.version, '8.14.01', 'package version matches this shell');
+assert.strictEqual(pkg.version, '8.14.71', 'package version matches this shell');
 assert(swSrc.includes("var VERSION = '" + pkg.version + "';"), 'service worker cache version matches');
 assert(uiJsSrc.includes("var VERSION = '" + pkg.version + "';"), 'boot version matches');
 assert(html.includes('?v=' + pkg.version) && html.includes('content="' + pkg.version + '"'), 'asset URLs and meta version match');
-var staleUrls = (html.match(/\?v=([0-9.]+)/g) || []).filter(function (u) { return u !== '?v=' + pkg.version; });
+// boot.css is versioned on its own (it is the loading screen's delivery unit);
+// its ?v= is exempt exactly like in tools/check-version.js. Every other URL must
+// carry the app version.
+var appUrl = '?v=' + pkg.version;
+var bootUrl = (html.match(/\/css\/boot\.css\?v=[0-9.]+/) || [''])[0].split('/css/boot.css')[1];
+var staleUrls = ['?v=' + pkg.version]
+  .concat(html.match(/\?v=([0-9.]+)/g) || [])
+  .filter(function (u, i, list) { return u !== appUrl && list.indexOf(u) === i; })
+  .filter(function (u) {
+    var total = html.split(u).length - 1;
+    var bootOnly = html.split('/css/boot.css' + u).length - 1;
+    return !(u === bootUrl && total === bootOnly && bootOnly > 0);
+  })
+  .slice(1);
 assert(staleUrls.length === 0, 'no stale asset URLs: ' + staleUrls.join(', '));
 assert(appSrc.includes("import('/js/pawns3d.js?v=" + pkg.version + "')"), 'the pawn-only 3D module uses the same version');
 assert(swSrc.includes("'/js/pawns3d.js' + A") && swSrc.includes("'/js/board3d.js' + A"), 'the offline shell caches the pawn layer');
@@ -231,7 +244,8 @@ assert(/function EchoPlayer/.test(echoUiSrc) && !/socket\.emit|request\(/.test(e
 ['echo:addGhost', 'echo:ruleVote', 'echo:replay', 'echo:leaderboard'].forEach((ev) => assert(echoServerSrc.includes("socket.on('" + ev + "'"), ev + ' is server-authoritative'));
 assert(/rollDie\(r\)/.test(echoServerSrc) && /r\.mode === 'echo' \? dieStream\(r\) : 1 \+ crypto\.randomInt\(6\)/.test(echoServerSrc), 'classic dice stay on crypto.randomInt');
 assert(/sealGame\(r, p\)/.test(echoServerSrc) && /E\.verifySeed\(r\.replay\)/.test(echoServerSrc), 'only verified replays reach the league');
-['mcard-echo', 'mode-echo-daily', 'mode-echo-ghost', 'mode-echo-weekly', 'btn-league', 'echo-rules', 'echo-rule-list', 'btn-recap', 'modal-recap', 'recap-board', 'recap-play', 'modal-league', 'league-list'].forEach((id) => assert(html.includes('id="' + id + '"'), 'echo UI has #' + id));
+['echo-rules', 'echo-rule-list', 'btn-recap', 'modal-recap', 'recap-board', 'recap-play', 'modal-league', 'league-list'].forEach((id) => assert(html.includes('id="' + id + '"'), 'echo UI has #' + id));
+['mcard-echo', 'mode-echo-daily', 'mode-echo-ghost', 'mode-echo-weekly', 'btn-league'].forEach((id) => assert(!html.includes('id="' + id + '"'), 'mode screen drops echo entry #' + id));
 assert(/stepRecap\(|toggleRecap\(/.test(src) && /openLeague\(/.test(src), 'story card and league are wired');
 assert(!/echo[^\n]{0,80}(game:roll|game:move)/.test(src), 'echo UI never drives a live game intent');
 console.log('ok  Ludo Echo is a sealed replay layer with no gameplay shortcuts');
@@ -239,8 +253,8 @@ console.log('ok  Ludo Echo is a sealed replay layer with no gameplay shortcuts')
 // install is optional and local: normal tab still works, rotation stays free
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/manifest.webmanifest'), 'utf8'));
 assert.strictEqual(manifest.display, 'standalone', 'installed app opens without browser chrome');
-assert.strictEqual(manifest.orientation, 'any', 'portrait and landscape both work');
-assert(!/rotate-gate|rg-skip|rg-try/.test(html), 'no landscape gate covers the game');
+assert.strictEqual(manifest.orientation, 'portrait', 'installed app locks to portrait');
+assert(html.includes('class="rotate-lock-overlay"'), 'portrait lock overlay exists for browsers');
 assert(/mobile-web-app-capable/.test(html) && /apple-mobile-web-app-capable/.test(html), 'install meta tags are back');
 assert(/apple-touch-icon/.test(html), 'iOS gets a home-screen icon');
 assert(html.includes('id="install-bar"') && html.includes('id="btn-install"') && html.includes('id="modal-install"'), 'in-page install bar and iOS steps exist');

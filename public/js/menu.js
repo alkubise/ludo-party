@@ -13,7 +13,6 @@
   var observer = null;
 
   function $(sel) { return document.querySelector(sel); }
-  function money(n) { return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
   function readProfile() {
     try { return JSON.parse(localStorage.getItem('ludo.profile')) || {}; } catch (e) { return {}; }
@@ -31,7 +30,7 @@
 
   /* ---------------- daily quests (reset every local day) ---------------- */
   var QUESTS = [
-    { id: 'games', goal: 3, coins: 30, icon: 'chest', name: 'qGames' },
+    { id: 'games', goal: 3, coins: 30, icon: 'wrapped_gift', name: 'qGames' },
     { id: 'caps', goal: 5, coins: 25, icon: 'trophy', name: 'qCaps' },
     { id: 'wins', goal: 2, coins: 40, icon: 'crown', name: 'qWins' }
   ];
@@ -74,7 +73,7 @@
       var cur = dev ? d.goal : Math.min(d.goal, q[d.id] || 0), done = dev || q.done.indexOf(d.id) >= 0;
       var card = document.createElement('div');
       card.className = 'rew-card quest' + (done ? ' done' : '');
-      card.innerHTML = '<span class="rew-ic"><img src="/assets/icons/' + d.icon + '.png" alt=""></span>' +
+      card.innerHTML = '<span class="rew-ic"><img src="/assets/icons/with/' + d.icon + '.svg" alt=""></span>' +
         '<span class="rew-body"><span class="rew-name"></span><span class="n-bar"><i></i></span><span class="rew-val"></span></span>';
       card.querySelector('.rew-name').textContent = window.I18N ? window.I18N.t(d.name, { n: d.goal }) : d.name;
       card.querySelector('.n-bar > i').style.width = Math.round(cur / d.goal * 100) + '%';
@@ -90,9 +89,7 @@
     if (lvl) lvl.textContent = String(levelOf(p));
     var xp = $('#menu-xp');
     if (xp) xp.style.width = isDev(p) ? '100%' : Math.round(((p.games || 0) % LV_STEP) / LV_STEP * 100) + '%';
-    var coins = $('#menu-coins'), gems = $('#menu-gems'), badge = $('#dev-badge');
-    if (coins) coins.textContent = money(coinsOf(p));
-    if (gems) gems.textContent = String(gemsOf(p));
+    var badge = $('#dev-badge');
     var worn = $('#menu-title');
     if (worn) {
       var id = titleOf(p);
@@ -104,6 +101,7 @@
       badge.classList.toggle('admin', isAdmin(p));
       if (isDev(p)) badge.textContent = window.I18N ? window.I18N.t(isAdmin(p) ? 'admin' : 'developer') : (isAdmin(p) ? 'مدير' : 'مطوّر');
     }
+    if (window.syncHeader) window.syncHeader();
   }
 
   /* ---------------- rewards ---------------- */
@@ -111,9 +109,9 @@
     { name: 'أول فوز', icon: 'trophy', goal: 1, get: function (p) { return p.wins || 0; } },
     { name: 'خمسة انتصارات', icon: 'crown', goal: 5, get: function (p) { return p.wins || 0; } },
     { name: 'عشرون انتصاراً', icon: 'coin', goal: 20, get: function (p) { return p.wins || 0; } },
-    { name: 'عشر مباريات', icon: 'pawn', goal: 10, get: function (p) { return p.games || 0; } },
+    { name: 'عشر مباريات', icon: 'game_die', goal: 10, get: function (p) { return p.games || 0; } },
     { name: 'خمسون مباراة', icon: 'bell', goal: 50, get: function (p) { return p.games || 0; } },
-    { name: 'المستوى الخامس', icon: 'chest', goal: 5, get: function (p) { return levelOf(p); } }
+    { name: 'المستوى الخامس', icon: 'wrapped_gift', goal: 5, get: function (p) { return levelOf(p); } }
   ];
 
   function buildRewards() {
@@ -126,7 +124,7 @@
       var done = cur >= a.goal;
       var card = document.createElement('div');
       card.className = 'rew-card' + (done ? ' done' : '');
-      card.innerHTML = '<span class="rew-ic"><img src="/assets/icons/' + a.icon + '.png" alt=""></span>' +
+      card.innerHTML = '<span class="rew-ic"><img src="/assets/icons/with/' + a.icon + '.svg" alt=""></span>' +
         '<span class="rew-body"><span class="rew-name"></span><span class="n-bar"><i></i></span><span class="rew-val"></span></span>';
       card.querySelector('.rew-name').textContent = a.name;
       card.querySelector('.n-bar > i').style.width = Math.round(cur / a.goal * 100) + '%';

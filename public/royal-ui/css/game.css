@@ -1,0 +1,88 @@
+/* Royal UI Engine — in-game HUD (Phase 3)
+   Chrome only. Does not touch the board, pods layout, dice cube or game logic. */
+#app #screen-game {
+  background: var(--ru-burgundy-grad);
+}
+#app #screen-game .game-bar {
+  background: linear-gradient(180deg, rgba(49, 9, 20, .95), rgba(24, 9, 13, .98));
+  border-bottom: 1px solid var(--ru-gold-antique);
+  box-shadow: var(--ru-shadow-md);
+}
+#app #screen-game .game-logo b {
+  color: var(--ru-gold-polished);
+}
+#app #screen-game .game-logo i {
+  color: var(--ru-muted);
+}
+#app #screen-game .code-pill {
+  background: rgba(24, 9, 13, .7);
+  border: 1px solid var(--ru-gold-antique);
+  color: var(--ru-champagne);
+}
+#app #screen-game .code-pill:hover {
+  border-color: var(--ru-gold-polished);
+}
+#app #screen-game #g-code-text {
+  color: var(--ru-gold-polished);
+  font-weight: 700;
+}
+#app #screen-game .gp-count {
+  color: var(--ru-muted);
+}
+#app #screen-game .gp-count b {
+  color: var(--ru-champagne);
+}
+#app #screen-game .bar-right .btn.icon {
+  background: rgba(24, 9, 13, .55);
+  border: 1px solid rgba(183, 122, 36, .35);
+  color: var(--ru-gold-polished);
+}
+#app #screen-game .dock {
+  background: linear-gradient(180deg, rgba(49, 9, 20, .92), rgba(24, 9, 13, .98));
+  border-top: 1px solid var(--ru-gold-antique);
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, .4);
+}
+#app #screen-game .dock-labelled,
+#app #screen-game .dock .n-icon {
+  background: rgba(24, 9, 13, .6);
+  border: 1px solid rgba(183, 122, 36, .35);
+  color: var(--ru-champagne);
+}
+#app #screen-game .dock-labelled:hover,
+#app #screen-game .dock .n-icon:hover {
+  border-color: var(--ru-gold-polished);
+}
+#app #screen-game .dice-well {
+  border: 1px solid var(--ru-gold-antique);
+  box-shadow: var(--ru-glow-gold);
+}
+#app #screen-game .status {
+  color: var(--ru-champagne);
+}
+#app #screen-game .btn.roll,
+#app #screen-game .btn.primary.roll {
+  background: var(--ru-gold-grad);
+  color: var(--ru-velvet-dark);
+  border: 1px solid var(--ru-gold-antique);
+  box-shadow: var(--ru-shadow-md), var(--ru-glow-gold);
+}
+#app #screen-game .chip {
+  background: rgba(24, 9, 13, .75);
+  border: 1px solid rgba(183, 122, 36, .35);
+}
+#app #screen-game .chip.active {
+  border-color: var(--ru-gold-polished);
+  box-shadow: var(--ru-glow-gold);
+}
+#app #screen-game .chip-name {
+  color: var(--ru-champagne);
+}
+#app #screen-game .chip-state {
+  color: var(--ru-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app #screen-game .chip.active {
+    animation: none;
+  }
+}

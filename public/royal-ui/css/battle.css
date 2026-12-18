@@ -1,0 +1,89 @@
+/* Royal UI Engine — Battle Arena chrome.
+   Scoped to the battle page. No selector here touches the SVG board, its
+   groups, its coordinate mapping, the dice roll handler or the turn logic. */
+body[data-ru-mode="battle"] #screen-game .game-bar {
+  background: linear-gradient(180deg, var(--ru-burgundy), var(--ru-velvet-dark));
+  border-bottom: 1px solid var(--ru-gold-antique);
+  color: var(--ru-champagne);
+}
+body[data-ru-mode="battle"] #screen-game .game-logo .gl-word b {
+  color: var(--ru-gold-polished);
+}
+body[data-ru-mode="battle"] #screen-game .game-logo .gl-word i {
+  color: var(--ru-muted);
+}
+body[data-ru-mode="battle"] #g-code {
+  background: rgba(24, 9, 13, .72);
+  border: 1px solid var(--ru-gold-antique);
+  border-radius: var(--ru-radius-pill);
+  color: var(--ru-gold-polished);
+  min-height: var(--ru-touch-min);
+}
+body[data-ru-mode="battle"] #g-count {
+  color: var(--ru-champagne);
+}
+body[data-ru-mode="battle"] #screen-game .bar-right .btn.icon,
+body[data-ru-mode="battle"] #screen-game .dock-side .btn.icon,
+body[data-ru-mode="battle"] #screen-game .dock-labelled {
+  background: rgba(24, 9, 13, .6);
+  border: 1px solid rgba(183, 122, 36, .45);
+  color: var(--ru-gold-polished);
+  border-radius: var(--ru-radius-md);
+}
+body[data-ru-mode="battle"] #screen-game .dock {
+  background: linear-gradient(180deg, var(--ru-velvet-dark), var(--ru-burgundy));
+  border-top: 1px solid var(--ru-gold-antique);
+}
+body[data-ru-mode="battle"] #screen-game .dice-well {
+  background: radial-gradient(circle at 50% 40%, var(--ru-ruby), var(--ru-velvet-dark) 72%);
+  border: 1px solid rgba(183, 122, 36, .5);
+}
+body[data-ru-mode="battle"] #screen-game .btn.roll {
+  background: var(--ru-gold-grad);
+  border: 1px solid var(--ru-gold-antique);
+  color: var(--ru-velvet-dark);
+  border-radius: var(--ru-radius-pill);
+  min-height: var(--ru-touch-min);
+}
+body[data-ru-mode="battle"] #screen-game .status {
+  color: var(--ru-champagne);
+}
+body[data-ru-mode="battle"] #screen-game [data-ru-active="true"] {
+  box-shadow: inset 0 0 0 2px var(--ru-gold-polished), 0 0 12px rgba(245, 212, 124, .28);
+}
+
+/* Power-up bar is part of the Battle HUD chrome, not the board. */
+body[data-ru-mode="battle"] #pu-bar {
+  background: rgba(24, 9, 13, .86);
+  border: 1px solid var(--ru-gold-antique);
+  border-radius: var(--ru-radius-lg);
+}
+body[data-ru-mode="battle"] #pu-bar button {
+  background: rgba(104, 15, 37, .7);
+  border: 1px solid var(--ru-gold-antique);
+  color: var(--ru-champagne);
+  border-radius: var(--ru-radius-md);
+  min-width: var(--ru-touch-min);
+  min-height: var(--ru-touch-min);
+}
+
+/* Lobby shell on the battle page. */
+body[data-ru-mode="battle"] #screen-lobby .card,
+body[data-ru-mode="battle"] #ba-bot-modal {
+  background: linear-gradient(180deg, rgba(49, 9, 20, .96), rgba(24, 9, 13, .99));
+  border: 1px solid var(--ru-gold-antique);
+  color: var(--ru-champagne);
+  border-radius: var(--ru-radius-lg);
+}
+body[data-ru-mode="battle"] #screen-lobby .slot[data-ru-active="true"] {
+  border-color: var(--ru-gold-polished);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-ru-mode="battle"] #screen-game *,
+  body[data-ru-mode="battle"] #screen-game *::before,
+  body[data-ru-mode="battle"] #screen-game *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

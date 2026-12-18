@@ -1,0 +1,158 @@
+/* Royal UI Engine — lobby & rooms (Phase 4) */
+#app #screen-lobby {
+  background: var(--ru-burgundy-grad);
+}
+#app #screen-lobby .bar {
+  background: linear-gradient(180deg, rgba(49, 9, 20, .95), rgba(24, 9, 13, .98));
+  border-bottom: 1px solid var(--ru-gold-antique);
+}
+#app #screen-lobby h2 {
+  color: var(--ru-gold-polished);
+}
+#app #screen-lobby .card {
+  background: rgba(24, 9, 13, .75);
+  border: 1px solid rgba(183, 122, 36, .35);
+  color: var(--ru-champagne);
+}
+#app #screen-lobby .card.code-card {
+  background: linear-gradient(180deg, rgba(49, 9, 20, .9), rgba(24, 9, 13, .98));
+  border: 1px solid var(--ru-gold-antique);
+}
+#app #screen-lobby .room-code {
+  color: var(--ru-gold-polished);
+  font-weight: 800;
+}
+#app #screen-lobby .slot {
+  background: rgba(24, 9, 13, .6);
+  border: 1px solid rgba(183, 122, 36, .25);
+}
+#app #screen-lobby .slot.me {
+  border-color: var(--ru-gold-polished);
+  box-shadow: var(--ru-glow-gold);
+}
+#app #screen-lobby .btn-ready,
+#app #screen-lobby .btn.primary {
+  background: var(--ru-gold-grad);
+  color: var(--ru-velvet-dark);
+}
+#app #screen-lobby .btn.secondary {
+  background: rgba(24, 9, 13, .7);
+  border: 1px solid var(--ru-gold-antique);
+  color: var(--ru-champagne);
+}
+
+/* ---- Phase 2: shell polish ---------------------------------------------
+   Scoped !important overrides for the legacy theme sheets. No sizing or
+   positioning properties — the room flow and controls stay byte-identical. */
+html body #app #screen-create .form-body .card,
+html body #app #screen-join .form-body .card {
+  background: linear-gradient(160deg, rgba(49, 9, 20, .94), rgba(24, 9, 13, .98)) !important;
+  border-color: rgba(183, 122, 36, .55) !important;
+  box-shadow: inset 0 1px 0 rgba(245, 212, 124, .18),
+              0 12px 26px rgba(0, 0, 0, .4) !important;
+  color: var(--ru-champagne) !important;
+}
+html body #app #screen-create .name-input,
+html body #app #screen-join .name-input {
+  background: rgba(24, 9, 13, .72) !important;
+  border-color: rgba(183, 122, 36, .45) !important;
+  color: var(--ru-champagne) !important;
+}
+html body #app #screen-create .color-dot.sel,
+html body #app #screen-lobby .color-dot.sel {
+  box-shadow: 0 0 0 2px var(--ru-gold-polished),
+              0 0 12px rgba(245, 212, 124, .35) !important;
+}
+html body #app #screen-create .btn.primary,
+html body #app #screen-lobby .btn.primary,
+html body #app #screen-lobby .btn-ready {
+  background: var(--ru-gold-grad) !important;
+  border-color: var(--ru-gold-antique) !important;
+  color: var(--ru-velvet-dark) !important;
+}
+html body #app #screen-lobby .card,
+html body #app #screen-lobby .card.code-card {
+  background: linear-gradient(180deg, rgba(49, 9, 20, .94), rgba(24, 9, 13, .98)) !important;
+  border-color: rgba(183, 122, 36, .55) !important;
+  box-shadow: inset 0 1px 0 rgba(245, 212, 124, .18),
+              0 12px 26px rgba(0, 0, 0, .4) !important;
+  color: var(--ru-champagne) !important;
+}
+html body #app #screen-lobby .room-code {
+  background: rgba(24, 9, 13, .78) !important;
+  border-color: rgba(183, 122, 36, .5) !important;
+  color: var(--ru-gold-polished) !important;
+}
+html body #app #screen-lobby .slot {
+  border-color: rgba(183, 122, 36, .32) !important;
+}
+html body #app #screen-lobby .slot.me {
+  border-color: var(--ru-gold-polished) !important;
+  box-shadow: inset 0 0 0 1px rgba(245, 212, 124, .4),
+              var(--ru-glow-gold) !important;
+}
+html body #app #screen-lobby .btn.secondary {
+  background: rgba(24, 9, 13, .75) !important;
+  border-color: rgba(183, 122, 36, .5) !important;
+  color: var(--ru-champagne) !important;
+}
+html body #app #screen-lobby .switch {
+  border-color: rgba(183, 122, 36, .5) !important;
+}
+
+/* ---- Lobby redesign: clean zones + match-settings bottom sheet ---------- */
+#app #screen-lobby .lobby-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  #app #screen-lobby .lobby-top {
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  }
+}
+#app #screen-lobby .lobby-settings-scrim {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(8, 2, 6, .62);
+  backdrop-filter: blur(2px);
+}
+#app #screen-lobby .lobby-settings-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 61;
+  max-height: 78vh; overflow-y: auto;
+  padding: 10px 16px 22px;
+  background: linear-gradient(180deg, rgba(49, 9, 20, .97), rgba(24, 9, 13, .995));
+  border-top: 1px solid var(--ru-gold-antique);
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -16px 48px rgba(0, 0, 0, .55);
+  color: var(--ru-champagne);
+}
+#app #screen-lobby .lobby-settings-sheet .sheet-handle {
+  width: 42px; height: 4px; border-radius: 2px;
+  margin: 0 auto 10px;
+  background: rgba(245, 212, 124, .45);
+}
+#app #screen-lobby .lobby-settings-sheet .sheet-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+#app #screen-lobby .lobby-settings-sheet .sheet-head h3 {
+  margin: 0; color: var(--ru-gold-polished);
+  font-size: 1.05rem; letter-spacing: .02em;
+}
+#app #screen-lobby .lobby-settings-sheet .sheet-body {
+  display: flex; flex-direction: column; gap: 10px;
+}
+#app #screen-lobby .lobby-settings-sheet .bench-actions {
+  display: flex; gap: 8px;
+}
+#app #screen-lobby .lobby-settings-sheet .bench-actions .btn { flex: 1 1 0; }
+#app #screen-lobby .lobby-settings-sheet .lobby-color-field { margin: 0; }
+#app #screen-lobby .lobby-settings-sheet .room-rules { margin: 0; }
+#app #screen-lobby .lobby-settings-sheet .echo-rules { margin: 0; }
+#app #screen-lobby .lobby-settings-sheet .btn.secondary.sm { min-height: 40px; }
+#app #screen-lobby .lobby-actions {
+  position: sticky; bottom: 0; z-index: 5;
+  padding: 8px 0 4px;
+  background: linear-gradient(180deg, transparent, rgba(24, 9, 13, .85));
+}
+#app #screen-lobby .lobby-actions .btn.xl { min-height: 48px; }

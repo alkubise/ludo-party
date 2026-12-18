@@ -1,24 +1,54 @@
 /* ---------------------------------------------------------------------------
    OWNERSHIP MAP (Phase 1) — boot overlay only.
-   Owns: #boot, #boot-fill, #boot-status, #boot-version; top layer (z 9000).
+   Owns: #boot, #boot-fill, #boot-fillbar, #boot-status, #boot-pct,
+   #boot-version; top layer (z 9000).
    Do not change its stacking order: nothing may cover the boot screen.
+   Every rule is scoped under #boot (or :is(#boot, #boot *) for anything that
+   collides with reference.css / neon.css), so it outranks the legacy boot
+   rules by specificity and needs no !important.
    --------------------------------------------------------------------------- */
 
 /* ==========================================================================
-   Ludo Party — boot (loading) screen
+   Ludo Party — boot (loading) screen · ROYAL THEATER
+   Art direction: a framed theatre where the crown tops a medallion logo, the
+   dice rides over the wordmark, four tokens face the player across the table,
+   and progress + load steps + build line sit on the apron below.
+
+   Sizing — #boot sets --boot-u (its own unit: 1vh normally, container width
+   based in landscape) and --shell (wordmark size). Every block is sized in
+   --boot-u so the whole composition scales as one picture.
+   The screen is theme-locked to the royal velvet identity: it is a brand
+   moment, not a themed surface.
+   Art: CSS/SVG drawn in-house; step glyphs are Lucide (ISC/MIT) — CREDITS.md.
    ========================================================================== */
 
-/* ---------------- loading screen ---------------- */
 #boot {
+  --boot-u: 1vh;
+  --boot-v: 1vh;
+  --shell: clamp(1.5rem, calc(var(--boot-v, 1vh) * 6.4), 3.6rem);
+  --rb: clamp(.78rem, calc(var(--boot-v, 1vh) * 1.35), 1.06rem);
+  --rbw: clamp(250px, 92vw, min(760px, calc(var(--boot-v, 1vh) * 640)));
+  --rb-A: 12px;
+  --rb-gold: #f6cf72;
+  --rb-gold-hi: #fff3c6;
+  --rb-gold-lo: #a8721f;
+
   position: fixed;
   inset: 0;
   z-index: 9000;
   display: grid;
-  grid-template-rows: 1fr auto;
   justify-items: center;
-  background: var(--bg-texture);
+  align-items: center;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+           max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background:
+    radial-gradient(ellipse 70% 46% at 50% 40%, rgba(124, 24, 62, .4), transparent 72%),
+    radial-gradient(ellipse 120% 80% at 50% 0%, #4a0d22 0%, #2b0713 46%, #13040a 100%);
+  color: #fff3d9;
+  font-family: var(--font-display), system-ui, sans-serif;
   overflow: hidden;
   opacity: 1;
+  isolation: isolate;
   transition: opacity .6s var(--ease-out), visibility .6s;
 }
 
@@ -28,110 +58,877 @@
   pointer-events: none;
 }
 
-.boot-scene {
-  position: absolute;
-  inset: -3%;
-  background: var(--bg-texture);
-}
-
+/* Beam over the header, and two audience lanterns beside the table. */
 #boot::before {
-  content: none;
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 46% 30% at 50% 16%, rgba(255, 214, 128, .2), transparent 70%),
+    radial-gradient(circle 5px at 16% 60%, #ffe2a3, transparent 70%),
+    radial-gradient(circle 5px at 84% 60%, #ffe2a3, transparent 70%),
+    radial-gradient(circle 90px at 16% 60%, rgba(255, 196, 104, .26), transparent 70%),
+    radial-gradient(circle 90px at 84% 60%, rgba(255, 196, 104, .26), transparent 70%);
+  pointer-events: none;
+  z-index: -1;
 }
 
+/* ---------------- the frame ---------------- */
+/* The only gold frame on the screen: inner panels use hairlines, so the
+   velvet frame stays the strongest line. */
 .boot-inner {
   position: relative;
-  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  max-width: 1180px;
+  max-height: 1500px;
+  padding: clamp(12px, calc(var(--boot-v, 1vh) * 2.6), 26px);
+  border-radius: clamp(16px, 2.6vmin, 30px);
+  background:
+    linear-gradient(180deg, rgba(255, 236, 200, .07), rgba(255, 236, 200, 0) 26%, rgba(var(--rb-ink), .18)),
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(132, 24, 62, .55), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 104%, rgba(var(--rb-ink), .5), transparent 70%),
+    linear-gradient(180deg, #4a0e20 0%, #3a0a19 46%, #230510 100%);
+  box-shadow:
+    0 0 0 1px rgba(var(--rb-ink), .6),
+    0 0 0 2px rgba(246, 207, 114, .9),
+    0 0 0 3px #2a0714,
+    0 0 0 4px rgba(176, 122, 38, .7),
+    0 26px 70px rgba(var(--rb-ink), .6),
+    inset 0 0 100px rgba(var(--rb-ink), .5);
+  animation: bootFrameIn .7s var(--ease-back) both;
+}
+
+.boot-inner::before {
+  content: '';
+  position: absolute;
+  inset: clamp(8px, .9vmin, 12px);
+  border: 1px solid rgba(246, 207, 114, .26);
+  border-radius: clamp(10px, 1.8vmin, 22px);
+  pointer-events: none;
+}
+
+/* ---------------- the play ---------------- */
+.boot-stage {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+/* ---------------- curtains + festoon ---------------- */
+.boot-curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 15%;
+  max-width: 180px;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+}
+
+.boot-curtain--l { left: 0; border-radius: 18px 0 0 18px; }
+.boot-curtain--r { right: 0; border-radius: 0 18px 18px 0; }
+
+.boot-curtain--l::before,
+.boot-curtain--r::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .06) 0 3px, transparent 3px 11px),
+    repeating-linear-gradient(90deg, #6a0f22 0 8px, #a11f37 15px, #7d1428 22px, #560b1a 26px);
+  /* gather the bottom of the drape into a tie-back */
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 78% 88%, 50% 100%, 22% 88%, 0 62%);
+}
+
+/* Gold fringe hem on the drapes. */
+.boot-curtain--l::after,
+.boot-curtain--r::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(16px, 2.4vmin, 24px);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(var(--rb-ink), .35) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, #e3b45c, #a06821 55%, #6d420f);
+  box-shadow: inset 0 1px 0 rgba(255, 243, 198, .8);
+}
+
+/* Swag across the top: shallow garland with a gold scalloped fringe. */
+.boot-curtain.swag {
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: auto;
+  width: 100%;
+  max-width: none;
+  height: clamp(14px, 2.6vmin, 28px);
+  z-index: 4;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+
+.boot-curtain.swag::before { content: none; }
+
+.boot-curtain.swag::after {
+  inset: 0;
+  height: auto;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(90deg, rgba(var(--rb-ink), .28) 0 2px, transparent 2px 6px),
+    linear-gradient(180deg, #eac06a, #b0782a 55%, #6d420f);
+  box-shadow: inset 0 1px 0 rgba(255, 243, 198, .75), 0 3px 8px rgba(var(--rb-ink), .4);
+}
+
+/* ---------------- logo lockup ---------------- */
+.boot-logo {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
-  padding: 20px;
-  text-align: center;
-  animation: bootIn .7s var(--ease-back) both;
+  padding-top: clamp(2px, calc(var(--boot-v, 1vh) * 1.2), 10px);
 }
 
-@keyframes bootIn {
-  from { opacity: 0; transform: translateY(18px) scale(.96); }
-  to { opacity: 1; transform: none; }
-}
-
-.boot-logo {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 26px 12px 18px;
-  border: 3px solid var(--gold-1);
-  border-radius: var(--r-lg);
-  background: linear-gradient(180deg, var(--g1), var(--g2) 58%, var(--g4));
-  box-shadow: 0 20px 44px rgba(1, 7, 16, .2), inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -4px 0 rgba(111, 74, 6, .28);
-}
-
-.boot-dice { display: block; line-height: 0; }
-.boot-dice svg {
-  width: clamp(58px, 7.6vw, 92px);
+.boot-crown {
+  width: calc(2.7 * var(--shell));
   height: auto;
-  transform: rotate(-8deg);
-  filter: drop-shadow(0 10px 16px rgba(1, 7, 16, .5));
+  margin-bottom: -.05em;
+  transform: translateY(calc(.1 * var(--shell)));
+  filter: drop-shadow(0 3px 0 #5a3608) drop-shadow(0 0 12px rgba(255, 206, 110, .75));
+  overflow: visible;
 }
 
-.boot-word { text-align: start; }
+.boot-medal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(4.8 * var(--shell));
+  min-width: 176px;
+  aspect-ratio: 1.3;
+}
+
+.boot-medal-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50% / 50%;
+  background: conic-gradient(from 200deg, #b07a26, #ffe7a3 18%, #c58a2d 34%, #f6d582 50%, #a8721f 68%, #ffe7a3 84%, #b07a26);
+  box-shadow: 0 0 0 1px rgba(255, 243, 198, .35), 0 10px 26px rgba(var(--rb-ink), .55);
+}
+
+.boot-medal-disc {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50% / 50%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 38%, rgba(255, 205, 130, .22), transparent 70%),
+    radial-gradient(ellipse 90% 80% at 50% 50%, #5a0c1f, #3a0614 70%, #2a0410);
+  box-shadow: inset 0 0 30px rgba(var(--rb-ink), .65);
+}
+
+/* The dice rides on the top-left of the medallion, like the art direction. */
+.boot-scene {
+  position: absolute;
+  left: 4%;
+  top: -4%;
+  width: 42%;
+  aspect-ratio: 1;
+  z-index: 2;
+  transform-origin: 50% 60%;
+  animation: bootDiceFloat 4.6s var(--ease-out) infinite;
+}
+
+.boot-scene::after { content: none; }
+
+.boot-scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 calc(var(--boot-v, 1vh) * 1.2) calc(var(--boot-v, 1vh) * 1) rgba(var(--rb-ink), .55));
+}
+
+.boot-word {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* The wordmark lives INSIDE the medallion: cap it at the disc width and drop
+     the size to whatever fits, so the Latin lockup (much wider than the
+     Arabic one) never spills over the ring. */
+  max-width: calc(4.9 * var(--shell));
+  margin-top: -.55em;
+  line-height: 1;
+}
+
 .boot-word b {
   display: block;
-  font-size: clamp(1.7rem, 3.6vw, 2.9rem);
-  font-weight: 900;
-  line-height: 1;
-  color: var(--ink-0);
+  font-family: var(--font-display), 'Segoe UI', system-ui, sans-serif;
+  max-width: 100%;
+  /* Latin is ~1.6x wider than the Arabic lockup for the same size, so the
+     size is capped in absolute terms as well as against --shell. */
+  /*
+owrap on purpose: the global .boot-step__label { overflow-wrap:anywhere } must not break words after glyph-spacing letters. */
+  font-size: clamp(1.2rem, calc(3 * var(--shell)), 3.6rem);
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: #ffdd8f;
+  text-shadow: 0 2px 0 #4a2408, 0 4px 0 rgba(var(--rb-ink), .45);
+}
+
+/* The ribbon sits at the bottom of the medallion and carries the Latin lockup. */
+.boot-ribbon {
+  position: relative;
+  z-index: 2;
+  margin-top: calc(-.42 * var(--shell));
 }
 
 .boot-word i {
-  display: block;
-  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   font-style: normal;
-  font-size: clamp(.72rem, 1.1vw, .95rem);
+}
+
+.boot-word i b {
+  font-family: 'Baloo Bhaijaan 2', 'Segoe UI', system-ui, sans-serif;
+  font-size: calc(.62 * var(--shell));
   font-weight: 800;
-  letter-spacing: .26em;
-  color: var(--text-gold);
+  letter-spacing: .03em;
+  color: #fff8ea;
+  text-shadow: 0 2px 0 rgba(40, 0, 8, .8);
 }
 
 .boot-tag {
-  margin: 0;
-  font-size: clamp(.85rem, 1.3vw, 1.05rem);
-  font-weight: 700;
-  color: var(--muted);
+  position: relative;
+  z-index: 2;
+  margin: calc(.25 * var(--shell)) auto 0;
+  padding: 0 3%;
+  max-width: 92%;
+  font-size: var(--rb);
+  font-weight: 600;
+  color: rgba(255, 226, 178, .82);
+  text-align: center;
 }
 
-.boot-bar {
-  width: min(440px, 66vw);
-  height: 16px;
+/* ---------------- laurel ---------------- */
+.boot-laurel {
+  position: absolute;
+  top: 50%;
+  width: 32%;
+  aspect-ratio: .62;
+  transform: translateY(-46%);
+  color: #e8b65c;
+  pointer-events: none;
+}
+
+.boot-laurel--l { left: -27%; }
+.boot-laurel--r { right: -27%; transform: translateY(-46%) scaleX(-1); }
+.boot-laurel svg { display: block; width: 100%; height: 100%; }
+
+/* ---------------- the table ---------------- */
+.boot-table {
+  position: relative;
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  margin-block: clamp(4px, calc(var(--boot-v, 1vh) * 1.2), 12px);
+  perspective: 1100px;
+}
+
+.boot-floor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 34% at 50% 54%, rgba(255, 196, 104, .24), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(var(--rb-ink), .16) 0 1px, transparent 1px calc(9 * var(--rb))),
+    repeating-linear-gradient(0deg, rgba(var(--rb-ink), .12) 0 1px, transparent 1px calc(9 * var(--rb)));
+  -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #14040a 25%, transparent 75%);
+  mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #14040a 25%, transparent 75%);
+}
+
+.boot-scene3d {
+  position: relative;
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  transform: rotateX(46deg) rotateZ(-6deg);
+}
+
+.boot-token {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--boot-v, 1vh) * 4.6);
+  aspect-ratio: 1 / 1.7;
+  transform-style: preserve-3d;
+  animation: bootTokenBob 3.4s ease-in-out infinite;
+  animation-delay: var(--d);
+}
+
+.boot-token svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.boot-token--b { transform: translate(-190%, -78%) translateZ(16px) scale(.92); --d: -.4s; }
+.boot-token--r { transform: translate(-108%, -70%) translateZ(26px); --d: -.9s; }
+.boot-token--y { transform: translate(6%, -70%) translateZ(26px); --d: -1.4s; }
+.boot-token--g { transform: translate(90%, -78%) translateZ(16px) scale(.92); --d: -1.9s; }
+
+.boot-table-dice {
+  position: relative;
+  z-index: 2;
+  width: calc(var(--boot-v, 1vh) * 5.6);
+  aspect-ratio: 1;
+  animation: bootTableDice 3.4s ease-in-out infinite;
+}
+
+.boot-table-dice svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 calc(var(--boot-v, 1vh) * 1.4) calc(var(--boot-v, 1vh) * 1.1) rgba(var(--rb-ink), .55));
+}
+
+/* ---------------- console: status, progress, steps, build ---------------- */
+.boot-console {
+  position: relative;
+  /* Above the drapes (z 3): the apron carries text, and on narrow phones the
+     outer step labels reach into the curtain channels. The drapes are
+     decorative there, the labels are not. */
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* not `stretch`: the status line keeps its intrinsic width so the spinner
+     ring and the text stay centred together on RTL. */
+  justify-content: center;
+  align-content: center;
+  align-items: center;
+  width: var(--rbw);
+  max-width: 100%;
+  min-width: 0;
+  gap: calc(.42 * var(--rb));
 }
 
 .boot-status {
+  position: relative;
   margin: 0;
-  min-height: 1.2em;
-  font-size: .88rem;
+  padding-inline: 2.4em;
+  min-height: 1.4em;
+  font-size: var(--rb);
   font-weight: 700;
-  color: var(--muted);
+  color: #fff1d6;
+  /* The status string is a label, not a paragraph: `direction` only decides
+     which side the line box starts from, so pin it to keep the spinner ring
+     and the text centred together whatever the document language is. */
+  direction: ltr;
+  text-align: center;
+  text-shadow: 0 2px 0 rgba(var(--rb-ink), .45);
 }
 
-.boot-meta {
+/* Rotating gold ring marks the step that is running now. */
+.boot-status::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: .5em;
+  top: 50%;
+  width: .9em;
+  height: .9em;
+  margin-top: -.45em;
+  border-radius: 50%;
+  border: 2px solid rgba(246, 207, 114, .28);
+  border-top-color: var(--rb-gold-hi);
+  animation: bootSpin .9s linear infinite;
+}
+
+.boot-progress {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: calc(var(--rb) * 2.7);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe08a 0%, #f3c65f 52%, #d9a13c 100%);
+  box-shadow:
+    0 0 0 2px var(--rb-gold-hi),
+    0 0 0 calc(2px + var(--rb-A) * .7) var(--rb-gold-lo),
+    0 0 calc(var(--rb-A) * 2.4) rgba(246, 207, 114, .5),
+    inset 0 2px 0 rgba(255, 255, 255, .8),
+    inset 0 -3px 0 rgba(140, 88, 18, .45);
+}
+
+/* Dark rail the gold fill runs along. */
+.boot-progress::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--rb) * .38);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #5a3410, #845718 55%, #b9822c);
+  box-shadow: inset 0 2px 4px rgba(var(--rb-ink), .6);
+}
+
+.boot-progress.n-bar {
+  height: auto;
+  overflow: visible;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe08a 0%, #f3c65f 52%, #d9a13c 100%);
+  box-shadow:
+    0 0 0 2px var(--rb-gold-hi),
+    0 0 0 calc(2px + var(--rb-A) * .7) var(--rb-gold-lo),
+    0 0 calc(var(--rb-A) * 2.4) rgba(246, 207, 114, .5),
+    inset 0 2px 0 rgba(255, 255, 255, .8),
+    inset 0 -3px 0 rgba(140, 88, 18, .45);
+}
+
+/* The bar is the fill itself: an absolute inset keeps the % label centred
+   over the whole capsule while the gold travels underneath it. */
+.boot-fillbar {
+  position: absolute;
+  top: calc(var(--rb) * .38);
+  bottom: calc(var(--rb) * .38);
+  inset-inline-start: calc(var(--rb) * .38);
+  width: 2%;
+  border-radius: 999px;
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .22) 0 8px, transparent 8px 20px),
+    linear-gradient(180deg, #fff0b8 0%, #f7d071 45%, #dca338 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 0 10px rgba(255, 214, 110, .55);
+  transition: width .45s var(--ease-out);
+  animation: bootSheen 1.6s linear infinite;
+}
+
+.boot-pct {
+  position: relative;
+  font-family: 'Baloo Bhaijaan 2', 'Segoe UI', system-ui, sans-serif;
+  font-size: calc(var(--rb) * 1.08);
+  font-weight: 800;
+  color: #3a1d02;
+  text-shadow: 0 1px 0 rgba(255, 248, 222, .6);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- load steps ---------------- */
+.boot-steps {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: calc(.2 * var(--rb)) 0 0;
+  padding: 0;
+  list-style: none;
+  direction: rtl;
+  /* Narrow phones have less room for four labels than their words need; the
+     columns share the deficit instead of the row overflowing the frame. */
+  --step-w: calc(min(var(--rbw), 100%) / 4);
+}
+.boot-step { flex: 0 1 auto; width: calc(var(--step-w) - .35 * var(--rb)); }
+.boot-step:not(:last-child)::after { width: calc(var(--step-w) - var(--rb) * 3.4); }
+
+.boot-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(.3 * var(--rb));
+  width: calc(var(--rb) * 3.4);
+  min-width: 0;
+  color: rgba(255, 226, 178, .62);
+  transition: color .35s;
+}
+
+/* Connector line between steps; lights up once the step behind it is done. */
+.boot-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--rb) * 1.24);
+  inset-inline-start: calc(50% + var(--rb) * 1.6);
+  width: calc((var(--rbw) - var(--rb) * 3.4 * 4) / 3);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(246, 207, 114, .35), rgba(246, 207, 114, .15));
+  transition: background .4s var(--ease-out), box-shadow .4s;
+}
+
+.boot-step.done:not(:last-child)::after {
+  background: linear-gradient(90deg, var(--rb-gold-hi), var(--rb-gold));
+  box-shadow: 0 0 6px rgba(246, 207, 114, .8);
+}
+
+.boot-step__dot {
+  display: grid;
+  place-items: center;
+  width: calc(var(--rb) * 2.5);
+  height: calc(var(--rb) * 2.5);
+  border-radius: 50%;
+  border: 2px solid rgba(246, 207, 114, .42);
+  background: radial-gradient(circle at 50% 35%, #6b1428, #30060f);
+  color: rgba(255, 226, 178, .7);
+  transition: background .35s, border-color .35s, box-shadow .35s, transform .35s var(--ease-back);
+}
+
+/* Number is the default state (the reference art direction numbers its steps);
+   the Lucide glyph only appears once the step is done or running. */
+.boot-step__num {
+  font-family: 'Baloo Bhaijaan 2', 'Segoe UI', system-ui, sans-serif;
+  font-size: calc(var(--rb) * 1.06);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: opacity .3s;
+}
+
+.boot-step.done .boot-step__num,
+.boot-step.active .boot-step__num { opacity: 0; }
+
+.boot-step__dot svg {
+  position: absolute;
+  width: 55%;
+  height: 55%;
+  opacity: 0;
+  transition: opacity .3s;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.boot-step__label {
+  max-width: 100%;
+  font-size: calc(var(--rb) * .8);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  /* Narrow phones cannot hold four one-line labels; let them wrap inside their
+     own column instead of pushing the row past the frame. */
+  overflow-wrap: anywhere;
+  transition: color .35s;
+}
+
+/* Done — solid gold disc with a dark check. */
+.boot-step.done { color: #ffe7ae; }
+.boot-step.done .boot-step__dot {
+  border-color: var(--rb-gold-hi);
+  background: radial-gradient(circle at 50% 32%, #fff0b8, #e9b858 70%, #b8822c);
+  color: #3a1d02;
+  box-shadow: 0 0 0 3px rgba(246, 207, 114, .22), 0 0 14px rgba(246, 207, 114, .55);
+}
+
+.boot-step.done .boot-step__dot svg,
+.boot-step.active .boot-step__dot svg { opacity: 1; }
+
+/* Active — glowing gold ring, no fill. */
+.boot-step.active { color: #fff; }
+.boot-step.active .boot-step__dot {
+  border-color: #ffe08a;
+  color: #ffe08a;
+  transform: scale(1.08);
+  box-shadow: 0 0 0 4px rgba(246, 207, 114, .2), 0 0 22px rgba(255, 205, 110, .75), inset 0 0 12px rgba(255, 205, 110, .35);
+  animation: bootRing 1.8s ease-in-out infinite;
+}
+
+/* ---------------- build line (envelope of the box) ---------------- */
+.boot-build {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(.7 * var(--rb));
+  width: 100%;
+  font-size: calc(var(--rb) * .84);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 235, 200, .8);
+  white-space: nowrap;
+}
+
+.boot-build::before,
+.boot-build::after {
+  content: '';
+  flex: 1 1 auto;
+  max-width: 140px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(246, 207, 114, .6), transparent);
+}
+
+.boot-build b {
+  font-weight: 800;
+  color: #ffe7ae;
+  white-space: nowrap;
+}
+
+/* ---------------- footer (legal + credit) ---------------- */
+/* Retired visually to keep the composition clean, but still in the tree for
+   assistive tech and shown under the frame on wide desktop layouts. */
+.boot-meta {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px 12px;
-  padding: 16px 22px calc(22px + env(safe-area-inset-bottom));
-  font-size: .82rem;
-  color: var(--muted-2);
+  gap: 4px 10px;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: .66rem;
+  color: rgba(255, 226, 178, .5);
   text-align: center;
-  border-top: 1px solid var(--line);
-  background: var(--panel-texture);
-  width: 100%;
+  opacity: 0;
+  pointer-events: none;
 }
 
-.boot-meta b { color: var(--text-gold); }
-.boot-sep { opacity: .45; }
+.boot-meta b { color: rgba(255, 226, 178, .62); }
+
+.boot-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------------- motion ---------------- */
+@keyframes bootFrameIn {
+  from { opacity: 0; transform: translateY(14px) scale(.975); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bootSpin { to { transform: rotate(360deg); } }
+
+@keyframes bootDiceFloat {
+  0%, 100% { transform: rotate(-14deg) translateY(0); }
+  50% { transform: rotate(-9deg) translateY(-5%); }
+}
+
+@keyframes bootTokenBob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5%; }
+}
+
+@keyframes bootTableDice {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  50% { translate: 0 -7%; rotate: -4deg; }
+}
+
+@keyframes bootRing {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(246, 207, 114, .2), 0 0 18px rgba(255, 205, 110, .6), inset 0 0 10px rgba(255, 205, 110, .3); }
+  50% { box-shadow: 0 0 0 6px rgba(246, 207, 114, .12), 0 0 28px rgba(255, 205, 110, .85), inset 0 0 14px rgba(255, 205, 110, .45); }
+}
+
+@keyframes bootSheen {
+  from { background-position: 40px 0, 0 0; }
+  to { background-position: 0 0, 0 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .boot-inner { animation: none !important; }
+  .boot-inner { animation: none; }
+  .boot-scene, .boot-table-dice, .boot-token, .boot-fillbar, .boot-status::before,
+  .boot-step.active .boot-step__dot { animation: none !important; }
+  .boot-status::before { border-top-color: var(--rb-gold); }
+}
+
+/* ---------------- tall phones ---------------- */
+@media (max-aspect-ratio: 9/16) {
+  #boot { --rbw: clamp(250px, 94vw, min(760px, calc(var(--boot-v, 1vh) * 700))); }
+}
+
+/* The grid track is pinned: with `auto` the widest child (the console, whose
+   content has a min-content width) could stretch the single column past the
+   padded frame and push the whole play off-centre. */
+.boot-stage { grid-template-columns: minmax(0, 1fr); }
+
+/* ---------------- desktop: credit line under the frame ---------------- */
+@media (min-width: 1000px) and (min-height: 700px) {
+  .boot-meta {
+    bottom: -26px;
+    opacity: 1;
+    font-size: .74rem;
+  }
+}
+
+/* ---------------- landscape / short viewports ---------------- */
+/* Landscape gives 100vw much more room than 100vh, so the unit becomes
+   container-width based and the lockup turns into one horizontal row. */
+@media (max-height: 520px) and (min-aspect-ratio: 3/2) {
+  /* 1cqw of a 844px phone is 8.4px, so --shell (clamp with a 3.6rem ceiling)
+     would resolve to its MAXIMUM here while portrait gets ~40px. The lockup is
+     therefore pinned to the short edge (--boot-v = height) instead. */
+  #boot { --boot-u: 1cqw; --boot-v: 1cqw; --shell: clamp(1.15rem, calc(var(--boot-v, 1cqw) * 4.2), 2.1rem); }
+  .boot-inner { container-type: inline-size; }
+  /* Drapes are 7% wide in landscape: keep the stage (and the crown on the
+     medal, which sits right of the wordmark in RTL) inside them. */
+  .boot-stage { padding-inline: 6cqw; column-gap: 1cqw; }
+
+  /* Two columns: the lockup keeps its column, the table takes the rest. The
+     console spans the full width as one horizontal apron line.
+     Columns are named (not numbered): the document is RTL, so a numeric grid
+     would put column 1 on the right. */
+  .boot-stage {
+    grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "logo table" "console console";
+    align-items: center;
+    column-gap: 2cqw;
+  }
+  .boot-logo { grid-area: logo; }
+  .boot-table { grid-area: table; }
+  .boot-console { grid-area: console; }
+
+  /* Crown and medallion stand side by side; the wordmark leaves its laurels
+     behind (there is no room for them in this height). */
+  .boot-logo {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: calc(.55 * var(--shell));
+    padding-top: 0;
+  }
+  .boot-crown { width: calc(1.9 * var(--shell)); margin: 0; transform: none; }
+  .boot-medal { width: calc(4.7 * var(--shell)); min-width: 0; }
+  .boot-laurel { display: none; }
+  .boot-scene { width: 36%; left: 4%; top: 0; }
+  .boot-word { margin-top: calc(-.24 * var(--shell)); }
+  .boot-ribbon { display: none; }
+  .boot-tag { display: none; }
+
+  .boot-table {
+    margin-block: 0;
+    width: min(100%, 46cqw);
+    height: 100%;
+    justify-self: center;
+    align-self: center;
+  }
+  /* The base token spread is a portrait composition (steep translate + scale).
+     Here the line-up is flat: each token is bottom-centred on the same row. */
+  .boot-table-dice { width: calc(var(--boot-v, 1cqw) * 11); }
+  .boot-token { width: calc(var(--boot-v, 1cqw) * 10); }
+  .boot-token--b { transform: translate(-125%, -50%) translateZ(16px); }
+  .boot-token--r { transform: translate(-75%, -50%) translateZ(26px); }
+  .boot-token--y { transform: translate(-25%, -50%) translateZ(26px); }
+  .boot-token--g { transform: translate(25%, -50%) translateZ(16px); }
+
+  .boot-console {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    row-gap: calc(.4 * var(--rb));
+  }
+  /* One apron row: bar → status → build → steps, all along the bottom edge.
+     The row is capped so it never reaches under the drapes. */
+  .boot-console { max-width: min(100%, 84cqw); margin-inline: auto; }
+  .boot-progress { order: 1; flex: 0 0 clamp(150px, 21cqw, 280px); min-width: 0; }
+  .boot-status { order: 2; flex: 1 1 auto; min-width: 0; padding-inline: 0; text-align: center; }
+  .boot-status::before { display: none; }
+  .boot-steps { order: 4; flex: 0 0 auto; width: auto; justify-content: center; gap: calc(.7 * var(--rb)); margin: 0; }
+  .boot-step { width: auto; flex-direction: row; gap: calc(.26 * var(--rb)); }
+  .boot-step__label { font-size: calc(var(--rb) * .7); }
+  .boot-step:not(:last-child)::after { display: none; }
+  .boot-build { order: 3; flex: 0 0 auto; width: auto; font-size: calc(var(--rb) * .72); }
+  .boot-build::before, .boot-build::after { display: none; }
+  .boot-curtain { width: 7%; }
+}
+
+/* Very short portrait: keep only what carries meaning. */
+@media (max-height: 430px) and (max-aspect-ratio: 3/2) {
+  #boot { --rb: clamp(.7rem, calc(var(--boot-v, 1vh) * 1.5), .9rem); }
+  .boot-token { display: none; }
+  .boot-steps { display: none; }
+}
+
+/* ==========================================================================
+   COMPATIBILITY LAYER — must stay last in this file.
+
+   The loading screen is theme-locked (a brand moment), but reference.css and
+   neon.css still re-theme the old boot markup: `#boot .boot-logo`,
+   `#boot .boot-word b`, `#boot .boot-tag` …, several with !important.
+   Everything below neutralises those two files in ONE place, so they can be
+   edited freely without ever reaching the loader again.
+
+   Specificity arithmetic, no !important on our side:
+     original            #boot .boot-logo         (0,2,0)
+     ours + #boot-inner  #boot.boot .boot-inner…  (0,3,0)
+     ours + #boots       #boot.boot .boot.boot…   (0,4,0)  ← beats !important
+   The extra `#boot` compounds (`.boot.boot`) only cost specificity; theme
+   layers must not rely on them. To re-theme the loader on purpose: delete
+   this block, then give `.boot-*` rules the specificity you actually want.
+   ========================================================================== */
+#boot.boot .boot-inner.boot-inner .boot-scene.boot-scene {
+  background: none !important;
+  filter: none !important;
+  opacity: 1 !important;
+}
+#boot.boot .boot-inner.boot-inner .boot-scene.boot-scene::after { content: none !important; }
+
+/* `.boot.boot-logo` is the second #boot compound: this lands on (0,4,0), which
+   out-ranks neon's `#boot .boot-logo { … !important }` without !important. */
+#boot.boot .boot-inner.boot-inner .boot-logo.boot-logo {
+  gap: 0 !important;
+  padding: 0 !important;
+  padding-top: clamp(2px, calc(var(--boot-v, 1vh) * 1.2), 10px) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  clip-path: none !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* The header art (crown, medallion, dice) and the table art are all --boot-v
+   sized, so they never bleed the sky colour of the theme layers. */
+#boot .boot-crown,
+#boot .boot-table-dice,
+#boot .boot-token { filter: drop-shadow(0 6px 10px rgba(var(--rb-ink), .5)); }
+#boot.boot .boot-inner.boot-inner .boot-scene.boot-scene { background: none !important; filter: drop-shadow(0 8px 12px rgba(var(--rb-ink), .5)); }
+
+/* neon.css sets the wordmark with `!important`; this (0,3,1) rule outranks it. */
+#boot.boot .boot-inner.boot-inner .boot-word.boot-word > b { color: #ffdd8f !important; text-shadow: 0 1px 0 #4a2a08, 0 0 18px rgba(255, 196, 92, .35) !important; }
+#boot .boot-word .boot-ribbon .ribbon { color: transparent; }
+#boot .boot-word.boot-word i,
+#boot.boot .boot-inner.boot-inner .boot-word.boot-word > i { color: #fff8ea !important; }
+
+/* ui.js drives the steps with data-state="active|done" (the classes are kept
+   for the base rules); these mirrors let the compat layer win specificities. */
+#boot .boot-step[data-state='done'] .boot-step__dot { background: linear-gradient(180deg, #ffe6a6, #d9a13c); border-color: #ffe9b0; color: #3a1608; }
+#boot .boot-step[data-state='active'] .boot-step__dot { border-color: var(--rb-gold); box-shadow: 0 0 0 3px rgba(246, 207, 114, .22); }
+#boot.boot .boot-inner.boot-inner .boot-status.boot-status { color: #fff1d6 !important; }
+#boot.boot .boot-inner.boot-inner .boot-tag.boot-tag { color: rgba(255, 226, 178, .82) !important; }
+#boot .boot-bar.boot-bar { background: none; border: 0; overflow: visible; }
+#boot .boot-bar.boot-bar i { background: linear-gradient(180deg, #fff0b8, #f6cc68 46%, #d9a13c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85); }
+
+/* Legacy skeleton: the old flex logo box and bottom footer bar. */
+#boot .boot-dice { display: none; }
+#boot > .boot-meta {
+  position: absolute;
+  bottom: 0;
+  opacity: 0;
+  pointer-events: none;
 }

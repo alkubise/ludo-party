@@ -183,6 +183,11 @@
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     apply();
+    // listeners with generated text (e.g. the loading screen's live status).
+    // Guarded: i18n also runs in headless record stubs that have no events.
+    if (typeof document.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      document.dispatchEvent(new CustomEvent('ludo:lang', { detail: { lang: lang } }));
+    }
   }
   /* v4 palace screens: mode picker + player rail */
   var EXTRA = {
@@ -210,6 +215,10 @@
       rewards: 'المكافآت',
       loadingAria: 'جارٍ تحميل لودو بارتي',
       loadingFiles: 'جارٍ تحميل الملفات…',
+      loadingBootShell: 'تحميل الواجهة…', loadingAssets: 'تحميل الرسومات…',
+      loadingNetwork: 'الاتصال بالخادم…', loadingTable: 'تجهيز الطاولة…',
+      bootReady: 'جاهز', loadingDone: 'اكتمل التحميل',
+      step1: 'الواجهة', step2: 'الموارد', step3: 'الاتصال', step4: 'الجاهزية',
       versionWord: 'الإصدار',
       credit: 'تصميم وتطوير',
       rights: '© 2026 Ludo Party — جميع الحقوق محفوظة',
@@ -300,6 +309,10 @@
       rewards: 'Rewards',
       loadingAria: 'Loading Ludo Party',
       loadingFiles: 'Loading files…',
+      loadingBootShell: 'Loading interface…', loadingAssets: 'Loading art…',
+      loadingNetwork: 'Connecting to server…', loadingTable: 'Setting the table…',
+      bootReady: 'Ready', loadingDone: 'Loading complete',
+      step1: 'Interface', step2: 'Assets', step3: 'Network', step4: 'Ready',
       versionWord: 'Version',
       credit: 'Design & development',
       rights: '© 2026 Ludo Party — All rights reserved',

@@ -1,0 +1,305 @@
+/* Royal UI Engine — "اختر طريقة اللعب" screen (Royal Casino edition).
+   Only three ways to play: vs bots, private room, same device.
+   Owns .mm-* only. Loaded after menu-royal.css. */
+
+html body #app #screen-mode.mode-screen {
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 8px clamp(8px, 2.6vw, 14px) calc(10px + env(safe-area-inset-bottom)) !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  background: linear-gradient(180deg, #2a0712 0%, #150409 100%) !important;
+  color: var(--ru-champagne);
+}
+html body #app #screen-mode.mode-screen:not(.active) { display: none !important; }
+html body #app #screen-mode .mode-bg { display: none !important; }
+
+/* gold-framed panel, same language as the main menu */
+html body #app #screen-mode .mm-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid #b77a24;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 70% 30% at 50% 0%, rgba(183, 122, 36, .18), transparent 70%),
+    radial-gradient(ellipse 120% 80% at 50% 100%, #2c0814 0%, #1d0610 58%, #16050b 100%);
+  box-shadow:
+    inset 0 0 0 3px #2a0712,
+    inset 0 0 0 4px rgba(245, 212, 124, .55),
+    inset 0 22px 44px rgba(8, 2, 5, .55),
+    0 10px 26px rgba(8, 2, 5, .55);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* top row: gold round back button + title */
+html body #app #screen-mode .mm-top {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: clamp(10px, 1.8vh, 16px) clamp(10px, 3.2vw, 16px) clamp(6px, 1.2vh, 10px);
+  direction: rtl;
+}
+html body #app #screen-mode .mm-back {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--ru-gold-polished);
+  background: radial-gradient(circle at 50% 35%, #5a1024, #2a0712);
+  box-shadow: 0 2px 8px rgba(8, 2, 5, .55), inset 0 1px 0 rgba(255, 243, 198, .2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s ease, filter .14s ease;
+}
+html body #app #screen-mode .mm-back .ic {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  pointer-events: none;
+}
+html body #app #screen-mode .mm-back:hover { filter: brightness(1.12); }
+html body #app #screen-mode .mm-back:active { transform: scale(.92); }
+html body #app #screen-mode .mm-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+  direction: rtl;
+}
+html body #app #screen-mode .mm-title b {
+  display: block;
+  font-family: var(--font-display, 'Baloo Bhaijaan 2', system-ui, sans-serif);
+  font-size: clamp(18px, 5vw, 24px);
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--ru-gold-polished);
+  text-shadow: 0 2px 4px rgba(8, 2, 5, .85);
+}
+html body #app #screen-mode .mm-title b::after {
+  content: '';
+  display: block;
+  width: 56%;
+  height: 2px;
+  margin: 6px auto 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(245, 212, 124, .8), transparent);
+}
+
+/* body */
+html body #app #screen-mode .mm-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  padding: clamp(8px, 1.6vh, 16px) clamp(12px, 3.8vw, 20px) clamp(12px, 2vh, 20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  box-sizing: border-box;
+}
+html body #app #screen-mode .mm-body::-webkit-scrollbar { display: none; }
+
+/* three big gold-framed cards */
+html body #app #screen-mode .mm-cards {
+  width: min(100%, 400px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 2vh, 16px);
+}
+html body #app #screen-mode .mm-card {
+  position: relative;
+  width: 100%;
+  min-height: clamp(76px, 11.5vh, 100px);
+  padding: clamp(10px, 1.7vh, 16px) clamp(12px, 3.6vw, 18px);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(10px, 3vw, 14px);
+  box-sizing: border-box;
+  direction: rtl;
+  text-align: start;
+  border-radius: clamp(14px, 4vw, 18px);
+  border: 1.5px solid rgba(245, 212, 124, .6);
+  background: linear-gradient(160deg, #4a0d1e 0%, #2a0712 55%, #1c0610 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 243, 198, .22),
+    inset 0 0 0 1px rgba(122, 76, 13, .4),
+    0 6px 16px rgba(8, 2, 5, .5);
+  color: var(--ru-champagne);
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .14s ease, border-color .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+html body #app #screen-mode .mm-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 243, 198, .12) 50%, transparent 65%);
+  transform: translateX(110%);
+  transition: transform .5s ease;
+  pointer-events: none;
+}
+html body #app #screen-mode .mm-card:hover {
+  border-color: var(--ru-gold-polished);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 243, 198, .3),
+    0 10px 22px rgba(8, 2, 5, .55),
+    0 0 16px rgba(245, 212, 124, .28);
+}
+html body #app #screen-mode .mm-card:hover::before { transform: translateX(-110%); }
+html body #app #screen-mode .mm-card:active { transform: scale(.97); filter: brightness(.96); }
+
+/* main card: vs bots, polished gold */
+html body #app #screen-mode .mm-card--quick {
+  border: 1.5px solid #7a4c0d;
+  background: linear-gradient(180deg, #fff6d5 0%, #f7d780 34%, #e2ad45 58%, #f5d47c 78%, #b77a24 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .85),
+    inset 0 -3px 0 rgba(122, 76, 13, .45),
+    0 8px 18px rgba(8, 2, 5, .55),
+    0 0 0 3px rgba(183, 122, 36, .22);
+}
+html body #app #screen-mode .mm-card--quick:hover {
+  border-color: #fff3c6;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .9),
+    inset 0 -3px 0 rgba(122, 76, 13, .45),
+    0 10px 22px rgba(8, 2, 5, .6),
+    0 0 20px rgba(245, 212, 124, .55);
+}
+
+/* private room card keeps the burgundy style (legacy #btn-create gold rule is overridden) */
+html body #app #screen-mode #btn-create,
+html body #app #screen-mode #btn-create:hover {
+  background: linear-gradient(160deg, #4a0d1e 0%, #2a0712 55%, #1c0610 100%) !important;
+  border-color: rgba(245, 212, 124, .6) !important;
+  color: var(--ru-champagne) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+html body #app #screen-mode #btn-create:hover { border-color: var(--ru-gold-polished) !important; }
+html body #app #screen-mode #btn-create span,
+html body #app #screen-mode #btn-create b {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+html body #app #screen-mode #btn-create .mm-txt b { color: var(--ru-champagne) !important; }
+html body #app #screen-mode #btn-create .mm-txt > span { color: #d9bd8f !important; }
+html body #app #screen-mode #btn-create svg { stroke: var(--ru-gold-polished) !important; }
+
+/* icon badge */
+html body #app #screen-mode .mm-ic {
+  flex: 0 0 auto;
+  width: clamp(46px, 6.8vh, 56px);
+  height: clamp(46px, 6.8vh, 56px);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid rgba(245, 212, 124, .65);
+  background: radial-gradient(circle at 36% 28%, #6d2032, #340b17 72%);
+  box-shadow: inset 0 1px 0 rgba(255, 243, 198, .25), 0 3px 8px rgba(8, 2, 5, .5);
+  pointer-events: none;
+}
+html body #app #screen-mode .mm-ic img {
+  width: clamp(22px, 3.3vh, 28px);
+  height: clamp(22px, 3.3vh, 28px);
+  object-fit: contain;
+  pointer-events: none;
+}
+html body #app #screen-mode .mm-card--quick .mm-ic {
+  border-color: #7a4c0d;
+  background: radial-gradient(circle at 36% 28%, #5a1024, #2a0712 75%);
+  box-shadow: inset 0 1px 0 rgba(255, 243, 198, .25), 0 3px 8px rgba(8, 2, 5, .45);
+}
+
+/* text block */
+html body #app #screen-mode .mm-txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: none;
+}
+html body #app #screen-mode .mm-txt b {
+  font-family: var(--font-display, 'Baloo Bhaijaan 2', system-ui, sans-serif);
+  font-size: clamp(16px, 4.6vw, 20px);
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--ru-champagne);
+  text-shadow: 0 1px 2px rgba(8, 2, 5, .7);
+}
+html body #app #screen-mode .mm-txt > span {
+  font-size: clamp(11.5px, 3.3vw, 14px);
+  font-weight: 600;
+  line-height: 1.35;
+  color: #d9bd8f;
+}
+html body #app #screen-mode .mm-card--quick .mm-txt b { color: #3a1406; text-shadow: 0 1px 0 rgba(255, 243, 198, .7); }
+html body #app #screen-mode .mm-card--quick .mm-txt > span { color: #5a3210; }
+
+/* arrow chip */
+html body #app #screen-mode .mm-arrow {
+  flex: 0 0 auto;
+  width: clamp(30px, 4.2vh, 36px);
+  height: clamp(30px, 4.2vh, 36px);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(245, 212, 124, .5);
+  background: rgba(24, 9, 13, .45);
+  pointer-events: none;
+}
+html body #app #screen-mode .mm-arrow svg {
+  width: 45%;
+  height: 45%;
+  fill: none;
+  stroke: var(--ru-gold-polished);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html body #app #screen-mode .mm-card--quick .mm-arrow {
+  border-color: rgba(122, 76, 13, .6);
+  background: rgba(255, 243, 198, .35);
+}
+html body #app #screen-mode .mm-card--quick .mm-arrow svg { stroke: #3a1406; }
+
+html body #app #screen-mode button:focus-visible {
+  outline: 2px solid var(--ru-gold-polished);
+  outline-offset: 2px;
+}
+
+/* small screens */
+@media (max-height: 640px) {
+  html body #app #screen-mode .mm-card { min-height: 64px; padding: 8px 12px; }
+  html body #app #screen-mode .mm-ic { width: 40px; height: 40px; }
+  html body #app #screen-mode .mm-ic img { width: 20px; height: 20px; }
+  html body #app #screen-mode .mm-cards { gap: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body #app #screen-mode .mm-card,
+  html body #app #screen-mode .mm-card::before,
+  html body #app #screen-mode .mm-back { transition: none; }
+}

@@ -274,6 +274,60 @@
     }
     return pts.join(' ');
   }
+  // One reusable pit: crystal-neon hole (drawHole design, no locks). Layers from
+  // outside in: highlight glow, outer crystal glow, crystal ring, ring strokes,
+  // inner shadow, 12 crystal nodes, bevel, dark pit, rim, top highlight,
+  // colored indicator, highlight ring.
+  // Options: r, markers, colored, highlight.
+  function pit(parent, cx, cy, colorKey, opts) {
+    opts = opts || {};
+    var p = (colorKey && PAL[colorKey]) ? PAL[colorKey] : null;
+    var main = p ? p.main : '#22e6ff';
+    var dark = p ? p.dark : '#020610';
+    var hi = p ? p.hi : '#b8f7ff';
+    var r = opts.r || 4.6;
+    var glowId = p ? 'pit-glow-' + colorKey : 'pit-glow-neutral';
+    var ringId = p ? 'pit-ring-' + colorKey : 'pit-ring-neutral';
+    // Highlight glow for valid drop target.
+    if (opts.highlight) {
+      el('circle', { cx: cx, cy: cy, r: (r * 2.2).toFixed(2), fill: ref(glowId), opacity: '0.28', filter: ref('arena-glow') }, parent);
+    }
+    // Outer crystal energy glow.
+    el('circle', { cx: cx, cy: cy, r: (r * 1.8).toFixed(2), fill: ref(glowId), opacity: '0.6', filter: ref('arena-glow') }, parent);
+    // Crystal ring gradient.
+    el('circle', { cx: cx, cy: cy, r: (r * 1.52).toFixed(2), fill: ref(ringId), opacity: '0.95' }, parent);
+    // Crystal ring strokes.
+    el('circle', { cx: cx, cy: cy, r: (r * 1.52).toFixed(2), fill: 'none', stroke: main, 'stroke-width': (r * 0.06).toFixed(2), opacity: '0.35', filter: ref('arena-glow') }, parent);
+    el('circle', { cx: cx, cy: cy, r: (r * 1.48).toFixed(2), fill: 'none', stroke: hi, 'stroke-width': (r * 0.03).toFixed(2), opacity: '0.25' }, parent);
+    // Inner shadow for depth.
+    el('circle', { cx: cx, cy: (cy + r * 0.3).toFixed(2), r: (r * 1.52).toFixed(2), fill: '#000000', opacity: '0.45' }, parent);
+    // 12 crystal node markers.
+    if (opts.markers !== false) {
+      for (var k = 0; k < 12; k++) {
+        var a = (Math.PI * 2 * k) / 12 - Math.PI / 2;
+        var nx = cx + Math.cos(a) * r * 1.3;
+        var ny = cy + Math.sin(a) * r * 1.3;
+        var dr = r * 0.09;
+        el('circle', { cx: nx.toFixed(2), cy: ny.toFixed(2), r: dr.toFixed(2), fill: hi, opacity: '0.7' }, parent);
+        el('circle', { cx: (nx - dr * 0.3).toFixed(2), cy: (ny - dr * 0.3).toFixed(2), r: (dr * 0.3).toFixed(2), fill: '#ffffff', opacity: '0.55' }, parent);
+      }
+    }
+    // Hole bevel (crystal inner surface).
+    el('circle', { cx: cx, cy: cy, r: (r * 1.1).toFixed(2), fill: main, opacity: '0.4', stroke: dark, 'stroke-width': '0.4' }, parent);
+    // Dark pit center.
+    el('circle', { cx: cx, cy: cy, r: r.toFixed(2), fill: '#01030b', opacity: '0.98', stroke: main, 'stroke-width': (r * 0.06).toFixed(2) }, parent);
+    // Hole rim stroke.
+    el('circle', { cx: cx, cy: cy, r: r.toFixed(2), fill: 'none', stroke: opts.highlight ? 'rgba(0,255,200,.65)' : 'rgba(0,180,220,.45)', 'stroke-width': (r * 0.06).toFixed(2) }, parent);
+    // Inner glow.
+    el('circle', { cx: cx, cy: cy, r: (r * 0.46).toFixed(2), fill: ref(glowId), opacity: '0.92', filter: ref('arena-glow') }, parent);
+    el('circle', { cx: cx, cy: cy, r: (r * 0.24).toFixed(2), fill: hi, opacity: '0.78', filter: ref('arena-glow') }, parent);
+    // Top-left crystal highlight.
+    el('ellipse', { cx: (cx - r * 0.3).toFixed(2), cy: (cy + r * 0.25).toFixed(2), rx: (r * 0.3).toFixed(2), ry: (r * 0.3).toFixed(2), fill: hi, opacity: '0.28', filter: ref('arena-glow') }, parent);
+    // Colored hole indicator.
+    if (opts.colored) el('circle', { cx: cx, cy: cy, r: (r * 0.16).toFixed(2), fill: main, opacity: '0.95' }, parent);
+    // Highlight ring.
+    if (opts.highlight) el('circle', { cx: cx, cy: cy, r: (r * 1.28).toFixed(2), fill: 'none', stroke: '#ffffff', 'stroke-width': '0.5', opacity: '0.9', filter: ref('arena-glow') }, parent);
+  }
   function chevron(parent, cx, cy, deg, op, w) {
     return el('path', {
       d: 'M-1.5 -2L1.5 0L-1.5 2', fill: 'none', stroke: ref('brass-rim'), 'stroke-width': w || 1.1,
@@ -325,6 +379,13 @@
     stops(neonRim, [[0, '#d9fdff'], [0.32, '#22e6ff'], [0.62, '#4f7cff'], [1, '#a855f7']]);
     var core = el('radialGradient', { id: 'neon-core', cx: '50%', cy: '50%', r: '50%' }, d);
     stops(core, [[0, '#ffffff'], [0.28, '#b8f7ff'], [0.62, '#22e6ff', '.7'], [1, '#4f7cff', '0']]);
+    // Reusable pit glow: one radial gradient per player plus one neutral.
+    var pitGlowNeutral = el('radialGradient', { id: 'pit-glow-neutral', cx: '50%', cy: '50%', r: '50%' }, d);
+    stops(pitGlowNeutral, [[0, '#b8f7ff', '.5'], [0.5, '#22e6ff', '.22'], [1, '#22e6ff', '0']]);
+    var pitWellNeutral = el('radialGradient', { id: 'pit-well-neutral', cx: '50%', cy: '50%', r: '50%' }, d);
+    stops(pitWellNeutral, [[0, '#b8f7ff', '.32'], [0.35, '#22e6ff', '.2'], [0.7, '#0b1224', '.95'], [1, '#01030b', '1']]);
+    var pitRingNeutral = el('radialGradient', { id: 'pit-ring-neutral', cx: '50%', cy: '50%', r: '50%' }, d);
+    stops(pitRingNeutral, [[0, '#b8f7ff', '.9'], [0.25, '#78c8f0', '.85'], [0.5, '#3ca0dc', '.78'], [0.75, '#1e64a0', '.7'], [0.9, '#0f3c64', '.65'], [1, '#081e37', '.5']]);
     var lane = el('linearGradient', { id: 'neon-lane', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, d);
     stops(lane, [[0, '#101a36'], [0.5, '#070d1b'], [1, '#020610']]);
     var glow = el('filter', { id: 'arena-glow', x: '-30%', y: '-30%', width: '160%', height: '160%' }, d);
@@ -341,6 +402,12 @@
       });
       var sg = el('radialGradient', { id: 'jewel-ground-' + c, cx: '50%', cy: '50%', r: '50%' }, d);
       stops(sg, [[0, 'rgba(1, 8, 12, .45)'], [0.62, 'rgba(1, 8, 12, .22)'], [1, 'rgba(1, 8, 12, 0)']]);
+      var pg = el('radialGradient', { id: 'pit-glow-' + c, cx: '50%', cy: '50%', r: '50%' }, d);
+      stops(pg, [[0, PAL[c].hi, '.55'], [0.45, PAL[c].main, '.28'], [1, PAL[c].main, '0']]);
+      var pw = el('radialGradient', { id: 'pit-well-' + c, cx: '50%', cy: '50%', r: '50%' }, d);
+      stops(pw, [[0, PAL[c].hi, '.38'], [0.35, PAL[c].main, '.24'], [0.72, PAL[c].dark, '.95'], [1, '#01030b', '1']]);
+      var pr = el('radialGradient', { id: 'pit-ring-' + c, cx: '50%', cy: '50%', r: '50%' }, d);
+      stops(pr, [[0, PAL[c].hi, '.9'], [0.25, PAL[c].main, '.85'], [0.5, PAL[c].main, '.78'], [0.75, PAL[c].dark, '.7'], [0.9, PAL[c].dark, '.65'], [1, '#081e37', '.5']]);
     });
   };
 
@@ -415,28 +482,7 @@
 
       L.BASE_SPOTS.forEach(function (s) {
         var cx = ox + s[0] * 10, cy = oy + s[1] * 10;
-        el('polygon', {
-          points: octPoints(cx, cy, 7.6), fill: '#020610', opacity: '.9',
-          stroke: PAL[c].main, 'stroke-width': '.7', 'stroke-linejoin': 'round'
-        }, bg);
-        el('polygon', {
-          points: octPoints(cx, cy, 5.5), fill: PAL[c].dark, opacity: '.62',
-          stroke: PAL[c].main, 'stroke-width': '.4', 'stroke-linejoin': 'round'
-        }, bg);
-        el('polygon', {
-          points: (cx - 4.4) + ',' + (cy - 3.6) + ' ' + cx + ',' + (cy - 5.4) + ' ' +
-            cx + ',' + cy + ' ' + (cx - 4.4) + ',' + (cy - 3.6),
-          fill: '#ffffff', opacity: '.2'
-        }, bg);
-        el('polygon', {
-          points: cx + ',' + cy + ' ' + (cx + 4.4) + ',' + (cy + 3.6) + ' ' +
-            (cx + 4.4) + ',' + (cy - 3.6),
-          fill: PAL[c].dark, opacity: '.35'
-        }, bg);
-        el('circle', {
-          cx: cx, cy: cy, r: 2, fill: 'none', stroke: PAL[c].hi,
-          'stroke-width': '.3', opacity: '.7'
-        }, bg);
+        pit(bg, cx, cy, c, { colored: true });
       });
     });
 
@@ -488,11 +534,7 @@
     // destination, not decoration. Geometry is unchanged; only the ring art is new.
     L.COLORS.forEach(function (c) {
       var d = L.FIN_DIR[c];
-      el('circle', {
-        cx: 75 + d[0] * 10, cy: 75 + d[1] * 10, r: 3.4,
-        fill: 'none', stroke: PAL[c].main, 'stroke-width': 0.8,
-        'stroke-dasharray': '1.4 1.2', opacity: 0.62
-      }, g);
+      pit(g, 75 + d[0] * 10, 75 + d[1] * 10, c, { r: 2.9, markers: false, colored: true });
     });
     el('circle', { cx: 75, cy: 75, r: 6.1, fill: 'none', stroke: '#b8f7ff', 'stroke-width': '1.1', filter: ref('arena-glow') }, g);
     el('circle', { cx: 75, cy: 75, r: 4.7, fill: '#040a18', stroke: '#22e6ff', 'stroke-width': '.55', opacity: '.95' }, g);
@@ -909,4 +951,5 @@
   };
 
   window.Board = Board;
+  window.Board.pit = pit;
 })();

@@ -1,0 +1,85 @@
+/* Royal UI Engine — responsive chrome only.
+   No rule here sizes, positions or transforms the board, its cells or tokens. */
+:root {
+  --ru-safe-top: env(safe-area-inset-top, 0px);
+  --ru-safe-right: env(safe-area-inset-right, 0px);
+  --ru-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ru-safe-left: env(safe-area-inset-left, 0px);
+}
+
+#app .game-bar,
+#app .aaa-header-global,
+body[data-ru-mode="battle"] #app .game-bar {
+  padding-top: calc(var(--ru-space-2) + var(--ru-safe-top));
+  padding-left: calc(var(--ru-space-3) + var(--ru-safe-left));
+  padding-right: calc(var(--ru-space-3) + var(--ru-safe-right));
+}
+
+#app .dock,
+body[data-ru-mode="battle"] #app .dock {
+  padding-bottom: calc(var(--ru-space-2) + var(--ru-safe-bottom));
+  padding-left: calc(var(--ru-space-3) + var(--ru-safe-left));
+  padding-right: calc(var(--ru-space-3) + var(--ru-safe-right));
+}
+
+/* Touch targets: enlarge the box, keep the visual icon size unchanged. */
+#app .n-icon,
+#app .btn.icon,
+#app .game-bar button,
+#app .dock button {
+  min-width: var(--ru-touch-min);
+  min-height: var(--ru-touch-min);
+}
+
+/* Small phones: distribute the header, do not stack decorations over the board. */
+@media (max-width: 480px) {
+  #app .game-bar,
+  #app .aaa-header-global {
+    gap: var(--ru-space-2);
+    flex-wrap: wrap;
+  }
+  #app .dock {
+    gap: var(--ru-space-2);
+  }
+  .ru-divider {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  #app .game-bar .code-pill,
+  #app #g-code {
+    max-width: 44vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 361px) and (max-width: 430px) {
+  #app .chip {
+    min-height: var(--ru-touch-min);
+  }
+}
+
+/* Invisible hit-area expansion: painted size and layout stay unchanged. */
+#app #btn-g-exit,
+#app #btn-roll,
+#app #ba-roll {
+  position: relative;
+}
+#app #btn-g-exit::after,
+#app #btn-roll::after,
+#app #ba-roll::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app *,
+  #app *::before,
+  #app *::after {
+    scroll-behavior: auto !important;
+  }
+}

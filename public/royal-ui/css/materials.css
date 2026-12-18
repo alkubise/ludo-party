@@ -1,0 +1,83 @@
+/* Royal UI Engine — materials */
+.ru-velvet {
+  background: var(--ru-burgundy-grad);
+  color: var(--ru-text);
+}
+.ru-gold-trim {
+  border: 1px solid var(--ru-gold-antique);
+  box-shadow: inset 0 0 0 1px rgba(245, 212, 124, .18);
+}
+.ru-gem-accent {
+  box-shadow: var(--ru-glow-gold);
+}
+
+/* Scalable 9-slice frame: corners stay crisp, the middle stretches. */
+.ru-frame {
+  border-style: solid;
+  border-width: var(--ru-frame-9slice-md);
+  border-image-source: url('/royal-ui/svg/ornaments/frame.svg?v=8.14.61');
+  border-image-slice: 12 fill;
+  border-image-width: var(--ru-frame-9slice-md);
+  border-image-repeat: stretch;
+}
+.ru-frame--sm {
+  border-width: var(--ru-frame-9slice-sm);
+  border-image-width: var(--ru-frame-9slice-sm);
+}
+
+/* A hairline alternative for dense chrome where a thick frame would crowd the board. */
+.ru-hairline {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--ru-burgundy-grad), var(--ru-burgundy-grad)) padding-box,
+    var(--ru-gold-line) border-box;
+}
+
+.ru-focus:focus-visible,
+#app :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ru-gold-polished);
+  outline-offset: 2px;
+}
+
+/* Enlarge the hit area without enlarging the painted icon. */
+.ru-touch {
+  position: relative;
+  min-width: var(--ru-touch-min);
+  min-height: var(--ru-touch-min);
+}
+.ru-touch::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.ru-crown,
+.ru-gem,
+.ru-shield {
+  display: inline-block;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  vertical-align: middle;
+  pointer-events: none;
+}
+.ru-crown {
+  width: 24px;
+  height: 20px;
+  background-image: url('/royal-ui/svg/crowns/crown.svg?v=8.14.61');
+}
+.ru-gem {
+  width: 18px;
+  height: 18px;
+  background-image: url('/royal-ui/svg/gems/gem.svg?v=8.14.61');
+}
+.ru-shield {
+  width: 20px;
+  height: 22px;
+  background-image: url('/royal-ui/svg/shields/shield.svg?v=8.14.61');
+}
+.ru-divider {
+  height: 8px;
+  background: url('/royal-ui/svg/ornaments/divider.svg?v=8.14.61') center / auto 100% no-repeat;
+  opacity: .8;
+}

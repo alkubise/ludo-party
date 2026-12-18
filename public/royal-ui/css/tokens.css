@@ -1,0 +1,71 @@
+/* Royal UI Engine — design tokens (Phase 1).
+   Additive only. Does not override game logic or board. */
+:root {
+  /* Identity colors */
+  --ru-burgundy: #310914;
+  --ru-gold-antique: #B77A24;
+  --ru-gold-polished: #F5D47C;
+  --ru-ruby: #680F25;
+  --ru-velvet-dark: #18090D;
+  --ru-champagne: #F8E7BD;
+
+  /* Derived surfaces */
+  --ru-bg: var(--ru-velvet-dark);
+  --ru-panel: var(--ru-burgundy);
+  --ru-panel-2: #24060f;
+  --ru-text: var(--ru-champagne);
+  --ru-muted: #c9b693;
+  --ru-border: var(--ru-gold-antique);
+  --ru-accent: var(--ru-gold-polished);
+  --ru-danger: #a3122a;
+
+  /* Gold gradients */
+  --ru-gold-grad: linear-gradient(180deg, #ffe9a8 0%, #f5d47c 45%, #b77a24 100%);
+  --ru-gold-line: linear-gradient(90deg, transparent 0%, #b77a24 20%, #f5d47c 50%, #b77a24 80%, transparent 100%);
+  --ru-burgundy-grad: linear-gradient(180deg, #3a0a18 0%, #18090d 100%);
+
+  /* Spacing (4px base) */
+  --ru-space-1: 4px;
+  --ru-space-2: 8px;
+  --ru-space-3: 12px;
+  --ru-space-4: 16px;
+  --ru-space-5: 24px;
+  --ru-space-6: 32px;
+
+  /* Radii */
+  --ru-radius-sm: 8px;
+  --ru-radius-md: 12px;
+  --ru-radius-lg: 18px;
+  --ru-radius-pill: 999px;
+
+  /* Shadows (light, not heavy) */
+  --ru-shadow-sm: 0 2px 6px rgba(0, 0, 0, .35);
+  --ru-shadow-md: 0 6px 18px rgba(0, 0, 0, .45);
+  --ru-glow-gold: 0 0 12px rgba(245, 212, 124, .35);
+
+  /* 9-slice frame sizes */
+  --ru-frame-9slice-sm: 12px;
+  --ru-frame-9slice-md: 24px;
+
+  /* Touch targets */
+  --ru-touch-min: 44px;
+
+  /* Motion */
+  --ru-dur-fast: 120ms;
+  --ru-dur-base: 220ms;
+  --ru-dur-slow: 360ms;
+  --ru-ease: cubic-bezier(.16, .84, .24, 1);
+
+  /* Z layers */
+  --ru-z-header: 100;
+  --ru-z-modal: 1000;
+  --ru-z-toast: 2000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ru-dur-fast: 0ms;
+    --ru-dur-base: 0ms;
+    --ru-dur-slow: 0ms;
+  }
+}

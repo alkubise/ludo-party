@@ -23,6 +23,8 @@ for (const f of files) {
   // index.html meta + ?v= query strings
   src = src.replace(/ludo-version"\s*content="[0-9]+\.[0-9]+\.[0-9]+"/gi, 'ludo-version" content="' + newVer + '"');
   src = src.replace(/\?v=[0-9]+\.[0-9]+\.[0-9]+/g, '?v=' + newVer);
+  // sw.js: the boot stylesheet keeps its own version key (BOOT_CSS = '...?v=x.y.z')
+  if (f === 'public/sw.js') src = src.replace(/(BOOT_CSS = '\/css\/boot\.css\?v=)[0-9]+\.[0-9]+\.[0-9]+/, '$1' + newVer);
   // index.html boot screen fallback text (visible before ui.js runs)
   src = src.replace(/(id="boot-version">)[0-9]+\.[0-9]+\.[0-9]+/g, '$1' + newVer);
   // sw.js / ui.js / app.js / catalog.test.js: VERSION = '...' or VERSION: '...'
