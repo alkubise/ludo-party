@@ -1,0 +1,1772 @@
+{
+  "capturedAt": "2026-12-17T16:39:54.214Z",
+  "before": "http://127.0.0.1:43112/",
+  "after": "http://127.0.0.1:43111/",
+  "cases": [
+    {
+      "viewport": "360x800",
+      "mode": "classic",
+      "before": {
+        "scroll": {
+          "w": 360,
+          "h": 800,
+          "iw": 360,
+          "ih": 800
+        },
+        "board": {
+          "x": 8,
+          "y": 141,
+          "w": 344,
+          "h": 344,
+          "right": 352,
+          "bottom": 485
+        },
+        "boardWrap": {
+          "x": 8,
+          "y": 141,
+          "w": 344,
+          "h": 344,
+          "right": 352,
+          "bottom": 485
+        },
+        "dock": {
+          "x": 8,
+          "y": 616,
+          "w": 344,
+          "h": 179,
+          "right": 352,
+          "bottom": 795
+        },
+        "roll": {
+          "x": 14,
+          "y": 695,
+          "w": 332,
+          "h": 46,
+          "right": 346,
+          "bottom": 741
+        },
+        "status": {
+          "x": 14,
+          "y": 670,
+          "w": 332,
+          "h": 21,
+          "right": 346,
+          "bottom": 691
+        },
+        "bodyData": {
+          "screen": "game"
+        },
+        "touchUnder44": [],
+        "royal": null,
+        "royalVersion": null
+      },
+      "after": {
+        "scroll": {
+          "w": 360,
+          "h": 800,
+          "iw": 360,
+          "ih": 800
+        },
+        "board": {
+          "x": 8,
+          "y": 141,
+          "w": 344,
+          "h": 344,
+          "right": 352,
+          "bottom": 485
+        },
+        "boardWrap": {
+          "x": 8,
+          "y": 141,
+          "w": 344,
+          "h": 344,
+          "right": 352,
+          "bottom": 485
+        },
+        "dock": {
+          "x": 8,
+          "y": 616,
+          "w": 344,
+          "h": 179,
+          "right": 352,
+          "bottom": 795
+        },
+        "roll": {
+          "x": 14,
+          "y": 695,
+          "w": 332,
+          "h": 46,
+          "right": 346,
+          "bottom": 741
+        },
+        "status": {
+          "x": 14,
+          "y": 670,
+          "w": 332,
+          "h": 21,
+          "right": 346,
+          "bottom": 691
+        },
+        "bodyData": {
+          "screen": "game",
+          "ruMode": "classic",
+          "ruPhase": "playing",
+          "ruTurn": "red",
+          "ruConnection": "connected"
+        },
+        "touchUnder44": [],
+        "royal": {
+          "mode": "classic",
+          "phase": "playing",
+          "currentPlayer": "red",
+          "diceValue": null,
+          "players": [
+            {
+              "color": "red",
+              "name": "RoyalQA",
+              "avatar": 37,
+              "connected": true,
+              "active": true,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "classic",
+                "finish": "glossy"
+              }
+            },
+            {
+              "color": "green",
+              "name": "Bot",
+              "avatar": 11,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": true,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "orb",
+                "finish": "matte"
+              }
+            },
+            {
+              "color": "yellow",
+              "name": "Bot",
+              "avatar": 11,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": true,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "car",
+                "finish": "neon"
+              }
+            },
+            {
+              "color": "blue",
+              "name": "Bot",
+              "avatar": 11,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": true,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "orb",
+                "finish": "neon"
+              }
+            }
+          ],
+          "connection": "connected",
+          "roomCode": "RUQ28",
+          "winner": null,
+          "turnMs": 0,
+          "deadline": null,
+          "legal": []
+        },
+        "royalVersion": "8.14.61"
+      },
+      "geometryDiff": [],
+      "boardUnchanged": true,
+      "dockDoesNotCoverBoard": true,
+      "noHorizontalOverflow": true,
+      "touchTargetsOk": true,
+      "bridge": {
+        "version": "8.14.61",
+        "mode": "classic",
+        "phase": "playing",
+        "players": 4,
+        "currentPlayer": "red",
+        "datasetRuMode": "classic",
+        "datasetRuPhase": "playing"
+      }
+    },
+    {
+      "viewport": "360x800",
+      "mode": "battle",
+      "before": {
+        "scroll": {
+          "w": 360,
+          "h": 800,
+          "iw": 360,
+          "ih": 800
+        },
+        "board": null,
+        "boardWrap": {
+          "x": 10,
+          "y": 169.1,
+          "w": 340,
+          "h": 340,
+          "right": 350,
+          "bottom": 509.1
+        },
+        "dock": {
+          "x": 8,
+          "y": 594.2,
+          "w": 344,
+          "h": 80,
+          "right": 352,
+          "bottom": 674.2
+        },
+        "roll": {
+          "x": 75,
+          "y": 616.2,
+          "w": 268,
+          "h": 46,
+          "right": 343,
+          "bottom": 662.2
+        },
+        "status": {
+          "x": 144.7,
+          "y": 610.2,
+          "w": 128.5,
+          "h": 33.6,
+          "right": 273.3,
+          "bottom": 643.8
+        },
+        "bodyData": {
+          "screen": "game"
+        },
+        "touchUnder44": [
+          {
+            "id": "btn-g-exit",
+            "w": 36,
+            "h": 36,
+            "hitW": 36,
+            "hitH": 36
+          }
+        ],
+        "royal": null,
+        "royalVersion": null
+      },
+      "after": {
+        "scroll": {
+          "w": 360,
+          "h": 800,
+          "iw": 360,
+          "ih": 800
+        },
+        "board": null,
+        "boardWrap": {
+          "x": 10,
+          "y": 169.1,
+          "w": 340,
+          "h": 340,
+          "right": 350,
+          "bottom": 509.1
+        },
+        "dock": {
+          "x": 8,
+          "y": 594.2,
+          "w": 344,
+          "h": 80,
+          "right": 352,
+          "bottom": 674.2
+        },
+        "roll": {
+          "x": 75,
+          "y": 616.2,
+          "w": 268,
+          "h": 46,
+          "right": 343,
+          "bottom": 662.2
+        },
+        "status": {
+          "x": 144.7,
+          "y": 610.2,
+          "w": 128.5,
+          "h": 33.6,
+          "right": 273.3,
+          "bottom": 643.8
+        },
+        "bodyData": {
+          "screen": "game",
+          "ruMode": "battle",
+          "ruPhase": "rolling",
+          "ruTurn": "red",
+          "ruConnection": "connected"
+        },
+        "touchUnder44": [],
+        "royal": {
+          "mode": "battle",
+          "phase": "rolling",
+          "currentPlayer": "red",
+          "diceValue": null,
+          "players": [
+            {
+              "color": "red",
+              "name": "RoyalQA",
+              "avatar": 1,
+              "connected": true,
+              "active": true,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            },
+            {
+              "color": "green",
+              "name": "Royal Bot",
+              "avatar": 0,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            },
+            {
+              "color": "yellow",
+              "name": "Shadow Bot",
+              "avatar": 0,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            },
+            {
+              "color": "blue",
+              "name": "Golden Bot",
+              "avatar": 0,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            }
+          ],
+          "connection": "connected",
+          "roomCode": "T2BE3",
+          "winner": null,
+          "turnMs": null,
+          "deadline": null,
+          "legal": []
+        },
+        "royalVersion": "8.14.61"
+      },
+      "geometryDiff": [],
+      "boardUnchanged": true,
+      "dockDoesNotCoverBoard": true,
+      "noHorizontalOverflow": true,
+      "touchTargetsOk": true,
+      "bridge": {
+        "version": "8.14.61",
+        "mode": "battle",
+        "phase": "rolling",
+        "players": 4,
+        "currentPlayer": "red",
+        "datasetRuMode": "battle",
+        "datasetRuPhase": "rolling"
+      }
+    },
+    {
+      "viewport": "390x844",
+      "mode": "classic",
+      "before": {
+        "scroll": {
+          "w": 390,
+          "h": 844,
+          "iw": 390,
+          "ih": 844
+        },
+        "board": {
+          "x": 8,
+          "y": 148,
+          "w": 374,
+          "h": 374,
+          "right": 382,
+          "bottom": 522
+        },
+        "boardWrap": {
+          "x": 8,
+          "y": 148,
+          "w": 374,
+          "h": 374,
+          "right": 382,
+          "bottom": 522
+        },
+        "dock": {
+          "x": 8,
+          "y": 660,
+          "w": 374,
+          "h": 179,
+          "right": 382,
+          "bottom": 839
+        },
+        "roll": {
+          "x": 14,
+          "y": 739,
+          "w": 362,
+          "h": 46,
+          "right": 376,
+          "bottom": 785
+        },
+        "status": {
+          "x": 14,
+          "y": 714,
+          "w": 362,
+          "h": 21,
+          "right": 376,
+          "bottom": 735
+        },
+        "bodyData": {
+          "screen": "game"
+        },
+        "touchUnder44": [],
+        "royal": null,
+        "royalVersion": null
+      },
+      "after": {
+        "scroll": {
+          "w": 390,
+          "h": 844,
+          "iw": 390,
+          "ih": 844
+        },
+        "board": {
+          "x": 8,
+          "y": 148,
+          "w": 374,
+          "h": 374,
+          "right": 382,
+          "bottom": 522
+        },
+        "boardWrap": {
+          "x": 8,
+          "y": 148,
+          "w": 374,
+          "h": 374,
+          "right": 382,
+          "bottom": 522
+        },
+        "dock": {
+          "x": 8,
+          "y": 660,
+          "w": 374,
+          "h": 179,
+          "right": 382,
+          "bottom": 839
+        },
+        "roll": {
+          "x": 14,
+          "y": 739,
+          "w": 362,
+          "h": 46,
+          "right": 376,
+          "bottom": 785
+        },
+        "status": {
+          "x": 14,
+          "y": 714,
+          "w": 362,
+          "h": 21,
+          "right": 376,
+          "bottom": 735
+        },
+        "bodyData": {
+          "screen": "game",
+          "ruMode": "classic",
+          "ruPhase": "playing",
+          "ruTurn": "red",
+          "ruConnection": "connected"
+        },
+        "touchUnder44": [],
+        "royal": {
+          "mode": "classic",
+          "phase": "playing",
+          "currentPlayer": "red",
+          "diceValue": null,
+          "players": [
+            {
+              "color": "red",
+              "name": "RoyalQA",
+              "avatar": 8,
+              "connected": true,
+              "active": true,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "classic",
+                "finish": "glossy"
+              }
+            },
+            {
+              "color": "green",
+              "name": "Bot",
+              "avatar": 11,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": true,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "fox",
+                "finish": "gold"
+              }
+            },
+            {
+              "color": "yellow",
+              "name": "Bot",
+              "avatar": 11,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": true,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "gem",
+                "finish": "neon"
+              }
+            },
+            {
+              "color": "blue",
+              "name": "Bot",
+              "avatar": 11,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": true,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "flag_uae",
+                "finish": "chrome"
+              }
+            }
+          ],
+          "connection": "connected",
+          "roomCode": "K9FWR",
+          "winner": null,
+          "turnMs": 0,
+          "deadline": null,
+          "legal": []
+        },
+        "royalVersion": "8.14.61"
+      },
+      "geometryDiff": [],
+      "boardUnchanged": true,
+      "dockDoesNotCoverBoard": true,
+      "noHorizontalOverflow": true,
+      "touchTargetsOk": true,
+      "bridge": {
+        "version": "8.14.61",
+        "mode": "classic",
+        "phase": "playing",
+        "players": 4,
+        "currentPlayer": "red",
+        "datasetRuMode": "classic",
+        "datasetRuPhase": "playing"
+      }
+    },
+    {
+      "viewport": "390x844",
+      "mode": "battle",
+      "before": {
+        "scroll": {
+          "w": 390,
+          "h": 844,
+          "iw": 390,
+          "ih": 844
+        },
+        "board": null,
+        "boardWrap": {
+          "x": 10,
+          "y": 171.1,
+          "w": 370,
+          "h": 370,
+          "right": 380,
+          "bottom": 541.1
+        },
+        "dock": {
+          "x": 8,
+          "y": 628.2,
+          "w": 374,
+          "h": 80,
+          "right": 382,
+          "bottom": 708.2
+        },
+        "roll": {
+          "x": 75,
+          "y": 650.2,
+          "w": 298,
+          "h": 46,
+          "right": 373,
+          "bottom": 696.2
+        },
+        "status": {
+          "x": 159.7,
+          "y": 644.2,
+          "w": 128.5,
+          "h": 33.6,
+          "right": 288.3,
+          "bottom": 677.8
+        },
+        "bodyData": {
+          "screen": "game"
+        },
+        "touchUnder44": [
+          {
+            "id": "btn-g-exit",
+            "w": 36,
+            "h": 36,
+            "hitW": 36,
+            "hitH": 36
+          }
+        ],
+        "royal": null,
+        "royalVersion": null
+      },
+      "after": {
+        "scroll": {
+          "w": 390,
+          "h": 844,
+          "iw": 390,
+          "ih": 844
+        },
+        "board": null,
+        "boardWrap": {
+          "x": 10,
+          "y": 171.1,
+          "w": 370,
+          "h": 370,
+          "right": 380,
+          "bottom": 541.1
+        },
+        "dock": {
+          "x": 8,
+          "y": 628.2,
+          "w": 374,
+          "h": 80,
+          "right": 382,
+          "bottom": 708.2
+        },
+        "roll": {
+          "x": 75,
+          "y": 650.2,
+          "w": 298,
+          "h": 46,
+          "right": 373,
+          "bottom": 696.2
+        },
+        "status": {
+          "x": 159.7,
+          "y": 644.2,
+          "w": 128.5,
+          "h": 33.6,
+          "right": 288.3,
+          "bottom": 677.8
+        },
+        "bodyData": {
+          "screen": "game",
+          "ruMode": "battle",
+          "ruPhase": "rolling",
+          "ruTurn": "red",
+          "ruConnection": "connected"
+        },
+        "touchUnder44": [],
+        "royal": {
+          "mode": "battle",
+          "phase": "rolling",
+          "currentPlayer": "red",
+          "diceValue": null,
+          "players": [
+            {
+              "color": "red",
+              "name": "RoyalQA",
+              "avatar": 1,
+              "connected": true,
+              "active": true,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            },
+            {
+              "color": "green",
+              "name": "Royal Bot",
+              "avatar": 0,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            },
+            {
+              "color": "yellow",
+              "name": "Shadow Bot",
+              "avatar": 0,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            },
+            {
+              "color": "blue",
+              "name": "Golden Bot",
+              "avatar": 0,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            }
+          ],
+          "connection": "connected",
+          "roomCode": "AU9KP",
+          "winner": null,
+          "turnMs": null,
+          "deadline": null,
+          "legal": []
+        },
+        "royalVersion": "8.14.61"
+      },
+      "geometryDiff": [],
+      "boardUnchanged": true,
+      "dockDoesNotCoverBoard": true,
+      "noHorizontalOverflow": true,
+      "touchTargetsOk": true,
+      "bridge": {
+        "version": "8.14.61",
+        "mode": "battle",
+        "phase": "rolling",
+        "players": 4,
+        "currentPlayer": "red",
+        "datasetRuMode": "battle",
+        "datasetRuPhase": "rolling"
+      }
+    },
+    {
+      "viewport": "430x932",
+      "mode": "classic",
+      "before": {
+        "scroll": {
+          "w": 430,
+          "h": 932,
+          "iw": 430,
+          "ih": 932
+        },
+        "board": {
+          "x": 8,
+          "y": 172,
+          "w": 414,
+          "h": 414,
+          "right": 422,
+          "bottom": 586
+        },
+        "boardWrap": {
+          "x": 8,
+          "y": 172,
+          "w": 414,
+          "h": 414,
+          "right": 422,
+          "bottom": 586
+        },
+        "dock": {
+          "x": 8.6,
+          "y": 748,
+          "w": 412.8,
+          "h": 179,
+          "right": 421.4,
+          "bottom": 927
+        },
+        "roll": {
+          "x": 14.6,
+          "y": 827,
+          "w": 400.8,
+          "h": 46,
+          "right": 415.4,
+          "bottom": 873
+        },
+        "status": {
+          "x": 14.6,
+          "y": 802,
+          "w": 400.8,
+          "h": 21,
+          "right": 415.4,
+          "bottom": 823
+        },
+        "bodyData": {
+          "screen": "game"
+        },
+        "touchUnder44": [],
+        "royal": null,
+        "royalVersion": null
+      },
+      "after": {
+        "scroll": {
+          "w": 430,
+          "h": 932,
+          "iw": 430,
+          "ih": 932
+        },
+        "board": {
+          "x": 8,
+          "y": 172,
+          "w": 414,
+          "h": 414,
+          "right": 422,
+          "bottom": 586
+        },
+        "boardWrap": {
+          "x": 8,
+          "y": 172,
+          "w": 414,
+          "h": 414,
+          "right": 422,
+          "bottom": 586
+        },
+        "dock": {
+          "x": 8.6,
+          "y": 748,
+          "w": 412.8,
+          "h": 179,
+          "right": 421.4,
+          "bottom": 927
+        },
+        "roll": {
+          "x": 14.6,
+          "y": 827,
+          "w": 400.8,
+          "h": 46,
+          "right": 415.4,
+          "bottom": 873
+        },
+        "status": {
+          "x": 14.6,
+          "y": 802,
+          "w": 400.8,
+          "h": 21,
+          "right": 415.4,
+          "bottom": 823
+        },
+        "bodyData": {
+          "screen": "game",
+          "ruMode": "classic",
+          "ruPhase": "playing",
+          "ruTurn": "red",
+          "ruConnection": "connected"
+        },
+        "touchUnder44": [],
+        "royal": {
+          "mode": "classic",
+          "phase": "playing",
+          "currentPlayer": "red",
+          "diceValue": null,
+          "players": [
+            {
+              "color": "red",
+              "name": "RoyalQA",
+              "avatar": 23,
+              "connected": true,
+              "active": true,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "classic",
+                "finish": "glossy"
+              }
+            },
+            {
+              "color": "green",
+              "name": "Bot",
+              "avatar": 11,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": true,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "orb",
+                "finish": "chrome"
+              }
+            },
+            {
+              "color": "yellow",
+              "name": "Bot",
+              "avatar": 11,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": true,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "king",
+                "finish": "chrome"
+              }
+            },
+            {
+              "color": "blue",
+              "name": "Bot",
+              "avatar": 11,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": true,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "fox",
+                "finish": "glass"
+              }
+            }
+          ],
+          "connection": "connected",
+          "roomCode": "48HF5",
+          "winner": null,
+          "turnMs": 0,
+          "deadline": null,
+          "legal": []
+        },
+        "royalVersion": "8.14.61"
+      },
+      "geometryDiff": [],
+      "boardUnchanged": true,
+      "dockDoesNotCoverBoard": true,
+      "noHorizontalOverflow": true,
+      "touchTargetsOk": true,
+      "bridge": {
+        "version": "8.14.61",
+        "mode": "classic",
+        "phase": "playing",
+        "players": 4,
+        "currentPlayer": "red",
+        "datasetRuMode": "classic",
+        "datasetRuPhase": "playing"
+      }
+    },
+    {
+      "viewport": "430x932",
+      "mode": "battle",
+      "before": {
+        "scroll": {
+          "w": 430,
+          "h": 932,
+          "iw": 430,
+          "ih": 932
+        },
+        "board": null,
+        "boardWrap": {
+          "x": 10,
+          "y": 188.4,
+          "w": 410,
+          "h": 410,
+          "right": 420,
+          "bottom": 598.4
+        },
+        "dock": {
+          "x": 8.6,
+          "y": 702.7,
+          "w": 412.8,
+          "h": 80,
+          "right": 421.4,
+          "bottom": 782.7
+        },
+        "roll": {
+          "x": 75.6,
+          "y": 724.7,
+          "w": 336.8,
+          "h": 46,
+          "right": 412.4,
+          "bottom": 770.7
+        },
+        "status": {
+          "x": 179.7,
+          "y": 718.7,
+          "w": 128.5,
+          "h": 33.6,
+          "right": 308.3,
+          "bottom": 752.3
+        },
+        "bodyData": {
+          "screen": "game"
+        },
+        "touchUnder44": [
+          {
+            "id": "btn-g-exit",
+            "w": 36,
+            "h": 36,
+            "hitW": 36,
+            "hitH": 36
+          }
+        ],
+        "royal": null,
+        "royalVersion": null
+      },
+      "after": {
+        "scroll": {
+          "w": 430,
+          "h": 932,
+          "iw": 430,
+          "ih": 932
+        },
+        "board": null,
+        "boardWrap": {
+          "x": 10,
+          "y": 188.4,
+          "w": 410,
+          "h": 410,
+          "right": 420,
+          "bottom": 598.4
+        },
+        "dock": {
+          "x": 8.6,
+          "y": 702.7,
+          "w": 412.8,
+          "h": 80,
+          "right": 421.4,
+          "bottom": 782.7
+        },
+        "roll": {
+          "x": 75.6,
+          "y": 724.7,
+          "w": 336.8,
+          "h": 46,
+          "right": 412.4,
+          "bottom": 770.7
+        },
+        "status": {
+          "x": 179.7,
+          "y": 718.7,
+          "w": 128.5,
+          "h": 33.6,
+          "right": 308.3,
+          "bottom": 752.3
+        },
+        "bodyData": {
+          "screen": "game",
+          "ruMode": "battle",
+          "ruPhase": "rolling",
+          "ruTurn": "red",
+          "ruConnection": "connected"
+        },
+        "touchUnder44": [],
+        "royal": {
+          "mode": "battle",
+          "phase": "rolling",
+          "currentPlayer": "red",
+          "diceValue": null,
+          "players": [
+            {
+              "color": "red",
+              "name": "RoyalQA",
+              "avatar": 1,
+              "connected": true,
+              "active": true,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            },
+            {
+              "color": "green",
+              "name": "Royal Bot",
+              "avatar": 0,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            },
+            {
+              "color": "yellow",
+              "name": "Shadow Bot",
+              "avatar": 0,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            },
+            {
+              "color": "blue",
+              "name": "Golden Bot",
+              "avatar": 0,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            }
+          ],
+          "connection": "connected",
+          "roomCode": "XB2HR",
+          "winner": null,
+          "turnMs": null,
+          "deadline": null,
+          "legal": []
+        },
+        "royalVersion": "8.14.61"
+      },
+      "geometryDiff": [],
+      "boardUnchanged": true,
+      "dockDoesNotCoverBoard": true,
+      "noHorizontalOverflow": true,
+      "touchTargetsOk": true,
+      "bridge": {
+        "version": "8.14.61",
+        "mode": "battle",
+        "phase": "rolling",
+        "players": 4,
+        "currentPlayer": "red",
+        "datasetRuMode": "battle",
+        "datasetRuPhase": "rolling"
+      }
+    },
+    {
+      "viewport": "844x390",
+      "mode": "classic",
+      "before": {
+        "scroll": {
+          "w": 844,
+          "h": 390,
+          "iw": 844,
+          "ih": 390
+        },
+        "board": {
+          "x": 336,
+          "y": 114,
+          "w": 160,
+          "h": 160,
+          "right": 496,
+          "bottom": 274
+        },
+        "boardWrap": {
+          "x": 336,
+          "y": 114,
+          "w": 160,
+          "h": 160,
+          "right": 496,
+          "bottom": 274
+        },
+        "dock": {
+          "x": 504,
+          "y": 101,
+          "w": 150,
+          "h": 186,
+          "right": 654,
+          "bottom": 287
+        },
+        "roll": {
+          "x": 550.9,
+          "y": 187,
+          "w": 120.2,
+          "h": 40,
+          "right": 671.1,
+          "bottom": 227
+        },
+        "status": {
+          "x": 559.8,
+          "y": 163,
+          "w": 102.3,
+          "h": 21,
+          "right": 662.1,
+          "bottom": 184
+        },
+        "bodyData": {
+          "screen": "game"
+        },
+        "touchUnder44": [
+          {
+            "id": "btn-roll",
+            "w": 120.2,
+            "h": 40,
+            "hitW": 120.2,
+            "hitH": 40
+          }
+        ],
+        "royal": null,
+        "royalVersion": null
+      },
+      "after": {
+        "scroll": {
+          "w": 844,
+          "h": 390,
+          "iw": 844,
+          "ih": 390
+        },
+        "board": {
+          "x": 336,
+          "y": 114,
+          "w": 160,
+          "h": 160,
+          "right": 496,
+          "bottom": 274
+        },
+        "boardWrap": {
+          "x": 336,
+          "y": 114,
+          "w": 160,
+          "h": 160,
+          "right": 496,
+          "bottom": 274
+        },
+        "dock": {
+          "x": 504,
+          "y": 101,
+          "w": 150,
+          "h": 186,
+          "right": 654,
+          "bottom": 287
+        },
+        "roll": {
+          "x": 550.9,
+          "y": 187,
+          "w": 120.2,
+          "h": 40,
+          "right": 671.1,
+          "bottom": 227
+        },
+        "status": {
+          "x": 559.8,
+          "y": 163,
+          "w": 102.3,
+          "h": 21,
+          "right": 662.1,
+          "bottom": 184
+        },
+        "bodyData": {
+          "screen": "game",
+          "ruMode": "classic",
+          "ruPhase": "playing",
+          "ruTurn": "red",
+          "ruConnection": "connected"
+        },
+        "touchUnder44": [],
+        "royal": {
+          "mode": "classic",
+          "phase": "playing",
+          "currentPlayer": "red",
+          "diceValue": null,
+          "players": [
+            {
+              "color": "red",
+              "name": "RoyalQA",
+              "avatar": 38,
+              "connected": true,
+              "active": true,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "classic",
+                "finish": "glossy"
+              }
+            },
+            {
+              "color": "green",
+              "name": "Bot",
+              "avatar": 11,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": true,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "rook",
+                "finish": "glossy"
+              }
+            },
+            {
+              "color": "yellow",
+              "name": "Bot",
+              "avatar": 11,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": true,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "fox",
+                "finish": "matte"
+              }
+            },
+            {
+              "color": "blue",
+              "name": "Bot",
+              "avatar": 11,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": true,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": {
+                "pawn": "flag_morocco",
+                "finish": "neon"
+              }
+            }
+          ],
+          "connection": "connected",
+          "roomCode": "3BM33",
+          "winner": null,
+          "turnMs": 0,
+          "deadline": null,
+          "legal": []
+        },
+        "royalVersion": "8.14.61"
+      },
+      "geometryDiff": [],
+      "boardUnchanged": true,
+      "dockDoesNotCoverBoard": true,
+      "noHorizontalOverflow": true,
+      "touchTargetsOk": true,
+      "bridge": {
+        "version": "8.14.61",
+        "mode": "classic",
+        "phase": "playing",
+        "players": 4,
+        "currentPlayer": "red",
+        "datasetRuMode": "classic",
+        "datasetRuPhase": "playing"
+      }
+    },
+    {
+      "viewport": "844x390",
+      "mode": "battle",
+      "before": {
+        "scroll": {
+          "w": 844,
+          "h": 390,
+          "iw": 844,
+          "ih": 390
+        },
+        "board": null,
+        "boardWrap": {
+          "x": 346,
+          "y": 82,
+          "w": 140,
+          "h": 139,
+          "right": 486,
+          "bottom": 221
+        },
+        "dock": {
+          "x": 504,
+          "y": 92.2,
+          "w": 150,
+          "h": 118.6,
+          "right": 654,
+          "bottom": 210.8
+        },
+        "roll": {
+          "x": 512.7,
+          "y": 149.8,
+          "w": 132.5,
+          "h": 40,
+          "right": 645.3,
+          "bottom": 189.8
+        },
+        "status": {
+          "x": 512.7,
+          "y": 113.2,
+          "w": 132.5,
+          "h": 33.6,
+          "right": 645.3,
+          "bottom": 146.8
+        },
+        "bodyData": {
+          "screen": "game"
+        },
+        "touchUnder44": [
+          {
+            "id": "btn-g-exit",
+            "w": 40,
+            "h": 40,
+            "hitW": 40,
+            "hitH": 40
+          },
+          {
+            "id": "btn-roll",
+            "w": 132.5,
+            "h": 40,
+            "hitW": 132.5,
+            "hitH": 40
+          }
+        ],
+        "royal": null,
+        "royalVersion": null
+      },
+      "after": {
+        "scroll": {
+          "w": 844,
+          "h": 390,
+          "iw": 844,
+          "ih": 390
+        },
+        "board": null,
+        "boardWrap": {
+          "x": 346,
+          "y": 82,
+          "w": 140,
+          "h": 139,
+          "right": 486,
+          "bottom": 221
+        },
+        "dock": {
+          "x": 504,
+          "y": 92.2,
+          "w": 150,
+          "h": 118.6,
+          "right": 654,
+          "bottom": 210.8
+        },
+        "roll": {
+          "x": 512.7,
+          "y": 149.8,
+          "w": 132.5,
+          "h": 40,
+          "right": 645.3,
+          "bottom": 189.8
+        },
+        "status": {
+          "x": 512.7,
+          "y": 113.2,
+          "w": 132.5,
+          "h": 33.6,
+          "right": 645.3,
+          "bottom": 146.8
+        },
+        "bodyData": {
+          "screen": "game",
+          "ruMode": "battle",
+          "ruPhase": "rolling",
+          "ruTurn": "red",
+          "ruConnection": "connected"
+        },
+        "touchUnder44": [],
+        "royal": {
+          "mode": "battle",
+          "phase": "rolling",
+          "currentPlayer": "red",
+          "diceValue": null,
+          "players": [
+            {
+              "color": "red",
+              "name": "RoyalQA",
+              "avatar": 1,
+              "connected": true,
+              "active": true,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            },
+            {
+              "color": "green",
+              "name": "Royal Bot",
+              "avatar": 0,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            },
+            {
+              "color": "yellow",
+              "name": "Shadow Bot",
+              "avatar": 0,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            },
+            {
+              "color": "blue",
+              "name": "Golden Bot",
+              "avatar": 0,
+              "connected": true,
+              "active": false,
+              "ready": true,
+              "bot": false,
+              "left": false,
+              "tokens": [
+                -1,
+                -1,
+                -1,
+                -1
+              ],
+              "done": 0,
+              "skin": null
+            }
+          ],
+          "connection": "connected",
+          "roomCode": "FGTVG",
+          "winner": null,
+          "turnMs": null,
+          "deadline": null,
+          "legal": []
+        },
+        "royalVersion": "8.14.61"
+      },
+      "geometryDiff": [],
+      "boardUnchanged": true,
+      "dockDoesNotCoverBoard": true,
+      "noHorizontalOverflow": true,
+      "touchTargetsOk": true,
+      "bridge": {
+        "version": "8.14.61",
+        "mode": "battle",
+        "phase": "rolling",
+        "players": 4,
+        "currentPlayer": "red",
+        "datasetRuMode": "battle",
+        "datasetRuPhase": "rolling"
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "reducedMotion": {
+    "token": "0ms",
+    "screenAnimation": "none",
+    "partyAnimation": "none"
+  }
+}

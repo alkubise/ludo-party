@@ -1,0 +1,36 @@
+/* Battle Arena FX namespace (Slice D) - new file, does not modify existing CSS */
+.ba-fx-root { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
+.ba-announcer {
+  position: fixed; top: 12%; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.75); color: #fff; padding: 10px 18px;
+  border-radius: 10px; font-size: 18px; font-weight: 700; text-align: center;
+  max-width: 80vw; opacity: 0; transition: opacity 200ms ease; pointer-events: none;
+}
+.ba-announcer.ba-show { opacity: 1; }
+.ba-flash {
+  position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none;
+  transition: opacity 80ms ease;
+}
+.ba-flash.ba-show { opacity: 0.55; }
+.ba-shake { animation: ba-shake 320ms ease; }
+@keyframes ba-shake {
+  0% { transform: translate(0,0); }
+  25% { transform: translate(-4px, 2px); }
+  50% { transform: translate(4px, -2px); }
+  75% { transform: translate(-2px, -1px); }
+  100% { transform: translate(0,0); }
+}
+.ba-slowmo { filter: blur(0.6px); transition: filter 120ms ease; }
+.ba-shield-pop { animation: ba-pop 400ms ease; }
+@keyframes ba-pop { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.ba-reduced * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .ba-shake, .ba-shield-pop { animation: none !important; }
+  .ba-flash { transition: none !important; }
+  .ba-slowmo { filter: none !important; }
+}
+.ba-fx-controls {
+  position: fixed; bottom: 8px; right: 8px; display: flex; gap: 6px;
+  background: rgba(0,0,0,0.5); padding: 6px; border-radius: 8px; z-index: 10000;
+}
+.ba-fx-controls button { font-size: 12px; padding: 4px 6px; }

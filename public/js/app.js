@@ -1080,8 +1080,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.14.71')
-      : import('/js/board3d.js?v=8.14.71');
+      ? import('/js/board3d-battle.js?v=8.14.72')
+      : import('/js/board3d.js?v=8.14.72');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1096,13 +1096,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.14.71').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.14.72').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.14.71').then(function (m) {
+    import('/js/pawns3d.js?v=8.14.72').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -1110,8 +1110,8 @@
      The saved choice is read here and passed to the renderer before it builds
      the scene, so each map always starts on its own camera. */
   function activeCameraMap() {
-    try { return localStorage.getItem('ludo.cameraMap') === '2' ? '2' : '1'; }
-    catch (e) { return '1'; }
+    // Map 1 is temporarily disabled: Classic runs on Map 2 only.
+    return '2';
   }
   function mountCameraMapPicker(host) {
     if (!host || !host.parentNode) return;
@@ -1127,7 +1127,14 @@
         button.type = 'button';
         button.textContent = 'الماب ' + id;
         button.setAttribute('data-camera-map', id);
+        if (id === '1') {
+          // Map 1 is stopped: keep the button visible but disabled.
+          button.disabled = true;
+          button.classList.add('is-disabled');
+          button.setAttribute('aria-disabled', 'true');
+        }
         button.addEventListener('click', function () {
+          if (id === '1') return; // Map 1 is stopped.
           if (activeCameraMap() === id) return;
           try { localStorage.setItem('ludo.cameraMap', id); } catch (e) { /* ignore */ }
           window.Sound.click();

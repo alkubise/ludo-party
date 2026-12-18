@@ -1,0 +1,107 @@
+/* Battle Arena UI — Premium Redesign (Burgundy & Gold) */
+:root {
+  --ba-bg: #16070D;
+  --ba-bg-secondary: #210A12;
+  --ba-surface: #2B0D18;
+  --ba-surface-raised: #391321;
+  --ba-surface-hover: #481A2B;
+
+  --ba-gold: #D6AD59;
+  --ba-gold-light: #F2D58B;
+  --ba-gold-dark: #987039;
+
+  --ba-text: #FFF5E8;
+  --ba-text-secondary: #D5BFC0;
+  --ba-muted: #9D858C;
+
+  --ba-border: rgba(214, 173, 89, 0.42);
+  --ba-border-soft: rgba(255, 245, 232, 0.12);
+
+  --ba-success: #55B889;
+  --ba-danger: #D45C64;
+  --ba-info: #70A9D8;
+
+  --ba-gradient-gold: linear-gradient(180deg, #F5DE9B 0%, #D6AD59 48%, #9C7135 100%);
+  --ba-gradient-card: linear-gradient(145deg, #391321 0%, #210A12 100%);
+  --ba-gradient-background: radial-gradient(ellipse at 50% 0%, #35101E 0%, #16070D 72%);
+
+  --ba-font: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --ba-font-display: 'Tajawal', 'Baloo Bhaijaan 2', system-ui, sans-serif;
+}
+
+html, body { margin: 0; padding: 0; background: var(--ba-bg); color: var(--ba-text); font-family: var(--ba-font); direction: rtl; }
+body { background: var(--ba-gradient-background); min-height: 100vh; font-size: 16px; }
+
+#ba-root { max-width: 1440px; width: 92%; margin-inline: auto; padding: 32px 0; }
+
+.ba-header { display: flex; justify-content: space-between; align-items: center; height: 72px; padding: 0 24px; margin-bottom: 24px; background: var(--ba-gradient-card); border: 1px solid var(--ba-border); border-radius: 18px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.ba-header h1 { margin: 0; font-family: var(--ba-font-display); color: var(--ba-gold-light); font-size: 30px; font-weight: 700; }
+.ba-status { padding: 6px 12px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid var(--ba-border); color: var(--ba-gold-light); font-size: 13px; }
+
+.ba-screen { display: none; }
+.ba-screen:not([hidden]) { display: block; }
+
+.ba-panel { background: var(--ba-gradient-card); border: 1px solid var(--ba-border); border-radius: 18px; padding: 24px; margin-bottom: 24px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.ba-panel h2 { margin: 0 0 12px; color: var(--ba-gold-light); font-family: var(--ba-font-display); font-size: 21px; font-weight: 700; }
+.ba-panel h3 { margin: 12px 0 8px; color: var(--ba-gold); font-size: 16px; font-weight: 600; }
+.ba-info { color: var(--ba-text-secondary); font-size: 13px; margin: 6px 0; }
+
+/* Entry cards */
+.ba-entry-title { text-align: center; color: var(--ba-gold-light); font-family: var(--ba-font-display); font-size: 24px; font-weight: 700; margin-bottom: 20px; }
+.ba-entry-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.ba-entry-card { background: var(--ba-gradient-card); border: 1px solid var(--ba-border); border-radius: 18px; padding: 24px; min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: pointer; transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease; text-align: center; }
+.ba-entry-card:hover { transform: translateY(-4px); box-shadow: 0 14px 36px rgba(0,0,0,.5); background: var(--ba-surface-hover); }
+.ba-entry-card:active { transform: translateY(-1px); }
+.ba-entry-card .ec-icon { font-size: 42px; line-height: 1; }
+.ba-entry-card .ec-title { color: var(--ba-gold-light); font-size: 18px; font-weight: 700; }
+.ba-entry-card .ec-sub { color: var(--ba-text-secondary); font-size: 13px; }
+
+@media (max-width: 768px) {
+  .ba-entry-grid { grid-template-columns: 1fr; gap: 12px; }
+  .ba-entry-card { min-height: 140px; padding: 18px; }
+  #ba-root { width: 96%; padding: 16px 0; }
+}
+
+/* Inputs & buttons */
+.ba-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+input, select { padding: 10px 12px; min-height: 44px; border-radius: 12px; border: 1px solid var(--ba-border); background: rgba(0,0,0,.35); color: var(--ba-text); font-family: var(--ba-font); font-size: 15px; }
+input:focus, select:focus { outline: 2px solid var(--ba-gold-light); outline-offset: 1px; }
+
+button { padding: 10px 16px; min-height: 48px; cursor: pointer; border-radius: 12px; border: 1px solid var(--ba-gold-dark); background: var(--ba-gradient-gold); color: #2a1206; font-family: var(--ba-font); font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(0,0,0,.35); transition: transform 100ms ease, filter 180ms ease; }
+button:hover { filter: brightness(1.06); }
+button:active { transform: translateY(1px); }
+
+/* Cards */
+.ba-card { background: var(--ba-surface); border: 1px solid var(--ba-border-soft); border-radius: 14px; padding: 16px; margin: 12px 0; }
+.ba-card h3 { margin: 0 0 8px; color: var(--ba-gold); font-size: 16px; font-weight: 600; }
+
+/* Lobby */
+.ba-players { display: flex; gap: 8px; flex-wrap: wrap; }
+.ba-players > div { padding: 8px 12px; border-radius: 12px; background: var(--ba-surface); border: 1px solid var(--ba-border-soft); color: var(--ba-text); font-size: 14px; }
+
+/* HUD */
+.ba-hud { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.ba-hud .stat { padding: 10px 12px; border-radius: 12px; background: var(--ba-surface); border: 1px solid var(--ba-border-soft); }
+.ba-hud .stat b { color: var(--ba-gold-light); font-variant-numeric: tabular-nums; }
+
+/* Modal */
+.ba-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 50; }
+.ba-modal-backdrop.show { display: flex; }
+.ba-modal { background: var(--ba-gradient-card); border: 1px solid var(--ba-border); border-radius: 18px; padding: 24px; width: min(480px, 92vw); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.ba-modal h2 { color: var(--ba-gold-light); font-family: var(--ba-font-display); font-size: 21px; margin: 0 0 12px; }
+
+.ba-inv, .ba-barriers { display: flex; gap: 8px; flex-wrap: wrap; }
+.ba-inv > span, .ba-barriers > span { padding: 6px 10px; border-radius: 10px; background: var(--ba-surface); border: 1px solid var(--ba-border-soft); color: var(--ba-text); font-size: 13px; }
+
+.ba-log pre { max-height: 200px; overflow: auto; background: rgba(0,0,0,.4); padding: 12px; border-radius: 12px; border: 1px solid var(--ba-border-soft); color: var(--ba-text-secondary); font-family: monospace; font-size: 12px; }
+.ba-winner { font-weight: 800; color: var(--ba-gold-light); font-size: 20px; text-align: center; padding: 12px; }
+
+details.ba-card { cursor: pointer; }
+details.ba-card summary { color: var(--ba-gold); font-weight: 700; padding: 4px 0; }
+
+@media (max-width: 640px) {
+  .ba-header { height: 60px; padding: 0 16px; }
+  .ba-header h1 { font-size: 22px; }
+  button { min-height: 44px; font-size: 14px; }
+  input, select { min-height: 40px; font-size: 14px; }
+}

@@ -1,0 +1,57 @@
+/* Battle Arena only — enlarge the complete board stage */
+#screen-game {
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+
+#screen-game .stage {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  padding-inline: 0 !important;
+  box-sizing: border-box !important;
+}
+
+#screen-game .board-wrap {
+  display: flex !important;
+  width: min(calc(100vw - 20px), calc(100svh - 250px), 960px) !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin-inline: auto !important;
+  padding: 0 !important;
+  justify-content: center !important;
+  align-items: center !important;
+  flex: 0 0 auto !important;
+  box-sizing: border-box !important;
+}
+
+#screen-game #board-frame,
+#screen-game .board-frame {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1 !important;
+  flex: 0 0 auto !important;
+  position: relative !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+#screen-game #board-frame canvas,
+#screen-game #board-frame svg,
+#screen-game #board-frame #ba-board-svg {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+}
+
+@supports not (height: 100svh) {
+  #screen-game .board-wrap {
+    width: min(calc(100vw - 20px), calc(100vh - 250px), 960px) !important;
+  }
+}

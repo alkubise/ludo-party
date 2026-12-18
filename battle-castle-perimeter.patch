@@ -1,0 +1,134 @@
+diff --git a/public/js/board3d-battle.js b/public/js/board3d-battle.js
+--- a/public/js/board3d-battle.js
++++ b/public/js/board3d-battle.js
+@@ -2520,6 +2520,7 @@
+     // castle theme only. They sit on the frame and never over a play cell.
+     if (castle) {
+       this._royalDecor(add);
++      this._castleArchitecture(add);
+       this._courtyardBackdrop();
+     } else if (this.scene) {
+       this.scene.background = null;
+@@ -2534,6 +2535,121 @@
+     }
+
+     this.dirty = true;
++  }
++
++  /*
++   * Battle-only fortress perimeter. The playable board remains the same
++   * continuous stone surface; this low defensive wall and its four towers sit
++   * on the outer frame, beyond every legal tile and pawn position.
++   */
++  _castleArchitecture(add) {
++    const stone = this.mat('battleFortressStone', 0xb99a6b, {
++      roughness: 0.94, metalness: 0.01
++    });
++    this._stonePlane(stone, 'courtyard', 1.1, 1.1, 0xc5ad86, 0.8);
++
++    const trim = this.mat('battleFortressTrim', 0x8d7049, {
++      roughness: 0.72, metalness: 0.08
++    });
++    const limestone = this.mat('battleFortressEdge', 0xe0c79b, {
++      roughness: 0.78, metalness: 0.03
++    });
++    const gold = this.mat('battleFortressGold', 0xd4a94f, {
++      roughness: 0.3, metalness: 0.72, envMapIntensity: 1.35
++    });
++
++    const wallY = 0.12;
++    const wallH = 0.82;
++    const outer = 10.18;
++    const wallLen = 18.8;
++    const wallDepth = 0.42;
++    const wallGeo = new THREE.BoxGeometry(wallLen, wallH, wallDepth);
++    const capGeo = new THREE.BoxGeometry(0.66, 0.48, 0.62);
++    const railGeo = new THREE.BoxGeometry(wallLen + 0.24, 0.12, 0.58);
++
++    // Four stone curtain walls frame the courtyard. Openings are deliberately
++    // left at the middle of each side for the existing royal standards.
++    const wall = (x, z, rot) => {
++      const g = new THREE.Group();
++      const body = new THREE.Mesh(wallGeo, stone);
++      body.position.y = wallY;
++      body.rotation.y = rot;
++      body.castShadow = body.receiveShadow = true;
++      g.add(body);
++
++      const rail = new THREE.Mesh(railGeo, limestone);
++      rail.position.y = wallY + wallH * 0.5 + 0.02;
++      rail.rotation.y = rot;
++      rail.castShadow = true;
++      g.add(rail);
++
++      // Crenellations are spaced along the parapet, with a wider gap at the
++      // standard so the banner remains visually distinct and unobstructed.
++      for (let i = -8; i <= 8; i++) {
++        if (Math.abs(i) <= 1) continue;
++        const merlon = new THREE.Mesh(capGeo, limestone);
++        const along = i * 1.08;
++        merlon.position.set(
++          x + Math.cos(rot) * along,
++          wallY + wallH * 0.5 + 0.29,
++          z - Math.sin(rot) * along
++        );
++        merlon.rotation.y = rot;
++        merlon.castShadow = true;
++        g.add(merlon);
++      }
++      add(g);
++    };
++
++    wall(0, -outer, 0);
++    wall(0, outer, Math.PI);
++    wall(-outer, 0, Math.PI / 2);
++    wall(outer, 0, -Math.PI / 2);
++
++    // Corner keeps: layered octagonal masonry drums, machicolation crowns,
++    // and restrained brass finials. Their footprint stays on the frame.
++    const towerBase = new THREE.CylinderGeometry(0.94, 1.08, 0.42, 8);
++    const towerShaft = new THREE.CylinderGeometry(0.76, 0.9, 1.05, 8);
++    const towerCrown = new THREE.CylinderGeometry(1.02, 0.88, 0.28, 8);
++    const merlonGeo = new THREE.BoxGeometry(0.34, 0.46, 0.34);
++    const finialGeo = new THREE.SphereGeometry(0.12, 12, 10);
++    const towerSpots = [
++      [-10.0, -10.0], [10.0, -10.0],
++      [-10.0, 10.0], [10.0, 10.0]
++    ];
++    towerSpots.forEach(([x, z], index) => {
++      const tower = new THREE.Group();
++      const base = new THREE.Mesh(towerBase, trim);
++      base.position.y = -0.12;
++      base.castShadow = base.receiveShadow = true;
++      tower.add(base);
++
++      const shaft = new THREE.Mesh(towerShaft, stone);
++      shaft.position.y = 0.58;
++      shaft.castShadow = shaft.receiveShadow = true;
++      tower.add(shaft);
++
++      const crown = new THREE.Mesh(towerCrown, limestone);
++      crown.position.y = 1.245;
++      crown.castShadow = true;
++      tower.add(crown);
++
++      for (let j = 0; j < 8; j++) {
++        const a = j * Math.PI / 4;
++        const crenel = new THREE.Mesh(merlonGeo, limestone);
++        crenel.position.set(Math.cos(a) * 0.79, 1.58, Math.sin(a) * 0.79);
++        crenel.rotation.y = a;
++        crenel.castShadow = true;
++        tower.add(crenel);
++      }
++
++      const finial = new THREE.Mesh(finialGeo, gold);
++      finial.position.y = 1.92;
++      tower.add(finial);
++      tower.position.set(x, 0, z);
++      tower.rotation.y = index * Math.PI / 4;
++      add(tower);
++    });
+   }
+
+   /* The place the table stands in: a stone courtyard running off into warm haze,
+

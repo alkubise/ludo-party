@@ -1,0 +1,693 @@
+﻿<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a070e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ludo Party">
+<title>Ludo Party â€” Battle Arena</title>
+<meta name="description" content="Ù„ÙˆØ¯Ùˆ Ø¨Ø§Ø±ØªÙŠ â€” Ø§Ù„Ø¹Ø¨ Ù„ÙˆØ¯Ùˆ Ø£ÙˆÙ†Ù„Ø§ÙŠÙ† Ù…Ø¹ Ø£ØµØ¯Ù‚Ø§Ø¦Ùƒ: ØºØ±Ù Ø®Ø§ØµØ©ØŒ Ø±ÙˆØ¨ÙˆØªØ§ØªØŒ Ø¯Ø±Ø¯Ø´Ø© ÙˆØªØ®ØµÙŠØµ Ø§Ù„Ù‚Ø·Ø¹ ÙˆØ§Ù„Ù„ÙˆØ­Ø©. Ø§Ø¨Ø¯Ø£ Ù…Ù† Ù‡Ø§ØªÙÙƒ Ø®Ù„Ø§Ù„ Ø«ÙˆØ§Ù†Ù.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icons/app-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- One board module, one URL. The pawn-only WebGL layer (pawns3d.js) is not
+     preloaded: the 3D table draws its own knights, so that layer loads only for
+     the no-WebGL fallback. -->
+<link rel="modulepreload" href="/js/board3d.js?v=8.14.02">
+<link rel="modulepreload" href="/vendor/three.module.js">
+
+<link rel="stylesheet" href="/css/style.css?v=8.14.02">
+<link rel="stylesheet" href="/css/tokens.css?v=8.14.02">
+<link rel="stylesheet" href="/css/ui.css?v=8.14.02">
+<link rel="stylesheet" href="/css/boot.css?v=8.14.37">
+<link rel="stylesheet" href="/css/menu.css?v=8.14.02">
+<link rel="stylesheet" href="/css/screens.css?v=8.14.02">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="ludo-version" content="8.14.02">
+<link rel="stylesheet" href="/css/party.css?v=8.14.02">
+<link rel="stylesheet" href="/css/reference.css?v=8.14.02">
+<link rel="stylesheet" href="/css/tournament.css?v=8.14.02">
+<link rel="stylesheet" href="/css/neon.css?v=8.14.02">
+<link rel="stylesheet" href="/css/lumen.css?v=8.14.02">
+<link rel="stylesheet" href="/css/royal.css?v=8.14.02">
+<link rel="stylesheet" href="/css/royal-aaa.css?v=8.14.02">
+  <link rel="stylesheet" href="/css/royal-aaa-game.css?v=8.14.02">
+  <link rel="stylesheet" href="/css/battle-powerups.css?v=8.14.02b19">
+  <link rel="stylesheet" href="/css/battle-ui-redesign.css?v=8.14.02b19">
+  <link rel="stylesheet" href="/css/battle-marble-screen.css?v=1">
+  <style>#screen-menu .menu-side,#screen-menu .menu-stats{display:none !important}</style>
+<link rel="stylesheet" href="/css/battle-board-responsive.css?v=3">
+</head>
+<body data-screen="create">
+<h1 class="sr-only">Ludo Party â€” Ù„ÙˆØ¯Ùˆ Ø¨Ø§Ø±ØªÙŠ</h1>
+
+<!-- LOADING SCREEN Â· ROYAL THEATER
+     Static fallback text is Arabic (the page ships lang="ar"); ui.js swaps in
+     the active language and drives the % and the load steps. -->
+<div id="boot" class="boot" role="status" aria-live="polite" data-i18n-aria="loadingAria" aria-label="Ø¬Ø§Ø±Ù ØªØ­Ù…ÙŠÙ„ Ù„ÙˆØ¯Ùˆ Ø¨Ø§Ø±ØªÙŠ">
+  <div class="boot-inner boot-inner">
+    <div class="boot-stage">
+      <i class="boot-curtain boot-channel--l boot-curtain--l" data-curtain="l" aria-hidden="true"></i>
+      <i class="boot-curtain boot-channel--r boot-curtain--r" data-curtain="r" aria-hidden="true"></i>
+      <i class="boot-curtain swag" data-swag aria-hidden="true"></i>
+
+      <div class="boot-logo boot-logo">
+        <svg class="boot-crown" viewBox="0 0 24 20" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="bcrGold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fff4c8"/><stop offset=".45" stop-color="#f3c862"/><stop offset="1" stop-color="#b0761d"/>
+            </linearGradient>
+            <radialGradient id="bcrJewel" cx=".35" cy=".3" r=".8">
+              <stop offset="0" stop-color="#ff8f9f"/><stop offset=".5" stop-color="#c8122f"/><stop offset="1" stop-color="#6d0717"/>
+            </radialGradient>
+            <radialGradient id="bcrGem" cx=".35" cy=".3" r=".8">
+              <stop offset="0" stop-color="#9fdcff"/><stop offset=".5" stop-color="#2d86d8"/><stop offset="1" stop-color="#0f3a73"/>
+            </radialGradient>
+          </defs>
+          <path d="M2.2 15.6 1.4 5.8l5.1 3.6L12 2.6l5.5 6.8 5.1-3.6-.8 9.8z" fill="url(#bcrGold)" stroke="#7a4c0d" stroke-width=".55" stroke-linejoin="round"/>
+          <path d="M2.6 16.4h18.8l.5 2.1H2.1z" fill="#d9a23f" stroke="#7a4c0d" stroke-width=".45"/>
+          <circle cx="1.9" cy="4.6" r="1.25" fill="url(#bcrGold)"/>
+          <circle cx="12" cy="1.9" r="1.35" fill="url(#bcrGold)"/>
+          <circle cx="22.1" cy="4.6" r="1.25" fill="url(#bcrGold)"/>
+          <circle cx="6.4" cy="12.9" r="1.05" fill="url(#bcrJewel)"/>
+          <circle cx="12" cy="11.9" r="1.35" fill="url(#bcrGem)"/>
+          <circle cx="17.6" cy="12.9" r="1.05" fill="url(#bcrJewel)"/>
+          <path d="M4 6.6l.9.6-.2 1.1" fill="none" stroke="#fff6d5" stroke-width=".5" stroke-linecap="round" opacity=".8"/>
+        </svg>
+
+        <div class="boot-medal boot-medal">
+          <span class="boot-laurel boot-laurel--l" aria-hidden="true"><svg viewBox="0 0 40 64" focusable="false"><use href="#i-boot-laurel"/></svg></span>
+          <span class="boot-laurel boot-laurel--r" aria-hidden="true"><svg viewBox="0 0 40 64" focusable="false"><use href="#i-boot-laurel"/></svg></span>
+          <span class="boot-medal-ring" aria-hidden="true"></span>
+          <span class="boot-medal-disc" aria-hidden="true"></span>
+          <span class="boot-scene boot-scene" aria-hidden="true">
+            <svg viewBox="0 0 100 100" focusable="false">
+              <defs>
+                <linearGradient id="bdtTop" x1=".1" y1="0" x2=".9" y2="1">
+                  <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fdf8ee"/><stop offset="1" stop-color="#dcd2c4"/>
+                </linearGradient>
+                <linearGradient id="bdtLeft" x1="0" y1="0" x2=".6" y2="1">
+                  <stop offset="0" stop-color="#efe7da"/><stop offset="1" stop-color="#c4b8a8"/>
+                </linearGradient>
+                <linearGradient id="bdtRight" x1="0" y1="0" x2=".8" y2="1">
+                  <stop offset="0" stop-color="#fbf6ec"/><stop offset="1" stop-color="#cfc4b4"/>
+                </linearGradient>
+                <radialGradient id="bdtPip" cx=".35" cy=".3" r=".8">
+                  <stop offset="0" stop-color="#ff6a6a"/><stop offset=".55" stop-color="#d30d1c"/><stop offset="1" stop-color="#8e000c"/>
+                </radialGradient>
+              </defs>
+              <path d="M6 30 62 6l32 15-56 25z" fill="url(#bdtTop)" stroke="#c9bead" stroke-width=".7" stroke-linejoin="round"/>
+              <path d="M6 30l32 16v48L6 78z" fill="url(#bdtLeft)" stroke="#c9bead" stroke-width=".7" stroke-linejoin="round"/>
+              <path d="M38 46 94 21v48L38 94z" fill="url(#bdtRight)" stroke="#c9bead" stroke-width=".7" stroke-linejoin="round"/>
+              <g fill="url(#bdtPip)">
+                <circle cx="27" cy="34" r="4"/><circle cx="44" cy="27" r="4"/><circle cx="35.5" cy="42" r="3.7"/>
+                <circle cx="16" cy="46" r="3.4"/><circle cx="18.5" cy="60" r="3.2"/>
+                <circle cx="55" cy="42" r="3.6"/><circle cx="70" cy="36" r="3.6"/><circle cx="79" cy="50" r="3.4"/>
+                <circle cx="57" cy="62" r="3.4"/><circle cx="68" cy="74" r="3.2"/>
+              </g>
+              <path d="M10 30 60 9l3 1-49 21z" fill="#fff" opacity=".75"/>
+            </svg>
+          </span>
+          <span class="boot-word boot-word"><b data-i18n="logo1">Ù„ÙˆØ¯Ùˆ Ø¨Ø§Ø±ØªÙŠ</b></span>
+        </div>
+
+        <div class="boot-ribbon" aria-hidden="true">
+          <svg viewBox="0 0 240 50" focusable="false">
+            <defs>
+              <linearGradient id="bbrFace" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#a8213b"/><stop offset=".5" stop-color="#7d1228"/><stop offset="1" stop-color="#5a0a1b"/>
+              </linearGradient>
+              <linearGradient id="bbrGold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#e2b052"/><stop offset="1" stop-color="#9b6518"/>
+              </linearGradient>
+            </defs>
+            <path d="M6 10h228l-7 30H13z" fill="url(#bbrFace)" stroke="url(#bbrGold)" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M6 10h228l-7 30H13z" fill="none" stroke="#3a0612" stroke-width=".6" opacity=".6" transform="translate(0 1.5)"/>
+            <path d="M6 10 0 22l6 12 7-2z" fill="#4d0817" stroke="url(#bbrGold)" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M234 10l6 12-6 12-7-2z" fill="#4d0817" stroke="url(#bbrGold)" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M14 13h212" stroke="#ffd9a0" stroke-width=".8" opacity=".55"/>
+          </svg>
+        </div>
+        <span class="boot-tag boot-tag" data-i18n="tagline">Ø§Ù„Ø¹Ø¨ Ù„ÙˆØ¯Ùˆ Ù…Ø¹ Ø£ØµØ¯Ù‚Ø§Ø¦Ùƒ Ø£ÙˆÙ†Ù„Ø§ÙŠÙ†</span>
+      </div>
+
+      <div class="boot-table" aria-hidden="true">
+        <span class="boot-floor"></span>
+        <div class="boot-scene3d">
+          <span class="boot-token boot-token--b"><svg viewBox="0 0 60 100" aria-hidden="true" focusable="false"><use href="#i-boot-pawn-b"/></svg></span>
+          <span class="boot-token boot-token--r"><svg viewBox="0 0 60 100" aria-hidden="true" focusable="false"><use href="#i-boot-pawn-r"/></svg></span>
+          <span class="boot-token boot-token--y"><svg viewBox="0 0 60 100" aria-hidden="true" focusable="false"><use href="#i-boot-pawn-y"/></svg></span>
+          <span class="boot-token boot-token--g"><svg viewBox="0 0 60 100" aria-hidden="true" focusable="false"><use href="#i-boot-pawn-g"/></svg></span>
+          <span class="boot-table-dice">
+            <svg viewBox="0 0 100 100" focusable="false">
+              <defs>
+                <linearGradient id="bdnTop" x1=".1" y1="0" x2=".9" y2="1">
+                  <stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#fbf6ec"/><stop offset="1" stop-color="#ddd3c4"/>
+                </linearGradient>
+                <linearGradient id="bdnLeft" x1="0" y1="0" x2=".6" y2="1">
+                  <stop offset="0" stop-color="#ece3d5"/><stop offset="1" stop-color="#bfb3a2"/>
+                </linearGradient>
+                <linearGradient id="bdnRight" x1="0" y1="0" x2=".8" y2="1">
+                  <stop offset="0" stop-color="#fdf9f0"/><stop offset="1" stop-color="#cdc2b0"/>
+                </linearGradient>
+                <radialGradient id="bdnPip" cx=".35" cy=".3" r=".8">
+                  <stop offset="0" stop-color="#ff6a6a"/><stop offset=".55" stop-color="#d30d1c"/><stop offset="1" stop-color="#8e000c"/>
+                </radialGradient>
+              </defs>
+              <path d="M18 30 58 14l28 12-40 20z" fill="url(#bdnTop)" stroke="#c9bead" stroke-width=".7" stroke-linejoin="round"/>
+              <path d="M18 30l28 16v42L18 70z" fill="url(#bdnLeft)" stroke="#c9bead" stroke-width=".7" stroke-linejoin="round"/>
+              <path d="M46 46 86 26v42L46 88z" fill="url(#bdnRight)" stroke="#c9bead" stroke-width=".7" stroke-linejoin="round"/>
+              <g fill="url(#bdnPip)">
+                <circle cx="35" cy="36" r="4.2"/><circle cx="46" cy="32" r="4.2"/><circle cx="57" cy="28" r="4.2"/>
+                <circle cx="40" cy="44" r="4.2"/><circle cx="51" cy="40" r="4.2"/><circle cx="62" cy="36" r="4"/>
+                <circle cx="26" cy="48" r="4"/><circle cx="28" cy="58" r="3.8"/><circle cx="30" cy="67" r="3.6"/>
+                <circle cx="62" cy="52" r="3.8"/><circle cx="75" cy="46" r="3.8"/><circle cx="64" cy="64" r="3.6"/>
+                <circle cx="73" cy="72" r="3.4"/><circle cx="68" cy="56" r="3.4"/>
+              </g>
+              <path d="M21 30 57 17l3 1-37 14z" fill="#fff" opacity=".8"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <div class="boot-console">
+        <p class="boot-status boot-status" id="boot-status" data-i18n="loadingFiles">Ø¬Ø§Ø±Ù ØªØ­Ù…ÙŠÙ„ Ø§Ù„Ù…Ù„ÙØ§Øªâ€¦</p>
+        <div class="boot-progress boot-progress n-bar n-bar--gold" id="boot-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-aria="loadingAria" aria-label="Ø¬Ø§Ø±Ù ØªØ­Ù…ÙŠÙ„ Ù„ÙˆØ¯Ùˆ Ø¨Ø§Ø±ØªÙŠ">
+          <i class="boot-fillbar" id="boot-fill"></i>
+          <span class="boot-pct" id="boot-pct" aria-hidden="true">0%</span>
+        </div>
+        <ol class="boot-steps">
+          <li class="boot-step" data-step="1">
+            <span class="boot-step__dot" aria-hidden="true"><span class="boot-step__num">1</span><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span class="boot-step__label" data-step="1">Ø§Ù„ÙˆØ§Ø¬Ù‡Ø©</span>
+          </li>
+          <li class="boot-step" data-step="2">
+            <span class="boot-step__dot" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="12" height="12" x="2" y="10" rx="2" ry="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><path d="M6 18h.01"/><path d="M10 14h.01"/><path d="M15 6h.01"/><path d="M18 9h.01"/></svg></span>
+            <span class="boot-step__label" data-step="2">Ø§Ù„Ù…ÙˆØ§Ø±Ø¯</span>
+          </li>
+          <li class="boot-step" data-step="3">
+            <span class="boot-step__dot" aria-hidden="true"><span class="boot-step__num">3</span><svg viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg></span>
+            <span class="boot-step__label" data-step="3">Ø§Ù„Ø§ØªØµØ§Ù„</span>
+          </li>
+          <li class="boot-step" data-step="4">
+            <span class="boot-step__dot" aria-hidden="true"><span class="boot-step__num">4</span><svg viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></svg></span>
+            <span class="boot-step__label" data-step="4">Ø§Ù„Ø¬Ø§Ù‡Ø²ÙŠØ©</span>
+          </li>
+        </ol>
+        <span class="sr-only" id="boot-live" aria-live="polite"></span>
+        <p class="boot-build"><span>Ludo Party <b id="boot-version">8.14.02</b></span><span class="boot-sr" id="boot-meta"><span data-i18n="credit">ØªØµÙ…ÙŠÙ… ÙˆØªØ·ÙˆÙŠØ±</span>: Ù„ÙŠØ« Ø§Ù„ÙƒØ¨ÙŠØ³ÙŠ Â· <span data-i18n="rights">Â© 2026 Ludo Party â€” Ø¬Ù…ÙŠØ¹ Ø§Ù„Ø­Ù‚ÙˆÙ‚ Ù…Ø­ÙÙˆØ¸Ø©</span></span></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="bdFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eadfc4"/>
+    </linearGradient>
+    <linearGradient id="bdEdge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#d9a53c"/>
+    </linearGradient>
+    <!-- Boot Â· four tokens on the loading table (one symbol, four colourways). -->
+    <symbol id="i-boot-token" viewBox="0 0 60 100">
+      <ellipse cx="30" cy="93" rx="24" ry="6" fill="#2a0714" opacity=".55"/>
+      <ellipse cx="30" cy="90" rx="22.5" ry="6.5" fill="var(--pt-d1)"/>
+      <ellipse cx="30" cy="88.5" rx="21" ry="6" fill="var(--pt-l1)"/>
+      <ellipse cx="30" cy="87.5" rx="12" ry="3.4" fill="#fff" opacity="calc(var(--pt-shine) * .55)"/>
+      <path d="M21 86c-2-14 .5-26 4-33-3.6-2.4-5.6-5.4-5.6-8.6 0-2 1-3.6 2.4-4.6L14 2h32l-7.8 37.8c1.4 1 2.4 2.6 2.4 4.6 0 3.2-2 6.2-5.6 8.6 3.5 7 6 19 4 33z"
+            fill="var(--pt-d1)"/>
+      <path d="M17.5 42.5 21.3 4h9.2l-5.4 38.7c1.4 1 2.4 2.6 2.4 4.6 0 3.2-2 6.2-5.6 8.6 1.6 3.2 3 7.6 3.8 12.6l-4.7 17.5h-8.4z"
+            fill="var(--pt-l1)"/>
+      <path d="M21 86c-2-14 .5-26 4-33-3.6-2.4-5.6-5.4-5.6-8.6 0-2 1-3.6 2.4-4.6l4.3-20.1"
+            fill="none" stroke="var(--pt-hi)" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+      <circle cx="30" cy="25.5" r="10.5" fill="var(--pt-m1)" stroke="var(--pt-hi)" stroke-width="1.4"/>
+      <ellipse cx="26" cy="21.5" rx="3.6" ry="2.6" fill="var(--pt-spec)" transform="rotate(-30 26 21.5)"/>
+    </symbol>
+    <symbol id="i-boot-pawn-b" style="--pt-d1:#0f3f9c;--pt-l1:#2f7ce0;--pt-m1:#3f8df0;--pt-hi:#9ccaff;--pt-spec:#d6ecff;--pt-shine:1"><use href="#i-boot-token"/></symbol>
+    <symbol id="i-boot-pawn-r" style="--pt-d1:#96081a;--pt-l1:#d02a37;--pt-m1:#e33b44;--pt-hi:#ff9a90;--pt-spec:#ffd8d0;--pt-shine:1"><use href="#i-boot-token"/></symbol>
+    <symbol id="i-boot-pawn-y" style="--pt-d1:#b17900;--pt-l1:#f2b81e;--pt-m1:#ffd23f;--pt-hi:#fff1a6;--pt-spec:#fff6c8;--pt-shine:1"><use href="#i-boot-token"/></symbol>
+    <symbol id="i-boot-pawn-g" style="--pt-d1:#08702b;--pt-l1:#25aa4d;--pt-m1:#31c25a;--pt-hi:#9ff2b4;--pt-spec:#dcffe6;--pt-shine:1"><use href="#i-boot-token"/></symbol>
+    <!-- Boot Â· laurel sprig (left; mirrored by CSS for the right). -->
+    <symbol id="i-boot-laurel" viewBox="0 0 40 64">
+      <path d="M20 62C10 54 5 42 7 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      <g fill="#fff" stroke="#00000030" stroke-width="2">
+        <ellipse cx="8.6" cy="52" rx="3.6" ry="8.4" transform="rotate(52 8.6 52)"/>
+        <ellipse cx="13.4" cy="44.2" rx="3.6" ry="8.4" transform="rotate(42 13.4 44.2)"/>
+        <ellipse cx="16.6" cy="35.6" rx="3.6" ry="8.4" transform="rotate(33 16.6 35.6)"/>
+        <ellipse cx="18.4" cy="26.8" rx="3.6" ry="8.4" transform="rotate(26 18.4 26.8)"/>
+        <ellipse cx="18.8" cy="18" rx="3.5" ry="8.2" transform="rotate(18 18.8 18)"/>
+        <ellipse cx="17.8" cy="9.8" rx="3.4" ry="7.8" transform="rotate(9 17.8 9.8)"/>
+        <ellipse cx="15.6" cy="58.6" rx="3.3" ry="7.4" transform="rotate(64 15.6 58.6)"/>
+      </g>
+    </symbol>
+    <!-- Lucide icons (ISC licence) + project glyphs, see CREDITS.md. -->
+    <symbol id="li-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="li-dices" viewBox="0 0 24 24"><rect width="12" height="12" x="2" y="10" rx="2" ry="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><path d="M6 18h.01"/><path d="M10 14h.01"/><path d="M15 6h.01"/><path d="M18 9h.01"/></symbol>
+    <symbol id="li-network" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol>
+    <symbol id="li-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+    <symbol id="li-gamepad" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></symbol>
+    <symbol id="li-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></symbol>
+    <symbol id="li-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></symbol>
+    <symbol id="li-swords" viewBox="0 0 24 24"><path d="m13 19 6-6"/><path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"/><path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="m5 14 4 4"/><path d="m5 21-2-2"/><path d="M7.5 16.5 4 20"/></symbol>
+    <symbol id="li-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+    <linearGradient id="lauG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4c0"/><stop offset=".45" stop-color="#f4c856"/><stop offset="1" stop-color="#b4761b"/>
+    </linearGradient>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 1112 0c0 4 1.6 5.6 2 6.2.3.4 0 1-.6 1H4.6c-.6 0-.9-.6-.6-1C4.4 14.6 6 13 6 9z"/><path d="M10 19a2 2 0 004 0"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4.5 13.4H11L10 22l8.6-11.6H12L13 2z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 006.4 0l3-3a4.5 4.5 0 10-6.4-6.4l-1.5 1.5"/><path d="M14 10a4.5 4.5 0 00-6.4 0l-3 3A4.5 4.5 0 109 19.4l1.5-1.5"/></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.6"/><path d="M3 20a6.5 6.5 0 0113 0"/><path d="M18.5 7v6M15.5 10h6"/></symbol>
+    <symbol id="i-pawn" viewBox="0 0 44 72">
+      <ellipse cx="22" cy="66" rx="18" ry="5.4" fill="currentColor" opacity=".9"/>
+      <path d="M22 19c7.4 0 10 4.4 10 4.4 0 4.2-2.6 6.2-4.2 8.2 6.6 3.2 11.6 9.6 13.6 21.4 1 5.4 1.2 8.6 1.2 8.6H2.4s.2-3.2 1.2-8.6C5.6 41.2 10.6 34.8 17.2 31.6 15.6 29.6 13 27.6 13 23.4c0 0 1.6-4.4 9-4.4z" fill="currentColor"/>
+      <circle cx="22" cy="11.6" r="9.6" fill="currentColor"/>
+      <ellipse cx="18.4" cy="8" rx="3.1" ry="2.4" fill="#fff" opacity=".5"/>
+      <path d="M8.6 55.5h26.8" stroke="#fff" stroke-opacity=".3" stroke-width="2.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.3M12 17.2v.1"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 012-2h9"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M15 8l4 4-4 4M19 12H9"/></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.2 4.2 0 007 0M9 9.5v.5M15 9.5v.5"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 19.5v.1M3 3l18 18"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5z" fill="currentColor"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 011 1v10a1 1 0 01-1 1h-8l-5 4v-4H4a1 1 0 01-1-1V6a1 1 0 011-1z"/><path d="M8 10h8M8 13h5"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.4 0 2-1 1.6-2-.5-1.2.3-2.4 1.7-2.4H17a4 4 0 004-4c0-5-4-9.6-9-9.6z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0112 0M16 5.2a3.2 3.2 0 010 6M18 14.5a6 6 0 013 5.5"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13"/><path d="M12 7C9.5 7 7 6.2 7 4.4 7 3.1 8 2.5 9 2.5c1.6 0 2.6 1.7 3 4.5zm0 0c2.5 0 5-.8 5-2.6 0-1.3-1-1.9-2-1.9-1.6 0-2.6 1.7-3 4.5z"/></symbol>
+    <symbol id="i-chest" viewBox="0 0 24 24"><path d="M3 9.5 5 5h14l2 4.5v9.5H3z"/><path d="M3 9.5h18M8.5 9.5V5M15.5 9.5V5M10.2 13.5h3.6l1.2 2.6-3 2-3-2z"/></symbol>
+    <symbol id="i-gem" viewBox="0 0 24 24"><path d="M7 3h10l4 5-9 13L3 8z"/><path d="M3 8h18M7 3l2 5 3 13 3-13 2-5"/></symbol>
+    <symbol id="i-themes" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M12 3v18M4 7.5l8 4.5 8-4.5M4 16.5l8-4.5 8 4.5"/></symbol>
+    <symbol id="i-die" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></symbol>
+    <symbol id="i-crest" viewBox="0 0 48 48"><path d="M14 3h20l11 11v20L34 45H14L3 34V14z" fill="currentColor" opacity=".16"/><path d="M14 3h20l11 11v20L34 45H14L3 34V14z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M24 8 15 17h18zM8 24l7-7v14zM40 24l-7-7v14zM24 40l-9-9h18z" fill="currentColor" opacity=".42"/><circle cx="24" cy="24" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  </defs>
+</svg>
+
+<div id="app">
+  <div id="bg"></div>
+
+<!-- CREATE ROOM -->
+  <section id="screen-create" class="screen active">
+    <header class="bar">
+      <button class="btn icon" data-nav="menu" aria-label="Back" data-i18n-aria="back"><svg class="ic ic-back"><use href="#i-back"/></svg></button>
+      <h2 data-i18n="createTitle"></h2><span class="bar-sp"></span>
+    </header>
+    <div class="form-body">
+      <div class="card">
+        <div class="profile">
+          <button class="avatar-btn" data-avatar-open aria-label="Avatar"><span class="avatar big" data-avatar-view></span><span class="edit-dot"><svg class="ic"><use href="#i-plus"/></svg></span></button>
+          <div class="field grow"><label for="create-name" data-i18n="nickname"></label><input id="create-name" class="name-input" maxlength="14" autocomplete="off" dir="auto" data-i18n-ph="nickPh"></div>
+        </div>
+        <div class="field"><label data-i18n="yourColor"></label><div class="colors" id="create-colors"></div></div>
+      </div>
+      <button class="btn primary xl" id="btn-create-go"><span data-i18n="createBtn"></span></button>
+      <button class="btn secondary xl" id="btn-bot-open" type="button">Ø§Ù„Ø¹Ø¨ Ø¶Ø¯ Ø§Ù„Ø¨ÙˆØª</button>
+    </div>
+  </section>
+
+  
+<!-- JOIN ROOM -->
+  <section id="screen-join" class="screen">
+    <header class="bar">
+      <button class="btn icon" data-nav="menu" aria-label="Back" data-i18n-aria="back"><svg class="ic ic-back"><use href="#i-back"/></svg></button>
+      <h2 data-i18n="joinTitle"></h2><span class="bar-sp"></span>
+    </header>
+    <div class="form-body">
+      <div class="card">
+        <div class="field"><label for="inp-code" data-i18n="roomCode"></label>
+          <input id="inp-code" class="code-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="â€¢â€¢â€¢â€¢â€¢"></div>
+        <div id="join-status" class="join-status" aria-live="polite"></div>
+        <div class="profile">
+          <button class="avatar-btn" data-avatar-open aria-label="Avatar"><span class="avatar big" data-avatar-view></span><span class="edit-dot"><svg class="ic"><use href="#i-plus"/></svg></span></button>
+          <div class="field grow"><label for="join-name" data-i18n="nickname"></label><input id="join-name" class="name-input" maxlength="14" autocomplete="off" dir="auto" data-i18n-ph="nickPh"></div>
+        </div>
+        <div class="field"><label data-i18n="yourColor"></label><div class="colors" id="join-colors"></div></div>
+      </div>
+      <button class="btn primary xl" id="btn-join-go"><span data-i18n="joinBtn"></span></button>
+    </div>
+  </section>
+
+  
+<!-- LOBBY -->
+  <section id="screen-lobby" class="screen">
+    <header class="bar">
+      <button class="btn icon" id="btn-lobby-leave" aria-label="Leave" data-i18n-aria="leave"><svg class="ic"><use href="#i-exit"/></svg></button>
+      <h2 data-i18n="lobbyTitle"></h2>
+      <div class="bar-right">
+        <button class="btn icon" id="btn-lobby-chat" aria-label="Chat" data-i18n-aria="chatTitle"><svg class="ic"><use href="#i-chat"/></svg><span class="chat-badge" hidden></span></button>
+        <button class="btn icon gift-button" id="btn-lobby-gift" aria-label="Ø§Ù„Ù‡Ø¯Ø§ÙŠØ§" data-i18n-aria="gifts" hidden><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg></button>
+        <button class="btn icon" id="btn-lobby-settings" aria-label="Settings" data-i18n-aria="settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+      </div>
+    </header>
+    <div class="form-body lobby-body">
+      <div class="lobby-top">
+        <div class="card code-card">
+          <span class="code-medallion" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#i-crest"/></svg></span>
+          <div class="muted small" data-i18n="roomCodeLabel"></div>
+          <button class="room-code" id="lobby-code" aria-label="Copy code"></button>
+          <span class="tag echo-tag room-title" id="lobby-room-title" hidden></span>
+          <div class="row2">
+            <button class="btn secondary sm" id="btn-copy"><svg class="ic"><use href="#i-copy"/></svg><span data-i18n="copy"></span></button>
+            <button class="btn secondary sm" id="btn-share"><svg class="ic"><use href="#i-share"/></svg><span data-i18n="share"></span></button>
+          </div>
+        </div>
+        <div class="slots" id="lobby-slots"></div>
+      </div>
+      <div class="lobby-bench">
+        <div class="bench-actions">
+          <button class="btn secondary sm" id="btn-lobby-style"><svg class="ic"><use href="#i-gem"/></svg><span data-i18n="lobbyStyle"></span></button>
+          <button class="btn secondary sm" id="btn-addbot"><svg class="ic"><use href="#i-user-plus"/></svg><span data-i18n="addBot"></span></button>
+        </div>
+        <div class="card echo-rules" id="echo-rules" hidden>
+          <div class="muted small" data-i18n="echoRuleHint"></div>
+          <div id="echo-rule-list"></div>
+          <div class="echo-active" id="echo-active-rules"></div>
+        </div>
+        <div class="card room-rules" id="room-rules">
+          <div class="set-row"><span><svg class="ic rules-ic" aria-hidden="true"><use href="#i-hourglass"/></svg><span data-i18n="timerLabel"></span></span>
+            <div class="seg small" id="seg-timer"><button data-t="0" data-i18n="timerOff"></button><button data-t="15">15</button><button data-t="30">30</button><button data-t="45">45</button></div></div>
+          <div class="set-row"><span><svg class="ic rules-ic" aria-hidden="true"><use href="#i-gem"/></svg><span data-i18n="bonusCapture"></span></span><button class="switch" id="rs-cap" role="switch" aria-checked="true" data-i18n-aria="bonusCapture" aria-label="Ø¯ÙˆØ± Ø¥Ø¶Ø§ÙÙŠ Ø¹Ù†Ø¯ Ø§Ù„Ø£Ø³Ø±"><i></i></button></div>
+          <div class="set-row"><span><svg class="ic rules-ic" aria-hidden="true"><use href="#i-crest"/></svg><span data-i18n="bonusHome"></span></span><button class="switch" id="rs-home" role="switch" aria-checked="true" data-i18n-aria="bonusHome" aria-label="Ø¯ÙˆØ± Ø¥Ø¶Ø§ÙÙŠ Ø¹Ù†Ø¯ Ø§Ù„ÙˆØµÙˆÙ„ Ù„Ù„Ù…Ø±ÙƒØ²"><i></i></button></div>
+          <div class="set-row"><span><svg class="ic rules-ic" aria-hidden="true"><use href="#i-chat"/></svg><span data-i18n="chatSwitch"></span></span><button class="switch" id="rs-chat" role="switch" aria-checked="true" data-i18n-aria="chatSwitch" aria-label="Ø§Ù„Ø¯Ø±Ø¯Ø´Ø© ÙÙŠ Ø§Ù„ØºØ±ÙØ©"><i></i></button></div>
+          <div class="set-row"><span><svg class="ic rules-ic" aria-hidden="true"><use href="#i-user-plus"/></svg><span data-i18n="botLevel"></span></span>
+            <div class="seg small" id="seg-bot"><button type="button" data-l="easy" data-i18n="bot.easy"></button><button type="button" data-l="normal" data-i18n="bot.normal"></button><button type="button" data-l="hard" data-i18n="bot.hard"></button></div></div>
+        </div>
+      </div>
+      <div class="field lobby-color-field"><label data-i18n="changeColor"></label><div class="colors" id="lobby-colors"></div></div>
+      <div class="lobby-actions">
+        <div class="muted small center" id="lobby-hint"></div>
+        <button class="btn primary xl" id="btn-ready"></button>
+        <button class="btn primary xl" id="btn-start"><svg class="ic"><use href="#i-play"/></svg><span data-i18n="start"></span></button>
+      </div>
+    </div>
+  </section>
+
+  
+<!-- GAME -->
+  <section id="screen-game" class="screen game-screen">
+    <div class="char-bubble" id="char-bubble" aria-hidden="true" hidden>
+      <span class="cb-av avatar"></span>
+      <span class="cb-body"><b class="cb-name"></b><span class="cb-line"></span></span>
+    </div>
+    <div class="pass-gate" id="pass-gate" hidden>
+      <div class="pass-card">
+        <span class="avatar xl" id="pass-avatar"></span>
+        <h3 id="pass-title"></h3>
+        <p class="muted center" id="pass-sub"></p>
+        <button class="btn primary xl" id="btn-pass-go" type="button"></button>
+      </div>
+    </div>
+    <header class="bar game-bar">
+      <div class="game-logo" aria-hidden="true">
+        <span class="gl-die"><svg viewBox="0 0 72 72"><rect x="4" y="4" width="64" height="64" rx="16" fill="url(#bdEdge)"/><rect x="9" y="9" width="54" height="54" rx="12" fill="url(#bdFace)"/><g fill="#241c63"><circle cx="25" cy="25" r="5"/><circle cx="47" cy="25" r="5"/><circle cx="36" cy="36" r="5"/><circle cx="25" cy="47" r="5"/><circle cx="47" cy="47" r="5"/></g></svg></span>
+        <span class="gl-word"><b>Ù„ÙˆØ¯Ùˆ Ø¨Ø§Ø±ØªÙŠ</b><i>Ludo Party</i></span>
+      </div>
+      <div class="game-info">
+        <button class="code-pill" id="g-code">
+          <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span class="gc-label" data-i18n="roomWord"></span><span id="g-code-text"></span><span class="sr-only" data-i18n="copy">Ù†Ø³Ø®</span>
+        </button>
+        <span class="gp-count"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><b id="g-count">0/4</b><span data-i18n="playersLabel"></span></span>
+        <span class="tag echo-tag room-title" id="g-room-title" hidden></span>
+      </div>
+      <div class="bar-right">
+        <button class="btn icon" id="btn-g-chat" style="display:none !important" aria-label="Chat" data-i18n-aria="chatTitle"><svg class="ic"><use href="#i-chat"/></svg><span class="chat-badge" hidden></span></button>
+        <button class="btn icon" id="btn-g-sound" style="display:none !important" aria-label="Sound" data-i18n-aria="sound"><svg class="ic"><use href="#i-sound"/></svg></button>
+        <button class="btn icon" id="btn-g-settings" style="display:none !important" aria-label="Settings" data-i18n-aria="settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+        <button class="btn icon exit" id="btn-g-exit" aria-label="Exit" data-i18n-aria="leave"><svg class="ic"><use href="#i-exit"/></svg></button>
+      </div>
+    </header>
+    <div class="stage">
+      <div class="pods" id="pods">
+        <div class="pod" data-corner="tl"></div>
+        <div class="pod" data-corner="tr"></div>
+        <div class="pod" data-corner="br"></div>
+        <div class="pod" data-corner="bl"></div>
+      </div>
+      <div class="board-wrap">
+        <span class="table-rail" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#i-crest"/></svg></span>
+        <div class="board-frame" id="board-frame"><svg id="board" viewBox="0 0 150 150" role="group" tabindex="0" data-i18n-aria="boardLabel" aria-label="Ù„ÙˆØ­Ø© Ø§Ù„Ù„Ø¹Ø¨"></svg></div>
+      </div>
+      <div id="pu-bar" class="pu-bar" role="group" aria-label="Power-ups" hidden>
+      </div>
+    <div class="dock">
+          <div class="dock-side">
+          <button class="dock-labelled" id="btn-surrender" style="display:none !important" type="button" data-i18n-aria="surrender" aria-label="Ø§Ø³ØªØ³Ù„Ø§Ù…"><svg class="ic" aria-hidden="true"><use href="#i-exit"/></svg><b data-i18n="surrender">Ø§Ø³ØªØ³Ù„Ø§Ù…</b></button>
+          <button class="n-icon" id="btn-g-rewards" style="display:none !important" type="button" data-i18n-aria="rewards" aria-label="Ø§Ù„Ù…ÙƒØ§ÙØ¢Øª"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></button>
+          <button class="n-icon" id="btn-g-skins" style="display:none !important" type="button" data-i18n-aria="pawnsLabel" aria-label="Ø§Ù„Ø³ÙƒÙ†Ø§Øª" hidden><svg class="ic" aria-hidden="true"><use href="#i-gem"/></svg></button>
+          <button class="n-icon" id="btn-g-themes" style="display:none !important" type="button" data-i18n-aria="themesLabel" aria-label="Ø§Ù„Ø«ÙŠÙ…Ø§Øª"><svg class="ic" aria-hidden="true"><use href="#i-themes"/></svg></button>
+          <button class="n-icon gift-button" id="btn-gift" style="display:none !important" type="button" data-i18n-aria="gifts" aria-label="Ø§Ù„Ù‡Ø¯Ø§ÙŠØ§" hidden><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg></button>
+        </div>
+        <div class="dock-mid">
+          <span class="dice-well" aria-hidden="true"></span>
+          <button class="dice" id="dice" style="display:none !important" type="button" data-i18n-aria="diceLabel" aria-label="Ø§Ù„Ù†Ø±Ø¯"><div class="tilt"><div class="cube" id="cube"></div></div></button>
+          <span class="sr-only" id="dice-announce" aria-live="polite" aria-atomic="true"></span>
+          <span class="sr-only" id="board-alt" aria-live="polite" aria-atomic="true"></span>
+          <div class="dock-col">
+            <div class="status" id="status" aria-live="polite"></div>
+            <button class="btn primary roll" id="btn-roll" type="button"><svg class="ic" aria-hidden="true"><use href="#i-die"/></svg><span data-i18n="roll"></span></button>
+          </div>
+        </div>
+        <div class="dock-side">
+          <button class="dock-labelled" id="btn-chat-g" style="display:none !important" type="button" data-i18n-aria="chatTab" aria-label="Ø§Ù„Ø¯Ø±Ø¯Ø´Ø©"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><b data-i18n="chatTab">Ø§Ù„Ø¯Ø±Ø¯Ø´Ø©</b><span class="chat-badge" hidden></span></button>
+          <button class="dock-labelled" id="btn-emoji" style="display:none !important" type="button" data-i18n-aria="emojiTab" aria-label="Ø§Ù„ÙˆØ¬ÙˆÙ‡"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg><b data-i18n="emojiTab">Ø§Ù„ÙˆØ¬ÙˆÙ‡</b><span class="chat-badge" hidden></span></button>
+        </div>
+        <div class="emoji-panel" id="emoji-panel" hidden></div>
+      </div>
+      <aside id="chat-dock" hidden></aside>
+    </div>
+  </section>
+
+
+  <div id="chat-feed" aria-live="polite"></div>
+  <!-- Chat bottom sheet for mobile. The scrim is outside the dialog so a tap
+       anywhere above the panel behaves like a real backdrop dismissal. -->
+  <div id="chat-sheet-scrim" class="chat-sheet-scrim" aria-hidden="true" hidden></div>
+  <div id="chat-sheet-mobile" class="chat-sheet-mobile" role="dialog" aria-modal="true" aria-labelledby="chat-sheet-title" hidden>
+    <div class="chat-sheet-handle" aria-hidden="true"></div>
+    <div class="chat-sheet-header">
+      <h3 id="chat-sheet-title" data-i18n="chatTitle"></h3>
+      <div class="chat-sheet-tabs">
+        <button class="chat-sheet-tab active" data-tab="chat" type="button" data-i18n="chatTab"></button>
+        <button class="chat-sheet-tab" data-tab="emoji" type="button" data-i18n="emojiTab"></button>
+        <button class="chat-sheet-close" id="btn-chat-sheet-close" type="button" data-i18n-aria="close" aria-label="Ø¥ØºÙ„Ø§Ù‚"><svg class="ic"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <div class="chat-sheet-content">
+      <div class="chat-sheet-panel" id="chat-sheet-chat">
+        <div class="muted small center" data-i18n="chatPrivacy"></div>
+        <div class="chat-list" id="chat-sheet-list" aria-live="polite"></div>
+        <div class="chat-off" id="chat-sheet-off" hidden data-i18n="chatOff"></div>
+        <div class="chat-to" id="chat-sheet-to"></div>
+        <div class="chat-emoji" id="chat-sheet-emoji" hidden></div>
+        <div class="chat-row"><button class="btn secondary icon" id="btn-chat-sheet-emoji" aria-label="Emoji" data-i18n-aria="emojiLabel"><svg class="ic"><use href="#i-smile"/></svg></button><input id="chat-sheet-input" maxlength="200" autocomplete="off" dir="auto" enterkeyhint="send" data-i18n-ph="chatPh" data-i18n-aria="chatPh" aria-label="Ø§ÙƒØªØ¨ Ø±Ø³Ø§Ù„Ø©â€¦"><button class="btn primary icon" id="btn-chat-sheet-send" aria-label="Send" data-i18n-aria="chatSend"><svg class="ic"><use href="#i-send"/></svg></button></div>
+      </div>
+      <div class="chat-sheet-panel" id="chat-sheet-emoji-panel" hidden></div>
+    </div>
+  </div>
+  <div id="reaction-layer" aria-hidden="true"></div>
+  <div id="confetti" aria-hidden="true"></div>
+  <div id="scene-fade" aria-hidden="true"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="net-banner" hidden><svg class="ic"><use href="#i-wifi-off"/></svg><span id="net-text"></span></div>
+  <div id="loader" hidden role="status" aria-live="polite" aria-label="Ø¬Ø§Ø±Ù Ø§Ù„ØªØ­Ù…ÙŠÙ„" data-i18n-aria="loadingFiles"><div class="spinner" aria-hidden="true"></div><span class="sr-only" data-i18n="loadingFiles">Ø¬Ø§Ø±Ù ØªØ­Ù…ÙŠÙ„ Ø§Ù„Ù…Ù„ÙØ§Øªâ€¦</span></div>
+
+  <!-- MODALS -->
+  <div class="modal" id="modal-rewards" hidden><div class="sheet rewards-sheet">
+    <h3 data-i18n="rewards">Ø§Ù„Ù…ÙƒØ§ÙØ¢Øª</h3>
+    <p class="muted small center" data-i18n="rewardsSub">ØªÙØ­Ø³Ø¨ Ø¥Ù†Ø¬Ø§Ø²Ø§ØªÙƒ Ù…Ù† Ù…Ø¨Ø§Ø±ÙŠØ§ØªÙƒ Ø¹Ù„Ù‰ Ù‡Ø°Ø§ Ø§Ù„Ø¬Ù‡Ø§Ø².</p>
+    <h4 class="rew-sub" data-i18n="questsTitle"></h4>
+    <div class="rew-grid" id="quest-grid"></div>
+    <h4 class="rew-sub" data-i18n="achievementsTitle"></h4>
+    <div class="rew-grid" id="rew-grid"></div>
+    <h4 class="rew-sub" data-i18n="titlesTitle"></h4>
+    <p class="muted small center" data-i18n="titlesSub"></p>
+    <div class="title-grid" id="title-grid"></div>
+    <button class="btn secondary" data-close data-i18n="close"></button>
+  </div></div>
+
+  <div class="modal chat-modal" id="modal-chat" hidden><div class="sheet chat-sheet">
+    <div class="chat-head"><h3 data-i18n="chatTitle"></h3><button class="btn icon" data-close aria-label="Close" data-i18n-aria="close"><svg class="ic"><use href="#i-back"/></svg></button></div>
+    <div class="muted small center" data-i18n="chatPrivacy"></div>
+    <div class="chat-list" id="chat-list" aria-live="polite"></div>
+    <div class="chat-off" id="chat-off" hidden data-i18n="chatOff"></div>
+    <div class="chat-to" id="chat-to"></div>
+    <div class="chat-emoji" id="chat-emoji" hidden></div>
+    <div class="chat-row"><button class="btn secondary icon" id="btn-chat-emoji" aria-label="Emoji" data-i18n-aria="emojiLabel"><svg class="ic"><use href="#i-smile"/></svg></button><input id="chat-input" maxlength="200" autocomplete="off" dir="auto" enterkeyhint="send" data-i18n-ph="chatPh" data-i18n-aria="chatPh" aria-label="Ø§ÙƒØªØ¨ Ø±Ø³Ø§Ù„Ø©â€¦"><button class="btn primary icon" id="btn-chat-send" aria-label="Send" data-i18n-aria="chatSend"><svg class="ic"><use href="#i-send"/></svg></button></div>
+  </div></div>
+
+  <div class="modal" id="modal-avatar" hidden><div class="sheet">
+    <h3 data-i18n="chooseAvatar"></h3><div class="avatar-grid" id="avatar-grid"></div>
+    <button class="btn secondary" data-close data-i18n="close"></button></div></div>
+
+  <div class="modal" id="modal-install" hidden><div class="sheet">
+    <h3 data-i18n="installModalTitle"></h3>
+    <ol class="install-steps"><li data-i18n="installStep1"></li><li data-i18n="installStep2"></li><li data-i18n="installStep3"></li></ol>
+    <p class="muted small center" data-i18n="installNote"></p>
+    <button class="btn secondary" data-close data-i18n="close"></button>
+  </div></div>
+
+  <div class="modal" id="modal-settings" hidden><div class="sheet">
+    <h3 data-i18n="settingsTitle"></h3>
+    <div class="set-row"><span data-i18n="language"></span>
+      <div class="seg"><button id="lang-ar" data-lang="ar">Ø§Ù„Ø¹Ø±Ø¨ÙŠØ©</button><button id="lang-en" data-lang="en">English</button></div></div>
+    <div class="set-row"><span><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg> <b data-i18n="sfx"></b></span><button class="switch" id="tg-sfx" role="switch" aria-checked="true" data-i18n-aria="sfx" aria-label="Ø§Ù„Ù…Ø¤Ø«Ø±Ø§Øª Ø§Ù„ØµÙˆØªÙŠØ©"><i></i></button></div>
+    <div class="set-row"><span><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg> <b data-i18n="music"></b></span><button class="switch" id="tg-music" role="switch" aria-checked="false" data-i18n-aria="music" aria-label="Ø§Ù„Ù…ÙˆØ³ÙŠÙ‚Ù‰"><i></i></button></div>
+    <div class="set-row"><span><b data-i18n="autoMove"></b></span><button class="switch" id="tg-auto" role="switch" aria-checked="true" data-i18n-aria="autoMove" aria-label="ØªØ­Ø±ÙŠÙƒ ØªÙ„Ù‚Ø§Ø¦ÙŠ Ø¹Ù†Ø¯ ÙˆØ¬ÙˆØ¯ Ø®ÙŠØ§Ø± ÙˆØ§Ø­Ø¯"><i></i></button></div>
+    <div class="set-row"><span><b data-i18n="chatFeedToggle"></b></span><button class="switch" id="tg-feed" role="switch" aria-checked="true" data-i18n-aria="chatFeedToggle" aria-label="Ø¥Ø¸Ù‡Ø§Ø± Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ Ø¹Ù„Ù‰ Ø§Ù„Ø´Ø§Ø´Ø© Ø£Ø«Ù†Ø§Ø¡ Ø§Ù„Ù„Ø¹Ø¨"><i></i></button></div>
+    <div class="set-row"><span><b data-i18n="rotateBoard"></b></span><button class="switch" id="tg-rot" role="switch" aria-checked="true" data-i18n-aria="rotateBoard" aria-label="ØªØ¯ÙˆÙŠØ± Ø§Ù„Ù„ÙˆØ­Ø© Ù„ÙŠÙƒÙˆÙ† Ù„ÙˆÙ†Ùƒ Ø£Ø³ÙÙ„ Ø§Ù„ÙŠØ³Ø§Ø±"><i></i></button></div>
+    <div class="set-row"><span><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg> <b data-i18n="devProfile"></b></span><button class="switch" id="tg-dev" role="switch" aria-checked="false" data-i18n-aria="devProfile" aria-label="Ø­Ø³Ø§Ø¨ Ø§Ù„Ù…Ø·ÙˆÙ‘Ø±"><i></i></button></div>
+    <div class="data-zone">
+      <div class="muted small" data-i18n="dataHint"></div>
+      <div class="row2">
+        <button class="btn secondary sm" id="btn-data-export" type="button" data-i18n="dataExport"></button>
+        <button class="btn secondary sm" id="btn-data-delete" type="button" data-i18n="dataDelete"></button>
+      </div>
+    </div>
+    <button class="btn secondary" data-close data-i18n="close"></button></div></div>
+
+  <!-- Hidden local admin panel: cosmetic only, never touches server game state. -->
+  <div class="modal" id="modal-admin" hidden><div class="sheet tall admin-sheet">
+    <h3 data-i18n="adminPanelTitle"></h3>
+    <div id="admin-login">
+      <label class="admin-field"><span data-i18n="adminUser"></span><input id="admin-user" maxlength="16" autocomplete="username" dir="auto"></label>
+      <label class="admin-field"><span data-i18n="adminCode"></span><input id="admin-code" type="password" maxlength="24" autocomplete="current-password"></label>
+      <p class="admin-hint" data-i18n="adminHint"></p>
+      <div class="row2"><button class="btn secondary" data-close data-i18n="close"></button><button class="btn primary" id="btn-admin-login" data-i18n="adminLogin"></button></div>
+    </div>
+    <div id="admin-panel" hidden>
+      <p class="admin-hint" data-i18n="adminOn"></p>
+
+      <h4 class="admin-sub" data-i18n="adminMembers"></h4>
+      <div class="member-list" id="member-list"></div>
+      <div class="member-form">
+        <label class="admin-field"><span data-i18n="memberName"></span><input id="member-name" maxlength="14" dir="auto"></label>
+        <label class="admin-field"><span data-i18n="memberTitle"></span><input id="member-title" maxlength="18" dir="auto" list="title-suggestions"><datalist id="title-suggestions"></datalist></label>
+        <div class="row2">
+          <label class="admin-field"><span data-i18n="memberBadge"></span><select id="member-badge"></select></label>
+          <label class="admin-field"><span data-i18n="memberColor"></span><select id="member-color"></select></label>
+        </div>
+        <div class="row2"><button class="btn secondary" id="btn-member-clear" type="button" data-i18n="memberClear"></button><button class="btn primary" id="btn-member-save" type="button" data-i18n="memberSave"></button></div>
+      </div>
+
+      <h4 class="admin-sub" data-i18n="progressTitle"></h4>
+      <div class="progress-grid">
+        <label class="admin-field"><span data-i18n="progGames"></span><input id="prog-games" type="number" min="0" max="99999" inputmode="numeric"></label>
+        <label class="admin-field"><span data-i18n="progWins"></span><input id="prog-wins" type="number" min="0" max="99999" inputmode="numeric"></label>
+        <label class="admin-field"><span data-i18n="progCoins"></span><input id="prog-coins" type="number" min="0" max="999999" inputmode="numeric"></label>
+        <label class="admin-field"><span data-i18n="progGems"></span><input id="prog-gems" type="number" min="0" max="99999" inputmode="numeric"></label>
+      </div>
+      <button class="btn primary" id="btn-progress-save" type="button" data-i18n="progressSave"></button>
+
+      <div class="row2"><button class="btn secondary" id="btn-admin-gifts" type="button" data-i18n="adminGifts"></button><button class="btn danger" id="btn-member-reset" type="button" data-i18n="memberReset"></button></div>
+      <div class="row2"><button class="btn secondary" data-close data-i18n="close"></button><button class="btn danger" id="btn-admin-logout" type="button" data-i18n="adminLogout"></button></div>
+    </div>
+  </div></div>
+
+  <div class="modal" id="modal-gifts" hidden><div class="sheet">
+    <h3 data-i18n="gifts"></h3>
+    <p class="admin-hint" data-i18n="giftTo"></p>
+    <div class="gift-targets" id="gift-targets"></div>
+    <div class="gift-grid" id="gift-grid"></div>
+    <button class="btn secondary" data-close data-i18n="close"></button>
+  </div></div>
+
+  <div class="modal" id="modal-help" hidden><div class="sheet tall">
+    <h3 data-i18n="helpTitle"></h3>
+    <ol class="help-list"><li data-i18n="h1"></li><li data-i18n="h2"></li><li data-i18n="h3"></li><li data-i18n="h4"></li><li data-i18n="h5"></li><li data-i18n="h6"></li></ol>
+    <button class="btn secondary" data-close data-i18n="close"></button></div></div>
+
+  <div class="modal" id="modal-exit" hidden><div class="sheet">
+    <h3 data-i18n="leaveTitle"></h3><p class="muted center" data-i18n="leaveText"></p>
+    <div class="row2"><button class="btn secondary" data-close data-i18n="stay"></button><button class="btn danger" id="btn-exit-yes" data-i18n="leave"></button></div></div></div>
+
+  <div class="modal" id="modal-result" hidden><div class="sheet result">
+    <div class="res-hero">
+      <span class="res-laurel" aria-hidden="true"></span>
+      <div class="avatar xl" id="res-avatar"></div>
+      <span class="res-place" id="res-place">1</span>
+    </div>
+    <span class="res-outcome" id="res-outcome" hidden>ÙÙˆØ²</span>
+    <h3 id="res-title"></h3><p class="muted center" id="res-sub"></p>
+    <p class="res-line" id="res-line" hidden><b id="res-line-name"></b><span id="res-line-text"></span></p>
+    <div class="res-summary" id="res-summary" hidden></div>
+    <div class="res-prize" id="res-prize" hidden></div>
+    <div class="res-table" id="res-table"></div>
+    <button class="btn secondary wide" id="btn-recap" hidden data-i18n="echoRecap"></button>
+    <div class="row2"><button class="btn primary" id="btn-again" data-i18n="playAgain"></button><button class="btn secondary" id="btn-res-exit" data-i18n="leave"></button></div></div></div>
+
+  <div class="modal" id="modal-recap" hidden><div class="sheet tall recap-sheet">
+    <h3 data-i18n="echoRecap"></h3>
+    <p class="muted center" id="recap-sub"></p>
+    <div class="recap-board"><svg id="recap-board" viewBox="0 0 150 150" aria-hidden="true"></svg></div>
+    <div class="recap-controls">
+      <button class="btn secondary sm" id="recap-prev" type="button" data-i18n-aria="prev" aria-label="Ø§Ù„Ø³Ø§Ø¨Ù‚">â€¹</button>
+      <button class="btn primary sm" id="recap-play" type="button" data-i18n="echoPlay"></button>
+      <button class="btn secondary sm" id="recap-next" type="button" data-i18n-aria="next" aria-label="Ø§Ù„ØªØ§Ù„ÙŠ">â€º</button>
+      <span class="recap-count" id="recap-count"></span>
+    </div>
+    <div class="recap-story" id="recap-story"></div>
+    <div class="story-card" id="recap-card" hidden><img id="recap-card-img" alt="" data-i18n-alt="echoCardAlt"><div class="story-card-cap" id="recap-card-text"></div></div>
+    <div class="row2"><button class="btn secondary" id="recap-save" type="button" data-i18n="echoSaveCard"></button><button class="btn secondary" id="recap-share" data-i18n="share"></button><button class="btn primary" data-close data-i18n="close"></button></div>
+  </div></div>
+
+  <div class="modal" id="modal-league" hidden><div class="sheet tall">
+    <h3 data-i18n="echoLeague"></h3>
+    <p class="muted center" data-i18n="echoLeagueSub"></p>
+    <p class="muted center small" id="echo-metrics"></p>
+    <p class="league-tour" id="league-tour" hidden></p>
+    <div class="league-tabs" id="league-tabs">
+      <button class="btn secondary sm on" data-key="daily" type="button" data-i18n="echoDaily"></button>
+      <button class="btn secondary sm" data-key="weekly" type="button" data-i18n="echoWeekly"></button>
+    </div>
+    <div class="league-list" id="league-list"></div>
+    <button class="btn primary" data-close data-i18n="close"></button>
+  </div></div>
+</div>
+
+<div id="ba-bot-modal" class="ba-modal-backdrop" style="position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9999;">
+  <div class="ba-modal" style="background:#2a0f14;border:1px solid #c9a227;border-radius:12px;padding:16px;min-width:280px;">
+    <h2>Ø§Ù„Ø¹Ø¨ Ø¶Ø¯ Ø§Ù„Ø¨ÙˆØª</h2>
+    <div style="margin:8px 0;"><label>Ø¹Ø¯Ø¯ Ø§Ù„Ø¨ÙˆØªØ§Øª:</label>
+      <select id="ba-bot-count"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+    <div style="margin:8px 0;"><label>Ø§Ù„ØµØ¹ÙˆØ¨Ø©:</label>
+      <select id="ba-bot-diff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></div>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button id="ba-bot-start" class="btn primary sm">Ø§Ø¨Ø¯Ø£</button>
+      <button id="ba-bot-cancel" class="btn secondary sm">Ø¥Ù„ØºØ§Ø¡</button>
+    </div>
+  </div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/shared/ludo.js?v=8.14.02"></script>
+<script src="/shared/battle.js?v=8.14.02"></script>
+<script src="/shared/catalog.js?v=8.14.02"></script>
+<script defer src="/js/i18n.js?v=8.14.02"></script>
+<script defer src="/js/sound.js?v=8.14.02"></script>
+<script defer src="/js/ui.js?v=8.14.02"></script>
+<script defer src="/js/palette.js?v=8.14.02"></script>
+<script defer src="/js/characters.js?v=8.14.02"></script>
+<script defer src="/js/board-adapter.js?v=8.14.02"></script>
+<script src="/js/battle-sfx.js?v=8.14.02b19"></script>
+<script src="/js/battle-announcer.js?v=8.14.02b19"></script>
+<script src="/js/battle-cine.js?v=8.14.02b19"></script>
+<script src="/js/battle-fx-controller.js?v=8.14.02b19"></script>
+<script defer src="/js/board-art-battle.js?v=8.14.02b19"></script>
+
+<script src="/js/battle-ui.js?v=8.14.02b19"></script>
+</body>

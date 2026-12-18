@@ -1,0 +1,126 @@
+/* ==========================================================================
+   Battle Arena — HUD redesign (header / footer / dice / power-up bar only).
+   The board/map is intentionally untouched.
+   ========================================================================== */
+
+#screen-game .game-bar {
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  border-radius: 18px !important;
+  padding: 6px 10px !important;
+  margin-bottom: 6px !important;
+}
+
+#screen-game .game-logo { gap: 6px !important; }
+#screen-game .game-logo .gl-die svg { width: 30px; height: 30px; }
+
+#screen-game .code-pill {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+#screen-game .code-pill:active { transform: scale(.97); }
+
+#screen-game .bar-right .btn.icon {
+  transition: transform .15s ease, filter .15s ease;
+}
+#screen-game .bar-right .btn.icon:active { transform: translateY(1px) scale(.96); }
+
+/* ---- dock / footer ---------------------------------------------------- */
+#screen-game .dock {
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border-radius: 20px !important;
+  padding: 8px 10px !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 240, 202, .12) !important;
+}
+
+#screen-game .dock-mid {
+  gap: 10px !important;
+  align-items: center !important;
+}
+
+#screen-game .status {
+  min-height: 2.4em;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 240, 202, .06) !important;
+  border: 1px solid rgba(210, 166, 78, .25) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font-weight: 800 !important;
+  letter-spacing: .02em;
+  text-align: center;
+  transition: background .2s ease, border-color .2s ease;
+}
+#screen-game .status.mine {
+  background: rgba(210, 166, 78, .18) !important;
+  border-color: rgba(241, 211, 140, .55) !important;
+}
+
+#screen-game .btn.roll, #screen-game .btn.primary.roll {
+  min-height: 48px !important;
+  padding: 0 18px !important;
+  border-radius: 14px !important;
+  font-weight: 900 !important;
+  letter-spacing: .02em;
+  box-shadow: 0 6px 16px rgba(210, 166, 78, .25), inset 0 1px 0 rgba(255, 240, 202, .2) !important;
+  transition: transform .12s ease, filter .12s ease;
+}
+#screen-game .btn.roll:active, #screen-game .btn.primary.roll:active {
+  transform: translateY(2px) !important;
+}
+
+/* ---- dice ------------------------------------------------------------- */
+#screen-game .dice {
+  --s: 56px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .5));
+  transition: filter .2s ease, transform .2s ease;
+}
+#screen-game .dice.mine {
+  filter: drop-shadow(0 0 12px rgba(241, 211, 140, .55)) drop-shadow(0 6px 14px rgba(0, 0, 0, .5));
+}
+#screen-game .dice.rolling { transform: translateY(-2px); }
+#screen-game .dice .tilt { margin: 4px auto !important; }
+#screen-game .dice .cube { width: 52px !important; height: 52px !important; }
+
+/* ---- power-up bar (window) ------------------------------------------- */
+#screen-game .stage > .pu-bar {
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  border-radius: 20px !important;
+  padding: 6px 10px !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 240, 202, .12) !important;
+  gap: 8px !important;
+}
+
+.pu-slot {
+  border-radius: 12px !important;
+  transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
+}
+.pu-slot:active:not(:disabled) { transform: translateY(1px) scale(.97) !important; }
+.pu-slot.on {
+  animation: pu-pulse 1.4s ease-in-out infinite;
+}
+@keyframes pu-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 224, 130, .35), 0 3px 0 rgba(0, 0, 0, .35); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 224, 130, 0), 0 3px 0 rgba(0, 0, 0, .35); }
+}
+
+.pu-empty {
+  opacity: .7 !important;
+  font-style: italic;
+}
+
+/* ---- responsive ------------------------------------------------------- */
+@media (max-width: 700px) {
+  #screen-game .game-bar { padding: 5px 8px !important; border-radius: 14px !important; }
+  #screen-game .dock { padding: 6px 8px !important; border-radius: 16px !important; }
+  #screen-game .status { font-size: .78rem !important; padding: 5px 10px !important; }
+  #screen-game .dice { --s: 48px; }
+  #screen-game .dice .cube { width: 44px !important; height: 44px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pu-slot.on { animation: none !important; }
+}

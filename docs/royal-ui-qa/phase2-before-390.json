@@ -1,0 +1,776 @@
+{
+  "viewport": "390x844",
+  "shells": {
+    "menu": {
+      "id": "screen-menu",
+      "scroll": {
+        "w": 390,
+        "h": 844,
+        "iw": 390,
+        "ih": 844
+      },
+      "styles": {
+        "#btn-play": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "linear-gradient(rgb(255, 246, 214) 0%, rgb(246, 221, 156) 20%, rgb(226, 184, 96) 48%, rgb(200, 148, 58) 74%, rgb(141, 95",
+          "color": "rgb(43, 25, 4)",
+          "border": "rgba(255, 246, 214, 0.82)",
+          "shadow": "rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(109, 74, 18, 0.55) 0px -3px 0px 0px inset, rgb(",
+          "outline": "none 3px rgb(43, 25, 4)"
+        },
+        ".side-btn": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "linear-gradient(rgba(88, 25, 39, 0.9), rgba(40, 9, 17, 0.96))",
+          "color": "rgb(247, 233, 204)",
+          "border": "rgba(218, 177, 92, 0.48)",
+          "shadow": "rgba(255, 240, 202, 0.12) 0px 1px 0px 0px inset, rgba(3, 0, 2, 0.3) 0px 8px 18px 0px",
+          "outline": "none 3px rgb(247, 233, 204)"
+        }
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "id": "btn-bell",
+          "cls": "n-icon bell",
+          "x": 148,
+          "y": 137.1,
+          "w": 32,
+          "h": 32,
+          "small": true
+        },
+        {
+          "tag": "button",
+          "id": "btn-settings",
+          "cls": "n-icon",
+          "x": 108,
+          "y": 137.1,
+          "w": 32,
+          "h": 32,
+          "small": true
+        },
+        {
+          "tag": "button",
+          "id": "btn-sound",
+          "cls": "n-icon",
+          "x": 68,
+          "y": 137.1,
+          "w": 32,
+          "h": 32,
+          "small": true
+        },
+        {
+          "tag": "button",
+          "id": "btn-help",
+          "cls": "n-icon",
+          "x": 28,
+          "y": 137.1,
+          "w": 32,
+          "h": 32,
+          "small": true
+        },
+        {
+          "tag": "button",
+          "id": "btn-play",
+          "cls": "party-play",
+          "x": 16,
+          "y": 590,
+          "w": 358,
+          "h": 76,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "btn-join",
+          "cls": "pp-sub",
+          "x": 199,
+          "y": 678,
+          "w": 175,
+          "h": 48,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "btn-quick",
+          "cls": "pp-sub",
+          "x": 16,
+          "y": 678,
+          "w": 175,
+          "h": 48,
+          "small": false
+        }
+      ],
+      "small": [
+        {
+          "id": "btn-bell",
+          "cls": "n-icon bell",
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "btn-settings",
+          "cls": "n-icon",
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "btn-sound",
+          "cls": "n-icon",
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "btn-help",
+          "cls": "n-icon",
+          "w": 32,
+          "h": 32
+        }
+      ],
+      "focus": {
+        "id": "btn-install",
+        "outline": "none 3px rgb(252, 246, 231)",
+        "offset": "0px"
+      }
+    },
+    "mode": {
+      "id": "screen-mode",
+      "scroll": {
+        "w": 390,
+        "h": 844,
+        "iw": 390,
+        "ih": 844
+      },
+      "styles": {
+        ".mcard": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "linear-gradient(160deg, rgba(120, 35, 50, 0.95), rgba(45, 10, 20, 0.99))",
+          "color": "rgb(247, 233, 204)",
+          "border": "rgba(241, 211, 140, 0.72)",
+          "shadow": "rgba(255, 240, 202, 0.12) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 0px 0px 1px inset, rgba(3, ",
+          "outline": "none 3px rgb(247, 233, 204)"
+        },
+        ".mc-btn": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "linear-gradient(rgb(255, 246, 214) 0%, rgb(246, 221, 156) 20%, rgb(226, 184, 96) 48%, rgb(200, 148, 58) 74%, rgb(141, 95",
+          "color": "rgb(43, 25, 4)",
+          "border": "rgba(255, 246, 214, 0.78)",
+          "shadow": "rgba(255, 255, 255, 0.8) 0px 1px 0px 0px inset, rgb(109, 74, 18) 0px 3px 0px 0px, rgba(0, 0, 0, 0.3)",
+          "outline": "none 3px rgb(43, 25, 4)"
+        },
+        ".mode-title b": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "none",
+          "color": "rgb(255, 250, 240)",
+          "border": "rgb(255, 250, 240)",
+          "shadow": "none",
+          "outline": "none 3px rgb(255, 250, 240)"
+        }
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "mode-back",
+          "x": 29,
+          "y": 138.1,
+          "w": 44,
+          "h": 44,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "mode-quick",
+          "cls": "mcard m-quick",
+          "x": 16,
+          "y": 209.1,
+          "w": 358,
+          "h": 168,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "mode-local",
+          "cls": "mcard m-local",
+          "x": 16,
+          "y": 635.1,
+          "w": 174.5,
+          "h": 328.2,
+          "small": false
+        },
+        {
+          "tag": "input",
+          "id": "mode-code",
+          "cls": "",
+          "x": 42,
+          "y": 487.7,
+          "w": 103.9,
+          "h": 44,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "mode-join",
+          "cls": "mc-btn",
+          "x": 29,
+          "y": 546.7,
+          "w": 148.5,
+          "h": 39,
+          "small": true
+        },
+        {
+          "tag": "button",
+          "id": "btn-create",
+          "cls": "mc-btn",
+          "x": 212.5,
+          "y": 540.1,
+          "w": 148.5,
+          "h": 39,
+          "small": true
+        },
+        {
+          "tag": "button",
+          "id": "mode-echo-daily",
+          "cls": "mc-btn",
+          "x": 289.3,
+          "y": 778.3,
+          "w": 71.8,
+          "h": 54,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "mode-echo-ghost",
+          "cls": "mc-btn",
+          "x": 212.5,
+          "y": 778.3,
+          "w": 71.8,
+          "h": 54,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "mode-echo-friend",
+          "cls": "mc-btn",
+          "x": 289.3,
+          "y": 837.3,
+          "w": 71.8,
+          "h": 54,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "mode-echo-weekly",
+          "cls": "mc-btn",
+          "x": 212.5,
+          "y": 837.3,
+          "w": 71.8,
+          "h": 54,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "btn-league",
+          "cls": "echo-league-link",
+          "x": 284.2,
+          "y": 906.3,
+          "w": 76.8,
+          "h": 44,
+          "small": false
+        },
+        {
+          "tag": "a",
+          "id": null,
+          "cls": "mcard m-battle",
+          "x": 16,
+          "y": 972.3,
+          "w": 174.5,
+          "h": 143,
+          "small": false
+        }
+      ],
+      "small": [
+        {
+          "id": "mode-join",
+          "cls": "mc-btn",
+          "w": 148.5,
+          "h": 39
+        },
+        {
+          "id": "btn-create",
+          "cls": "mc-btn",
+          "w": 148.5,
+          "h": 39
+        }
+      ],
+      "focus": {
+        "id": "",
+        "outline": "none 3px rgb(241, 211, 140)",
+        "offset": "0px"
+      }
+    },
+    "create": {
+      "id": "screen-create",
+      "scroll": {
+        "w": 390,
+        "h": 844,
+        "iw": 390,
+        "ih": 844
+      },
+      "styles": {
+        ".form-body .card": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "linear-gradient(160deg, rgba(86, 23, 36, 0.92) 0%, rgba(55, 13, 24, 0.96) 46%, rgba(29, 7, 13, 0.98) 100%)",
+          "color": "rgb(247, 233, 204)",
+          "border": "rgba(218, 177, 92, 0.48)",
+          "shadow": "rgba(255, 240, 202, 0.12) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.3) 0px 0px 0px 1px inset, rgba(3, 0",
+          "outline": "none 3px rgb(247, 233, 204)"
+        },
+        "#create-name": {
+          "bg": "rgba(12, 2, 6, 0.62)",
+          "bgImage": "none",
+          "color": "rgb(255, 250, 240)",
+          "border": "rgba(210, 166, 78, 0.3)",
+          "shadow": "rgba(0, 0, 0, 0.38) 0px 2px 8px 0px inset",
+          "outline": "none 3px rgb(255, 250, 240)"
+        },
+        ".btn.primary": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "linear-gradient(rgb(255, 246, 214) 0%, rgb(246, 221, 156) 20%, rgb(226, 184, 96) 48%, rgb(200, 148, 58) 74%, rgb(141, 95",
+          "color": "rgb(43, 25, 4)",
+          "border": "rgba(255, 246, 214, 0.78)",
+          "shadow": "rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(109, 74, 18, 0.45) 0px -3px 0px 0px inset, rgb(",
+          "outline": "none 3px rgb(43, 25, 4)"
+        }
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "btn icon",
+          "x": 313,
+          "y": 143.1,
+          "w": 46,
+          "h": 46,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "avatar-btn",
+          "x": 303,
+          "y": 479.6,
+          "w": 52,
+          "h": 52,
+          "small": false
+        },
+        {
+          "tag": "input",
+          "id": "create-name",
+          "cls": "name-input",
+          "x": 35,
+          "y": 491.1,
+          "w": 254,
+          "h": 50,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "color-dot sel",
+          "x": 305.6,
+          "y": 614.7,
+          "w": 50.9,
+          "h": 50.9,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "color-dot",
+          "x": 249,
+          "y": 616.1,
+          "w": 48,
+          "h": 48,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "color-dot",
+          "x": 191,
+          "y": 616.1,
+          "w": 48,
+          "h": 48,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "color-dot",
+          "x": 133,
+          "y": 616.1,
+          "w": 48,
+          "h": 48,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "btn-create-go",
+          "cls": "btn primary xl",
+          "x": 18,
+          "y": 711.1,
+          "w": 354,
+          "h": 44,
+          "small": false
+        }
+      ],
+      "small": [],
+      "focus": {
+        "id": "",
+        "outline": "none 3px rgb(241, 211, 140)",
+        "offset": "0px"
+      }
+    },
+    "lobby": {
+      "id": "screen-lobby",
+      "scroll": {
+        "w": 390,
+        "h": 844,
+        "iw": 390,
+        "ih": 844
+      },
+      "styles": {
+        ".form-body .card": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "radial-gradient(120% 130% at 50% 0%, rgba(128, 40, 57, 0.55), rgba(0, 0, 0, 0) 62%), linear-gradient(160deg, rgba(86, 23",
+          "color": "rgb(247, 241, 228)",
+          "border": "rgba(218, 177, 92, 0.48)",
+          "shadow": "rgba(255, 240, 202, 0.12) 0px 1px 0px 0px inset, rgba(3, 0, 2, 0.38) 0px 16px 34px 0px",
+          "outline": "none 3px rgb(247, 241, 228)"
+        },
+        "#screen-lobby .card": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "radial-gradient(120% 130% at 50% 0%, rgba(128, 40, 57, 0.55), rgba(0, 0, 0, 0) 62%), linear-gradient(160deg, rgba(86, 23",
+          "color": "rgb(247, 241, 228)",
+          "border": "rgba(218, 177, 92, 0.48)",
+          "shadow": "rgba(255, 240, 202, 0.12) 0px 1px 0px 0px inset, rgba(3, 0, 2, 0.38) 0px 16px 34px 0px",
+          "outline": "none 3px rgb(247, 241, 228)"
+        },
+        ".room-code": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "linear-gradient(rgba(15, 3, 8, 0.85), rgba(38, 9, 17, 0.9))",
+          "color": "rgb(255, 244, 207)",
+          "border": "rgba(255, 240, 202, 0.28)",
+          "shadow": "rgba(0, 0, 0, 0.48) 0px 2px 10px 0px inset",
+          "outline": "none 3px rgb(255, 244, 207)"
+        },
+        ".slot": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "linear-gradient(160deg, rgba(78, 21, 35, 0.82), rgba(33, 7, 15, 0.95))",
+          "color": "rgb(247, 233, 204)",
+          "border": "rgba(241, 211, 140, 0.72)",
+          "shadow": "rgba(255, 240, 202, 0.18) 0px 1px 0px 0px inset, rgba(241, 211, 140, 0.12) 0px 0px 0px 2px, rgba(0, ",
+          "outline": "none 3px rgb(247, 233, 204)"
+        },
+        ".btn.primary": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "linear-gradient(rgb(255, 246, 214) 0%, rgb(246, 221, 156) 20%, rgb(226, 184, 96) 48%, rgb(200, 148, 58) 74%, rgb(141, 95",
+          "color": "rgb(43, 25, 4)",
+          "border": "rgba(255, 246, 214, 0.78)",
+          "shadow": "rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(109, 74, 18, 0.45) 0px -3px 0px 0px inset, rgb(",
+          "outline": "none 3px rgb(43, 25, 4)"
+        },
+        ".switch": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "bgImage": "linear-gradient(rgb(246, 221, 156), rgb(200, 148, 58))",
+          "color": "rgb(255, 255, 255)",
+          "border": "rgba(255, 246, 214, 0.65)",
+          "shadow": "rgba(0, 0, 0, 0.55) 0px 2px 6px 0px inset",
+          "outline": "none 3px rgb(255, 255, 255)"
+        }
+      },
+      "controls": [
+        {
+          "tag": "button",
+          "id": "btn-lobby-leave",
+          "cls": "btn icon",
+          "x": 313,
+          "y": 137.1,
+          "w": 46,
+          "h": 46,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "btn-lobby-chat",
+          "cls": "btn icon",
+          "x": 85,
+          "y": 137.1,
+          "w": 46,
+          "h": 46,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "btn-lobby-settings",
+          "cls": "btn icon",
+          "x": 31,
+          "y": 137.1,
+          "w": 46,
+          "h": 46,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "lobby-code",
+          "cls": "room-code",
+          "x": 41,
+          "y": 249.1,
+          "w": 308,
+          "h": 58,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "btn-copy",
+          "cls": "btn secondary sm",
+          "x": 198.5,
+          "y": 316.1,
+          "w": 150.5,
+          "h": 44,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "btn-share",
+          "cls": "btn secondary sm",
+          "x": 41,
+          "y": 316.1,
+          "w": 150.5,
+          "h": 44,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "btn-lobby-style",
+          "cls": "btn secondary sm",
+          "x": 198.5,
+          "y": 556.1,
+          "w": 159.5,
+          "h": 50,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "btn-addbot",
+          "cls": "btn secondary sm",
+          "x": 32,
+          "y": 556.1,
+          "w": 159.5,
+          "h": 50,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "on",
+          "x": 198,
+          "y": 638.1,
+          "w": 49.9,
+          "h": 44,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "",
+          "x": 150,
+          "y": 638.1,
+          "w": 44,
+          "h": 44,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "",
+          "x": 102,
+          "y": 638.1,
+          "w": 44,
+          "h": 44,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "",
+          "x": 54,
+          "y": 638.1,
+          "w": 44,
+          "h": 44,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "rs-cap",
+          "cls": "switch",
+          "x": 49,
+          "y": 694.1,
+          "w": 56,
+          "h": 32,
+          "small": true
+        },
+        {
+          "tag": "button",
+          "id": "rs-home",
+          "cls": "switch",
+          "x": 49,
+          "y": 733.1,
+          "w": 56,
+          "h": 32,
+          "small": true
+        },
+        {
+          "tag": "button",
+          "id": "rs-chat",
+          "cls": "switch",
+          "x": 49,
+          "y": 772.1,
+          "w": 56,
+          "h": 32,
+          "small": true
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "",
+          "x": 166.1,
+          "y": 816.1,
+          "w": 47.6,
+          "h": 44,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "on",
+          "x": 111.9,
+          "y": 816.1,
+          "w": 50.2,
+          "h": 44,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "",
+          "x": 54,
+          "y": 816.1,
+          "w": 53.9,
+          "h": 44,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "color-dot sel",
+          "x": 256.6,
+          "y": 672.8,
+          "w": 50.9,
+          "h": 50.9,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "color-dot",
+          "x": 200,
+          "y": 674.3,
+          "w": 48,
+          "h": 48,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "color-dot",
+          "x": 142,
+          "y": 674.3,
+          "w": 48,
+          "h": 48,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": null,
+          "cls": "color-dot",
+          "x": 84,
+          "y": 674.3,
+          "w": 48,
+          "h": 48,
+          "small": false
+        },
+        {
+          "tag": "button",
+          "id": "btn-start",
+          "cls": "btn primary xl",
+          "x": 24,
+          "y": 758.3,
+          "w": 342,
+          "h": 56,
+          "small": false
+        }
+      ],
+      "small": [
+        {
+          "id": "rs-cap",
+          "cls": "switch",
+          "w": 56,
+          "h": 32
+        },
+        {
+          "id": "rs-home",
+          "cls": "switch",
+          "w": 56,
+          "h": 32
+        },
+        {
+          "id": "rs-chat",
+          "cls": "switch",
+          "w": 56,
+          "h": 32
+        }
+      ],
+      "focus": {
+        "id": "btn-lobby-leave",
+        "outline": "none 3px rgb(241, 211, 140)",
+        "offset": "0px"
+      }
+    }
+  },
+  "contrast": [
+    {
+      "label": "champagne/velvet",
+      "ratio": 15.83
+    },
+    {
+      "label": "champagne/burgundy",
+      "ratio": 14.54
+    },
+    {
+      "label": "polished/burgundy",
+      "ratio": 12.37
+    },
+    {
+      "label": "antique/burgundy",
+      "ratio": 4.94
+    },
+    {
+      "label": "muted/burgundy",
+      "ratio": 8.98
+    },
+    {
+      "label": "velvet/polished",
+      "ratio": 13.46
+    }
+  ]
+}

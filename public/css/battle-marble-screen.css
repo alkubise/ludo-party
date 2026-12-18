@@ -1,0 +1,52 @@
+/* Battle Arena only — full-screen 3D courtyard layer.
+   The existing Board3D renderer is reused; board-frame remains the logical board
+   host while its canvas spans the game viewport. Classic does not load this file. */
+#screen-game {
+  position: relative;
+  isolation: isolate;
+  background: transparent !important;
+}
+#screen-game > .battle-scene-canvas {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: auto;
+}
+#screen-game > .game-bar {
+  position: relative;
+  z-index: 4;
+}
+#screen-game > .stage {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+#screen-game > .stage > * {
+  pointer-events: auto;
+}
+#screen-game .board-frame.gl-board {
+  background: transparent !important;
+  box-shadow: none;
+}
+#screen-game.battle-gl-active .board-wrap {
+  pointer-events: none;
+}
+#screen-game .board-frame::before {
+  border-color: rgba(226, 190, 112, .58);
+}
+#screen-game.battle-gl-active .board-frame > svg {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+#screen-game .pods,
+#screen-game .pu-bar,
+#screen-game .dock {
+  position: relative;
+  z-index: 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  #screen-game > .battle-scene-canvas { scroll-behavior: auto; }
+}

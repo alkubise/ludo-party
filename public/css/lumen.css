@@ -3218,6 +3218,10 @@ body { background: var(--paper-1) !important; }
 #screen-game .board-camera-map-picker button.is-active {
   color: var(--paper-0, #FFFDF6); background: var(--paper-ink, #1D1913); font-weight: 700;
 }
+#screen-game .board-camera-map-picker button.is-disabled,
+#screen-game .board-camera-map-picker button:disabled {
+  opacity: .35; cursor: not-allowed; pointer-events: none;
+}
 
 /* compact menu: hide side cards + stats */
 .menu-screen .menu-side { display: none !important; }

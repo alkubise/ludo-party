@@ -1,0 +1,409 @@
+/* ==========================================================================
+   LUDO PARTY — AAA UI METRICS LAYER
+   Loaded last, after every theme layer. It applies published AAA/platform
+   measurements to the interface only. No id, state, gameplay selector or
+   network binding is touched.
+
+   Sources: Xbox Accessibility Guidelines 101/102 (text 18 px PC / 26 px TV
+   at 1080p, 4.5:1 contrast), Apple HIG (44 pt tap targets), Material (48 dp),
+   Xbox screen areas (90% title-safe), 1920x1080 reference canvas.
+
+   Phone floors -> 1920 reference
+     caption 13 -> 15 px      label 14 -> 16 px      body 16 -> 18 px
+     title 20 -> 26 px        dialog 21 -> 28 px     HUD numbers 20 -> 28 px
+   Touch target 44 px, radii controls 10 / cards + windows 12,
+   dialogs 520 px (large 760 px), padding 16-24 px, 4/8 spacing scale.
+   ========================================================================== */
+
+:root {
+  /* spacing scale: 4 / 8 rhythm */
+  --aaa-s1: 4px;
+  --aaa-s2: 8px;
+  --aaa-s3: 12px;
+  --aaa-s4: 16px;
+  --aaa-s5: 20px;
+  --aaa-s6: 24px;
+  --aaa-s8: 32px;
+  --aaa-s12: 48px;
+  --aaa-s16: 64px;
+
+  /* radii: controls 10, cards + windows 12 */
+  --aaa-r-sm: 6px;
+  --aaa-r-md: 10px;
+  --aaa-r-lg: 12px;
+
+  /* type scale (floors on phones, grows with the 1920 canvas) */
+  --aaa-fs-caption: clamp(13px, .78vw, 15px);
+  --aaa-fs-label: clamp(14px, .83vw, 16px);
+  --aaa-fs-body: clamp(16px, .94vw, 18px);
+  --aaa-fs-card: clamp(18px, 1.25vw, 24px);
+  --aaa-fs-title: clamp(20px, 1.35vw, 26px);
+  --aaa-fs-dialog: clamp(21px, 1.45vw, 28px);
+  --aaa-fs-hero: clamp(32px, 3.33vw, 64px);
+  --aaa-fs-num: clamp(20px, 1.46vw, 28px);
+
+  --aaa-lh-body: 1.5;
+  --aaa-lh-head: 1.2;
+
+  /* touch + dialogs */
+  --aaa-tap: 44px;
+  --aaa-dialog-md: 520px;
+  --aaa-dialog-lg: 760px;
+
+  /* contrast-safe text on the velvet surfaces */
+  --aaa-text-soft: #dcc8ab;
+  --aaa-text-disabled: rgba(247, 233, 204, .56);
+}
+
+/* ---- base type --------------------------------------------------------- */
+html {
+  font-size: var(--aaa-fs-body);
+}
+
+html body #app {
+  font-size: var(--aaa-fs-body) !important;
+  line-height: var(--aaa-lh-body);
+}
+
+html body #app :is(h1, h2, h3, h4) {
+  line-height: var(--aaa-lh-head) !important;
+}
+
+html body #app :is(p, .muted, .mc-sub, .cb-line, .admin-hint, .rew-sub, .join-status) {
+  line-height: var(--aaa-lh-body) !important;
+}
+
+/* ---- labels: 14 px floor (16 px at 1920) ------------------------------- */
+html body #app :is(.muted, .mc-sub, .cb-line, .field > label, .sheet label, .set-row > span,
+  .lang button, .chat-sheet-tab, .style-fallback, .join-status, .admin-field > span,
+  .admin-field > label, .data-zone .muted) {
+  font-size: var(--aaa-fs-label) !important;
+}
+
+/* ---- captions + meta: 13 px floor (15 px at 1920) ---------------------- */
+html body #app :is(.small, small, .tag, .badge, .badge span, .gc-label, .gp-count, .chip-state,
+  .dock-labelled b, .pl-lvl, .pl-lvl span, .pl-lvl b, .chat-off, .rew-sub, .admin-sub,
+  .admin-hint, .mf-title, .cb-name, .name-badge, .echo-league-link) {
+  font-size: var(--aaa-fs-caption) !important;
+}
+
+/* ---- screen + card titles ---------------------------------------------- */
+html body #app .bar h2 {
+  font-size: var(--aaa-fs-title) !important;
+  line-height: var(--aaa-lh-head) !important;
+}
+
+html body #app #screen-mode .mode-title b {
+  font-size: var(--aaa-fs-title) !important;
+}
+
+html body #app .mcard > b {
+  font-size: var(--aaa-fs-card) !important;
+  line-height: var(--aaa-lh-head) !important;
+}
+
+html body #app .mcard .mc-sub {
+  font-size: var(--aaa-fs-label) !important;
+  line-height: 1.45 !important;
+}
+
+html body #app :is(.sheet h3, .modal h3) {
+  font-size: var(--aaa-fs-dialog) !important;
+  line-height: var(--aaa-lh-head) !important;
+}
+
+/* menu identity + player card */
+html body #app #screen-menu .logo-word i {
+  font-size: var(--aaa-fs-caption) !important;
+  letter-spacing: .2em !important;
+  line-height: var(--aaa-lh-head) !important;
+}
+
+html body #app #screen-menu .pl-name {
+  font-size: var(--aaa-fs-body) !important;
+}
+
+html body #app #screen-menu .pl-lvl b {
+  font-size: var(--aaa-fs-label) !important;
+}
+
+html body #app #screen-menu .side-btn b {
+  font-size: var(--aaa-fs-caption) !important;
+  line-height: var(--aaa-lh-head) !important;
+}
+
+html body #app #screen-menu .menu-stats span {
+  font-size: var(--aaa-fs-caption) !important;
+}
+
+/* ---- in-game HUD ------------------------------------------------------- */
+html body #app #screen-game .chip-name {
+  font-size: var(--aaa-fs-label) !important;
+}
+
+html body #app #screen-game .chip-state {
+  font-size: var(--aaa-fs-caption) !important;
+  line-height: 1.25 !important;
+}
+
+html body #app #screen-game .chip.empty .chip-name::after {
+  font-size: var(--aaa-fs-caption) !important;
+  color: rgba(238, 220, 188, .8) !important;
+}
+
+html body #app #screen-game .status {
+  font-size: var(--aaa-fs-label) !important;
+  line-height: var(--aaa-lh-head) !important;
+}
+
+html body #app #screen-game .code-pill .gc-label {
+  font-size: var(--aaa-fs-caption) !important;
+}
+
+html body #app #screen-game #g-code-text {
+  font-size: var(--aaa-fs-label) !important;
+}
+
+html body #app #screen-game .gp-count b {
+  font-size: var(--aaa-fs-label) !important;
+}
+
+html body #app #screen-game .board-camera-map-picker button {
+  font-size: var(--aaa-fs-caption) !important;
+  min-height: 36px !important;
+  padding: 4px 10px !important;
+}
+
+/* ---- touch targets: 44 px minimum -------------------------------------- */
+html body #app :is(.btn.icon, .n-icon, .mode-back, .chat-sheet-close) {
+  min-width: var(--aaa-tap) !important;
+  min-height: var(--aaa-tap) !important;
+}
+
+html body #app .btn.sm {
+  min-height: var(--aaa-tap) !important;
+  font-size: var(--aaa-fs-label) !important;
+}
+
+html body #app .seg button {
+  min-height: var(--aaa-tap) !important;
+  min-width: var(--aaa-tap) !important;
+  font-size: var(--aaa-fs-label) !important;
+  padding-inline: 10px !important;
+}
+
+html body #app #screen-create .colors button,
+html body #app #screen-join .colors button,
+html body #app #screen-lobby .colors button {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+}
+
+html body #app #screen-game .dock-labelled,
+html body #app #screen-game .dock-side .n-icon {
+  min-width: var(--aaa-tap) !important;
+  min-height: var(--aaa-tap) !important;
+}
+
+html body #app #screen-mode .mf-arrow {
+  min-width: var(--aaa-tap) !important;
+  min-height: var(--aaa-tap) !important;
+}
+
+html body #app .coin-pill,
+html body #app .gem-pill {
+  min-height: var(--aaa-tap) !important;
+}
+
+html body #app #screen-game .code-pill {
+  min-height: var(--aaa-tap) !important;
+  padding-block: 6px !important;
+}
+
+html body #app #chat-sheet-mobile .chat-sheet-tab,
+html body #app .chat-sheet-tab {
+  min-height: var(--aaa-tap) !important;
+  font-size: var(--aaa-fs-label) !important;
+  padding: 8px 12px !important;
+}
+
+/* switch keeps its 54x30 look but gets a 44 px high hit area */
+html body #app .switch {
+  position: relative !important;
+}
+
+html body #app .switch::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 999px;
+}
+
+/* ---- shape system ------------------------------------------------------ */
+html body #app :is(.btn:not(.icon), input, select, textarea, .chat-sheet-tab) {
+  border-radius: var(--aaa-r-md) !important;
+}
+
+html body #app :is(.card, .sheet, .bar, .pass-card, .menu-top, .chat-sheet, .store-rail,
+  .store-preview, .lobby-color-field, .room-rules, .echo-rules, .dock, .game-bar,
+  .n-install, .rewards-sheet, .admin-sheet, .toast) {
+  border-radius: var(--aaa-r-lg) !important;
+}
+
+html body #app :is(.modal, .dialog) .sheet {
+  border-radius: var(--aaa-r-lg) !important;
+}
+
+html body #app .sheet::before,
+html body #app .modal .sheet::before {
+  border-radius: var(--aaa-r-lg) var(--aaa-r-lg) 0 0 !important;
+}
+
+html body #app #chat-sheet-mobile,
+html body #app .chat-sheet-mobile {
+  border-radius: var(--aaa-r-lg) var(--aaa-r-lg) 0 0 !important;
+}
+
+/* ---- dialogs: 520 px standard, 760 px large, 20-24 px padding ---------- */
+html body #app :is(.modal, .dialog) .sheet {
+  width: min(92vw, var(--aaa-dialog-md)) !important;
+  max-width: min(92vw, var(--aaa-dialog-md)) !important;
+  padding: clamp(16px, 1.5vw, 24px) !important;
+}
+
+html body #app #modal-settings .sheet {
+  max-width: min(92vw, var(--aaa-dialog-md)) !important;
+}
+
+html body #app :is(#modal-admin, #modal-help) .sheet.tall,
+html body #app #modal-admin .sheet.admin-sheet {
+  width: min(92vw, var(--aaa-dialog-lg)) !important;
+  max-width: min(92vw, var(--aaa-dialog-lg)) !important;
+}
+
+/* ---- cards: 16-24 px interior padding ---------------------------------- */
+html body #app .card {
+  padding: clamp(16px, 1.5vw, 24px) !important;
+}
+
+/* ---- safe margins on phones (title-safe) ------------------------------- */
+@media (max-width: 820px) {
+  html body #app > .screen:not(.game-screen) {
+    padding-left: max(16px, env(safe-area-inset-left)) !important;
+    padding-right: max(16px, env(safe-area-inset-right)) !important;
+  }
+}
+
+/* ---- contrast: 4.5:1 text, 3:1 disabled, readable placeholders -------- */
+html body #app .btn:disabled,
+html body #app .btn[disabled] {
+  color: var(--aaa-text-disabled) !important;
+  -webkit-text-fill-color: var(--aaa-text-disabled) !important;
+}
+
+html body #app :is(.admin-hint, .chat-off) {
+  color: var(--aaa-text-soft) !important;
+}
+
+html body #app input::placeholder,
+html body #app textarea::placeholder {
+  color: #c9b498 !important;
+  opacity: 1 !important;
+}
+
+/* ---- focus: 2 px ring -------------------------------------------------- */
+html body #app :focus-visible {
+  outline: 2px solid #ffe9b8 !important;
+  outline-offset: 2px !important;
+}
+
+/* ---- remaining small text: captions ----------------------------------- */
+html body #app #install-hint,
+html body #app .dev-badge,
+html body #app .chat-badge,
+html body #app .store-price span,
+html body #app #mcard-echo .mc-btn span,
+html body #app .logo-word i,
+html body #app .gl-word i,
+html body .ba-modal label {
+  font-size: var(--aaa-fs-caption) !important;
+}
+
+/* ---- mode echo card labels -------------------------------------------- */
+html body #app #mcard-echo .mc-btn {
+  font-size: var(--aaa-fs-caption) !important;
+}
+
+/* ---- seg buttons: win over compact lobby overrides --------------------- */
+#app .seg button,
+#app #screen-lobby .room-rules .set-row .seg button,
+#app #screen-create .seg button,
+#app #screen-join .seg button,
+#app #modal-settings .seg button {
+  min-height: var(--aaa-tap) !important;
+  min-width: var(--aaa-tap) !important;
+  height: auto !important;
+  font-size: var(--aaa-fs-label) !important;
+  padding: 8px 10px !important;
+}
+
+/* ---- generic buttons: 44 px tap height --------------------------------- */
+html body #app .btn:not(.icon) {
+  min-height: var(--aaa-tap) !important;
+  height: auto !important;
+}
+
+/* ---- lobby secondary buttons: override compact 42 px overrides ---------- */
+#app #screen-lobby .row2 .btn.secondary,
+#app #screen-lobby .bench-actions .btn,
+#app #screen-lobby .bench-actions .btn.secondary {
+  min-height: var(--aaa-tap) !important;
+  height: auto !important;
+}
+
+/* ---- game chip avatars: keep emoji readable ----------------------------- */
+html body #app #screen-game .chip .avatar,
+html body #app #screen-game .chip .avatar.sm {
+  font-size: var(--aaa-fs-caption) !important;
+}
+
+/* ---- battle bot modal: readable text + tap targets --------------------- */
+html body .ba-modal select {
+  min-height: var(--aaa-tap) !important;
+  font-size: var(--aaa-fs-label) !important;
+  border-radius: var(--aaa-r-md) !important;
+}
+
+/* ---- mode cards: avoid collapsed columns on phones/tablets -------------- */
+@media (max-width: 820px) {
+  #screen-mode .mode-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-areas: "quick quick" "join create" "local echo" !important;
+    gap: 9px !important;
+  }
+  #screen-mode .mcard { min-height: 0 !important; }
+}
+
+/* Header banner (Royal_Red.png) — fixed, mobile-correct dimensions */
+html body #app .header-banner {
+  grid-column: 1 / -1 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 96px !important;
+  max-height: 96px !important;
+  margin: 0 0 8px 0 !important;
+  overflow: hidden !important;
+}
+html body #app .header-banner svg {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+}
+@media (min-width: 768px) {
+  html body #app .header-banner {
+    height: 120px !important;
+    max-height: 120px !important;
+  }
+}
