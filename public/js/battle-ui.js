@@ -26,7 +26,7 @@
   // arena never asks for it again.
   const SAVED = (function () { try { return JSON.parse(localStorage.getItem('ludo.profile') || '{}') || {}; } catch (e) { return {}; } })();
   const playerName = (typeof SAVED.name === 'string' && SAVED.name.trim().slice(0, 14)) || 'Player';
-  const playerAvatar = (typeof SAVED.avatar === 'number' && SAVED.avatar >= 0 && SAVED.avatar < 40) ? SAVED.avatar : 1;
+  let playerAvatar = (typeof SAVED.avatar === 'number' && SAVED.avatar >= 0 && SAVED.avatar < 40) ? SAVED.avatar : 1;
   const COLORS = ['red', 'green', 'yellow', 'blue'];
   // Same emoji list as Classic (app.js) so a seat avatar looks identical.
   const AVATARS = ['\u{1F981}', '\u{1F42F}', '\u{1F98A}', '\u{1F43C}', '\u{1F438}', '\u{1F419}', '\u{1F984}', '\u{1F432}', '\u{1F985}', '\u{1F42C}', '\u{1F431}', '\u{1F916}',
@@ -67,35 +67,36 @@
 
   function setStatus(s) { /* no status element in classic shell; keep quiet */ }
 
-  function isDeepLinked() {
-    try {
-      const p = new URLSearchParams(location.search);
-      return !!(p.get('room') || p.get('code'));
-    } catch (e) { return false; }
+  const invitation=(new URLSearchParams(location.search).get('room')||new URLSearchParams(location.search).get('code')||'').toUpperCase();
+  if(invitation&&me?.code!==invitation)me=null;
+  function home(){show(invitation?'join':'arena');}
+  function failure(r){
+    toast(({ROOM_FULL:'الغرفة ممتلئة',ROOM_NOT_FOUND:'الرمز غير صحيح أو الغرفة انتهت',ALREADY_STARTED:'المباراة بدأت',NOT_READY:'بانتظار جاهزية اللاعبين',TAKEN:'اللون محجوز',RATE:'انتظر قليلاً'})[r?.error]||'تعذّر إتمام الطلب');
   }
-  let quickStarting = false;
-  // Battle opens straight into a match against bots, with the saved name.
-  function quickStartBattle() {
-    if (me || quickStarting || isDeepLinked()) return;
-    quickStarting = true;
-    socket.emit('battle:create-bot-match', Object.assign(profile(playerName, createColor), { botCount: 3, difficulty: 'normal' }), (r) => {
-      quickStarting = false;
-      if (!r || !r.ok) {
-        log('bot match error: ' + (r && r.error));
-        toast(bi('تعذر بدء المباراة', 'Could not start the match'));
-        return;
-      }
-      me = { code: r.code, pid: r.pid, color: r.color };
-      saveSession();
-      myColor = r.color;
-      lobbyColor = r.color;
-      show('game');
-      log('bot match started ' + r.code);
-    });
+  function enter(r){
+    if(!r?.ok)return failure(r);
+    me={code:r.code,pid:r.pid,color:r.color};
+    myColor=r.color;saveSession();
+    history.replaceState(null,'','/battle.html');
+  }
+  let handed=null;
+  $('btn-pass-go').onclick=()=>{$('pass-gate').hidden=true;};
+  function pass(st){
+    const next=st.game.players[st.game.turnIndex];
+    myColor=next;
+    if(st.game.winner){$('pass-gate').hidden=true;handed=null;return;}
+    if(handed===next)return;
+    handed=next;
+    const p=playerOf(next);
+    $('pass-avatar').textContent=AVATARS[p.avatar];
+    $('pass-title').textContent='دور '+p.name;
+    $('pass-sub').textContent='سلّم الجهاز للاعب التالي';
+    $('btn-pass-go').textContent='أنا جاهز';
+    $('pass-gate').hidden=false;
   }
   socket.on('connect', () => {
     log('connected');
-    if (!me) { quickStartBattle(); return; }
+    if (!me) { home(); return; }
     socket.emit('battle:rejoin', { code: me.code, pid: me.pid }, (r) => {
       if (r && r.ok) {
         myColor = r.color;
@@ -104,9 +105,9 @@
         return;
       }
       log('rejoin err: ' + (r && r.error));
-      // The room is gone (or the seat expired): start a fresh match instead of hanging.
+
       clearSession(); me = null; myColor = null;
-      quickStartBattle();
+      home();
     });
   });
   socket.on('disconnect', () => { log('disconnected'); });
@@ -122,9 +123,10 @@
       resetPowerupTarget();
       lastState=st;
       if(st.game){
+        show('game');
         const b=await ensureBoard(st);
         if(!b)return;
-        b.setRotation?.((3-COLORS.indexOf(myColor)+4)%4,false);
+        b.setRotation?.(st.local?0:(3-COLORS.indexOf(myColor)+4)%4,false);
         b.notice=(kind,c)=>toast((playerOf(c)?.name||c)+'  ·  '+puLabel(kind));
         drawSeats(st);
         $('status').textContent=st.game.event?.type==='roll'?bi('رمي النرد…','Rolling…'):bi('جارٍ اللعب…','Playing…');
@@ -133,6 +135,7 @@
         $('pu-bar').inert=true;
         if(b.play)await b.play(st.game);
         else {b.update(st.game.pieces,true);b.markCells(st.game);}
+        if(st.local)pass(st);
       }
     }).catch(err=>{console.error(err);if(board?.settle&&st.game)board.settle(st.game);})
     .finally(()=>{
@@ -164,41 +167,52 @@
     return { name: name || playerName, avatar: playerAvatar, color: color || null, skin:SAVED.style };
   }
 
-  // navigation back buttons
-  document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-nav]');
-    if (t) {
-      const target = t.getAttribute('data-nav');
-      if (target === 'menu' || target === 'mode') location.href = '/';
-    }
-  });
-
-  // create
-  const btnCreateGo = $('btn-create-go');
-  if (btnCreateGo) btnCreateGo.onclick = () => {
-    const name = playerName;
-    socket.emit('battle:create-room', profile(name, createColor), (r) => {
-      if (!r || !r.ok) { log('create error: ' + (r && r.error)); return; }
-      me = { code: r.code, pid: r.pid, color: r.color };
-      saveSession();
-      myColor = r.color;
-      lobbyColor = r.color;
-      const lc = $('lobby-code'); if (lc) lc.textContent = r.code;
-      show('lobby');
-      // The Battle server wants every seat ready, the host included, and the
-      // host's ready button is hidden — so the host is ready from the start.
-      socket.emit('battle:ready', { ready: true }, function () {});
-      log('created room ' + r.code);
+  $('ab-name').value=playerName;
+  $('inp-code').value=invitation;
+  for(const id of ['ab-avatar','join-avatar','seat-avatar']){
+    AVATARS.forEach((a,i)=>$(id).add(new Option(a,i)));
+    $(id).value=playerAvatar;
+    $(id).onchange=()=>{
+      playerAvatar=+$(id).value;
+      if(id==='seat-avatar')changeSeat(myColor);
+    };
+  }
+  function changeSeat(color){
+    socket.emit('battle:seat',{color,avatar:playerAvatar},r=>{
+      if(!r?.ok)return failure(r);
+      myColor=me.color=r.color;saveSession();
     });
-  };
-
+  }
+  for(const b of $$('[data-back]'))b.onclick=()=>{history.replaceState(null,'','/battle.html');show('arena');};
+  $('ab-join').onclick=()=>{$('join-name').value=$('ab-name').value;$('join-avatar').value=playerAvatar;show('join');};
+  $('btn-create-go').onclick=()=>socket.emit('battle:create-room',profile($('ab-name').value,createColor),enter);
+  $('ab-quick').onclick=()=>{$('ba-bot-modal').style.display='flex';};
+  $('ab-local').onclick=()=>{localSeats();show('local');};
+  function localSeats(){
+    const n=+$('local-count').value;
+    const box=$('local-seats');
+    while(box.children.length>n)box.lastChild.remove();
+    while(box.children.length<n){
+      const i=box.children.length,row=document.createElement('div');row.className='rows';
+      const name=document.createElement('input');name.maxLength=14;name.value=i?'لاعب '+(i+1):$('ab-name').value;
+      name.style.borderColor=colorHex(COLORS[i]);name.setAttribute('aria-label','لاعب '+(i+1));
+      const av=document.createElement('select');av.setAttribute('aria-label','الصورة');
+      AVATARS.forEach((a,k)=>av.add(new Option(a,k)));av.value=i||playerAvatar;
+      row.append(name,av);box.append(row);
+    }
+  }
+  $('local-count').onchange=localSeats;
+  $('local-start').onclick=()=>socket.emit('battle:local',{mode:'local',seats:$$('#local-seats .rows').map(row=>({name:row.firstChild.value,avatar:+row.lastChild.value}))},enter);
+  function configure(data){socket.emit('battle:configure',data,r=>{if(!r?.ok)failure(r);});}
+  $('room-clock').onchange=()=>configure({timer:+$('room-clock').value});
   // join
   const btnJoinGo = $('btn-join-go');
   if (btnJoinGo) btnJoinGo.onclick = () => {
     const code = ($('inp-code') && $('inp-code').value || '').trim().toUpperCase();
     const name = (($('join-name') && $('join-name').value.trim()) || playerName);
     socket.emit('battle:join-room', Object.assign(profile(name, joinColor), { code: code }), (r) => {
-      if (!r || !r.ok) { log('join error: ' + (r && r.error)); return; }
+      if(!r?.ok)return failure(r);
+      history.replaceState(null,"","/battle.html");
       me = { code: r.code, pid: r.pid, color: r.color };
       saveSession();
       myColor = r.color;
@@ -212,7 +226,7 @@
   // lobby controls
   const btnLobbyLeave = $('btn-lobby-leave');
   if (btnLobbyLeave) btnLobbyLeave.onclick = () => {
-    socket.emit('battle:leave-room', {}, (r) => { log('leave: ' + JSON.stringify(r)); me = null; myColor = null; clearSession(); disposeBoard(); location.href = '/'; });
+    socket.emit('battle:leave-room', {}, (r) => { log('leave: ' + JSON.stringify(r)); me = null; myColor = null; clearSession(); disposeBoard(); location.href = '/battle.html'; });
   };
   // The lobby keeps the Classic buttons. Battle has no chat, settings, style
   // editor or in-room bot on the server, so those say so instead of pretending.
@@ -245,8 +259,8 @@
       b.disabled = !!(byColor && byColor[c] && c !== myColor);
       b.setAttribute('aria-label', T('c.' + c));
       b.setAttribute('aria-pressed', String(c === myColor));
-      b.innerHTML = '<img class="ic" src="/assets/icons/with/check_mark.svg" alt="" draggable="false">';
-      b.onclick = function () { toast(notAvailable()); };
+      b.style.background=colorHex(c);b.textContent=c===myColor?'✓':'';
+      b.onclick = ()=>changeSeat(c);
       box.appendChild(b);
     });
   }
@@ -277,15 +291,15 @@
     });
   }
   const btnCopy = $('btn-copy');
-  if (btnCopy) btnCopy.onclick = async () => { try { await copyText(inviteLink()); log('link copied'); } catch (e) { log('copy failed'); } };
+  if (btnCopy) btnCopy.onclick = async () => { try { await copyText(inviteLink()); toast('تم نسخ الرابط'); } catch (e) { toast(inviteLink()); } };
   const btnShare = $('btn-share');
   if (btnShare) btnShare.onclick = async () => {
     const link = inviteLink();
-    if (navigator.share) { try { await navigator.share({ title: 'Battle Arena', text: 'انضم إلى غرفتي', url: link }); log('shared'); return; } catch (e) {} }
+    if (navigator.share) { try { await navigator.share({ title: 'Battle Arena', text: 'انضم إلى غرفتي', url: link }); log('shared'); return; } catch (e) {if(e.name==='AbortError')return;} }
     window.open('https://wa.me/?text=' + encodeURIComponent('انضم إلى غرفتي: ' + link), '_blank');
   };
   const lobbyCodeBtn = $('lobby-code');
-  if (lobbyCodeBtn) lobbyCodeBtn.onclick = async () => { try { await copyText(me ? me.code : ''); log('code copied'); } catch (e) {} };
+  if (lobbyCodeBtn) lobbyCodeBtn.onclick = async () => { try { await copyText(me ? me.code : ''); toast('تم نسخ الرمز'); } catch (e) {} };
 
   const botModal = $('ba-bot-modal');
   const btnBotOpen = $('btn-bot-open');
@@ -293,16 +307,16 @@
   // The server has no add-bot-to-room event. The lobby keeps the Classic button,
   // but a new match would drop the player out of the room, so it only tells you.
   const btnAddBot = $('btn-addbot');
-  if (btnAddBot) btnAddBot.onclick = () => toast(notAvailable());
+  if (btnAddBot) btnAddBot.onclick = () => configure({add:$('bot-level').value});
   const botCancel = $('ba-bot-cancel');
   if (botCancel && botModal) botCancel.onclick = () => { botModal.style.display = 'none'; };
   const botStart = $('ba-bot-start');
   if (botStart) botStart.onclick = () => {
     const botCount = parseInt(($('ba-bot-count') && $('ba-bot-count').value) || '1', 10);
     const difficulty = ($('ba-bot-diff') && $('ba-bot-diff').value) || 'normal';
-    const name = playerName;
+    const name = $('ab-name').value||playerName;
     socket.emit('battle:create-bot-match', Object.assign(profile(name, createColor), { botCount: botCount, difficulty: difficulty }), (r) => {
-      if (!r || !r.ok) { log('bot match error: ' + (r && r.error)); return; }
+      if(!r?.ok)return failure(r);
       me = { code: r.code, pid: r.pid, color: r.color };
       saveSession();
       myColor = r.color;
@@ -312,20 +326,6 @@
       log('bot match started ' + r.code);
     });
   };
-
-  let deepLinked = false;
-  // deep link
-  (function deepLink() {
-    try {
-      const params = new URLSearchParams(location.search);
-      const code = params.get('room') || params.get('code');
-      if (code) {
-        const inp = $('inp-code'); if (inp) inp.value = code.toUpperCase();
-        deepLinked = true;
-        log('deep link room: ' + code.toUpperCase());
-      }
-    } catch (e) {}
-  })();
 
   // --- 3D board integration ---
   var board = null;
@@ -388,9 +388,9 @@
   function loadGLBoardCls() {
     if (GLBoardCls) return Promise.resolve(GLBoardCls);
     if (boardLoading) return boardLoading;
-    boardLoading = ensureDep('/js/palette.js?v=8.14.97', function(){ return !!window.LudoPalette; })
-      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.14.97', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.14.97'); })
+    boardLoading = ensureDep('/js/palette.js?v=8.14.98', function(){ return !!window.LudoPalette; })
+      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.14.98', function(){ return !!window.BoardAdapter; }); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.14.98'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -446,13 +446,13 @@
       }
       host.replaceChildren();
       host.classList.remove('gl-board');
-      if (!window.Board) return loadScript('/js/board.js?v=8.14.97').then(ok=>ok?createSvgBoard(host,skins):null);
+      if (!window.Board) return loadScript('/js/board.js?v=8.14.98').then(ok=>ok?createSvgBoard(host,skins):null);
       return createSvgBoard(host, skins);
     });
   }
 
   function drawSeats(st){
-    const g=st.game, k=(3-COLORS.indexOf(myColor)+4)%4;
+    const g=st.game, k=st.local?0:(3-COLORS.indexOf(myColor)+4)%4;
     $$('#pods .pod').forEach((slot,j)=>{
       const color=COLORS[(j-k+4)%4],p=st.players.find(x=>x?.color===color);
       const chip=document.createElement('div');
@@ -599,7 +599,7 @@
     const bar=$('pu-bar');
     bar.replaceChildren();bar.hidden=false;
     if(g.winner){
-      if(host===myColor){
+      if(host===myColor||lastState.local){
         const again=document.createElement('button');again.className='rematch';
         again.textContent=bi('إعادة اللعب','Play again');
         again.onclick=()=>emit('battle:restart',{});bar.append(again);
@@ -636,60 +636,32 @@
     if (!st.started) { show('lobby'); }
     else { show('game'); }
 
-    // lobby seats (always four, like Classic)
-    const slots = $('lobby-slots');
-    const byColor = {};
-    (st.players || []).forEach((p) => { if (p) byColor[p.color] = p; });
-    if (slots && st.players) {
-      slots.innerHTML = '';
-      COLORS.forEach((c) => {
-        const p = byColor[c];
-        const d = document.createElement('div');
-        d.className = 'slot' + (p ? '' : ' empty') + (myColor === c ? ' me' : '');
-        d.setAttribute('data-color', c);
-        d.style.setProperty('--c', palMain(c));
-        const notch = document.createElement('span');
-        notch.className = 'seat-notch'; notch.setAttribute('aria-hidden', 'true');
-        d.appendChild(notch);
-        if (!p) {
-          d.insertAdjacentHTML('beforeend', '<span class="slot-dot"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#i-crest"/></svg></span><span class="muted"></span>');
-          d.lastChild.textContent = T('waitingSeat');
-        } else {
-          const crest = document.createElement('span');
-          crest.className = 'seat-crest'; crest.setAttribute('aria-hidden', 'true');
-          crest.innerHTML = '<svg viewBox="0 0 48 48"><use href="#i-crest"/></svg>';
-          d.appendChild(crest);
-          const av = document.createElement('span');
-          av.className = 'avatar';
-          av.textContent = AVATARS[p.avatar] || AVATARS[0];
-          av.style.setProperty('--ac', palMain(c));
-          const info = document.createElement('div'); info.className = 'slot-info';
-          const nm = document.createElement('b'); nm.textContent = p.name; info.appendChild(nm);
-          if (st.host === c) {
-            const h = document.createElement('span'); h.className = 'tag';
-            h.innerHTML = '<img class="ic" src="/assets/icons/with/crown.svg" alt="" draggable="false">';
-            h.appendChild(document.createTextNode(T('host')));
-            info.appendChild(h);
-          }
-          d.appendChild(av); d.appendChild(info);
-          const state = !p.connected ? 'off' : p.ready ? 'ok' : 'wait';
-          const bd = document.createElement('span');
-          bd.className = 'badge ' + state;
-          bd.innerHTML = '<img class="ic" aria-hidden="true" src="/assets/icons/with/' + (state === 'off' ? 'warning' : state === 'ok' ? 'check_mark' : 'hourglass_not_done') + '.svg" alt="" draggable="false"><span></span>';
-          bd.lastChild.textContent = !p.connected ? '\u2014' : p.ready ? T('ready') : '\u2026';
-          d.appendChild(bd);
+    if(!st.started){
+      const slots=$('lobby-slots'),byColor={};
+      slots.replaceChildren();
+      for(const p of st.players.filter(Boolean)){
+        byColor[p.color]=p;
+        const row=document.createElement('div');row.className='seat';
+        row.style.borderInlineStartColor=colorHex(p.color);
+        const label=document.createElement('span');
+        label.textContent=AVATARS[p.avatar]+' '+p.name+(p.color===myColor?' (أنت)':'');
+        const flag=document.createElement('span');
+        flag.textContent=!p.connected?'غير متصل':p.bot?({normal:'عادي',hard:'صعب',easy:'سهل'})[p.difficulty]:st.host===p.color?'المضيف':p.ready?'جاهز':'بانتظار الجاهزية';
+        row.append(label,flag);
+        if(st.host===myColor&&(p.bot||!p.connected)){
+          const del=document.createElement('button');del.textContent='إزالة';del.onclick=()=>configure({remove:p.color});row.append(del);
         }
-        slots.appendChild(d);
-      });
-    }
-    const lc = $('lobby-code'); if (lc && me) lc.textContent = me.code;
+        slots.append(row);
+      }
+      $('lobby-code').textContent=me.code;
+      $('bot-controls').hidden=myColor!==st.host||st.players.length>=4;
+      $('room-clock').value=st.timer;$('room-clock').disabled=myColor!==st.host;
+      playerAvatar=byColor[myColor]?.avatar??playerAvatar;$('seat-avatar').value=playerAvatar;
+      renderLobbyColors(byColor);
 
-    // lobby actions: same rules as Classic — the host starts, a guest marks
-    // ready, and the hint says what is missing.
-    if (!st.started) {
       const present = (st.players || []).filter(Boolean);
       const count = present.length;
-      const allReady = present.every((p) => p.ready || !p.connected || p.color === st.host);
+      const allReady = present.every((p) => p.connected&&(p.ready || p.color === st.host));
       const iAmHost = st.host === myColor;
       const rb = $('btn-ready'), sb = $('btn-start'), hint = $('lobby-hint');
       if (rb) rb.hidden = iAmHost;
@@ -706,22 +678,6 @@
         if (hint) hint.textContent = ready ? T('hintGuestReady') : T('hintGuest');
       }
     }
-
-    // Battle keeps no room rules on the server. The card matches Classic pixel
-    // for pixel; a click says why nothing changes instead of failing silently.
-    const rulesCard = $('room-rules');
-    if (rulesCard && !rulesCard.dataset.wired) {
-      rulesCard.dataset.wired = '1';
-      rulesCard.addEventListener('click', function (e) {
-        if (e.target.closest('button')) toast(notAvailable());
-      });
-      // The same defaults Classic shows: a 30s timer and a normal bot.
-      const t30 = rulesCard.querySelector('#seg-timer button[data-t="30"]');
-      if (t30) { t30.classList.add('on'); t30.setAttribute('aria-pressed', 'true'); }
-      const bNormal = rulesCard.querySelector('#seg-bot button[data-l="normal"]');
-      if (bNormal) { bNormal.classList.add('on'); bNormal.setAttribute('aria-pressed', 'true'); }
-    }
-    renderLobbyColors(byColor);
 
     const g = st.game;
     if (!g) return;
@@ -762,8 +718,8 @@
     if(g.winner&&statusEl)statusEl.textContent=bi('الفائز ','Winner ')+(playerOf(g.winner)?.name||g.winner);
   }
 
-  const btnGExit = $('btn-g-exit'); if (btnGExit) btnGExit.onclick = () => { socket.emit('battle:leave-room', {}, (r) => { me = null; myColor = null; clearSession(); disposeBoard(); location.href = '/'; }); };
-  const btnGCode = $('g-code'); if (btnGCode) btnGCode.onclick = async () => { try { await copyText(me ? me.code : ''); log('code copied'); } catch (e) {} };
+  const btnGExit = $('btn-g-exit'); if (btnGExit) btnGExit.onclick = () => { socket.emit('battle:leave-room', {}, (r) => { me = null; myColor = null; clearSession(); disposeBoard(); location.href = '/battle.html'; }); };
+  const btnGCode = $('g-code'); if (btnGCode) btnGCode.onclick = async () => { try { await copyText(me ? me.code : ''); toast('تم نسخ الرمز'); } catch (e) {} };
 
   // fill all data-i18n labels (i18n.js only exposes I18N; it does not auto-apply)
   function applyI18n() { try { if (window.I18N && window.I18N.apply) window.I18N.apply(); } catch (e) {} }
@@ -772,9 +728,9 @@
   setTimeout(applyI18n, 300);
   setTimeout(applyI18n, 1200);
 
-  const belt=$('pu-bar'),home=belt.parentNode;
+  const belt=$('pu-bar'),beltHome=belt.parentNode;
   function placeBelt(){
-    const dest=$('keep-scene')||home;
+    const dest=$('keep-scene')||beltHome;
     if(belt.parentNode!==dest)dest.appendChild(belt);
   }
   new MutationObserver(placeBelt).observe($('screen-game'),{childList:true});
@@ -820,5 +776,12 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&puTarget){resetPowerupTarget();render(lastState);}});
 
   // initial screen
-  if (deepLinked) show('join'); else show('game');
+  $('btn-lobby-chat').onclick=$('btn-g-chat').onclick;
+  setInterval(()=>{
+    if(!lastState?.deadline||!lastState.game||lastState.game.winner)return;
+    const el=$('status'),left=Math.max(0,Math.ceil((lastState.deadline-Date.now())/1000));
+    const text=el.textContent.split(' ⏱')[0]+' ⏱ '+left;
+    if(el.textContent!==text)el.textContent=text;
+  },500);
+  home();
 })();

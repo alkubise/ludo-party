@@ -167,6 +167,28 @@ async function main() {
     // bot player is marked bot on server (not visible to client, but game runs)
     console.log('ok  bot match created');
 
+    const local = new Client(URL); await local.ready(); allClients.push(local);
+    const seats = [{name:'Alpha',avatar:1},{name:'Beta',avatar:2}];
+    assert((await req(local.s,'battle:local',{mode:'local',seats})).ok);
+    const readLocal = async () => (await req(local.s,'battle:request-state',{})).state;
+    const initial = await readLocal();
+    assert(initial.local);
+    for(let i=0;i<1500;i++){
+      const g=(await readLocal()).game;
+      if(g.winner)break;
+      const roll=g.turnPhase==='roll';
+      const data={opId:'local-'+i};
+      if(!roll)data.piece=require('../shared/battle').legalPieces(g,g.players[g.turnIndex])[0];
+      const result=await req(local.s,roll?'battle:roll-dice':'battle:move-piece',data);
+      assert(result.ok,result.error);
+    }
+    assert((await readLocal()).game.winner);
+    assert((await req(local.s,'battle:restart',{})).ok);
+    const fresh=await readLocal();
+    assert(!fresh.game.winner);
+    assert.deepStrictEqual(fresh.players,initial.players);
+    console.log('ok  pass-and-play through victory and rematch');
+
     // --- game over sync (force win by setting pieces? instead test winner detection via endTurn not enough; skip full game)
     // healthz
     const h = await (await fetch(URL + '/healthz')).json();

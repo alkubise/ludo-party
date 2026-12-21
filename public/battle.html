@@ -19,39 +19,39 @@
 <!-- One board module, one URL. The pawn-only WebGL layer (pawns3d.js) is not
      preloaded: the 3D table draws its own knights, so that layer loads only for
      the no-WebGL fallback. -->
-<link rel="modulepreload" href="/js/battle-castle.js?v=8.14.97">
+<link rel="modulepreload" href="/js/battle-castle.js?v=8.14.98">
 <link rel="modulepreload" href="/vendor/three.module.js">
 
-<link rel="stylesheet" href="/css/style.css?v=8.14.97">
-<link rel="stylesheet" href="/css/tokens.css?v=8.14.97">
-<link rel="stylesheet" href="/css/ui.css?v=8.14.97">
-<link rel="stylesheet" href="/css/boot.css?v=8.14.97">
-<link rel="stylesheet" href="/css/menu.css?v=8.14.97">
-<link rel="stylesheet" href="/css/screens.css?v=8.14.97">
+<link rel="stylesheet" href="/css/style.css?v=8.14.98">
+<link rel="stylesheet" href="/css/tokens.css?v=8.14.98">
+<link rel="stylesheet" href="/css/ui.css?v=8.14.98">
+<link rel="stylesheet" href="/css/boot.css?v=8.14.98">
+<link rel="stylesheet" href="/css/menu.css?v=8.14.98">
+<link rel="stylesheet" href="/css/screens.css?v=8.14.98">
 <link rel="manifest" href="/battle.webmanifest">
-<meta name="ludo-version" content="8.14.97">
-<link rel="stylesheet" href="/css/party.css?v=8.14.97">
-<link rel="stylesheet" href="/css/reference.css?v=8.14.97">
-<link rel="stylesheet" href="/css/tournament.css?v=8.14.97">
-<link rel="stylesheet" href="/css/neon.css?v=8.14.97">
-<link rel="stylesheet" href="/css/lumen.css?v=8.14.97">
-<link rel="stylesheet" href="/css/royal.css?v=8.14.97">
-<link rel="stylesheet" href="/css/royal-aaa.css?v=8.14.97">
-  <link rel="stylesheet" href="/css/royal-aaa-game.css?v=8.14.97">
+<meta name="ludo-version" content="8.14.98">
+<link rel="stylesheet" href="/css/party.css?v=8.14.98">
+<link rel="stylesheet" href="/css/reference.css?v=8.14.98">
+<link rel="stylesheet" href="/css/tournament.css?v=8.14.98">
+<link rel="stylesheet" href="/css/neon.css?v=8.14.98">
+<link rel="stylesheet" href="/css/lumen.css?v=8.14.98">
+<link rel="stylesheet" href="/css/royal.css?v=8.14.98">
+<link rel="stylesheet" href="/css/royal-aaa.css?v=8.14.98">
+  <link rel="stylesheet" href="/css/royal-aaa-game.css?v=8.14.98">
   <style>#screen-menu .menu-side,#screen-menu .menu-stats{display:none !important}</style>
-<link rel="stylesheet" href="/css/aaa-metrics.css?v=8.14.97">
-  <link rel="stylesheet" href="/royal-ui/css/tokens.css?v=8.14.97">
-  <link rel="stylesheet" href="/royal-ui/css/materials.css?v=8.14.97">
-  <link rel="stylesheet" href="/royal-ui/css/components.css?v=8.14.97">
-  <link rel="stylesheet" href="/royal-ui/css/home.css?v=8.14.97">
-  <link rel="stylesheet" href="/royal-ui/css/game.css?v=8.14.97">
-  <link rel="stylesheet" href="/royal-ui/css/lobby.css?v=8.14.97">
-  <link rel="stylesheet" href="/royal-ui/css/responsive.css?v=8.14.97">
-  <link rel="stylesheet" href="/royal-ui/css/motion.css?v=8.14.97">
-<link rel="stylesheet" href="/css/citadel.css?v=8.14.97">
-<link rel="stylesheet" href="/css/battle-castle.css?v=8.14.97">
+<link rel="stylesheet" href="/css/aaa-metrics.css?v=8.14.98">
+  <link rel="stylesheet" href="/royal-ui/css/tokens.css?v=8.14.98">
+  <link rel="stylesheet" href="/royal-ui/css/materials.css?v=8.14.98">
+  <link rel="stylesheet" href="/royal-ui/css/components.css?v=8.14.98">
+  <link rel="stylesheet" href="/royal-ui/css/home.css?v=8.14.98">
+  <link rel="stylesheet" href="/royal-ui/css/game.css?v=8.14.98">
+  <link rel="stylesheet" href="/royal-ui/css/lobby.css?v=8.14.98">
+  <link rel="stylesheet" href="/royal-ui/css/responsive.css?v=8.14.98">
+  <link rel="stylesheet" href="/royal-ui/css/motion.css?v=8.14.98">
+<link rel="stylesheet" href="/css/citadel.css?v=8.14.98">
+<link rel="stylesheet" href="/css/battle-castle.css?v=8.14.98">
 </head>
-<body data-screen="game" class="arena">
+<body data-screen="arena" class="arena">
 <h1 class="sr-only">Ludo Party — لودو بارتي</h1>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -151,85 +151,45 @@
 <div id="app">
   <div id="bg"></div>
 
-<!-- JOIN ROOM -->
-  <section id="screen-join" class="screen">
-    <header class="bar">
-      <button class="btn icon" data-nav="menu" aria-label="Back" data-i18n-aria="back"><img class="ic ic-back" src="/assets/icons/with/left_arrow.svg" alt="" draggable="false"></button>
-      <h2 data-i18n="joinTitle"></h2><span class="bar-sp"></span>
-    </header>
-    <div class="form-body">
-      <div class="card">
-        <div class="field"><label for="inp-code" data-i18n="roomCode"></label>
-          <input id="inp-code" class="code-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="•••••"></div>
-        <div id="join-status" class="join-status" aria-live="polite"></div>
-        <div class="profile">
-          <button class="avatar-btn" data-avatar-open aria-label="Avatar"><span class="avatar big" data-avatar-view></span><span class="edit-dot"><img class="ic" src="/assets/icons/with/plus.svg" alt="" draggable="false"></span></button>
-          <div class="field grow"><label for="join-name" data-i18n="nickname"></label><input id="join-name" class="name-input" maxlength="14" autocomplete="off" dir="auto" data-i18n-ph="nickPh"></div>
-        </div>
-        <div class="field"><label data-i18n="yourColor"></label><div class="colors" id="join-colors"></div></div>
-      </div>
-      <button class="btn primary xl" id="btn-join-go"><span data-i18n="joinBtn"></span></button>
-    </div>
-  </section>
-
-  
-<!-- LOBBY -->
-  <section id="screen-lobby" class="screen">
-    <header class="bar">
-      <button class="btn icon" id="btn-lobby-leave" aria-label="Leave" data-i18n-aria="leave"><img class="ic" src="/assets/icons/with/door.svg" alt="" draggable="false"></button>
-      <h2 data-i18n="lobbyTitle"></h2>
-      <div class="bar-right">
-        <button class="btn icon" id="btn-lobby-chat" aria-label="Chat" data-i18n-aria="chatTitle"><img class="ic" src="/assets/icons/with/speech_balloon.svg" alt="" draggable="false"><span class="chat-badge" hidden></span></button>
-        <button class="btn icon gift-button" id="btn-lobby-gift" aria-label="الهدايا" data-i18n-aria="gifts" hidden><img class="ic" aria-hidden="true" src="/assets/icons/with/wrapped_gift.svg" alt="" draggable="false"></button>
-        <button class="btn icon" id="btn-lobby-settings" aria-label="Settings" data-i18n-aria="settings"><img class="ic" src="/assets/icons/with/gear.svg" alt="" draggable="false"></button>
-      </div>
-    </header>
-    <div class="form-body lobby-body">
-      <div class="lobby-top">
-        <div class="card code-card">
-          <span class="code-medallion" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#i-crest"/></svg></span>
-          <div class="muted small" data-i18n="roomCodeLabel"></div>
-          <button class="room-code" id="lobby-code" aria-label="Copy code"></button>
-          <span class="tag echo-tag room-title" id="lobby-room-title" hidden></span>
-          <div class="row2">
-            <button class="btn secondary sm" id="btn-copy"><img class="ic" src="/assets/icons/with/clipboard.svg" alt="" draggable="false"><span data-i18n="copy"></span></button>
-            <button class="btn secondary sm" id="btn-share"><img class="ic" src="/assets/icons/with/outbox_tray.svg" alt="" draggable="false"><span data-i18n="share"></span></button>
-          </div>
-        </div>
-        <div class="slots" id="lobby-slots"></div>
-      </div>
-      <div class="lobby-bench">
-        <div class="bench-actions">
-          <button class="btn secondary sm" id="btn-lobby-style"><img class="ic" src="/assets/icons/with/gem_stone.svg" alt="" draggable="false"><span data-i18n="lobbyStyle"></span></button>
-          <button class="btn secondary sm" id="btn-addbot"><img class="ic" src="/assets/icons/with/bust_in_silhouette.svg" alt="" draggable="false"><span data-i18n="addBot"></span></button>
-        </div>
-        <div class="card echo-rules" id="echo-rules" hidden>
-          <div class="muted small" data-i18n="echoRuleHint"></div>
-          <div id="echo-rule-list"></div>
-          <div class="echo-active" id="echo-active-rules"></div>
-        </div>
-        <div class="card room-rules" id="room-rules">
-          <div class="set-row"><span><img class="ic rules-ic" aria-hidden="true" src="/assets/icons/with/hourglass_not_done.svg" alt="" draggable="false"><span data-i18n="timerLabel"></span></span>
-            <div class="seg small" id="seg-timer"><button data-t="0" data-i18n="timerOff"></button><button data-t="15">15</button><button data-t="30">30</button><button data-t="45">45</button></div></div>
-          <div class="set-row"><span><img class="ic rules-ic" aria-hidden="true" src="/assets/icons/with/gem_stone.svg" alt="" draggable="false"><span data-i18n="bonusCapture"></span></span><button class="switch" id="rs-cap" role="switch" aria-checked="true" data-i18n-aria="bonusCapture" aria-label="دور إضافي عند الأسر"><i></i></button></div>
-          <div class="set-row"><span><img class="ic rules-ic" aria-hidden="true" src="/assets/icons/with/house.svg" alt="" draggable="false"><span data-i18n="bonusHome"></span></span><button class="switch" id="rs-home" role="switch" aria-checked="true" data-i18n-aria="bonusHome" aria-label="دور إضافي عند الوصول للمركز"><i></i></button></div>
-          <div class="set-row"><span><img class="ic rules-ic" aria-hidden="true" src="/assets/icons/with/speech_balloon.svg" alt="" draggable="false"><span data-i18n="chatSwitch"></span></span><button class="switch" id="rs-chat" role="switch" aria-checked="true" data-i18n-aria="chatSwitch" aria-label="الدردشة في الغرفة"><i></i></button></div>
-          <div class="set-row"><span><img class="ic rules-ic" aria-hidden="true" src="/assets/icons/with/bust_in_silhouette.svg" alt="" draggable="false"><span data-i18n="botLevel"></span></span>
-            <div class="seg small" id="seg-bot"><button type="button" data-l="easy" data-i18n="bot.easy"></button><button type="button" data-l="normal" data-i18n="bot.normal"></button><button type="button" data-l="hard" data-i18n="bot.hard"></button></div></div>
-        </div>
-      </div>
-      <div class="field lobby-color-field"><label data-i18n="changeColor"></label><div class="colors" id="lobby-colors"></div></div>
-      <div class="lobby-actions">
-        <div class="muted small center" id="lobby-hint"></div>
-        <button class="btn primary xl" id="btn-ready"></button>
-        <button class="btn primary xl" id="btn-start"><img class="ic" src="/assets/icons/with/play_button.svg" alt="" draggable="false"><span data-i18n="start"></span></button>
-      </div>
-    </div>
-  </section>
-
-  
-<!-- GAME -->
-  <section id="screen-game" class="screen game-screen active">
+<section class="screen ab" id="screen-arena">
+ <div class="hall">
+ <a href="/" class="back">‹ الرئيسية</a>
+ <div class="crest">♞</div><h1>ساحة الفرسان</h1><small>BATTLE ARENA</small>
+ <div class="rows">
+ <input id="ab-name" maxlength="14" aria-label="اسم اللاعب" placeholder="اسم اللاعب">
+ <select id="ab-avatar" aria-label="الصورة"></select>
+ </div>
+ <div id="create-colors" class="paints"></div>
+ <button class="gold" id="btn-create-go">إنشاء غرفة خاصة</button>
+ <button id="ab-join">الانضمام برمز الغرفة</button>
+ <button id="ab-quick">لعب سريع ضد البوتات</button>
+ <button id="ab-local">اللعب على جهاز واحد</button>
+ </div>
+</section>
+<section class="screen ab" id="screen-join"><div class="hall">
+ <button class="back" data-back>‹ رجوع</button><h2>انضم للأصدقاء</h2>
+ <input id="inp-code" maxlength="5" placeholder="رمز الغرفة" dir="ltr" aria-label="رمز الغرفة">
+ <input id="join-name" maxlength="14" aria-label="اسم اللاعب" placeholder="اسم اللاعب">
+ <select id="join-avatar" aria-label="الصورة"></select>
+ <div id="join-colors" class="paints"></div>
+ <button id="btn-join-go" class="gold">انضمام</button>
+</div></section>
+<section class="screen ab" id="screen-local"><div class="hall">
+ <button class="back" data-back>‹ رجوع</button><h2>تناوب على جهاز واحد</h2>
+ <select id="local-count" aria-label="عدد اللاعبين"><option value="2">لاعبان</option><option value="3">٣ لاعبين</option><option value="4">٤ لاعبين</option></select>
+ <div id="local-seats"></div><button class="gold" id="local-start">ابدأ اللعب</button>
+</div></section>
+<section id="screen-lobby" class="screen ab"><div class="hall">
+ <div class="rows"><button id="btn-lobby-leave">مغادرة</button><button id="btn-lobby-chat">الدردشة</button></div>
+ <h2>غرفة الأصدقاء</h2><button dir="ltr" id="lobby-code"></button>
+ <div class="rows"><button id="btn-copy">نسخ الرابط</button><button id="btn-share">مشاركة الدعوة</button></div>
+ <div id="lobby-slots"></div>
+ <div class="rows"><div id="lobby-colors" class="paints"></div><select id="seat-avatar" aria-label="الصورة"></select></div>
+ <div class="rows" id="bot-controls"><select id="bot-level" aria-label="مستوى البوت"><option value="easy">سهل</option><option value="normal" selected>عادي</option><option value="hard">صعب</option></select><button id="btn-addbot">إضافة بوت</button></div>
+ <label class="rows">مؤقت الدور<select id="room-clock"><option value="0">بدون مؤقت</option><option value="15">١٥ ثانية</option><option value="30">٣٠ ثانية</option><option value="45">٤٥ ثانية</option></select></label>
+ <div id="lobby-hint"></div><button id="btn-start" class="gold">بدء المباراة</button><button id="btn-ready" class="gold">أنا جاهز</button>
+</div></section>
+  <section id="screen-game" class="screen game-screen">
     <div class="char-bubble" id="char-bubble" aria-hidden="true" hidden>
       <span class="cb-av avatar"></span>
       <span class="cb-body"><b class="cb-name"></b><span class="cb-line"></span></span>
@@ -495,7 +455,7 @@
     <div style="margin:8px 0;"><label>عدد البوتات:</label>
       <select id="ba-bot-count"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
     <div style="margin:8px 0;"><label>الصعوبة:</label>
-      <select id="ba-bot-diff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></div>
+      <select id="ba-bot-diff"><option value="easy">سهل</option><option value="normal">عادي</option><option value="hard">صعب</option></select></div>
     <div style="display:flex;gap:8px;margin-top:12px;">
       <button id="ba-bot-start" class="btn primary sm">ابدأ</button>
       <button id="ba-bot-cancel" class="btn secondary sm">إلغاء</button>
@@ -503,18 +463,18 @@
   </div>
 </div>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/shared/ludo.js?v=8.14.97"></script>
-<script src="/shared/battle.js?v=8.14.97"></script>
-<script src="/shared/catalog.js?v=8.14.97"></script>
-<script defer src="/js/i18n.js?v=8.14.97"></script>
-<script defer src="/js/sound.js?v=8.14.97"></script>
-<script defer src="/js/ui.js?v=8.14.97"></script>
-<script defer src="/js/palette.js?v=8.14.97"></script>
-<script defer src="/js/characters.js?v=8.14.97"></script>
-<script defer src="/js/board-adapter.js?v=8.14.97"></script>
-<script src="/royal-ui/core/royal-ui.js?v=8.14.97"></script>
-<script src="/royal-ui/core/royal-theme.js?v=8.14.97"></script>
-<script src="/royal-ui/core/royal-layout.js?v=8.14.97"></script>
+<script src="/shared/ludo.js?v=8.14.98"></script>
+<script src="/shared/battle.js?v=8.14.98"></script>
+<script src="/shared/catalog.js?v=8.14.98"></script>
+<script defer src="/js/i18n.js?v=8.14.98"></script>
+<script defer src="/js/sound.js?v=8.14.98"></script>
+<script defer src="/js/ui.js?v=8.14.98"></script>
+<script defer src="/js/palette.js?v=8.14.98"></script>
+<script defer src="/js/characters.js?v=8.14.98"></script>
+<script defer src="/js/board-adapter.js?v=8.14.98"></script>
+<script src="/royal-ui/core/royal-ui.js?v=8.14.98"></script>
+<script src="/royal-ui/core/royal-theme.js?v=8.14.98"></script>
+<script src="/royal-ui/core/royal-layout.js?v=8.14.98"></script>
 
-<script src="/js/battle-ui.js?v=8.14.97"></script>
+<script src="/js/battle-ui.js?v=8.14.98"></script>
 </body>
