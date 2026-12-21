@@ -8,7 +8,7 @@
  * unavailable the SVG pawns stay visible and the game is unchanged.
  */
 import * as THREE from '/vendor/three.module.js';
-import { PAL, createKnightPawn } from '/js/board3d.js?v=8.14.91';
+import { PAL, createKnightPawn } from '/js/board3d.js?v=8.14.92';
 
 const STEP = 190;                 // matches board.js; never changes server timing
 const BASE_Y = 0.08;
@@ -331,8 +331,8 @@ export class Pawns3D {
       p.shadow = null;
       p.ownMaterials = owned;
       this.tokens[k] = p;
-      if (p.c === 'red' && !ghost) {
-        import('/js/red-knight.js').then(m => m.attach(this, p))
+      if (!ghost) {
+        import('/js/red-knight.js?v=8.14.92').then(m => m.attach(this, p))
           .catch(() => { /* The existing knight stays playable. */ });
       }
     });
@@ -743,7 +743,8 @@ export class Pawns3D {
     this._advance(t || now());
     if (this.dirty) {
       // Sample idle only on frames the board already needs.
-      for (let i = 0; i < 4; i++) this.tokens['red' + i]?.royal?.idle(t || now());
+      const frameTime = t || now();
+      for (const key in this.tokens) this.tokens[key].royal?.idle(frameTime);
       this.renderer.render(this.scene, this.camera);
       this.dirty = false;
     }

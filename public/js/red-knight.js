@@ -1,4 +1,4 @@
-// One shared GLB, independent skeleton and clip times for every red pawn.
+// One shared GLB, independent skeleton and clip times for every team and pawn.
 // The board still owns movement, picking, combat timing, FX and the render loop.
 import * as THREE from '/vendor/three.module.js';
 import { GLTFLoader } from '/vendor/GLTFLoader-187.js';
@@ -27,7 +27,7 @@ export async function attach(owner, pawn, poses) {
   const skeletons = new Set();
   const materials = new Set();
   const coat = old.children.find(o => o.isMesh)?.material;
-  model.name = 'RoyalKnightRed';
+  model.name = 'RoyalKnight' + pawn.c[0].toUpperCase() + pawn.c.slice(1);
   // +Z forward, hooves on the board, sword on the same side as the old FX.
   model.scale.set(-0.60, 0.60, 0.60);
   model.traverse(o => {

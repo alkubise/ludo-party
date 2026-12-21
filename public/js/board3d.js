@@ -2592,10 +2592,8 @@ export class Board3D {
     p.shadow = shadow;
     p.g.position.y = BASE_Y;
     p.g.rotation.x = 0;
-    if (c === 'red') {
-      import('/js/red-knight.js').then(m => m.attach(this, p, DUEL_POSE))
-        .catch(() => { /* Keep the procedural knight when offline. */ });
-    }
+    import('/js/red-knight.js?v=8.14.92').then(m => m.attach(this, p, DUEL_POSE))
+      .catch(() => { /* Keep the procedural knight when offline. */ });
     return p;
   }
 
@@ -2808,7 +2806,8 @@ export class Board3D {
     this._advance(t || now());
     if (this.dirty) {
       // Sample idle only on frames the board already needs.
-      for (let i = 0; i < 4; i++) this.tokens['red' + i]?.royal?.idle(t || now());
+      const frameTime = t || now();
+      for (const key in this.tokens) this.tokens[key].royal?.idle(frameTime);
       this._dirty = false;
       const cam = this.activeCamera || this.camera;
       const held = this._shakeOffset(t || now(), cam);
