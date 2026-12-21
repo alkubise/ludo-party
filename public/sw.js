@@ -5,12 +5,12 @@
  */
 'use strict';
 
-var VERSION = '8.14.95';
+var VERSION = '8.14.96';
 var V = 'ludo-shell-' + VERSION;
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
 // The boot screen stylesheet is versioned on its own so a loading-screen
 // redesign reaches returning visitors without a full release bump.
-var BOOT_CSS = '/css/boot.css?v=8.14.95';
+var BOOT_CSS = '/css/boot.css?v=8.14.96';
 // Precache the whole UI shell: an offline reload then looks identical to online.
 var SHELL = [
   '/', '/manifest.webmanifest', '/assets/icons/app-192.png',

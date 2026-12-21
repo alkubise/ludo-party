@@ -538,6 +538,7 @@ export class Board3D {
     this._building = false;
     // Duel bookkeeping: one fight at a time, one fight per confirmed event.
     this._duelOn = false;
+    this.duelPair = null;
     this._duelAbort = false;
     this._duelSeen = new Set();
     this._cues = [];
@@ -723,7 +724,7 @@ export class Board3D {
     this._setupEnv();
     this.turnRing = this._turnRing();
     if (this.viewport.id === "screen-game") {
-      import("/js/citadel.js?v=8.14.95").then(m => m.install(this)).catch(() => { /* Original table remains playable offline. */ });
+      import("/js/citadel.js?v=8.14.96").then(m => m.install(this)).catch(() => { /* Original table remains playable offline. */ });
     }
     this.die = this._die();
     this._resize();
@@ -2596,7 +2597,7 @@ export class Board3D {
     p.shadow = shadow;
     p.g.position.y = BASE_Y;
     p.g.rotation.x = 0;
-    import('/js/red-knight.js?v=8.14.95').then(m => m.attach(this, p, DUEL_POSE))
+    import('/js/red-knight.js?v=8.14.96').then(m => m.attach(this, p, DUEL_POSE))
       .catch(() => { /* Keep the procedural knight when offline. */ });
     return p;
   }
@@ -2624,7 +2625,7 @@ export class Board3D {
       const xy = A().coord(t.c, t.pos, t.i);
       this._placeAt(t, xy[0], xy[1], 0);
       t.yaw = this._heading(t.c, t.pos, t.i);
-      t.g.rotation.y = t.yaw;
+      t.g.rotation.set(0, t.yaw, 0);
       t.scale = t.pos === L.FINISH ? 0.72 : 1;
       t.g.scale.setScalar(t.scale);
     });
@@ -2893,6 +2894,7 @@ export class Board3D {
      The tile's own colour (instance tint) turns to the player colour, then
      returns to its original tint. A small neon rim glow rides on top. */
   _neonTile(cell, color) {
+    if (this.castle?.active) return; // The visible castle tiles follow the feet.
     const hex = PAL[color];
     if (hex == null) return;
 
@@ -2996,6 +2998,9 @@ export class Board3D {
       const from = t.pos;
       const a = A().coord(mv.c, from, mv.i);
       const b = A().coord(mv.c, step, mv.i);
+      if (from === -1 && this.castle?.active) {
+        a[0]=t.g.position.x+7.5; a[1]=t.g.position.z+7.5;
+      }
       this._neonTile(b, mv.c);
       t.pos = step;
       // The horse turns into the step it takes, then keeps that heading.
@@ -3390,6 +3395,7 @@ export class Board3D {
   _endDuel(aT, dT) {
     if (!this._duelOn) return;
     this._duelOn = false;
+    this.duelPair = null;
     this._duelAbort = false;
     this._slow(1);
     this._shk = { amp: 0, dur: 1, t0: 0 };
@@ -3484,6 +3490,7 @@ export class Board3D {
     if (!this._cav(aT) || !this._cav(dT)) return;
 
     this._duelOn = true;
+    this.duelPair = [aT, dT];
     this._duelAbort = false;
     if (this.host) this.host.classList.add('is-cinema');
     this._cues = [];

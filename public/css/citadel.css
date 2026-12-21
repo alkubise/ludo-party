@@ -42,3 +42,4 @@
 }
 #keep-scene dialog button:hover { background:#ffffff13 }
 #keep-scene .keep-flame { position:absolute; overflow:visible; pointer-events:none; mix-blend-mode:screen }
+#keep-scene.keep-duel > :is(button,output) { visibility:hidden !important }

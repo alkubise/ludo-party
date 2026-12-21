@@ -179,6 +179,8 @@ export function bindMotion(model, pawn, sample) {
 async function walk(board,t,mv,steps,ep,adapter) {
   const rig=t.royal, exit=mv.from===-1;
   const points=[mv.from,...steps].map(p=>adapter.coord(t.c,p,t.i));
+  const castle=board.castle?.active;
+  if(castle && exit) points[0]=[t.g.position.x+7.5,t.g.position.z+7.5];
   const heading=points.slice(1).map(([x,z],i)=>Math.atan2(x-points[i][0],z-points[i][1]));
   const valid=()=>!board.disposed&&board.epoch===ep&&t.royal===rig;
   const gait=exit?'canter':gaitFor(steps.length);
@@ -193,6 +195,16 @@ async function walk(board,t,mv,steps,ep,adapter) {
     const a=points[i], b=points[i+1], dx=b[0]-a[0], dz=b[1]-a[1], len=Math.hypot(dx,dz);
     const yaw=heading[i], prev=i?heading[i-1]:start, next=heading[i+1]??yaw;
     const first=i===0, final=i===steps.length-1;
+    // Finish the turn on the corner before translating along the next tile.
+    if(castle && Math.abs(arc(yaw-prev))>.001){
+      t.turning=true;
+      try {
+        await board._tween(100+50*Math.abs(arc(yaw-prev)),q=>{
+          if(valid())t.g.rotation.set(0,prev+arc(yaw-prev)*smooth(q),0);
+        },linear);
+      } finally {t.turning=false;}
+      if(!valid())return;
+    }
     board._neonTile?.(b,t.c);
     t.pos=steps[i]; t.yaw=yaw;
     const ms=exit?Math.min(860,350*len):[0,620,465,360,303,263,243][Math.min(6,steps.length)]*Math.min(1.35,Math.max(.85,len));
@@ -201,7 +213,8 @@ async function walk(board,t,mv,steps,ep,adapter) {
       const p=first&&final?smooth(q):first?q*q*(2-q):final?q+q*q*(1-q):q;
       const entry=arc(yaw-prev)*(first?1-smooth(p/.47):.5*(1-smooth(p/.34)));
       const leave=.5*arc(next-yaw)*smooth((p-.66)/.34);
-      t.g.rotation.y=yaw-entry+leave;
+      if(castle)t.g.rotation.set(0,yaw,0);
+      else t.g.rotation.y=yaw-entry+leave;
       board._placeAt(t,a[0]+dx*p,a[1]+dz*p,0);
       const weight=Math.min(first?smooth(q/.19):1,final?smooth((1-q)/.23):1);
       rig.stride(travelled+p*len,gait,weight,entry+leave,point=>{
@@ -276,9 +289,16 @@ async function mountedDuel(board,a,d,stop,notify) {
     a.g.position.copy(at(-side,-gap)); d.g.position.copy(at(side,gap));
   };
   const yaw=Math.atan2(forward.x,forward.z);
-  const ay=a.g.rotation.y,dy=d.g.rotation.y;
+  let ay=a.g.rotation.y,dy=d.g.rotation.y;
   const a0=a.g.position.clone(),d0=d.g.position.clone();
   board.duelState='COMBAT_PREPARE';
+  // On the castle table both pieces have arrived on the same tile.
+  // Cut directly to separated starting marks, never show intersecting mounts.
+  if(board.castle?.active){
+    ay=yaw; dy=yaw+Math.PI;
+    set(1.46); a0.copy(a.g.position); d0.copy(d.g.position);
+    a.g.rotation.set(0,yaw,0); d.g.rotation.set(0,yaw+Math.PI,0);
+  }
   board._cineSet(world(-6.5*framing,-1.4,3.35*framing),world(0,0,1));
   board._sound('draw');
   await tick(520,q=>{
@@ -287,7 +307,7 @@ async function mountedDuel(board,a,d,stop,notify) {
     d.g.rotation.y=dy+arc(yaw+Math.PI-dy)*p;
     a.g.position.lerpVectors(a0,at(-.34,-1.46),p);
     d.g.position.lerpVectors(d0,at(.34,1.46),p);
-    for(const rig of [A,D])rig.stride(p*1.46,'canter',Math.sin(Math.PI*q),0,null,true);
+    if(!board.castle?.active)for(const rig of [A,D])rig.stride(p*1.46,'canter',Math.sin(Math.PI*q),0,null,true);
   });
   if(stop())return;
   await tick(460,q=>{A.rear(q);D.block(smooth(q),false);});

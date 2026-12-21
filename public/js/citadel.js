@@ -172,9 +172,11 @@ export async function install(b) {
       disc.scale.z=.54;
       const [x,z]=window.Ludo.coord(t.c,-1,t.i);
       const p=disc.position.set(x-7.5,0,z-7.5).applyAxisAngle(up,b.root.rotation.y);
-      t.g.rotation.y=(p.x<0?.97:-.97)-b.root.rotation.y;
+      // Quaternion -> Euler round trips can flip X/Z by pi for right-hand
+      // seats. Keep the logical yaw separate from the presentation tilt.
+      if(!t.turning)t.g.rotation.set(0,(p.x<0?.97:-.97)-b.root.rotation.y,0);
       p.z+=.60;
-      restore.push([t.g,t.g.quaternion.clone(),t.g.scale.z]);
+      restore.push([t.g,t.g.rotation.clone(),t.g.scale.z]);
       t.g.scale.z*=1.18;
       t.g.quaternion.premultiply(tilt);
       p.applyAxisAngle(up,-b.root.rotation.y);
@@ -183,6 +185,79 @@ export async function install(b) {
       p.y=.005;
     }
     for(const [key,disc] of bases) if(!b.tokens[key])disc.visible=false;
+  }
+  // A translucent, rounded tile at the actual board coordinate. It inherits
+  // board rotation and perspective. Removing it reveals the untouched artwork.
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=128;
+  const paint=tile.getContext('2d');
+  paint.fillStyle='#fff';paint.shadowColor='#fff';paint.shadowBlur=9;
+  paint.beginPath();paint.roundRect(10,10,108,108,12);paint.fill();
+  paint.strokeStyle='#fff';paint.lineWidth=5;paint.stroke();
+  const mask=new T.CanvasTexture(tile);
+  const tileGeo=new T.PlaneGeometry(1.09,1.09);
+  const tints=Object.fromEntries(Object.entries(colors).map(([c,color])=>[c,
+    new T.MeshBasicMaterial({map:mask,color,transparent:true,opacity:.78,depthWrite:false,toneMapped:false})]));
+  const lights=new Map();
+  function illuminate(){
+    for(const light of lights.values())light.visible=false;
+    for(const [key,t] of Object.entries(b.tokens)){
+      if(!t.g.visible||t.pos<0||t.pos>=window.Ludo.FINISH)continue;
+      const x=Math.round(t.g.position.x),z=Math.round(t.g.position.z);
+      if(Math.min(Math.abs(x),Math.abs(z))>1)continue;
+      if(t.pos===0){
+        const start=window.Ludo.coord(t.c,0,t.i);
+        if(x!==start[0]-7.5||z!==start[1]-7.5)continue;
+      }
+      if(!lights.has(key)){
+        const light=new T.Mesh(tileGeo,tints[t.c]);
+        light.rotation.x=-Math.PI/2;
+        b.root.add(light);lights.set(key,light);
+      }
+      const light=lights.get(key);
+      light.position.set(x,.074,z);light.visible=true;
+    }
+  }
+
+  // A separate stone floor, centred on the encounter, with no track or reserve army.
+  const stone=document.createElement('canvas');
+  stone.width=stone.height=256;
+  const stoneCtx=stone.getContext('2d');
+  stoneCtx.drawImage(art,102,372,236,226,0,0,256,256);
+  stoneCtx.strokeStyle='#15121a';stoneCtx.lineWidth=3;stoneCtx.strokeRect(0,0,256,256);
+  const floorMap=new T.CanvasTexture(stone);
+  floorMap.colorSpace=T.SRGBColorSpace;
+  floorMap.wrapS=floorMap.wrapT=T.RepeatWrapping;
+  floorMap.repeat.set(50,50);
+  const floor=new T.Mesh(new T.PlaneGeometry(80,80),new T.MeshStandardMaterial({map:floorMap,roughness:.86}));
+  floor.rotation.x=-Math.PI/2;floor.visible=false;floor.receiveShadow=true;
+  b.root.add(floor);
+  const night=new T.Color(0x111424);
+  const mist=new T.Fog(0x111424,9,24);
+  const torch=new T.PointLight(0xff9a40,18,8);
+  torch.visible=false;b.root.add(torch);
+  function duel(cam){
+    const pair=b.duelPair;
+    if(!pair)return;
+    const hidden=[];
+    for(const t of Object.values(b.tokens)){
+      if(pair.includes(t))continue;
+      for(const obj of [t.g,t.shadow])if(obj.visible){obj.visible=false;hidden.push(obj);}
+    }
+    for(const disc of bases.values())disc.visible=false;
+    for(const light of lights.values())light.visible=false;
+    const bg=b.scene.background,fog=b.scene.fog;
+    floor.position.copy(pair[0].g.position).lerp(pair[1].g.position,.5);
+    floor.position.y=.049;
+    torch.position.copy(floor.position);torch.position.y+=3;
+    floor.visible=torch.visible=true;
+    b.scene.background=night;b.scene.fog=mist;
+    try {b.renderer.render(b.scene,cam);}
+    finally {
+      b.scene.background=bg;b.scene.fog=fog;
+      floor.visible=torch.visible=false;
+      for(const obj of hidden)obj.visible=true;
+    }
   }
   const api=b.castle={
     active:false, refresh:toggle,
@@ -202,15 +277,18 @@ export async function install(b) {
       if(!w||!h)return;
       if(rotation!==b.k){rotation=b.k;cards();}
       const cine=cam===b.cine;
-      b.staticGroup.visible=cine;
+      b.staticGroup.visible=false;
+      scene.classList.toggle('keep-duel',cine);
       if(b.turnRing)b.turnRing.visible=false;
-      if(!cine)yard();
-      else for(const disc of bases.values())disc.visible=false;
+      if(cine)return duel(cam);
       const r=b.renderer;
-      r.render(b.scene,cam);
-      for(const [g,q,z] of restore){g.quaternion.copy(q);g.scale.z=z;}
-      restore.length=0;
-      if(cine)return;
+      try {
+        yard();illuminate();
+        r.render(b.scene,cam);
+      } finally {
+        for(const [g,q,z] of restore){g.rotation.copy(q);g.scale.z=z;}
+        restore.length=0;
+      }
       shown=b.die.visible;
       if(!shown){b.die.visible=true;b.die.quaternion.copy(b._dieFaceQuat(5));}
       r.autoClear=false;
@@ -223,6 +301,9 @@ export async function install(b) {
     dispose(){
       portrait.removeEventListener('change',toggle);
       unmount();
+      floor.removeFromParent();torch.removeFromParent();
+      floor.geometry.dispose();floor.material.dispose();floorMap.dispose();
+      tileGeo.dispose();mask.dispose();Object.values(tints).forEach(m=>m.dispose());
       base.dispose();lip.dispose();brass.dispose();highlight.dispose();Object.values(mats).forEach(m=>m.dispose());
     }
   };
@@ -240,6 +321,9 @@ export async function install(b) {
     b.host.append(b.canvas); b.root.add(b.die,b.dieShadow);
     for(const disc of bases.values())b.root.remove(disc);
     bases.clear();
+    for(const light of lights.values())light.removeFromParent();
+    lights.clear();
+    scene.classList.remove('keep-duel');
     b.staticGroup.visible=true;b.camera.clearViewOffset();
     b.viewport.querySelector('.stage').inert=false;
     b.viewport.querySelector('.game-bar').inert=false;
