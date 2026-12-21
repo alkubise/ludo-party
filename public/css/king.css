@@ -1,0 +1,41 @@
+body.ludo-classic :is(#boot,#fx-black){display:none!important}
+#king{margin:auto;padding:0;border:none;width:min(100vw,65dvh);height:100dvh;max-width:none;max-height:none;background:#061438;color:#fff3ce;overflow:hidden;font:800 clamp(14px,2.2dvh,23px) Arial,sans-serif;container-type:inline-size}
+#king::backdrop{background:linear-gradient(#06112a99,#020619eb),url(/assets/king/court.webp) center/cover}
+#king [hidden],#king section{display:none!important}
+#king[data-page=load] #k-load,#king[data-page=login] #k-login,#king[data-page=home] #k-home{display:block!important}
+#king .k-scene{position:absolute;inset:0 0 11%;background:url(/assets/king/gate.webp) center/100% 100% no-repeat}
+#king[data-page=login] .k-scene{background-image:url(/assets/king/login.webp);bottom:24%}
+#king[data-page=home] .k-scene{background-image:url(/assets/king/court.webp);bottom:1%}
+#king .k-scene:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 87%,#061438)}
+#king #k-load,#king #k-login{position:absolute;bottom:max(3%,env(safe-area-inset-bottom));width:88%;left:6%;text-align:center;text-shadow:0 2px 5px black}
+#king #k-load{font-size:6cqw}
+#k-load div{position:relative;direction:ltr;border:3px ridge #ffd585;border-radius:40px;background:#07112c;overflow:hidden;height:7cqw;margin-top:2cqw}
+#k-load b{display:block;width:0;height:100%;background:linear-gradient(#fff9aa,#ffbb08,#f58301);transition:width .25s}
+#k-load output{position:absolute;inset:0;font:900 4cqw/6cqw Arial;color:white}
+#king button{appearance:none;background:none;border:0;box-shadow:none;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;display:block;min-width:0;transition:transform .13s}
+#king button:active{transform:scale(.95)}
+#king img{width:100%;display:block;pointer-events:none}
+#king :is(#k-login,#k-sheet) button,#king input{width:100%;height:7dvh;border:2px ridge #ffda7d;background:linear-gradient(#172e66,#030b24);border-radius:4cqw;margin-top:1.2dvh;font-size:5cqw;box-shadow:0 3px 7px #0007}
+#king input,#king #k-login #k-google{background:white;color:#071639;text-align:center}
+#king strong{color:#2876ef;font:bold 6cqw Arial}
+#king :is(#k-login,#k-sheet) button.k-gold{background:linear-gradient(#fff5b4,#ffd147,#dc8506);color:#15142c}
+#k-msg:not(:empty){display:block;padding:8px;background:#07112deb;border-radius:12px}
+#king .k-hud{position:absolute;top:0;left:0;width:100%;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#07153a,#07153adb,transparent);padding:calc(env(safe-area-inset-top) + 1.5dvh) 3% 3dvh;box-sizing:border-box;font-size:4cqw}
+#king .k-hud b,#king .k-hud button:last-child{background:#08173c;border:1px solid #ebb658;border-radius:30px;padding:1cqw 2cqw;direction:ltr}
+#king .k-hud button:last-child{font-size:7cqw;color:#ffc544;line-height:1.2}
+#king #k-me{display:flex;align-items:center;gap:2cqw;text-align:right}
+#king #k-me img{width:12cqw;border-radius:50%;border:1px solid gold}
+#king #k-me span{max-width:24cqw;overflow:hidden;text-overflow:ellipsis;white-space:pre-line}
+#king .k-side{position:absolute;right:1%;top:35%;width:22%}
+#king .k-side button{width:100%;margin-bottom:2dvh;clip-path:polygon(12% 0,88% 0,95% 60%,100% 70%,96% 96%,4% 96%,0 70%,5% 60%)}
+#king #k-play{position:absolute;width:89%;left:5.5%;bottom:calc(16% + env(safe-area-inset-bottom));clip-path:polygon(10% 1%,90% 1%,100% 43%,100% 60%,91% 98%,9% 98%,0 60%,0 43%)}
+#king nav{display:flex;position:absolute;bottom:0;width:100%;background:#061438;border-top:2px solid #f7bb5e;padding-bottom:env(safe-area-inset-bottom)}
+#king nav button{width:25%}
+#k-sheet{position:absolute;inset:0;background:#02071abf;display:grid;align-items:center;padding:8%;text-align:center}
+#k-sheet>div{background:#09183afc;border:2px ridge #f1c06b;border-radius:20px;padding:5%;overflow-wrap:anywhere}
+#k-fire i{position:absolute;width:6%;height:6%;background:radial-gradient(ellipse,#fffed8,#ffd02e 25%,#ff650080 50%,transparent 72%);mix-blend-mode:screen;transform-origin:bottom;animation:flare .43s ease-in-out infinite alternate}
+#k-fire i:after{content:"";position:absolute;left:45%;width:3px;height:4px;background:#ffbf36;box-shadow:5px 10px 2px #ff9123,-8px -7px 1px #ffda47;animation:spark 1.7s infinite}
+@keyframes flare{to{transform:scale(.72,1.35) skew(-8deg);opacity:.6}}
+@keyframes spark{to{transform:translate(9px,-50px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#king * ,#king *:after{animation:none!important}}
+body:has(#king[open]) :is(#screen-menu,.aaa-header-global){display:none!important}

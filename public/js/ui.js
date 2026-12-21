@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '8.14.98';
+  var VERSION = '8.14.99';
   var DESIGNER = 'ليث الكبيسي';
 
   /* ---------------- loading screen ----------------
@@ -74,7 +74,7 @@
   // Exit: the die has been accelerating, hold a beat, fade to black, then
   // lift the black curtain to reveal the menu.
   var BOOT_START = Date.now();
-  var BOOT_MIN = 4200;  // minimum time on screen, measured from boot start
+  var BOOT_MIN = 0;  // minimum time on screen, measured from boot start
   var BOOT_RUSH = 900;  // fast-spin beat before the cut
   var BLACK_IN = 480;   // black curtain fades in over the loader
   var BLACK_HOLD = 300; // short black hold

@@ -1095,8 +1095,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.14.98')
-      : import('/js/board3d.js?v=8.14.98');
+      ? import('/js/board3d-battle.js?v=8.14.99')
+      : import('/js/board3d.js?v=8.14.99');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1111,13 +1111,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.14.98').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.14.99').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.14.98').then(function (m) {
+    import('/js/pawns3d.js?v=8.14.99').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -2773,6 +2773,7 @@
       });
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
     });
+    $("#king-rank").addEventListener("click", function () { openLeague("weekly"); });
     var modeQuick = $('#mode-quick');
     if (modeQuick) modeQuick.addEventListener('click', function (e) { quickPlay(e.currentTarget); });
     $$('#league-tabs button').forEach(function (b) {

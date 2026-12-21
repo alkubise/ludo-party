@@ -8,6 +8,10 @@ const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const zlib = require('zlib');
+const authUrl = process.env.SUPABASE_URL || '';
+const publishable = process.env.SUPABASE_PUBLISHABLE_KEY || '';
+const accountConfig = /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(authUrl) && /^sb_publishable_[\w-]+$/.test(publishable)
+  ? {url:authUrl,key:publishable} : null;
 const express = require('express');
 const { Server } = require('socket.io');
 const L = require('./shared/ludo');
@@ -123,7 +127,7 @@ app.use((req, res, next) => {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob:",
-    "connect-src 'self'" + wsOrigin,
+    "connect-src 'self'" + wsOrigin + (accountConfig ? ' ' + authUrl : ''),
     "media-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
@@ -200,6 +204,7 @@ function health() {
   };
 }
 app.get('/health', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(health()); });
+app.get('/account-config', (req,res)=>res.set('Cache-Control','no-store').json(accountConfig || {}));
 app.get('/healthz', (req, res) => res.json({ ok: true, rooms: rooms.size }));
 
 const server = http.createServer(app);
