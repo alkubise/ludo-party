@@ -389,8 +389,9 @@ export function createKnightPawn(THREE, c, i, skin, mat, opts) {
     const poleMat = mat('flagPole', BRASS3D, { roughness: 0.3, metalness: 0.6 });
     const clothMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, side: THREE.DoubleSide });
     clothMat.userData.ownMaterial = true;
-    mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6), poleMat, -0.32, 0.95, -0.12, rider);
+    mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6), poleMat, -0.32, 0.95, -0.12, rider).userData.keepFlag = true;
     const cloth = mesh(new THREE.PlaneGeometry(0.34, 0.22), clothMat, -0.15, 1.08, -0.12, rider);
+    cloth.userData.keepFlag = true;
     cloth.rotation.y = Math.PI / 2;
   }
   return { c, i, pos: opts.pos, g, head:headR, scale: opts.pos===opts.finish?.72:1 };
@@ -2591,6 +2592,10 @@ export class Board3D {
     p.shadow = shadow;
     p.g.position.y = BASE_Y;
     p.g.rotation.x = 0;
+    if (c === 'red') {
+      import('/js/red-knight.js').then(m => m.attach(this, p, DUEL_POSE))
+        .catch(() => { /* Keep the procedural knight when offline. */ });
+    }
     return p;
   }
 
@@ -2650,6 +2655,7 @@ export class Board3D {
     const ep = this.epoch;
     Object.keys(this.tokens).forEach((k) => {
       const t = this.tokens[k];
+      t.royal?.dispose();
       this._kill(t.g);
       this._kill(t.shadow);
     });
@@ -2801,6 +2807,8 @@ export class Board3D {
     if (document.visibilityState === 'hidden') { this._dirty = true; return; }
     this._advance(t || now());
     if (this.dirty) {
+      // Sample idle only on frames the board already needs.
+      for (let i = 0; i < 4; i++) this.tokens['red' + i]?.royal?.idle(t || now());
       this._dirty = false;
       const cam = this.activeCamera || this.camera;
       const held = this._shakeOffset(t || now(), cam);
@@ -2976,6 +2984,7 @@ export class Board3D {
         if (cav) {
           const gait = p * Math.PI * 2.2;
           this._legs(t, gait, 0.55);
+          t.royal?.pose(steps.length > 1 ? 'Run' : 'Walk', p);
           if (cav.horse) {
             cav.horse.position.y = 0.04 + (1 - Math.abs(Math.cos(gait))) * 0.03;
             cav.horse.rotation.x = Math.sin(gait) * 0.045;
@@ -3007,7 +3016,7 @@ export class Board3D {
     if (mv.to === window.Ludo.FINISH) {
       const home = A().coord(mv.c, window.Ludo.FINISH, mv.i);
       this._burst(home, 0xffe9a6, 14);
-      this._shockwave(home, 0x00e5ff);
+      this._shockwave(home, 0x00e5ff, t);
       this._shake(0.05, 300);
       this._slow(0.55);
       setTimeout(() => this._slow(1), 260);
@@ -3036,7 +3045,7 @@ export class Board3D {
     }
   }
 
-  _shockwave(xy, color) {
+  _shockwave(xy, color, pawn) {
     const mat = new THREE.MeshBasicMaterial({
       color, transparent: true, opacity: 0.85, side: THREE.DoubleSide,
       depthWrite: false, blending: THREE.AdditiveBlending
@@ -3046,6 +3055,7 @@ export class Board3D {
     ring.position.set(xy[0] - 7.5, BASE_Y + 0.14, xy[1] - 7.5);
     this.fxGroup.add(ring);
     this._tween(420, (p) => {
+      pawn.royal?.pose('Victory', p);
       ring.scale.setScalar(1 + p * 4);
       mat.opacity = 0.85 * (1 - p);
     }).then(() => { this._kill(ring); mat.dispose(); });
@@ -3097,6 +3107,7 @@ export class Board3D {
       out[k] = x + (y - x) * p;
     }
     this._setPose(t, out);
+    t.royal?.duel(a, b, p);
   }
 
   _poseTween(t, from, to, dur) {
@@ -3130,6 +3141,7 @@ export class Board3D {
 
   /* World position of the blade tip, so sparks land where the steel meets. */
   _bladeTip(t) {
+    if (t?.royal) return t.royal.tip();
     const c = this._cav(t);
     if (!c || !c.swordPivot) return null;
     c.swordPivot.updateWorldMatrix(true, false);
@@ -3380,6 +3392,7 @@ export class Board3D {
       if (!t) return;
       this._setPose(t, DUEL_POSE.rest);
       this._legs(t, 0, 0);
+      t.royal?.pose('Idle', 0);
       const c = this._cav(t);
       if (c && c.horse) { c.horse.rotation.set(0, 0, 0); c.horse.position.y = 0.04; }
       t.g.rotation.z = 0;
@@ -3795,6 +3808,7 @@ export class Board3D {
 
   dispose() {
     this.disposed = true;
+    Object.values(this.tokens).forEach(t => t.royal?.dispose());
     cancelAnimationFrame(this._raf);
     if (this._drawQueued) cancelAnimationFrame(this._drawQueued);
     if (this._onVis) document.removeEventListener('visibilitychange', this._onVis);

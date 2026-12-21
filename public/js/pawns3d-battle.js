@@ -271,6 +271,7 @@ export class Pawns3D {
     if (!this.ok) return;
     Object.keys(this.tokens).forEach((k) => {
       const p = this.tokens[k];
+      p.royal?.dispose();
       this._remove(p.holder);
       if (p.shadow) this._remove(p.shadow);
       (p.ownMaterials || []).forEach((m) => m.dispose());
@@ -333,6 +334,10 @@ export class Pawns3D {
       p.shadow = null;
       p.ownMaterials = owned;
       this.tokens[k] = p;
+      if (p.c === 'red' && !ghost) {
+        import('/js/red-knight.js').then(m => m.attach(this, p))
+          .catch(() => { /* The existing knight stays playable. */ });
+      }
     });
     this.layout(tokens, angle, transform);
   }
@@ -394,6 +399,7 @@ export class Pawns3D {
       const delta = ((endYaw - startYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       p.holder.rotation.y = startYaw + delta * q;
       // Two strides per cell, eased so the last hoof settles before the next cell.
+      p.royal?.pose('Run', raw);
       const gait = raw * Math.PI * 2.2;
       if (cavalry) {
         cavalry.legs.forEach((leg, index) => {
@@ -433,6 +439,7 @@ export class Pawns3D {
         cavalry.rider.rotation.set(0, 0, 0);
         cavalry.rider.position.y = 0.98;
       }
+      p.royal?.pose('Idle', 0);
       p.hopping = false;
       p.moveFrom = p.moveTo = null;
     });
@@ -444,6 +451,7 @@ export class Pawns3D {
     if (!p || p.flying) return;
     p.hitAnim = true;
     this._tween(420, (q, raw) => {
+      p.royal?.pose('Hit', raw);
       const w = Math.sin(raw * Math.PI * 3) * (1 - raw);
       p.g.rotation.z = w * 0.34;
       p.g.scale.set(1 + w * 0.14, 1 - w * 0.18, 1 + w * 0.14);
@@ -510,6 +518,8 @@ export class Pawns3D {
     // 1) Rear up, turn to face the target and wind the blade back.
     this._tween(150, (q, raw) => {
       const k = Math.sin(Math.PI * raw);
+      attacker.royal?.pose('Attack', raw * .245);
+      target.royal?.pose('Guard', raw * .35);
       attacker.holder.rotation.y = startYaw + turn * q;
       attacker.holder.position.set(base.x - ux * 0.06 * q, 0, base.z - uz * 0.06 * q);
       if (acv) {
@@ -535,6 +545,8 @@ export class Pawns3D {
       .then(() => this._tween(140, (q, raw) => {
         attacker.holder.position.set(base.x + ux * lunge * q, 0, base.z + uz * lunge * q);
         if (acv) {
+          attacker.royal?.pose('Attack', .245 + raw * .31);
+          target.royal?.pose('Guard', .35 + raw * .15);
           const gait = raw * Math.PI * 2.8;
           acv.horse.rotation.x = 0.1 * Math.sin(Math.PI * raw);
           acv.legs.forEach((leg, index) => {
@@ -562,6 +574,8 @@ export class Pawns3D {
         this.dust(cx, cz, 4, 1.6);
         this._hoofDust(target, 1.3);
         return this._tween(160, (q, raw) => {
+          attacker.royal?.pose('Attack', .555 + raw * .445);
+          target.royal?.pose('Hit', raw);
           const k = Math.sin(Math.PI * raw);
           attacker.holder.position.set(base.x + ux * lunge * (1 - q), 0, base.z + uz * lunge * (1 - q));
           if (acv) {
@@ -731,6 +745,8 @@ export class Pawns3D {
     if (!this.ok || document.visibilityState === 'hidden') return;
     this._advance(t || now());
     if (this.dirty) {
+      // Sample idle only on frames the board already needs.
+      for (let i = 0; i < 4; i++) this.tokens['red' + i]?.royal?.idle(t || now());
       this.renderer.render(this.scene, this.camera);
       this.dirty = false;
     }
@@ -745,6 +761,7 @@ export class Pawns3D {
     if (this.canvas && this._onLost) this.canvas.removeEventListener('webglcontextlost', this._onLost);
     this.clearLegal();
     Object.keys(this.tokens).forEach((k) => {
+      this.tokens[k].royal?.dispose();
       this._remove(this.tokens[k].holder);
       if (this.tokens[k].shadow) this._remove(this.tokens[k].shadow);
       (this.tokens[k].ownMaterials || []).forEach((m) => m.dispose());

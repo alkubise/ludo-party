@@ -1,0 +1,113 @@
+// One shared GLB, independent skeleton and clip times for every red pawn.
+// The board still owns movement, picking, combat timing, FX and the render loop.
+import * as THREE from '/vendor/three.module.js';
+import { GLTFLoader } from '/vendor/GLTFLoader-187.js';
+import { clone } from '/vendor/SkeletonUtils-187.js';
+
+let asset;
+function load() {
+  if (!asset) {
+    asset = new GLTFLoader().loadAsync('/assets/models/royal-knight-red-v2.glb')
+      .catch(error => { asset = null; throw error; });
+  }
+  return asset;
+}
+
+export async function attach(owner, pawn, poses) {
+  const gltf = await load();
+  if (owner.disposed || owner.tokens[pawn.c + pawn.i] !== pawn || pawn.royal) return;
+
+  const model = clone(gltf.scene);
+  const sword = model.getObjectByName('Sword');
+  const mixer = new THREE.AnimationMixer(model);
+  const actions = new Map(gltf.animations.map(clip => [clip.name, mixer.clipAction(clip)]));
+  if (!sword || !['Idle','Walk','Run','Attack','Guard','Hit','Victory'].every(k => actions.has(k))) return;
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const old = pawn.g.userData.cavalry.horse;
+  const skeletons = new Set();
+  const materials = new Set();
+  const coat = old.children.find(o => o.isMesh)?.material;
+  model.name = 'RoyalKnightRed';
+  // +Z forward, hooves on the board, sword on the same side as the old FX.
+  model.scale.set(-0.60, 0.60, 0.60);
+  model.traverse(o => {
+    if (!o.isSkinnedMesh) return;
+    skeletons.add(o.skeleton);
+    o.castShadow = pawn.cast ?? true;
+    o.receiveShadow = true;
+    if (o.material.name === 'Team' && coat?.color) {
+      o.material = o.material.clone();
+      o.material.color.copy(coat.color);
+      o.material.metalness = coat.metalness;
+      o.material.roughness = coat.roughness;
+      materials.add(o.material);
+    }
+  });
+  if (!skeletons.size) return;
+
+  // Sample clips at the game's existing tween progress. No extra RAF or timer.
+  function sample(name, fraction) {
+    const action = actions.get(name);
+    action.play();
+    action.paused = true;
+    action.time = action.getClip().duration * THREE.MathUtils.clamp(fraction, 0, 1);
+  }
+  let resting = true;
+  function pose(name, fraction) {
+    resting = name === 'Idle' || fraction >= 1;
+    mixer.stopAllAction();
+    sample(reduced ? 'Idle' : name, reduced ? 0 : fraction);
+    mixer.update(0);
+  }
+  const beats = new Map();
+  if (poses) {
+    for (const [key, name, fraction] of [
+      ['windup','Attack',.245], ['strike','Attack',.51], ['follow','Attack',.63],
+      ['guard','Guard',.32], ['block','Guard',.5], ['brace','Guard',.45],
+      ['recoil','Hit',.25], ['hurt','Hit',.4], ['fall','Hit',.46],
+      ['stagger','Hit',.33], ['salute','Victory',.38], ['ready','Attack',.08]
+    ]) beats.set(poses[key], [name, fraction]);
+  }
+  const rest = ['Idle', 0];
+  function duel(from, to, progress) {
+    if (reduced) return;
+    const [a, x] = beats.get(from) || rest;
+    const [b, y] = beats.get(to) || rest;
+    if (a === b) return pose(a, x + (y - x) * progress);
+    resting = false;
+    mixer.stopAllAction();
+    sample(a, x);
+    sample(b, y);
+    actions.get(a).setEffectiveWeight(1 - progress);
+    actions.get(b).setEffectiveWeight(progress);
+    mixer.update(0);
+    actions.get(a).setEffectiveWeight(1);
+    actions.get(b).setEffectiveWeight(1);
+  }
+  pose('Idle', 0);
+  // Keep the original rig as anchors for flags, hoof dust and sword trails.
+  // Replace its visual meshes only after the complete skeleton is ready.
+  old.traverse(o => {
+    if (o.isMesh && !o.userData.keepFlag) {
+      o.visible = false;
+      o.raycast = () => {};
+    }
+  });
+  pawn.g.add(model);
+  pawn.royal = {
+    pose, duel,
+    idle(ms) {
+      if (resting && !reduced) pose('Idle', (ms / 3200 + pawn.i * .23) % 1);
+    },
+    tip: () => sword.localToWorld(new THREE.Vector3(0, 1.083, 0)),
+    dispose() {
+      model.removeFromParent();
+      mixer.stopAllAction();
+      mixer.uncacheRoot(model);
+      skeletons.forEach(s => s.dispose());
+      materials.forEach(m => m.dispose());
+      pawn.royal = null;
+    }
+  };
+  owner.dirty = true;
+}
