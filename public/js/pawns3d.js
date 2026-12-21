@@ -8,7 +8,7 @@
  * unavailable the SVG pawns stay visible and the game is unchanged.
  */
 import * as THREE from '/vendor/three.module.js';
-import { PAL, createKnightPawn } from '/js/board3d.js?v=8.14.92';
+import { PAL, createKnightPawn } from '/js/board3d.js?v=8.14.93';
 
 const STEP = 190;                 // matches board.js; never changes server timing
 const BASE_Y = 0.08;
@@ -332,7 +332,7 @@ export class Pawns3D {
       p.ownMaterials = owned;
       this.tokens[k] = p;
       if (!ghost) {
-        import('/js/red-knight.js?v=8.14.92').then(m => m.attach(this, p))
+        import('/js/red-knight.js?v=8.14.93').then(m => m.attach(this, p))
           .catch(() => { /* The existing knight stays playable. */ });
       }
     });
@@ -396,7 +396,12 @@ export class Pawns3D {
       const delta = ((endYaw - startYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       p.holder.rotation.y = startYaw + delta * q;
       // Two strides per cell, eased so the last hoof settles before the next cell.
-      p.royal?.pose('Run', raw);
+      if (p.royal && !reducedMotion()) {
+        const length=from.distanceTo(to);
+        p.royal.stride((p.travelled||0)+q*length,'gallop',Math.sin(Math.PI*raw),delta*(1-q));
+        p.g.position.y=ground;
+        return;
+      }
       const gait = raw * Math.PI * 2.2;
       if (cavalry) {
         cavalry.legs.forEach((leg, index) => {
@@ -436,7 +441,8 @@ export class Pawns3D {
         cavalry.rider.rotation.set(0, 0, 0);
         cavalry.rider.position.y = 0.98;
       }
-      p.royal?.pose('Idle', 0);
+      p.travelled=(p.travelled||0)+from.distanceTo(to);
+      p.royal?.finish();
       p.hopping = false;
       p.moveFrom = p.moveTo = null;
     });
@@ -448,7 +454,7 @@ export class Pawns3D {
     if (!p || p.flying) return;
     p.hitAnim = true;
     this._tween(420, (q, raw) => {
-      p.royal?.pose('Hit', raw);
+      if (!p.parrying) p.royal?.pose('Hit', raw);
       const w = Math.sin(raw * Math.PI * 3) * (1 - raw);
       p.g.rotation.z = w * 0.34;
       p.g.scale.set(1 + w * 0.14, 1 - w * 0.18, 1 + w * 0.14);
@@ -494,6 +500,9 @@ export class Pawns3D {
     const L = window.Ludo, victim = caps[0];
     const attacker = this.tokens[att.c + att.i], target = this.tokens[victim.c + victim.i];
     if (!attacker || !target) return;
+    if (attacker.royal && target.royal && !reducedMotion()) {
+      return attacker.royal.quick(this,attacker,target);
+    }
     const av = L.coord(att.c, att.to == null ? att.from : att.to, att.i);
     const vv = L.coord(victim.c, victim.from, victim.i);
     const a = this._world(av[0], av[1]), v = this._world(vv[0], vv[1]);

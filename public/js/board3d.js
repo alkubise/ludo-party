@@ -2592,7 +2592,7 @@ export class Board3D {
     p.shadow = shadow;
     p.g.position.y = BASE_Y;
     p.g.rotation.x = 0;
-    import('/js/red-knight.js?v=8.14.92').then(m => m.attach(this, p, DUEL_POSE))
+    import('/js/red-knight.js?v=8.14.93').then(m => m.attach(this, p, DUEL_POSE))
       .catch(() => { /* Keep the procedural knight when offline. */ });
     return p;
   }
@@ -2951,6 +2951,30 @@ export class Board3D {
   async _walk(mv, steps, ep) {
     const t = this.tokens[mv.c + mv.i];
     if (!t) return;
+    if (t.royal) {
+      if (this._reduce) {
+        for (const step of steps) {
+          t.pos=step;
+          const xy=A().coord(t.c,step,t.i);
+          this._placeAt(t,xy[0],xy[1],0);
+          this.onStep?.(mv,step);
+        }
+      } else await t.royal.walk(this,t,mv,steps,ep,A());
+      if (this.disposed || this.epoch !== ep) return;
+    } else await this._legacyWalk(t,mv,steps,ep);
+    if (this.disposed || this.epoch !== ep) return;
+    if (mv.to === window.Ludo.FINISH) {
+      const home = A().coord(mv.c, window.Ludo.FINISH, mv.i);
+      this._burst(home, 0xffe9a6, 14);
+      this._shockwave(home, 0x00e5ff, t);
+      this._shake(0.05, 300);
+      this._slow(0.55);
+      setTimeout(() => this._slow(1), 260);
+      if (this.onFinish) this.onFinish(mv);
+    }
+  }
+
+  async _legacyWalk(t,mv,steps,ep) {
     // Leaving home is a moment: a little hop, dust and a hoof beat so the
     // exit from the yard feels earned instead of a silent slide.
     if (mv.from === -1) {
@@ -3011,15 +3035,6 @@ export class Board3D {
       }
       if (this.onStep) this.onStep(mv, step);
       this._sound('hoof');
-    }
-    if (mv.to === window.Ludo.FINISH) {
-      const home = A().coord(mv.c, window.Ludo.FINISH, mv.i);
-      this._burst(home, 0xffe9a6, 14);
-      this._shockwave(home, 0x00e5ff, t);
-      this._shake(0.05, 300);
-      this._slow(0.55);
-      setTimeout(() => this._slow(1), 260);
-      if (this.onFinish) this.onFinish(mv);
     }
   }
 
@@ -3391,7 +3406,7 @@ export class Board3D {
       if (!t) return;
       this._setPose(t, DUEL_POSE.rest);
       this._legs(t, 0, 0);
-      t.royal?.pose('Idle', 0);
+      t.royal?.finish();
       const c = this._cav(t);
       if (c && c.horse) { c.horse.rotation.set(0, 0, 0); c.horse.position.y = 0.04; }
       t.g.rotation.z = 0;
@@ -3471,6 +3486,22 @@ export class Board3D {
     const P = DUEL_POSE;
 
     try {
+      if (this._reduce) {
+        this.onCapture?.(caps, att);
+        return;
+      }
+      if (aT.royal && dT.royal) {
+        let notified = false;
+        const notify = () => {
+          if (!notified && !stop()) {
+            notified = true;
+            this.onCapture?.(caps, att);
+          }
+        };
+        try { await aT.royal.mountedDuel(this,aT,dT,stop,notify); }
+        finally { notify(); }
+        return;
+      }
       // Geometry of the fight, in world space: where the two stand, the line
       // between them, and the point they will meet at.
       this.root.updateMatrixWorld(true);

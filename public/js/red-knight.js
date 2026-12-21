@@ -1,3 +1,4 @@
+import { bindMotion } from './cavalry-motion.js?v=8.14.93';
 // One shared GLB, independent skeleton and clip times for every team and pawn.
 // The board still owns movement, picking, combat timing, FX and the render loop.
 import * as THREE from '/vendor/three.module.js';
@@ -54,6 +55,7 @@ export async function attach(owner, pawn, poses) {
   }
   let resting = true;
   function pose(name, fraction) {
+    motion.reset();
     resting = name === 'Idle' || fraction >= 1;
     mixer.stopAllAction();
     sample(reduced ? 'Idle' : name, reduced ? 0 : fraction);
@@ -84,6 +86,7 @@ export async function attach(owner, pawn, poses) {
     actions.get(a).setEffectiveWeight(1);
     actions.get(b).setEffectiveWeight(1);
   }
+  const motion = bindMotion(model, pawn, pose);
   pose('Idle', 0);
   // Keep the original rig as anchors for flags, hoof dust and sword trails.
   // Replace its visual meshes only after the complete skeleton is ready.
@@ -95,9 +98,12 @@ export async function attach(owner, pawn, poses) {
   });
   pawn.g.add(model);
   pawn.royal = {
-    pose, duel,
+    ...motion, pose, duel, reduced, locked: false,
     idle(ms) {
-      if (resting && !reduced) pose('Idle', (ms / 3200 + pawn.i * .23) % 1);
+      if (resting && !reduced && !this.locked && (!this.lastIdle || ms-this.lastIdle>=48)) {
+        this.lastIdle=ms;
+        motion.breathe(ms);
+      }
     },
     tip: () => sword.localToWorld(new THREE.Vector3(0, 1.083, 0)),
     dispose() {
