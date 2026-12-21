@@ -390,7 +390,7 @@
     boardLoading = ensureDep('/js/palette.js?v=8.14.02b7', function(){ return !!window.LudoPalette; })
       .then(function(){ return ensureDep('/js/board-adapter.js?v=8.14.02b7', function(){ return !!window.BoardAdapter; }); })
       .then(function(){ return ensureDep('/js/board-art-battle.js?v=8.14.06', function(){ return !!window.LumenArtBattle; }); })
-      .then(function(){ return import('/js/board3d-battle.js?v=8.14.93'); })
+      .then(function(){ return import('/js/board3d-battle.js?v=8.14.94'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -417,7 +417,7 @@
     var b = new window.BoardBattle(svg, skins, { theme: 'castle' });
     if (window.Pawns3DBattle && window.Pawns3DBattle.attach) { window.Pawns3DBattle.attach(b); }
     else {
-      import('/js/pawns3d-battle.js?v=8.14.93').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.14.94').then(function (m) {
         var P = (m && m.Pawns3D) || window.Pawns3DBattle;
         if (P && P.attach && b && !b.p3d) P.attach(b);
       }).catch(function () {});

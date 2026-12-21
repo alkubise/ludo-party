@@ -722,6 +722,9 @@ export class Board3D {
     this.glowMat = null;
     this._setupEnv();
     this.turnRing = this._turnRing();
+    if (this.viewport.id === "screen-game") {
+      import("/js/citadel.js?v=8.14.94").then(m => m.install(this)).catch(() => { /* Original table remains playable offline. */ });
+    }
     this.die = this._die();
     this._resize();
   }
@@ -1008,6 +1011,7 @@ export class Board3D {
   }
 
   _resize() {
+    if (this.castle?.active) return this.castle.resize();
     if (this.disposed) return;
     const w = this.host.clientWidth || 1;
     const h = this.host.clientHeight || 1;
@@ -2592,7 +2596,7 @@ export class Board3D {
     p.shadow = shadow;
     p.g.position.y = BASE_Y;
     p.g.rotation.x = 0;
-    import('/js/red-knight.js?v=8.14.93').then(m => m.attach(this, p, DUEL_POSE))
+    import('/js/red-knight.js?v=8.14.94').then(m => m.attach(this, p, DUEL_POSE))
       .catch(() => { /* Keep the procedural knight when offline. */ });
     return p;
   }
@@ -2690,6 +2694,7 @@ export class Board3D {
     id = THEMES[id] ? id : 'classic';
     if (id === this.theme) return;
     this.theme = id;
+    this.castle?.refresh();
     this.draw();
     // keep the current position while only the table changes
     if (this.snap) this.build(this.snap, this.skins);
@@ -2811,7 +2816,8 @@ export class Board3D {
       this._dirty = false;
       const cam = this.activeCamera || this.camera;
       const held = this._shakeOffset(t || now(), cam);
-      this.renderer.render(this.scene, cam);
+      if (this.castle?.active) this.castle.render(cam);
+      else this.renderer.render(this.scene, cam);
       if (held) { cam.position.copy(held.pos); cam.rotation.z = held.rz; }
     }
     // Keep RAF alive only while a tween is genuinely in progress.
@@ -3837,6 +3843,7 @@ export class Board3D {
   }
 
   dispose() {
+    this.castle?.dispose();
     this.disposed = true;
     Object.values(this.tokens).forEach(t => t.royal?.dispose());
     cancelAnimationFrame(this._raf);

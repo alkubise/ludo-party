@@ -1,0 +1,44 @@
+#screen-game.keep-live > :is(.stage,.game-bar) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+#screen-game.keep-live > #pass-gate { z-index: 80 !important }
+#screen-game.keep-live > #char-bubble { z-index: 70 !important }
+#keep-frame {
+  position:fixed; inset:0; display:grid; place-items:center;
+  background:#10111d; z-index:40; direction:ltr;
+}
+#keep-scene {
+  position:relative; width:min(100vw,64dvh); height:min(100dvh,201vw);
+  overflow:hidden; container-type:size; isolation:isolate;
+}
+#keep-scene > canvas {
+  position:absolute !important; inset:0 !important; width:100% !important; height:100% !important;
+  max-width:none !important; max-height:none !important; margin:0 !important;
+  transform:none !important; background:transparent !important; border:none !important;
+  box-shadow:none !important; filter:none !important; z-index:1 !important;
+}
+#keep-scene > canvas:first-child { z-index:0 !important; pointer-events:none }
+#keep-scene > button {
+  all:unset; position:absolute; transform:translate(-50%,-50%); border-radius:50%;
+  z-index:4; cursor:pointer; touch-action:manipulation; min-width:44px; min-height:44px;
+}
+#keep-scene > button:focus-visible { outline:2px solid ivory }
+#keep-scene > button:enabled:active { background:#ffcc6633 }
+#keep-scene > button[data-unread]::after {
+  content:""; position:absolute; right:10%; top:8%; background:#ff3449; border-radius:50%; width:2.6cqw; aspect-ratio:1;
+}
+#keep-scene > button.keep-roll:enabled { box-shadow:0 0 3cqw #ffad3d,inset 0 0 1cqw #ffd987 }
+#keep-scene > output {
+  position:absolute; bottom:0; width:100%; text-align:center; font:bold 3.2cqw/1.35 system-ui;
+  z-index:3; color:#ffe6b9; text-shadow:0 1px 4px black; pointer-events:none;
+}
+#keep-scene dialog {
+  margin:auto; padding:16px; width:min(80vw,320px); border:1px solid #b7884b; border-radius:18px; background:#181722;
+}
+#keep-scene dialog::backdrop { background:#07081599 }
+#keep-scene dialog button {
+  display:block; background:none; width:100%; padding:10px; color:#ffe4b7; font:bold 16px system-ui; border:none;
+}
+#keep-scene dialog button:hover { background:#ffffff13 }
+#keep-scene .keep-flame { position:absolute; overflow:visible; pointer-events:none; mix-blend-mode:screen }
