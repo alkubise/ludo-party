@@ -32,19 +32,19 @@
   // ---------- Power-ups (Map 2) ----------
   // Pickup cells on the shared track. They avoid every safe cell (starts and
   // star cells), so a pickup never hides the safe marker.
-  const POWER_KINDS = ['shield', 'freeze', 'swap', 'magnet', 'steal', 'teleport'];
+  const POWER_KINDS = ['shield', 'freeze', 'swap', 'magnet', 'steal', 'teleport', 'lightning', 'bomb'];
   const POWER_CELLS = [
     { node: 5, type: 'shield' },
-    { node: 23, type: 'magnet' }
+    { node: 18, type: 'shield' }, { node: 31, type: 'shield' }, { node: 44, type: 'shield' }
   ];
-  const MYSTERY_CELLS = [12, 25, 38, 49];
+  const MYSTERY_CELLS = [11, 24, 37, 50];
   const POWER_RESPAWN_ROUNDS = 3;
   const BOMB_LIFETIME_ROUNDS = 4;
   const BOMB_RANGE = 6;
   const MAGNET_RANGE = 8;
   const TELEPORT_RANGE = 6;
   const MAGNET_PULL = 4;
-  const FREEZE_TURNS = 2;
+  const FREEZE_TURNS = 1;
 
   // Old resource cells, kept so the old events still work until they go away.
   const RESOURCE_CELLS = [5, 18, 31, 44];
@@ -132,7 +132,7 @@
       powerCells: {},
       bombs: [],
       lastPowerup: {},
-      frozen: {},
+      frozen: {}, thaw: {},
       lastMove: null,
       turnActionUsed: false,
       bonusMove: false,
@@ -188,6 +188,7 @@
     if (typeof roll !== 'number' || roll < 1 || roll > 6) return { ok: false, error: 'BAD_ROLL', state: state };
     if (state.winner) return { ok: false, error: 'GAME_OVER', state: state };
     // Three sixes in a row forfeit the turn, like Classic.
+    state.event = {type:'roll',color,roll};
     state.sixes = roll === 6 ? (state.sixes || 0) + 1 : 0;
     if (state.sixes >= 3) {
       state.sixes = 0;
@@ -256,32 +257,36 @@
       }
     }
 
-    // Pickups are taken when a piece stops on the cell. The move itself stays
-    // one `moveToken` step, so capture and sync do not change.
-    let picked = null;
-    if (!bombHit && node != null) {
-      const cell = state.powerCells && state.powerCells[node];
-      if (cell && cell.available && state.inventory[color].length < INV_MAX) {
-        picked = cell.type === 'random' ? POWER_KINDS[Math.floor(Math.random() * POWER_KINDS.length)] : cell.type;
-        state.inventory[color].push(picked);
-        cell.available = false;
-        cell.respawnIn = POWER_RESPAWN_ROUNDS;
+    // Collect crossed chests in travel order. Never consume a chest when full.
+    const pickups=[];
+    for(let step=Math.max(0,res.from+1);step<=Math.min(to,L.LAST_TRACK);step++){
+      if(bombHit && step===to)break;
+      const cell=L.trackIndex(color,step);
+      if(state.powerCells[cell]?.available && state.inventory[color].length<INV_MAX){
+        const kind=takeChest(state,cell);
+        state.inventory[color].push(kind);
+        pickups.push({node:cell,kind,step});
       }
     }
+    const picked=pickups[0]?.kind||null;
+    for(const v of res.captured){
+      if(isFrozen(state,v.color,v.token))state.thaw[v.color]=true;
+      delete state.frozen[v.color][v.token];
+    }
+    if(to>L.LAST_TRACK)delete state.shields[color][pieceIndex];
 
     const rolled = state.dice;
     const won = checkWinner(state);
-    // A six, or a Lightning already used this turn, keeps the turn open.
-    const extraRoll = !won && (rolled === 6 || state.bonusMove);
+
+    const extraRoll = !won && (rolled === 6 || res.captured.length > 0 || res.finished);
     state.lastMove = { color: color, piece: pieceIndex, from: res.from, to: state.pieces[color][pieceIndex], captured: res.captured, picked: picked, bomb: bombHit };
+    state.event={type:'move',...state.lastMove,landed:to,held,bombBlocked,pickups};
     state.dice = null;
     if (won) {
       state.turnPhase = 'end';
       state.bonusMove = false;
     } else if (extraRoll) {
-      // A six already grants the extra roll, so the Lightning charge is kept
-      // for the move after it instead of being wasted.
-      if (rolled !== 6) state.bonusMove = false;
+      state.bonusMove = false;
       state.turnPhase = 'roll';
     } else {
       // Like Classic: the turn passes on its own after the move.
@@ -368,7 +373,7 @@
     if (state.turnActionUsed) return { ok: false, error: 'ACTION_USED', state: state };
     const idx = state.inventory[color].indexOf('shield');
     if (idx < 0) return { ok: false, error: 'NO_SHIELD', state: state };
-    if (pieceIndex < 0 || pieceIndex > 3) return { ok: false, error: 'BAD_PIECE', state: state };
+    if (!Number.isInteger(pieceIndex) || pieceIndex < 0 || pieceIndex > 3) return { ok: false, error: 'BAD_PIECE', state: state };
     if (state.pieces[color][pieceIndex] === L.FINISH) return { ok: false, error: 'ALREADY_FINISHED', state: state };
     if (state.pieces[color][pieceIndex] === -1) return { ok: false, error: 'IN_BASE', state: state };
     state.inventory[color].splice(idx, 1);
@@ -381,11 +386,13 @@
   function advanceTurn(state) {
     const color = currentColor(state);
     // A freeze ends after the frozen owner has spent one turn.
+    delete state.thaw[color];
+    if(!state.turnActionUsed) state.lastPowerup[color]=null;
     const fr = state.frozen && state.frozen[color];
     if (fr) {
       Object.keys(fr).forEach(function (k) {
         fr[k] = fr[k] - 1;
-        if (fr[k] <= 0) delete fr[k];
+        if (fr[k] <= 0) { delete fr[k]; state.thaw[color]=true; }
       });
     }
     const n = state.players.length;
@@ -689,7 +696,7 @@
   function onTrack(pos) { return pos >= 0 && pos <= L.LAST_TRACK; }
 
   function ownPieceOnTrack(state, color, pieceIndex) {
-    if (pieceIndex < 0 || pieceIndex > 3) return null;
+    if (!Number.isInteger(pieceIndex) || pieceIndex < 0 || pieceIndex > 3) return null;
     const pos = state.pieces[color][pieceIndex];
     return onTrack(pos) ? pos : null;
   }
@@ -697,9 +704,16 @@
   function enemyPieceOnTrack(state, color, targetColor, targetPiece) {
     if (targetColor === color) return null;
     if (state.players.indexOf(targetColor) < 0) return null;
-    if (targetPiece < 0 || targetPiece > 3) return null;
+    if (!Number.isInteger(targetPiece) || targetPiece < 0 || targetPiece > 3) return null;
     const pos = state.pieces[targetColor][targetPiece];
     return onTrack(pos) ? pos : null;
+  }
+
+  function takeChest(state,node) {
+    const cell=state.powerCells[node];
+    cell.available=false;
+    cell.respawnIn=POWER_RESPAWN_ROUNDS;
+    return cell.type==='random'?POWER_KINDS[Math.floor(Math.random()*POWER_KINDS.length)]:cell.type;
   }
 
   function usePowerup(state, color, kind, target, opId) {
@@ -712,7 +726,9 @@
     if (idx < 0) return { ok: false, error: 'NO_POWERUP', state: state };
     if (state.lastPowerup && state.lastPowerup[color] === kind) return { ok: false, error: 'COOLDOWN', state: state };
     target = target || {};
-    const t = { kind: kind };
+    const t = { kind, color, type:'power' };
+    if(target.piece!=null&&!Number.isInteger(target.piece))return {ok:false,error:'BAD_PIECE',state};
+    if(target.piece!=null && isFrozen(state,color,target.piece))return {ok:false,error:'FROZEN',state};
 
     if (kind === 'shield') {
       const pos = ownPieceOnTrack(state, color, target.piece);
@@ -723,6 +739,8 @@
     } else if (kind === 'freeze') {
       const pos = enemyPieceOnTrack(state, color, target.targetColor, target.targetPiece);
       if (pos == null) return { ok: false, error: 'BAD_TARGET', state: state };
+      if(state.thaw[target.targetColor] || Object.keys(state.frozen[target.targetColor]).length)
+        return {ok:false,error:'IMMUNE',state};
       state.frozen[target.targetColor][target.targetPiece] = FREEZE_TURNS;
       t.targetColor = target.targetColor; t.targetPiece = target.targetPiece;
     } else if (kind === 'swap') {
@@ -740,6 +758,7 @@
       const newMine = (theirsCell - L.START[color] + L.TRACK_LEN) % L.TRACK_LEN;
       const newTheirs = (mineCell - L.START[target.targetColor] + L.TRACK_LEN) % L.TRACK_LEN;
       if (newMine > L.LAST_TRACK || newTheirs > L.LAST_TRACK) return { ok: false, error: 'BAD_TARGET', state: state };
+      if(isFrozen(state,target.targetColor,target.targetPiece))return {ok:false,error:'FROZEN',state};
       state.pieces[color][target.piece] = newMine;
       state.pieces[target.targetColor][target.targetPiece] = newTheirs;
       t.piece = target.piece; t.targetColor = target.targetColor; t.targetPiece = target.targetPiece;
@@ -757,46 +776,45 @@
       if (newStep === mine) return { ok: false, error: 'NO_SAFE_CELL', state: state };
       state.pieces[color][target.piece] = newStep;
       t.piece = target.piece; t.from = mine; t.to = newStep;
-    } else if (kind === 'steal') {
-      const pos = enemyPieceOnTrack(state, color, target.targetColor, target.targetPiece);
-      if (pos == null) return { ok: false, error: 'BAD_TARGET', state: state };
-      const targetCell = L.trackIndex(target.targetColor, pos);
-      if (isSafeTrack(targetCell)) return { ok: false, error: 'TARGET_SAFE', state: state };
-      // Must be within attack range of one of my own pieces.
-      let inRange = false;
-      for (let i = 0; i < 4 && !inRange; i++) {
-        const own = ownPieceOnTrack(state, color, i);
-        if (own == null) continue;
-        const d = (targetCell - L.trackIndex(color, own) + L.TRACK_LEN) % L.TRACK_LEN;
-        if (d >= 1 && d <= ATTACK_RANGE) inRange = true;
+    } else if (kind==='lightning'||kind==='steal'){
+      const enemy=target.targetColor, i=target.targetPiece;
+      const pos=enemyPieceOnTrack(state,color,enemy,i);
+      if(pos==null)return {ok:false,error:'BAD_TARGET',state};
+      const node=L.trackIndex(enemy,pos);
+      const source=state.pieces[color].findIndex((p,j)=>onTrack(p)&&!isFrozen(state,color,j)&&
+        (kind==='lightning'||(node-L.trackIndex(color,p)+52)%52<=ATTACK_RANGE));
+      if(source<0)return {ok:false,error:'OUT_OF_RANGE',state};
+      if(kind==='lightning'){
+        if(!state.shields[enemy][i])return {ok:false,error:'NO_SHIELD',state};
+        delete state.shields[enemy][i];
+      }else{
+        if(isSafeTrack(node)||!state.inventory[enemy].length)return {ok:false,error:'BAD_TARGET',state};
+        t.reward=state.inventory[enemy].pop();
       }
-      if (!inRange) return { ok: false, error: 'OUT_OF_RANGE', state: state };
-      state.pieces[target.targetColor][target.targetPiece] = -1;
-      t.targetColor = target.targetColor; t.targetPiece = target.targetPiece;
-    } else if (kind === 'magnet') {
-      const pos = enemyPieceOnTrack(state, color, target.targetColor, target.targetPiece);
-      if (pos == null) return { ok: false, error: 'BAD_TARGET', state: state };
-      // The target must be ahead of one of my own pieces, within MAGNET_RANGE.
-      const targetCell = L.trackIndex(target.targetColor, pos);
-      let inRange = false;
-      for (let i = 0; i < 4 && !inRange; i++) {
-        const own = ownPieceOnTrack(state, color, i);
-        if (own == null) continue;
-        const d = (targetCell - L.trackIndex(color, own) + L.TRACK_LEN) % L.TRACK_LEN;
-        if (d >= 1 && d <= MAGNET_RANGE) inRange = true;
+      Object.assign(t,{piece:source,targetColor:enemy,targetPiece:i});
+    } else if(kind==='magnet'||kind==='bomb'){
+      const pos=ownPieceOnTrack(state,color,target.piece);
+      const node=target.node;
+      if(pos==null||!Number.isInteger(node)||node<0||node>=52)return {ok:false,error:'BAD_TARGET',state};
+      const distance=(node-L.trackIndex(color,pos)+52)%52;
+      if(!distance||distance>(kind==='bomb'?BOMB_RANGE:MAGNET_RANGE)||pos+distance>L.LAST_TRACK)
+        return {ok:false,error:'OUT_OF_RANGE',state};
+      if(kind==='magnet'){
+        if(!state.powerCells[node]?.available)return {ok:false,error:'BAD_TARGET',state};
+        t.reward=takeChest(state,node);
+      }else{
+        if(isSafeTrack(node)||nodeOccupied(state,node)||state.powerCells[node]||state.bombs.some(b=>b.node===node))
+          return {ok:false,error:'BAD_TARGET',state};
+        state.bombs.push({node,owner:color,expiresRound:state.round+BOMB_LIFETIME_ROUNDS});
       }
-      if (!inRange) return { ok: false, error: 'OUT_OF_RANGE', state: state };
-      // Pull the enemy piece back toward its own start.
-      const from = pos;
-      const to = Math.max(0, pos - MAGNET_PULL);
-      if (from === to) return { ok: false, error: 'NO_EFFECT', state: state };
-      state.pieces[target.targetColor][target.targetPiece] = to;
-      t.targetColor = target.targetColor; t.targetPiece = target.targetPiece; t.from = from; t.to = to;
+      Object.assign(t,{piece:target.piece,node});
     } else {
       return { ok: false, error: 'UNKNOWN_POWERUP', state: state };
     }
 
     state.inventory[color].splice(idx, 1);
+    if(t.reward)state.inventory[color].push(t.reward);
+    state.event=t;
     state.turnActionUsed = true;
     if (!state.lastPowerup) state.lastPowerup = {};
     state.lastPowerup[color] = kind;
@@ -805,77 +823,35 @@
   }
 
   // Nearest free cell in front of a piece, used by the bot to place a bomb.
-  function bombNodeAhead(state, color, difficulty) {
-    for (let i = 0; i < 4; i++) {
-      const pos = ownPieceOnTrack(state, color, i);
-      if (pos == null) continue;
-      const step = difficulty === 'hard' ? 3 : 2;
-      const p = pos + step;
-      if (p > L.LAST_TRACK) continue;
-      const node = L.trackIndex(color, p);
-      if (isSafeTrack(node)) continue;
-      if (nodeOccupied(state, node)) continue;
-      if (state.bombs.some(function (b) { return b.node === node; })) continue;
-      return node;
+  // Human highlights and bot choices use the same validation as socket requests.
+  function powerChoices(state,color,kind) {
+    const choices=[];
+    if(state.winner||state.turnActionUsed||currentColor(state)!==color||!state.inventory[color].includes(kind))return choices;
+    function offer(target){
+      const trial=clone({...state,opLog:[],resourceCells:{},crateCells:{}});
+      if(usePowerup(trial,color,kind,target).ok)choices.push({kind,...target});
     }
-    return null;
+    for(let piece=0;piece<4;piece++){
+      const pos=ownPieceOnTrack(state,color,piece);
+      if(kind==='shield'||kind==='teleport'){if(pos!=null)offer({piece});continue;}
+      if(kind==='bomb'||kind==='magnet'){
+        if(pos!=null)for(let k=1;k<=(kind==='bomb'?BOMB_RANGE:MAGNET_RANGE);k++)
+          offer({piece,node:L.trackIndex(color,pos+k)});
+        continue;
+      }
+      if(kind==='swap' ? pos==null : piece!==0)continue;
+      for(const targetColor of state.players)for(let targetPiece=0;targetPiece<4;targetPiece++){
+        if(enemyPieceOnTrack(state,color,targetColor,targetPiece)==null)continue;
+        offer(kind==='swap'?{piece,targetColor,targetPiece}:{targetColor,targetPiece});
+      }
+    }
+    return choices;
   }
 
-  function botChoosePowerup(state, color, difficulty) {
-    if (state.turnActionUsed || state.winner) return null;
-    const inv = state.inventory[color] || [];
-    if (!inv.length) return null;
-    if (inv.indexOf('steal') >= 0) {
-      for (const tc of state.players) {
-        if (tc === color) continue;
-        for (let ti = 0; ti < 4; ti++) {
-          const pos = state.pieces[tc][ti];
-          if (!onTrack(pos)) continue;
-          const targetCell = L.trackIndex(tc, pos);
-          if (isSafeTrack(targetCell)) continue;
-          for (let i = 0; i < 4; i++) {
-            const own = state.pieces[color][i];
-            if (!onTrack(own)) continue;
-            const d = (targetCell - L.trackIndex(color, own) + L.TRACK_LEN) % L.TRACK_LEN;
-            if (d >= 1 && d <= ATTACK_RANGE) return { kind: 'steal', targetColor: tc, targetPiece: ti };
-          }
-        }
-      }
-    }
-    if (inv.indexOf('freeze') >= 0 || inv.indexOf('magnet') >= 0 || inv.indexOf('swap') >= 0) {
-      for (const tc of state.players) {
-        if (tc === color) continue;
-        for (let ti = 0; ti < 4; ti++) {
-          const pos = state.pieces[tc][ti];
-          if (!onTrack(pos)) continue;
-          if (inv.indexOf('freeze') >= 0) return { kind: 'freeze', targetColor: tc, targetPiece: ti };
-          if (inv.indexOf('magnet') >= 0 && pos > 0) return { kind: 'magnet', targetColor: tc, targetPiece: ti };
-          if (inv.indexOf('swap') >= 0) {
-            for (let i = 0; i < 4; i++) {
-              const mine = state.pieces[color][i];
-              if (!onTrack(mine)) continue;
-              if (isSafeTrack(L.trackIndex(color, mine)) || isSafeTrack(L.trackIndex(tc, pos))) continue;
-              return { kind: 'swap', piece: i, targetColor: tc, targetPiece: ti };
-            }
-          }
-        }
-      }
-    }
-    if (inv.indexOf('shield') >= 0) {
-      for (let i = 0; i < 4; i++) {
-        if (onTrack(state.pieces[color][i]) && !state.shields[color][i]) return { kind: 'shield', piece: i };
-      }
-    }
-    if (inv.indexOf('teleport') >= 0) {
-      for (let i = 0; i < 4; i++) {
-        const pos = state.pieces[color][i];
-        if (!onTrack(pos)) continue;
-        for (let k = 1; k <= TELEPORT_RANGE; k++) {
-          const p = pos + k;
-          if (p > L.LAST_TRACK) break;
-          if (isSafeTrack(L.trackIndex(color, p))) return { kind: 'teleport', piece: i };
-        }
-      }
+  function botChoosePowerup(state,color,difficulty){
+    for(const kind of state.inventory[color]){
+      const options=powerChoices(state,color,kind);
+      if(options.length)return options[difficulty==='hard'&&kind==='bomb'?Math.min(2,options.length-1):0];
     }
     return null;
   }
@@ -895,7 +871,7 @@
     RESOURCES: RESOURCES,
     STARTING_RESOURCES: STARTING_RESOURCES,
     MAX_HEALTH: MAX_HEALTH,
-    POWER_KINDS: POWER_KINDS,
+    powerChoices, POWER_KINDS,
     POWER_CELLS: POWER_CELLS,
     MYSTERY_CELLS: MYSTERY_CELLS,
     POWER_RESPAWN_ROUNDS: POWER_RESPAWN_ROUNDS,

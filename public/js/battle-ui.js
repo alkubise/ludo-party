@@ -89,7 +89,6 @@
       saveSession();
       myColor = r.color;
       lobbyColor = r.color;
-      if (window.BattleFXController) window.BattleFXController.setMyColor(myColor);
       show('game');
       log('bot match started ' + r.code);
     });
@@ -100,7 +99,6 @@
     socket.emit('battle:rejoin', { code: me.code, pid: me.pid }, (r) => {
       if (r && r.ok) {
         myColor = r.color;
-        if (window.BattleFXController) window.BattleFXController.setMyColor(myColor);
         saveSession();
         log('rejoined ' + r.code);
         return;
@@ -112,7 +110,36 @@
     });
   });
   socket.on('disconnect', () => { log('disconnected'); });
-  socket.on('battle:state', (st) => { render(st); lastState = st; });
+  // Show authoritative actions in order. Never let a later bot roll interrupt a duel.
+  let stream=Promise.resolve(), pending=0;
+  socket.on('battle:state',st=>{
+    pending++;
+    stream=stream.then(async()=>{
+      if(!me||st.code!==me.code)return;
+      // A resumed mobile tab can receive a backlog. Play the latest actions only.
+      if(pending>4&&st.game&&!st.game.winner)return;
+      if(!myColor)myColor=me.color;
+      resetPowerupTarget();
+      lastState=st;
+      if(st.game){
+        const b=await ensureBoard(st);
+        if(!b)return;
+        b.setRotation?.((3-COLORS.indexOf(myColor)+4)%4,false);
+        b.notice=(kind,c)=>toast((playerOf(c)?.name||c)+'  ·  '+puLabel(kind));
+        drawSeats(st);
+        $('status').textContent=st.game.event?.type==='roll'?bi('رمي النرد…','Rolling…'):bi('جارٍ اللعب…','Playing…');
+        $('dice').disabled=true;
+        $('btn-roll').disabled=true;
+        $('pu-bar').inert=true;
+        if(b.play)await b.play(st.game);
+        else {b.update(st.game.pieces,true);b.markCells(st.game);}
+      }
+    }).catch(err=>{console.error(err);if(board?.settle&&st.game)board.settle(st.game);})
+    .finally(()=>{
+      pending--;
+      if(!pending&&lastState&&me){$('pu-bar').inert=false;render(lastState);}
+    });
+  });
 
   function populateColors(containerId, selected, onChange) {
     const el = $(containerId);
@@ -134,7 +161,7 @@
   populateColors('join-colors', joinColor, (c) => { joinColor = c; });
 
   function profile(name, color) {
-    return { name: name || playerName, avatar: playerAvatar, color: color || null };
+    return { name: name || playerName, avatar: playerAvatar, color: color || null, skin:SAVED.style };
   }
 
   // navigation back buttons
@@ -156,7 +183,6 @@
       saveSession();
       myColor = r.color;
       lobbyColor = r.color;
-      if (window.BattleFXController) window.BattleFXController.setMyColor(myColor);
       const lc = $('lobby-code'); if (lc) lc.textContent = r.code;
       show('lobby');
       // The Battle server wants every seat ready, the host included, and the
@@ -177,7 +203,6 @@
       saveSession();
       myColor = r.color;
       lobbyColor = r.color;
-      if (window.BattleFXController) window.BattleFXController.setMyColor(myColor);
       const lc = $('lobby-code'); if (lc) lc.textContent = r.code;
       show('lobby');
       log('joined ' + r.code);
@@ -282,7 +307,6 @@
       saveSession();
       myColor = r.color;
       lobbyColor = r.color;
-      if (window.BattleFXController) window.BattleFXController.setMyColor(myColor);
       if (botModal) botModal.style.display = 'none';
       show('game');
       log('bot match started ' + r.code);
@@ -307,11 +331,11 @@
   var board = null;
   var boardLoading = null;
   var GLBoardCls = null;
-  var lastRollSig = null;
+
 
   function rollIfMine() {
     var st = lastState;
-    if (!st || !st.game || !myColor) return;
+    if (pending||puTarget||!st || !st.game || !myColor) return;
     var g = st.game;
     if (g.players[g.turnIndex] !== myColor) return;
     if (g.turnPhase !== 'roll') return;
@@ -325,30 +349,7 @@
     if (!st || !st.game) return;
     var g = st.game;
     if (g.winner) return;
-    if (puTarget) {
-      if (puTarget === 'shield') {
-        if (color === myColor) return usePowerup('shield', { piece: piece });
-        return;
-      }
-      if (puTarget === 'freeze' || puTarget === 'magnet' || puTarget === 'steal') {
-        if (color !== myColor) return usePowerup(puTarget, { targetColor: color, targetPiece: piece });
-        return;
-      }
-      if (puTarget === 'teleport') {
-        if (color === myColor) return usePowerup('teleport', { piece: piece });
-        return;
-      }
-      if (puTarget === 'swap') {
-        if (color !== myColor) {
-          if (puSwapFrom == null) { setPowerupHint(bi('اختر قطعتك أولاً', 'Pick your piece first')); return; }
-          return usePowerup('swap', { piece: puSwapFrom, targetColor: color, targetPiece: piece });
-        }
-        puSwapFrom = piece;
-        setPowerupHint(bi('الآن اضغط قطعة الخصم', 'Now tap the enemy piece'));
-        return;
-      }
-      return;
-    }
+    if (pending||puTarget)return;
     if (color !== myColor) return;
     if (g.players[g.turnIndex] !== myColor) return;
     if (g.turnPhase !== 'move') return;
@@ -365,11 +366,11 @@
 
   function skinsFromState(st) {
     var m = {};
-    var players = (st && st.game && st.game.players) ? st.game.players : (st && st.players ? st.players : []);
+    var players = st?.players||[];
     players.forEach(function (p) {
       if (!p) return;
       var def = (window.CAT && window.CAT.DEFAULT_SKIN) || { pawn: 'classic', finish: 'glossy', dice: 'ivory', frame: 'none' };
-      m[p.color] = Object.assign({}, def);
+      m[p.color] = Object.assign({}, def, p.skin||{});
     });
     return m;
   }
@@ -387,10 +388,9 @@
   function loadGLBoardCls() {
     if (GLBoardCls) return Promise.resolve(GLBoardCls);
     if (boardLoading) return boardLoading;
-    boardLoading = ensureDep('/js/palette.js?v=8.14.02b7', function(){ return !!window.LudoPalette; })
-      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.14.02b7', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return ensureDep('/js/board-art-battle.js?v=8.14.06', function(){ return !!window.LumenArtBattle; }); })
-      .then(function(){ return import('/js/board3d-battle.js?v=8.14.96'); })
+    boardLoading = ensureDep('/js/palette.js?v=8.14.97', function(){ return !!window.LudoPalette; })
+      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.14.97', function(){ return !!window.BoardAdapter; }); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.14.97'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -412,16 +412,21 @@
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', '100%');
     svg.setAttribute('height', '100%');
-    svg.id = 'ba-board-svg';
+    svg.id = 'board';svg.setAttribute('viewBox','0 0 150 150');
     host.appendChild(svg);
-    var b = new window.BoardBattle(svg, skins, { theme: 'castle' });
-    if (window.Pawns3DBattle && window.Pawns3DBattle.attach) { window.Pawns3DBattle.attach(b); }
-    else {
-      import('/js/pawns3d-battle.js?v=8.14.96').then(function (m) {
-        var P = (m && m.Pawns3D) || window.Pawns3DBattle;
-        if (P && P.attach && b && !b.p3d) P.attach(b);
-      }).catch(function () {});
-    }
+    var b = new window.Board(svg, skins, {theme:'classic'});
+    b.markCells=g=>{
+      svg.querySelectorAll('.battle-marker').forEach(n=>n.remove());
+      const marker=(node,icon)=>{
+        const [x,y]=Ludo.TRACK[node];
+        const el=document.createElementNS(svg.namespaceURI,'text');
+        el.setAttribute('class','battle-marker');el.setAttribute('font-size','6');
+        el.setAttribute('x',x*10+1);el.setAttribute('y',y*10+7);
+        el.setAttribute('pointer-events','none');el.textContent=icon;svg.appendChild(el);
+      };
+      for(const [node,cell] of Object.entries(g.powerCells))if(cell.available)marker(node,'🎁');
+      for(const bomb of g.bombs)marker(bomb.node,'💣');
+    };
     board = wireBoard(b);
     return board;
   }
@@ -435,53 +440,41 @@
       var skins = skinsFromState(st || lastState);
       if (cls) {
         try {
-                     board = wireBoard(new cls(host, skins, { theme: 'castle', cameraMap: '2' }));
+          board = wireBoard(new cls(host, skins, { theme: 'classic', cameraMap: '2' }));
           return board;
         } catch (e) { board = null; log('gl board err: ' + e); }
       }
-      if (!window.BoardBattle) {
-        return ensureDep('/js/palette.js?v=8.14.02b7', function(){ return !!window.LudoPalette; })
-          .then(function(){ return ensureDep('/js/board-adapter.js?v=8.14.02b7', function(){ return !!window.BoardAdapter; }); })
-          .then(function(){ return ensureDep('/js/board-art-battle.js?v=8.14.06', function(){ return !!window.LumenArtBattle; }); })
-          .then(function(){ return loadScript('/js/board-battle.js?v=8.14.02b7'); })
-          .then(function (ok) {
-            if (!ok || !window.BoardBattle) return null;
-            return createSvgBoard(host, skins);
-          });
-      }
+      host.replaceChildren();
+      host.classList.remove('gl-board');
+      if (!window.Board) return loadScript('/js/board.js?v=8.14.97').then(ok=>ok?createSvgBoard(host,skins):null);
       return createSvgBoard(host, skins);
     });
   }
 
-  function updateBoard(st) {
-    if (!st || !st.game) return;
-    var g = st.game;
-    ensureBoard(st).then(function (b) {
-      if (!b) return;
-      var snap = {};
-      if (g.pieces) {
-        Object.keys(g.pieces).forEach(function (c) { snap[c] = (g.pieces[c] || []).slice(); });
-      }
-      try { b.update(snap, false); } catch (e) { log('board update err: ' + e); }
-      // Power-up markers and live bombs on the table.
-      try { if (typeof b.setPickups === 'function') b.setPickups(g.powerCells || {}, g.bombs || [], g.frozen || {}); } catch (e) {}
-      try { if (typeof b.setTurn === 'function') b.setTurn(g.players[g.turnIndex]); } catch (e) {}
-      // Animate the table dice once per authoritative roll.
-      var sig = (g.opLog ? g.opLog.length : 0) + '|' + g.dice;
-      if (g.dice != null && sig !== lastRollSig) {
-        lastRollSig = sig;
-        try { if (typeof b.rollDice === 'function') b.rollDice(g.dice); } catch (e) {}
-      }
-      // Highlight the pieces the server will accept for this roll.
-      try {
-        var mine = me && g.players[g.turnIndex] === myColor;
-        if (mine && g.turnPhase === 'move' && g.dice != null && window.Battle && window.Battle.legalPieces) {
-          b.setLegal(myColor, window.Battle.legalPieces(g, myColor), g.dice);
-        } else if (typeof b.clearLegal === 'function') {
-          b.clearLegal();
-        }
-      } catch (e) {}
+  function drawSeats(st){
+    const g=st.game, k=(3-COLORS.indexOf(myColor)+4)%4;
+    $$('#pods .pod').forEach((slot,j)=>{
+      const color=COLORS[(j-k+4)%4],p=st.players.find(x=>x?.color===color);
+      const chip=document.createElement('div');
+      chip.className='chip'+(g.players[g.turnIndex]===color?' active':'');
+      chip.dataset.color=color;chip.style.setProperty('--c',colorHex(color));
+      chip.innerHTML='<div class="chip-info"><div class="chip-name"></div><div class="chip-pips"><i></i><i></i><i></i><i></i></div></div>';
+      chip.querySelector('.chip-name').textContent=p?.name||'—';
+      const done=(g.pieces[color]||[]).filter(v=>v===Ludo.FINISH).length;
+      chip.querySelectorAll('i').forEach((pip,i)=>pip.classList.toggle('on',i<done));
+      slot.replaceChildren(chip);
     });
+  }
+  function updateBoard(st){
+    const g=st.game,b=board;
+    if(!b||pending)return;
+    drawSeats(st);
+    b.setTurn?.(g.players[g.turnIndex]);
+    if(puTarget)return;
+    b.aim?.([]);
+    if(g.players[g.turnIndex]===myColor&&g.turnPhase==='move'&&!g.winner)
+      b.setLegal(myColor,Battle.legalPieces(g,myColor),g.dice);
+    else b.clearLegal?.();
   }
 
   function disposeBoard() {
@@ -501,6 +494,8 @@
 
   // ---------- Power-up bar ----------
   const PU = {
+    bomb:{icon:'💣',ar:'قنبلة',en:'Bomb'},
+    lightning:{icon:'⚡',ar:'برق',en:'Lightning'},
     shield: { icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>', ar: 'درع', en: 'Shield' },
     freeze: { icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>', ar: 'تجميد', en: 'Freeze' },
     swap: { icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16l-4-4 4-4M17 8l4 4-4 4M3 12h18"/></svg>', ar: 'تبديل', en: 'Swap' },
@@ -523,57 +518,6 @@
   function resetPowerupTarget() {
     puTarget = null; puSwapFrom = null; puHint = '';
     if (board) board.powerupMode = false;
-  }
-
-  function powerupTargets(kind, g) {
-    const L = window.Ludo; const out = [];
-    if (!g || !myColor) return out;
-    const colors = g.players || [];
-    if (kind === 'shield' || kind === 'teleport') {
-      for (let i = 0; i < 4; i++) {
-        const pos = (g.pieces[myColor] || [])[i];
-        if (pos == null || pos < 0) continue;
-        if (kind === 'shield' && (g.shields && g.shields[myColor] && g.shields[myColor][i])) continue;
-        out.push({ color: myColor, piece: i, label: bi('قطعتك ' + (i + 1), 'Your piece ' + (i + 1)) });
-      }
-    } else if (kind === 'freeze' || kind === 'magnet' || kind === 'steal') {
-      colors.forEach(function (tc) {
-        if (tc === myColor) return;
-        for (let ti = 0; ti < 4; ti++) {
-          const pos = (g.pieces[tc] || [])[ti];
-          if (pos == null || pos < 0) continue;
-          // range check for magnet/steal
-          if (kind === 'magnet' || kind === 'steal') {
-            let inRange = false;
-            for (let i = 0; i < 4; i++) {
-              const own = (g.pieces[myColor] || [])[i];
-              if (own == null || own < 0) continue;
-              const d = (L.trackIndex(tc, pos) - L.trackIndex(myColor, own) + L.TRACK_LEN) % L.TRACK_LEN;
-              const limit = (kind === 'steal') ? 3 : 8;
-              if (d >= 1 && d <= limit) inRange = true;
-            }
-            if (!inRange) continue;
-          }
-          if (kind === 'steal') {
-            const cell = L.trackIndex(tc, pos);
-            // safe cell protection
-            if (L.SAFE && L.SAFE.indexOf(cell) >= 0) continue;
-          }
-          out.push({ color: tc, piece: ti, label: tc + ' ' + (ti + 1) });
-        }
-      });
-    } else if (kind === 'swap') {
-      // show enemy pieces; own piece selection handled first tap
-      colors.forEach(function (tc) {
-        if (tc === myColor) return;
-        for (let ti = 0; ti < 4; ti++) {
-          const pos = (g.pieces[tc] || [])[ti];
-          if (pos == null || pos < 0) continue;
-          out.push({ color: tc, piece: ti, label: tc + ' ' + (ti + 1) });
-        }
-      });
-    }
-    return out;
   }
 
   function powerupError(err) {
@@ -606,143 +550,78 @@
     });
   }
 
-  // A bomb needs a cell; the player does not pick cells in this UI, so the
-  // nearest free cell ahead of a pawn is used.
-  function bombNodeFor(g) {
-    const L = window.Ludo;
-    if (!L || !g.pieces) return null;
-    const mine = g.pieces[myColor] || [];
-    for (let step = 2; step <= 6; step++) {
-      for (let i = 0; i < 4; i++) {
-        const pos = mine[i];
-        if (pos < 0 || pos > L.LAST_TRACK) continue;
-        const p = pos + step;
-        if (p > L.LAST_TRACK) continue;
-        const node = (L.START[myColor] + p) % 52;
-        if (L.SAFE.has(node)) continue;
-        if ((g.bombs || []).some(function (b) { return b.node === node; })) continue;
-        let busy = false;
-        (g.players || []).forEach(function (c) {
-          (g.pieces[c] || []).forEach(function (q) {
-            if (q >= 0 && q <= L.LAST_TRACK && (L.START[c] + q) % 52 === node) busy = true;
-          });
-        });
-        if (!busy) return node;
-      }
-    }
-    return null;
-  }
-
-  function tapPowerup(kind, canUse) {
-    if (!canUse) { toast(bi('انتظر دورك', 'Wait for your turn')); return; }
-    if (puTarget === kind) { resetPowerupTarget(); render(lastState); return; }
-    puTarget = kind; puSwapFrom = null;
-    if (board) board.powerupMode = true;
-    if (kind === 'shield' || kind === 'teleport') setPowerupHint(bi('اضغط إحدى قطعك', 'Tap one of your pieces'));
-    else if (kind === 'swap') setPowerupHint(bi('اضغط قطعتك', 'Tap your piece'));
-    else setPowerupHint(bi('اضغط قطعة خصم', 'Tap an enemy piece'));
+  const help={
+    shield:['يحمي فارساً من ضربة أو قنبلة واحدة','Block one capture or bomb'],
+    freeze:['يجمّد فارس الخصم لدور واحد','Freeze one enemy for one turn'],
+    lightning:['يكسر درع فارس الخصم','Break a rival shield'],
+    bomb:['اختر بلاطة غير آمنة أمامك لوضع فخ','Trap an unprotected tile ahead'],
+    magnet:['اجذب صندوقاً أمامك حتى ٨ خانات','Pull a chest up to 8 tiles ahead'],
+    swap:['اختر فارسك ثم فارس الخصم لتبديل موقعيهما','Pick your rider then a rival to swap'],
+    steal:['اسرق قدرة من خصم قريب أمامك','Take a power from a nearby rival ahead'],
+    teleport:['ينقلك إلى أقرب بلاطة آمنة أمامك ضمن المدى','Jump to the next safe tile in range']
+  };
+  function tapPowerup(kind){
+    if(pending)return;
+    if(puTarget===kind){resetPowerupTarget();render(lastState);return;}
+    const g=lastState.game;
+    if(g.players[g.turnIndex]!==myColor||g.turnActionUsed)return toast(bi('انتظر دورك التالي','Wait for your turn'));
+    const options=Battle.powerChoices(g,myColor,kind);
+    if(g.lastPowerup?.[myColor]===kind)return toast(bi('هذه القدرة تستريح لدور واحد','This power rests for one turn'));
+    if(!options.length)return toast(bi('لا يوجد هدف متاح','No eligible target')+' · '+bi(...help[kind]));
+    puTarget=kind;puSwapFrom=null;
+    setPowerupHint(bi(...help[kind]));
     render(lastState);
   }
-
-  function renderPowerups(g, host) {
-    const bar = $('pu-bar');
-    if (!bar) return;
-    bar.innerHTML = '';
-    bar.hidden = true;
-    return;
-    if (!g) { bar.hidden = true; return; }
-    bar.hidden = false;
-    // After a win the host can deal a new match on the same table.
-    if (g.winner && host === myColor) {
-      const again = document.createElement('button');
-      again.type = 'button';
-      again.className = 'pu-slot on';
-      again.innerHTML = '<span class="pu-ico" aria-hidden="true">\u21bb</span><span class="pu-name"></span>';
-      again.lastChild.textContent = bi('مباراة جديدة', 'New match');
-      again.onclick = function () {
-        socket.emit('battle:restart', {}, function (r) {
-          if (!r || !r.ok) toast(powerupError(r && r.error));
-        });
+  function aim(g,bar){
+    const choices=Battle.powerChoices(g,myColor,puTarget);
+    const shown=new Map();
+    for(const choice of choices){
+      const first=puTarget==='swap'&&puSwapFrom==null;
+      if(puSwapFrom!=null&&choice.piece!==puSwapFrom)continue;
+      const color=first?myColor:choice.targetColor||myColor;
+      const index=first?choice.piece:choice.targetPiece??choice.piece;
+      const key=choice.node!=null?'n'+choice.node:color+index;
+      if(shown.has(key))continue;
+      const action=()=>{
+        if(pending||!puTarget)return;
+        if(first){puSwapFrom=index;setPowerupHint(bi('اختر الخصم','Pick a rival'));render(lastState);}
+        else usePowerup(puTarget,choice);
       };
-      bar.appendChild(again);
+      shown.set(key,{color,index,node:choice.node,action});
+    }
+    if(board?.aim)board.aim([...shown.values()]);
+    else for(const [key,target] of shown){
+      const button=document.createElement('button');button.textContent=key;
+      button.onclick=target.action;bar.appendChild(button);
+    }
+  }
+  function renderPowerups(g,host){
+    const bar=$('pu-bar');
+    bar.replaceChildren();bar.hidden=false;
+    if(g.winner){
+      if(host===myColor){
+        const again=document.createElement('button');again.className='rematch';
+        again.textContent=bi('إعادة اللعب','Play again');
+        again.onclick=()=>emit('battle:restart',{});bar.append(again);
+      }
       return;
     }
-    const mine = (g.inventory && g.inventory[myColor]) || [];
-    const isMyTurn = (g.players[g.turnIndex] === myColor) && !g.winner;
-    const canUse = isMyTurn && !g.turnActionUsed;
-
-    if (!mine.length) {
-      const s = document.createElement('span');
-      s.className = 'pu-empty';
-      s.textContent = bi('لا توجد قدرات — اجمعها من الخانات المعلّمة', 'No power-ups yet — collect them on marked cells');
-      bar.appendChild(s);
+    const inventory=g.inventory[myColor]||[];
+    for(let i=0;i<3;i++){
+      const kind=inventory[i],b=document.createElement('button');
+      b.type='button';bar.appendChild(b);
+      if(!kind){b.disabled=true;b.textContent='◇';b.setAttribute('aria-label',bi('فارغة','Empty'));continue;}
+      b.innerHTML=PU[kind].icon;b.title=puLabel(kind);b.setAttribute('aria-label',b.title);
+      b.setAttribute('aria-pressed',String(kind===puTarget));
+      b.className=RARITY[kind]||'epic';
+      if(g.players[g.turnIndex]===myColor&&!g.turnActionUsed&&Battle.powerChoices(g,myColor,kind).length)b.classList.add('ready');
+      let timer,held=false;
+      b.onpointerdown=()=>{held=false;timer=setTimeout(()=>{held=true;toast(b.title+' · '+bi(...help[kind]));},420);};
+      b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(timer);
+      b.oncontextmenu=e=>e.preventDefault();
+      b.onclick=()=>{if(!held)tapPowerup(kind);held=false;};
     }
-    mine.forEach(function (kind) {
-      const meta = PU[kind] || { icon: '?', ar: kind, en: kind };
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'pu-slot' + (puTarget === kind ? ' on' : '') + ' rarity-' + (RARITY[kind] || 'common');
-      b.setAttribute('data-kind', kind);
-      b.setAttribute('data-rarity', RARITY[kind] || 'common');
-      b.setAttribute('aria-pressed', String(puTarget === kind));
-      b.setAttribute('aria-label', puLabel(kind));
-      b.title = puLabel(kind) + ' — ' + (RARITY[kind] || 'common');
-      b.disabled = !canUse;
-      // cooldown status
-      const cd = (g.lastPowerup && g.lastPowerup[myColor] === kind);
-      if (cd) b.setAttribute('data-status', 'cooldown');
-      else if (!canUse) b.setAttribute('data-status', 'wait');
-      else b.setAttribute('data-status', 'ready');
-      b.innerHTML = '<span class="pu-ico" aria-hidden="true">' + meta.icon + '</span><span class="pu-name"></span>';
-      b.lastChild.textContent = puLabel(kind);
-      b.onclick = function () { tapPowerup(kind, canUse); };
-      bar.appendChild(b);
-    });
-
-    // Cancel button while targeting.
-    if (puTarget) {
-      const cb = document.createElement('button');
-      cb.type = 'button';
-      cb.className = 'pu-slot pu-cancel';
-      cb.setAttribute('aria-label', bi('إلغاء', 'Cancel'));
-      cb.innerHTML = '<span class="pu-ico" aria-hidden="true">×</span><span class="pu-name"></span>';
-      cb.lastChild.textContent = bi('إلغاء', 'Cancel');
-      cb.onclick = function () { resetPowerupTarget(); render(lastState); };
-      bar.appendChild(cb);
-
-      // Target chips: explicit, tappable targets so the user sees what to press.
-      const targets = powerupTargets(puTarget, g);
-      if (targets.length) {
-        const wrap = document.createElement('div');
-        wrap.className = 'pu-targets';
-        targets.forEach(function (t) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'pu-target-btn';
-          btn.textContent = t.label;
-          btn.onclick = function () { onBoardPick(t.color, t.piece); };
-          wrap.appendChild(btn);
-        });
-        bar.appendChild(wrap);
-      }
-    }
-
-    // Shielded pieces get a small mark so the effect is visible.
-    const shields = (g.shields && g.shields[myColor]) || {};
-    const frozen = (g.frozen && g.frozen[myColor]) || {};
-    const notes = [];
-    if (Object.keys(shields).length) notes.push(bi('درع على قطعة', 'Shield active'));
-    if (Object.keys(frozen).length) notes.push(bi('قطعة مجمّدة', 'A piece is frozen'));
-    if (notes.length) {
-      const s = document.createElement('span');
-      s.className = 'pu-note';
-      s.textContent = notes.join(' · ');
-      bar.appendChild(s);
-    }
-
-    // Dim the board while targeting an enemy piece.
-    const stage = document.querySelector('#screen-game .stage');
-    if (stage) stage.classList.toggle('pu-targeting', !!puTarget);
+    if(puTarget)aim(g,bar);
   }
 
   // wire Classic roll controls
@@ -753,11 +632,6 @@
 
   function render(st) {
     if (!st) return;
-    if (window.BattleFXController) {
-      const changed = !lastState || (lastState.version !== st.version) || (lastState.game && st.game && lastState.game.version !== st.game.version);
-      if (changed) window.BattleFXController.onState(lastState, st);
-      if (myColor) window.BattleFXController.setMyColor(myColor);
-    }
     if (!me) { show('game'); return; }
     if (!st.started) { show('lobby'); }
     else { show('game'); }
@@ -874,7 +748,7 @@
         turnColor);
       let msg = turnColor === myColor ? bi('دورك', 'Your turn') : bi('دور ', 'Turn: ') + turnName;
       if (g.turnPhase === 'roll') msg += bi(' — ارمِ النرد', ' — roll the dice');
-      else if (g.turnPhase === 'move') msg += bi(' — حرّك قطعة', ' — move a piece');
+      else if (g.turnPhase === 'move') msg += bi(' — حرّك قطعة', ' — move a piece')+' · '+g.dice;
       else if (g.dice != null) msg += ' — ' + g.dice;
       statusEl.textContent = msg;
     }
@@ -882,10 +756,10 @@
     updateBoard(st);
 
     const isMyTurn = (g.players[g.turnIndex] === myColor);
-    const canRoll = isMyTurn && g.turnPhase === 'roll' && !g.winner;
+    const canRoll = !pending && !puTarget && isMyTurn && g.turnPhase === 'roll' && !g.winner;
     if (diceBtn) { diceBtn.disabled = !canRoll; diceBtn.classList.toggle('mine', canRoll); }
     if (classicRoll) { classicRoll.disabled = !canRoll; classicRoll.classList.toggle('pulse', canRoll); }
-    if (!isMyTurn || g.turnPhase !== 'move') { if (puTarget) resetPowerupTarget(); }
+    if(g.winner&&statusEl)statusEl.textContent=bi('الفائز ','Winner ')+(playerOf(g.winner)?.name||g.winner);
   }
 
   const btnGExit = $('btn-g-exit'); if (btnGExit) btnGExit.onclick = () => { socket.emit('battle:leave-room', {}, (r) => { me = null; myColor = null; clearSession(); disposeBoard(); location.href = '/'; }); };
@@ -897,6 +771,53 @@
   window.addEventListener('load', applyI18n);
   setTimeout(applyI18n, 300);
   setTimeout(applyI18n, 1200);
+
+  const belt=$('pu-bar'),home=belt.parentNode;
+  function placeBelt(){
+    const dest=$('keep-scene')||home;
+    if(belt.parentNode!==dest)dest.appendChild(belt);
+  }
+  new MutationObserver(placeBelt).observe($('screen-game'),{childList:true});
+  const chat=document.createElement('dialog');chat.id='arena-chat';chat.dir='auto';
+  chat.innerHTML='<form method="dialog"><button aria-label="Close">×</button></form><div role="log"></div><div class="faces"></div><form class="write"><input dir="auto" maxlength="200" required><button>➤</button></form>';
+  document.body.appendChild(chat);
+  const feed=chat.querySelector('[role=log]'),input=chat.querySelector('input');
+  input.placeholder=bi('اكتب رسالة…','Message…');
+  function send(text){
+    emit('battle:chat',{text},r=>{if(r?.ok)input.value='';else toast(bi('تعذر الإرسال','Not sent'));});
+  }
+  chat.querySelector('.write').onsubmit=e=>{e.preventDefault();send(input.value);};
+  for(const face of ['👍','❤️','😂','🔥','😲','👏','🏆','😎']){
+    const btn=document.createElement('button');btn.textContent=face;btn.onclick=()=>{send(face);chat.close();};
+    chat.querySelector('.faces').appendChild(btn);
+  }
+  socket.on('battle:message',m=>{
+    const row=document.createElement('p');row.textContent=m.name+' · '+m.text;
+    feed.appendChild(row);if(feed.children.length>60)feed.firstChild.remove();
+    feed.scrollTop=feed.scrollHeight;
+    if(!chat.open)toast(row.textContent);
+  });
+  $('btn-g-chat').onclick=()=>{chat.showModal();input.focus();};
+  $('btn-emoji').onclick=()=>{chat.showModal();chat.querySelector('.faces button').focus();};
+  const guide=document.createElement('dialog');guide.id='arena-guide';
+  document.body.appendChild(guide);
+  $('btn-g-settings').onclick=()=>{
+    guide.replaceChildren();
+    const close=document.createElement('button');close.textContent='×';close.onclick=()=>guide.close();guide.appendChild(close);
+    const title=document.createElement('h3');title.textContent=bi('قدرات البتل','Battle powers');guide.append(title);
+    const intro=document.createElement('p');
+    intro.textContent=bi('مرّ على الصناديق لجمع القدرات. استخدم قدرة واحدة في دورك، واضغطها مرة أخرى لإلغاء الاختيار.','Cross chests to collect powers. Use one per turn. Tap the selected power again to cancel.');
+    guide.append(intro);
+    for(const [kind,desc] of Object.entries(help)){
+      const row=document.createElement('p'),name=document.createElement('b');
+      name.innerHTML=PU[kind].icon;name.append(' '+puLabel(kind));row.append(name,' · '+bi(...desc));guide.append(row);
+    }
+    guide.showModal();
+  };
+  document.addEventListener('pointerdown',()=>window.Sound?.unlock(),{once:true});
+  let sound=true;
+  $('btn-g-sound').onclick=()=>{sound=!sound;window.Sound?.setSfx(sound);toast(sound?'🔊':'🔇');};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&puTarget){resetPowerupTarget();render(lastState);}});
 
   // initial screen
   if (deepLinked) show('join'); else show('game');

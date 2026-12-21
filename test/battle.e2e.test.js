@@ -64,6 +64,17 @@ async function main() {
     assert(r3.clients[0].state.game.players.length === 3);
     console.log('ok  3-player room');
 
+    let message=null,leaked=false;
+    r2.clients[1].s.once('battle:message',m=>{message=m;});
+    r3.clients[0].s.once('battle:message',()=>{leaked=true;});
+    const sender=r2.clients[0].s;
+    assert((await req(sender,'battle:chat',{text:'<hi>سلام',name:'spoof'})).ok);
+    await sleep(60);
+    assert(message&&message.name==='H'&&message.text==='hiسلام'&&!leaked);
+    for(let i=0;i<4;i++)assert((await req(sender,'battle:chat',{text:'👍'})).ok);
+    assert.strictEqual((await req(sender,'battle:chat',{text:'again'})).error,'RATE');
+    console.log('ok  battle chat room isolation, sanitization and throttling');
+
     // --- reject 5th (full lobby, not started)
     const fullClients = [];
     for (let i = 0; i < 4; i++) { const c = new Client(URL); await c.ready(); fullClients.push(c); allClients.push(c); }

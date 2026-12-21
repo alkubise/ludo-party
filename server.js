@@ -855,7 +855,7 @@ function leaveBattleCurrent(socket) {
 function battlePublicState(r) {
   const players = r.colors.map(function (c) {
     const p = r.players[c];
-    return p ? { color: c, name: p.name, avatar: p.avatar, ready: p.ready, connected: p.connected } : null;
+    return p ? { color: c, name: p.name, avatar: p.avatar, skin: p.skin, ready: p.ready, connected: p.connected } : null;
   });
   return { code: r.code, mode: 'battle', players: players, started: r.started, host: r.host, game: r.game ? B.clone(r.game) : null, version: r.version };
 }
@@ -894,10 +894,12 @@ function runBotStep(r, color) {
       if (!g.turnActionUsed) {
         const pw = B.botChoosePowerup(g, color, diff);
         if (pw) {
-          try { B.usePowerup(g, color, pw.kind, pw, 'bot-pw-' + g.version); } catch (e) {}
-          broadcastBattle(r);
-          setTimeout(function () { runBotStep(r, color); }, 450);
-          return;
+          const used=B.usePowerup(g, color, pw.kind, pw, 'bot-pw-' + g.version);
+          if(used.ok){
+            broadcastBattle(r);
+            setTimeout(function () { runBotStep(r, color); }, 450);
+            return;
+          }
         }
       }
       const roll = crypto.randomInt(1, 7);
@@ -1497,6 +1499,20 @@ io.on('connection', (socket) => {
     if (B.currentColor(ctx.r.game) !== ctx.color) { if (cb) cb({ ok: false, error: 'NOT_YOUR_TURN' }); return null; }
     return ctx;
   }
+
+  socket.on('battle:chat', (d, cb) => {
+    cb=ack(cb);
+    const ctx=battleCtx(socket);
+    if(!ctx)return cb({ok:false,error:'NOT_IN_ROOM'});
+    const text=typeof d?.text==='string'?cleanChat(d.text):'';
+    if(!text)return cb({ok:false,error:'BAD_INPUT'});
+    const {p,r,color}=ctx, now=Date.now();
+    p.chatTimes=(p.chatTimes||[]).filter(t=>now-t<6000);
+    if(p.chatTimes.length>=5)return cb({ok:false,error:'RATE'});
+    p.chatTimes.push(now);
+    io.to('battle:'+r.code).emit('battle:message',{color,name:p.name,text});
+    cb({ok:true});
+  });
 
   socket.on('battle:roll-dice', (d, cb) => {
     cb = ack(cb);

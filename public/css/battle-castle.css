@@ -1,0 +1,46 @@
+.arena #pu-bar {
+  display:flex;position:fixed;bottom:2vh;left:50%;transform:translateX(-50%);
+  align-items:center;justify-content:center;z-index:55;gap:10px;direction:ltr;
+}
+.arena #keep-scene #pu-bar {position:absolute;top:68.4%;bottom:auto;transform:translate(-50%,-50%);gap:3cqw}
+.arena #keep-scene.keep-duel #pu-bar,.arena #pu-bar[hidden] {display:none}
+.arena #pu-bar button {
+  display:grid;place-items:center;border:2px solid #cc924e;border-radius:50%;padding:0;
+  color:#ffdc92;background:radial-gradient(circle at 40% 20%,#563e31,#1b161e 75%);
+  width:clamp(40px,10cqw,56px);aspect-ratio:1;font:bold 21px system-ui;cursor:pointer;
+  box-shadow:inset 0 0 0 2px #402517,0 3px 6px #000b;touch-action:manipulation;
+  -webkit-touch-callout:none;user-select:none;
+}
+.arena #pu-bar button:disabled {color:#aa865b;border-color:#805535;cursor:default}
+.arena #pu-bar button.rare {color:#91eaff}
+.arena #pu-bar button.epic {color:#ecbbff}
+.arena #pu-bar button.ready {border-color:#ffd87a;box-shadow:0 0 12px #ffad3b}
+.arena #pu-bar button[aria-pressed=true] {background:#65337f;border-color:white;transform:scale(1.1)}
+.arena #pu-bar .rematch {border-radius:25px;width:auto;aspect-ratio:auto;white-space:nowrap;font-size:16px;padding:8px 20px}
+.arena #keep-scene output {font-size:clamp(11px,3.1cqw,18px);white-space:nowrap}
+.arena #toasts {z-index:1500;pointer-events:none;overflow-wrap:anywhere}
+#arena-chat {
+  border:1px solid #c38b47;border-radius:22px;padding:14px;color:#fff0d4;background:#171925;
+  width:min(94vw,470px);margin:auto auto max(2vh,env(safe-area-inset-bottom));box-shadow:0 10px 32px #000a;
+}
+#arena-chat::backdrop {background:#08081688}
+#arena-chat button {background:transparent;color:#ffe2af;border:0;font-size:22px;min-width:36px;height:42px;cursor:pointer}
+#arena-chat [role=log] {height:26dvh;overflow:auto;overflow-wrap:anywhere;text-align:start}
+#arena-chat p {padding:6px 12px;border-radius:12px;background:#2c2937;margin:4px 0}
+#arena-chat .faces,#arena-chat .write {display:flex;justify-content:space-between;flex-wrap:wrap}
+#arena-chat input {flex:1;min-width:0;border:1px solid #8a694e;border-radius:18px;background:#10111d;padding:8px 14px;color:white;font-size:16px}
+@media(orientation:landscape){
+  .arena #pu-bar {left:10px;transform:none;flex-direction:column;bottom:12vh}
+}
+#arena-guide {width:min(94vw,420px);max-height:82dvh;overflow:auto;margin:auto;border:1px solid #bf9052;padding:20px;border-radius:20px;background:#181722;color:#fff1d7;font:15px/1.65 system-ui}
+#arena-guide::backdrop {background:#080912bb}
+#arena-guide p {margin:10px 0}
+#arena-guide b,#arena-guide h3 {color:#ffd684}
+#arena-guide svg {vertical-align:middle}
+#arena-guide button {float:inline-end;color:#ffe4bd;background:none;border:none;font-size:24px;cursor:pointer}
+body.arena #screen-game #board-frame:not(.gl-board) > svg#board {visibility:visible!important;opacity:1!important}
+body.arena #screen-game:not(.keep-live) #btn-g-chat,body.arena #screen-game:not(.keep-live) #btn-g-settings {display:inline-flex!important}
+@media(orientation:portrait){
+  body.arena #screen-game:not(.keep-live) #pu-bar {bottom:calc(76px + env(safe-area-inset-bottom));max-width:98vw;flex-wrap:wrap}
+  body.arena #screen-game:not(.keep-live) #pu-bar button {width:36px;font-size:13px}
+}

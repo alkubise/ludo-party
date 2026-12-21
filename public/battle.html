@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ludo Party">
-<title>Ludo Party â€” Battle Arena</title>
-<meta name="description" content="Ù„ÙˆØ¯Ùˆ Ø¨Ø§Ø±ØªÙŠ â€” Ø§Ù„Ø¹Ø¨ Ù„ÙˆØ¯Ùˆ Ø£ÙˆÙ†Ù„Ø§ÙŠÙ† Ù…Ø¹ Ø£ØµØ¯Ù‚Ø§Ø¦Ùƒ: ØºØ±Ù Ø®Ø§ØµØ©ØŒ Ø±ÙˆØ¨ÙˆØªØ§ØªØŒ Ø¯Ø±Ø¯Ø´Ø© ÙˆØªØ®ØµÙŠØµ Ø§Ù„Ù‚Ø·Ø¹ ÙˆØ§Ù„Ù„ÙˆØ­Ø©. Ø§Ø¨Ø¯Ø£ Ù…Ù† Ù‡Ø§ØªÙÙƒ Ø®Ù„Ø§Ù„ Ø«ÙˆØ§Ù†Ù.">
+<title>Ludo Party — Battle Arena</title>
+<meta name="description" content="لودو بارتي — العب لودو أونلاين مع أصدقائك: غرف خاصة، روبوتات، دردشة وتخصيص القطع واللوحة. ابدأ من هاتفك خلال ثوانٍ.">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/icons/app-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,43 +19,40 @@
 <!-- One board module, one URL. The pawn-only WebGL layer (pawns3d.js) is not
      preloaded: the 3D table draws its own knights, so that layer loads only for
      the no-WebGL fallback. -->
-<link rel="modulepreload" href="/js/board3d-battle.js?v=8.14.96">
+<link rel="modulepreload" href="/js/battle-castle.js?v=8.14.97">
 <link rel="modulepreload" href="/vendor/three.module.js">
 
-<link rel="stylesheet" href="/css/style.css?v=8.14.02">
-<link rel="stylesheet" href="/css/tokens.css?v=8.14.02">
-<link rel="stylesheet" href="/css/ui.css?v=8.14.02">
-<link rel="stylesheet" href="/css/boot.css?v=8.14.37">
-<link rel="stylesheet" href="/css/menu.css?v=8.14.02">
-<link rel="stylesheet" href="/css/screens.css?v=8.14.02">
+<link rel="stylesheet" href="/css/style.css?v=8.14.97">
+<link rel="stylesheet" href="/css/tokens.css?v=8.14.97">
+<link rel="stylesheet" href="/css/ui.css?v=8.14.97">
+<link rel="stylesheet" href="/css/boot.css?v=8.14.97">
+<link rel="stylesheet" href="/css/menu.css?v=8.14.97">
+<link rel="stylesheet" href="/css/screens.css?v=8.14.97">
 <link rel="manifest" href="/battle.webmanifest">
-<meta name="ludo-version" content="8.14.02">
-<link rel="stylesheet" href="/css/party.css?v=8.14.02">
-<link rel="stylesheet" href="/css/reference.css?v=8.14.02">
-<link rel="stylesheet" href="/css/tournament.css?v=8.14.02">
-<link rel="stylesheet" href="/css/neon.css?v=8.14.02">
-<link rel="stylesheet" href="/css/lumen.css?v=8.14.02">
-<link rel="stylesheet" href="/css/royal.css?v=8.14.02">
-<link rel="stylesheet" href="/css/royal-aaa.css?v=8.14.02">
-  <link rel="stylesheet" href="/css/royal-aaa-game.css?v=8.14.02">
-  <link rel="stylesheet" href="/css/battle-powerups.css?v=8.14.02b54">
-  <link rel="stylesheet" href="/css/battle-ui-redesign.css?v=8.14.02b54">
-  <link rel="stylesheet" href="/css/battle-marble-screen.css?v=1">
+<meta name="ludo-version" content="8.14.97">
+<link rel="stylesheet" href="/css/party.css?v=8.14.97">
+<link rel="stylesheet" href="/css/reference.css?v=8.14.97">
+<link rel="stylesheet" href="/css/tournament.css?v=8.14.97">
+<link rel="stylesheet" href="/css/neon.css?v=8.14.97">
+<link rel="stylesheet" href="/css/lumen.css?v=8.14.97">
+<link rel="stylesheet" href="/css/royal.css?v=8.14.97">
+<link rel="stylesheet" href="/css/royal-aaa.css?v=8.14.97">
+  <link rel="stylesheet" href="/css/royal-aaa-game.css?v=8.14.97">
   <style>#screen-menu .menu-side,#screen-menu .menu-stats{display:none !important}</style>
-<link rel="stylesheet" href="/css/battle-board-responsive.css?v=4">
-<link rel="stylesheet" href="/css/aaa-metrics.css?v=8.14.56">
-  <link rel="stylesheet" href="/royal-ui/css/tokens.css?v=8.14.61">
-  <link rel="stylesheet" href="/royal-ui/css/materials.css?v=8.14.61">
-  <link rel="stylesheet" href="/royal-ui/css/components.css?v=8.14.61">
-  <link rel="stylesheet" href="/royal-ui/css/home.css?v=8.14.61">
-  <link rel="stylesheet" href="/royal-ui/css/game.css?v=8.14.61">
-  <link rel="stylesheet" href="/royal-ui/css/lobby.css?v=8.14.61">
-  <link rel="stylesheet" href="/royal-ui/css/responsive.css?v=8.14.61">
-  <link rel="stylesheet" href="/royal-ui/css/motion.css?v=8.14.61">
-  <link rel="stylesheet" href="/royal-ui/css/battle.css?v=8.14.61">
+<link rel="stylesheet" href="/css/aaa-metrics.css?v=8.14.97">
+  <link rel="stylesheet" href="/royal-ui/css/tokens.css?v=8.14.97">
+  <link rel="stylesheet" href="/royal-ui/css/materials.css?v=8.14.97">
+  <link rel="stylesheet" href="/royal-ui/css/components.css?v=8.14.97">
+  <link rel="stylesheet" href="/royal-ui/css/home.css?v=8.14.97">
+  <link rel="stylesheet" href="/royal-ui/css/game.css?v=8.14.97">
+  <link rel="stylesheet" href="/royal-ui/css/lobby.css?v=8.14.97">
+  <link rel="stylesheet" href="/royal-ui/css/responsive.css?v=8.14.97">
+  <link rel="stylesheet" href="/royal-ui/css/motion.css?v=8.14.97">
+<link rel="stylesheet" href="/css/citadel.css?v=8.14.97">
+<link rel="stylesheet" href="/css/battle-castle.css?v=8.14.97">
 </head>
-<body data-screen="game">
-<h1 class="sr-only">Ludo Party â€” Ù„ÙˆØ¯Ùˆ Ø¨Ø§Ø±ØªÙŠ</h1>
+<body data-screen="game" class="arena">
+<h1 class="sr-only">Ludo Party — لودو بارتي</h1>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -65,7 +62,7 @@
     <linearGradient id="bdEdge" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#d9a53c"/>
     </linearGradient>
-    <!-- Boot Â· four tokens on the loading table (one symbol, four colourways). -->
+    <!-- Boot · four tokens on the loading table (one symbol, four colourways). -->
     <symbol id="i-boot-token" viewBox="0 0 60 100">
       <ellipse cx="30" cy="93" rx="24" ry="6" fill="#2a0714" opacity=".55"/>
       <ellipse cx="30" cy="90" rx="22.5" ry="6.5" fill="var(--pt-d1)"/>
@@ -84,7 +81,7 @@
     <symbol id="i-boot-pawn-r" style="--pt-d1:#96081a;--pt-l1:#d02a37;--pt-m1:#e33b44;--pt-hi:#ff9a90;--pt-spec:#ffd8d0;--pt-shine:1"><use href="#i-boot-token"/></symbol>
     <symbol id="i-boot-pawn-y" style="--pt-d1:#b17900;--pt-l1:#f2b81e;--pt-m1:#ffd23f;--pt-hi:#fff1a6;--pt-spec:#fff6c8;--pt-shine:1"><use href="#i-boot-token"/></symbol>
     <symbol id="i-boot-pawn-g" style="--pt-d1:#08702b;--pt-l1:#25aa4d;--pt-m1:#31c25a;--pt-hi:#9ff2b4;--pt-spec:#dcffe6;--pt-shine:1"><use href="#i-boot-token"/></symbol>
-    <!-- Boot Â· laurel sprig (left; mirrored by CSS for the right). -->
+    <!-- Boot · laurel sprig (left; mirrored by CSS for the right). -->
     <symbol id="i-boot-laurel" viewBox="0 0 40 64">
       <path d="M20 62C10 54 5 42 7 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
       <g fill="#fff" stroke="#00000030" stroke-width="2">
@@ -163,7 +160,7 @@
     <div class="form-body">
       <div class="card">
         <div class="field"><label for="inp-code" data-i18n="roomCode"></label>
-          <input id="inp-code" class="code-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="â€¢â€¢â€¢â€¢â€¢"></div>
+          <input id="inp-code" class="code-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="•••••"></div>
         <div id="join-status" class="join-status" aria-live="polite"></div>
         <div class="profile">
           <button class="avatar-btn" data-avatar-open aria-label="Avatar"><span class="avatar big" data-avatar-view></span><span class="edit-dot"><img class="ic" src="/assets/icons/with/plus.svg" alt="" draggable="false"></span></button>
@@ -183,7 +180,7 @@
       <h2 data-i18n="lobbyTitle"></h2>
       <div class="bar-right">
         <button class="btn icon" id="btn-lobby-chat" aria-label="Chat" data-i18n-aria="chatTitle"><img class="ic" src="/assets/icons/with/speech_balloon.svg" alt="" draggable="false"><span class="chat-badge" hidden></span></button>
-        <button class="btn icon gift-button" id="btn-lobby-gift" aria-label="Ø§Ù„Ù‡Ø¯Ø§ÙŠØ§" data-i18n-aria="gifts" hidden><img class="ic" aria-hidden="true" src="/assets/icons/with/wrapped_gift.svg" alt="" draggable="false"></button>
+        <button class="btn icon gift-button" id="btn-lobby-gift" aria-label="الهدايا" data-i18n-aria="gifts" hidden><img class="ic" aria-hidden="true" src="/assets/icons/with/wrapped_gift.svg" alt="" draggable="false"></button>
         <button class="btn icon" id="btn-lobby-settings" aria-label="Settings" data-i18n-aria="settings"><img class="ic" src="/assets/icons/with/gear.svg" alt="" draggable="false"></button>
       </div>
     </header>
@@ -214,9 +211,9 @@
         <div class="card room-rules" id="room-rules">
           <div class="set-row"><span><img class="ic rules-ic" aria-hidden="true" src="/assets/icons/with/hourglass_not_done.svg" alt="" draggable="false"><span data-i18n="timerLabel"></span></span>
             <div class="seg small" id="seg-timer"><button data-t="0" data-i18n="timerOff"></button><button data-t="15">15</button><button data-t="30">30</button><button data-t="45">45</button></div></div>
-          <div class="set-row"><span><img class="ic rules-ic" aria-hidden="true" src="/assets/icons/with/gem_stone.svg" alt="" draggable="false"><span data-i18n="bonusCapture"></span></span><button class="switch" id="rs-cap" role="switch" aria-checked="true" data-i18n-aria="bonusCapture" aria-label="Ø¯ÙˆØ± Ø¥Ø¶Ø§ÙÙŠ Ø¹Ù†Ø¯ Ø§Ù„Ø£Ø³Ø±"><i></i></button></div>
-          <div class="set-row"><span><img class="ic rules-ic" aria-hidden="true" src="/assets/icons/with/house.svg" alt="" draggable="false"><span data-i18n="bonusHome"></span></span><button class="switch" id="rs-home" role="switch" aria-checked="true" data-i18n-aria="bonusHome" aria-label="Ø¯ÙˆØ± Ø¥Ø¶Ø§ÙÙŠ Ø¹Ù†Ø¯ Ø§Ù„ÙˆØµÙˆÙ„ Ù„Ù„Ù…Ø±ÙƒØ²"><i></i></button></div>
-          <div class="set-row"><span><img class="ic rules-ic" aria-hidden="true" src="/assets/icons/with/speech_balloon.svg" alt="" draggable="false"><span data-i18n="chatSwitch"></span></span><button class="switch" id="rs-chat" role="switch" aria-checked="true" data-i18n-aria="chatSwitch" aria-label="Ø§Ù„Ø¯Ø±Ø¯Ø´Ø© ÙÙŠ Ø§Ù„ØºØ±ÙØ©"><i></i></button></div>
+          <div class="set-row"><span><img class="ic rules-ic" aria-hidden="true" src="/assets/icons/with/gem_stone.svg" alt="" draggable="false"><span data-i18n="bonusCapture"></span></span><button class="switch" id="rs-cap" role="switch" aria-checked="true" data-i18n-aria="bonusCapture" aria-label="دور إضافي عند الأسر"><i></i></button></div>
+          <div class="set-row"><span><img class="ic rules-ic" aria-hidden="true" src="/assets/icons/with/house.svg" alt="" draggable="false"><span data-i18n="bonusHome"></span></span><button class="switch" id="rs-home" role="switch" aria-checked="true" data-i18n-aria="bonusHome" aria-label="دور إضافي عند الوصول للمركز"><i></i></button></div>
+          <div class="set-row"><span><img class="ic rules-ic" aria-hidden="true" src="/assets/icons/with/speech_balloon.svg" alt="" draggable="false"><span data-i18n="chatSwitch"></span></span><button class="switch" id="rs-chat" role="switch" aria-checked="true" data-i18n-aria="chatSwitch" aria-label="الدردشة في الغرفة"><i></i></button></div>
           <div class="set-row"><span><img class="ic rules-ic" aria-hidden="true" src="/assets/icons/with/bust_in_silhouette.svg" alt="" draggable="false"><span data-i18n="botLevel"></span></span>
             <div class="seg small" id="seg-bot"><button type="button" data-l="easy" data-i18n="bot.easy"></button><button type="button" data-l="normal" data-i18n="bot.normal"></button><button type="button" data-l="hard" data-i18n="bot.hard"></button></div></div>
         </div>
@@ -248,11 +245,11 @@
     <header class="bar game-bar">
       <div class="game-logo" aria-hidden="true">
         <span class="gl-die"><svg viewBox="0 0 72 72"><rect x="4" y="4" width="64" height="64" rx="16" fill="url(#bdEdge)"/><rect x="9" y="9" width="54" height="54" rx="12" fill="url(#bdFace)"/><g fill="#241c63"><circle cx="25" cy="25" r="5"/><circle cx="47" cy="25" r="5"/><circle cx="36" cy="36" r="5"/><circle cx="25" cy="47" r="5"/><circle cx="47" cy="47" r="5"/></g></svg></span>
-        <span class="gl-word"><b>Ù„ÙˆØ¯Ùˆ Ø¨Ø§Ø±ØªÙŠ</b><i>Ludo Party</i></span>
+        <span class="gl-word"><b>لودو بارتي</b><i>Ludo Party</i></span>
       </div>
       <div class="game-info">
         <button class="code-pill" id="g-code">
-          <img class="ic" aria-hidden="true" src="/assets/icons/with/clipboard.svg" alt="" draggable="false"><span class="gc-label" data-i18n="roomWord"></span><span id="g-code-text"></span><span class="sr-only" data-i18n="copy">Ù†Ø³Ø®</span>
+          <img class="ic" aria-hidden="true" src="/assets/icons/with/clipboard.svg" alt="" draggable="false"><span class="gc-label" data-i18n="roomWord"></span><span id="g-code-text"></span><span class="sr-only" data-i18n="copy">نسخ</span>
         </button>
         <span class="gp-count"><img class="ic" aria-hidden="true" src="/assets/icons/with/busts_in_silhouette.svg" alt="" draggable="false"><b id="g-count">0/4</b><span data-i18n="playersLabel"></span></span>
         <span class="tag echo-tag room-title" id="g-room-title" hidden></span>
@@ -273,21 +270,21 @@
       </div>
       <div class="board-wrap">
         <span class="table-rail" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#i-crest"/></svg></span>
-        <div class="board-frame" id="board-frame"><svg id="board" viewBox="0 0 150 150" role="group" tabindex="0" data-i18n-aria="boardLabel" aria-label="Ù„ÙˆØ­Ø© Ø§Ù„Ù„Ø¹Ø¨"></svg></div>
+        <div class="board-frame" id="board-frame"><svg id="board" viewBox="0 0 150 150" role="group" tabindex="0" data-i18n-aria="boardLabel" aria-label="لوحة اللعب"></svg></div>
       </div>
-      <div id="pu-bar" class="pu-bar" role="group" aria-label="Power-ups" hidden>
+      <div id="pu-bar" class="battle-belt" role="group" aria-label="Power-ups" hidden>
       </div>
     <div class="dock">
           <div class="dock-side">
-          <button class="dock-labelled" id="btn-surrender" style="display:none !important" type="button" data-i18n-aria="surrender" aria-label="Ø§Ø³ØªØ³Ù„Ø§Ù…"><img class="ic" aria-hidden="true" src="/assets/icons/with/door.svg" alt="" draggable="false"><b data-i18n="surrender">Ø§Ø³ØªØ³Ù„Ø§Ù…</b></button>
-          <button class="n-icon" id="btn-g-rewards" style="display:none !important" type="button" data-i18n-aria="rewards" aria-label="Ø§Ù„Ù…ÙƒØ§ÙØ¢Øª"><img class="ic" aria-hidden="true" src="/assets/icons/with/wrapped_gift.svg" alt="" draggable="false"></button>
-          <button class="n-icon" id="btn-g-skins" style="display:none !important" type="button" data-i18n-aria="pawnsLabel" aria-label="Ø§Ù„Ø³ÙƒÙ†Ø§Øª" hidden><img class="ic" aria-hidden="true" src="/assets/icons/with/gem_stone.svg" alt="" draggable="false"></button>
-          <button class="n-icon" id="btn-g-themes" style="display:none !important" type="button" data-i18n-aria="themesLabel" aria-label="Ø§Ù„Ø«ÙŠÙ…Ø§Øª"><img class="ic" aria-hidden="true" src="/assets/icons/with/sparkles.svg" alt="" draggable="false"></button>
-          <button class="n-icon gift-button" id="btn-gift" style="display:none !important" type="button" data-i18n-aria="gifts" aria-label="Ø§Ù„Ù‡Ø¯Ø§ÙŠØ§" hidden><img class="ic" aria-hidden="true" src="/assets/icons/with/wrapped_gift.svg" alt="" draggable="false"></button>
+          <button class="dock-labelled" id="btn-surrender" style="display:none !important" type="button" data-i18n-aria="surrender" aria-label="استسلام"><img class="ic" aria-hidden="true" src="/assets/icons/with/door.svg" alt="" draggable="false"><b data-i18n="surrender">استسلام</b></button>
+          <button class="n-icon" id="btn-g-rewards" hidden style="display:none !important" type="button" data-i18n-aria="rewards" aria-label="المكافآت"><img class="ic" aria-hidden="true" src="/assets/icons/with/wrapped_gift.svg" alt="" draggable="false"></button>
+          <button class="n-icon" id="btn-g-skins" style="display:none !important" type="button" data-i18n-aria="pawnsLabel" aria-label="السكنات" hidden><img class="ic" aria-hidden="true" src="/assets/icons/with/gem_stone.svg" alt="" draggable="false"></button>
+          <button class="n-icon" id="btn-g-themes" hidden style="display:none !important" type="button" data-i18n-aria="themesLabel" aria-label="الثيمات"><img class="ic" aria-hidden="true" src="/assets/icons/with/sparkles.svg" alt="" draggable="false"></button>
+          <button class="n-icon gift-button" id="btn-gift" style="display:none !important" type="button" data-i18n-aria="gifts" aria-label="الهدايا" hidden><img class="ic" aria-hidden="true" src="/assets/icons/with/wrapped_gift.svg" alt="" draggable="false"></button>
         </div>
         <div class="dock-mid">
           <span class="dice-well" aria-hidden="true"></span>
-          <button class="dice" id="dice" style="display:none !important" type="button" data-i18n-aria="diceLabel" aria-label="Ø§Ù„Ù†Ø±Ø¯"><div class="tilt"><div class="cube" id="cube"></div></div></button>
+          <button class="dice" id="dice" style="display:none !important" type="button" data-i18n-aria="diceLabel" aria-label="النرد"><div class="tilt"><div class="cube" id="cube"></div></div></button>
           <span class="sr-only" id="dice-announce" aria-live="polite" aria-atomic="true"></span>
           <span class="sr-only" id="board-alt" aria-live="polite" aria-atomic="true"></span>
           <div class="dock-col">
@@ -296,8 +293,8 @@
           </div>
         </div>
         <div class="dock-side">
-          <button class="dock-labelled" id="btn-chat-g" style="display:none !important" type="button" data-i18n-aria="chatTab" aria-label="Ø§Ù„Ø¯Ø±Ø¯Ø´Ø©"><img class="ic" aria-hidden="true" src="/assets/icons/with/speech_balloon.svg" alt="" draggable="false"><b data-i18n="chatTab">Ø§Ù„Ø¯Ø±Ø¯Ø´Ø©</b><span class="chat-badge" hidden></span></button>
-          <button class="dock-labelled" id="btn-emoji" style="display:none !important" type="button" data-i18n-aria="emojiTab" aria-label="Ø§Ù„ÙˆØ¬ÙˆÙ‡"><img class="ic" aria-hidden="true" src="/assets/icons/with/grinning_face.svg" alt="" draggable="false"><b data-i18n="emojiTab">Ø§Ù„ÙˆØ¬ÙˆÙ‡</b><span class="chat-badge" hidden></span></button>
+          <button class="dock-labelled" id="btn-chat-g" style="display:none !important" type="button" data-i18n-aria="chatTab" aria-label="الدردشة"><img class="ic" aria-hidden="true" src="/assets/icons/with/speech_balloon.svg" alt="" draggable="false"><b data-i18n="chatTab">الدردشة</b><span class="chat-badge" hidden></span></button>
+          <button class="dock-labelled" id="btn-emoji" style="display:none !important" type="button" data-i18n-aria="emojiTab" aria-label="الوجوه"><img class="ic" aria-hidden="true" src="/assets/icons/with/grinning_face.svg" alt="" draggable="false"><b data-i18n="emojiTab">الوجوه</b><span class="chat-badge" hidden></span></button>
         </div>
         <div class="emoji-panel" id="emoji-panel" hidden></div>
       </div>
@@ -317,7 +314,7 @@
       <div class="chat-sheet-tabs">
         <button class="chat-sheet-tab active" data-tab="chat" type="button" data-i18n="chatTab"></button>
         <button class="chat-sheet-tab" data-tab="emoji" type="button" data-i18n="emojiTab"></button>
-        <button class="chat-sheet-close" id="btn-chat-sheet-close" type="button" data-i18n-aria="close" aria-label="Ø¥ØºÙ„Ø§Ù‚"><img class="ic" src="/assets/icons/with/cross_mark.svg" alt="" draggable="false"></button>
+        <button class="chat-sheet-close" id="btn-chat-sheet-close" type="button" data-i18n-aria="close" aria-label="إغلاق"><img class="ic" src="/assets/icons/with/cross_mark.svg" alt="" draggable="false"></button>
       </div>
     </div>
     <div class="chat-sheet-content">
@@ -327,7 +324,7 @@
         <div class="chat-off" id="chat-sheet-off" hidden data-i18n="chatOff"></div>
         <div class="chat-to" id="chat-sheet-to"></div>
         <div class="chat-emoji" id="chat-sheet-emoji" hidden></div>
-        <div class="chat-row"><button class="btn secondary icon" id="btn-chat-sheet-emoji" aria-label="Emoji" data-i18n-aria="emojiLabel"><img class="ic" src="/assets/icons/with/grinning_face.svg" alt="" draggable="false"></button><input id="chat-sheet-input" maxlength="200" autocomplete="off" dir="auto" enterkeyhint="send" data-i18n-ph="chatPh" data-i18n-aria="chatPh" aria-label="Ø§ÙƒØªØ¨ Ø±Ø³Ø§Ù„Ø©â€¦"><button class="btn primary icon" id="btn-chat-sheet-send" aria-label="Send" data-i18n-aria="chatSend"><img class="ic" src="/assets/icons/with/right_arrow.svg" alt="" draggable="false"></button></div>
+        <div class="chat-row"><button class="btn secondary icon" id="btn-chat-sheet-emoji" aria-label="Emoji" data-i18n-aria="emojiLabel"><img class="ic" src="/assets/icons/with/grinning_face.svg" alt="" draggable="false"></button><input id="chat-sheet-input" maxlength="200" autocomplete="off" dir="auto" enterkeyhint="send" data-i18n-ph="chatPh" data-i18n-aria="chatPh" aria-label="اكتب رسالة…"><button class="btn primary icon" id="btn-chat-sheet-send" aria-label="Send" data-i18n-aria="chatSend"><img class="ic" src="/assets/icons/with/right_arrow.svg" alt="" draggable="false"></button></div>
       </div>
       <div class="chat-sheet-panel" id="chat-sheet-emoji-panel" hidden></div>
     </div>
@@ -337,12 +334,12 @@
   <div id="scene-fade" aria-hidden="true"></div>
   <div id="toasts" aria-live="polite"></div>
   <div id="net-banner" hidden><img class="ic" src="/assets/icons/with/warning.svg" alt="" draggable="false"><span id="net-text"></span></div>
-  <div id="loader" hidden role="status" aria-live="polite" aria-label="Ø¬Ø§Ø±Ù Ø§Ù„ØªØ­Ù…ÙŠÙ„" data-i18n-aria="loadingFiles"><div class="spinner" aria-hidden="true"></div><span class="sr-only" data-i18n="loadingFiles">Ø¬Ø§Ø±Ù ØªØ­Ù…ÙŠÙ„ Ø§Ù„Ù…Ù„ÙØ§Øªâ€¦</span></div>
+  <div id="loader" hidden role="status" aria-live="polite" aria-label="جارٍ التحميل" data-i18n-aria="loadingFiles"><div class="spinner" aria-hidden="true"></div><span class="sr-only" data-i18n="loadingFiles">جارٍ تحميل الملفات…</span></div>
 
   <!-- MODALS -->
   <div class="modal" id="modal-rewards" hidden><div class="sheet rewards-sheet">
-    <h3 data-i18n="rewards">Ø§Ù„Ù…ÙƒØ§ÙØ¢Øª</h3>
-    <p class="muted small center" data-i18n="rewardsSub">ØªÙØ­Ø³Ø¨ Ø¥Ù†Ø¬Ø§Ø²Ø§ØªÙƒ Ù…Ù† Ù…Ø¨Ø§Ø±ÙŠØ§ØªÙƒ Ø¹Ù„Ù‰ Ù‡Ø°Ø§ Ø§Ù„Ø¬Ù‡Ø§Ø².</p>
+    <h3 data-i18n="rewards">المكافآت</h3>
+    <p class="muted small center" data-i18n="rewardsSub">تُحسب إنجازاتك من مبارياتك على هذا الجهاز.</p>
     <h4 class="rew-sub" data-i18n="questsTitle"></h4>
     <div class="rew-grid" id="quest-grid"></div>
     <h4 class="rew-sub" data-i18n="achievementsTitle"></h4>
@@ -360,7 +357,7 @@
     <div class="chat-off" id="chat-off" hidden data-i18n="chatOff"></div>
     <div class="chat-to" id="chat-to"></div>
     <div class="chat-emoji" id="chat-emoji" hidden></div>
-    <div class="chat-row"><button class="btn secondary icon" id="btn-chat-emoji" aria-label="Emoji" data-i18n-aria="emojiLabel"><img class="ic" src="/assets/icons/with/grinning_face.svg" alt="" draggable="false"></button><input id="chat-input" maxlength="200" autocomplete="off" dir="auto" enterkeyhint="send" data-i18n-ph="chatPh" data-i18n-aria="chatPh" aria-label="Ø§ÙƒØªØ¨ Ø±Ø³Ø§Ù„Ø©â€¦"><button class="btn primary icon" id="btn-chat-send" aria-label="Send" data-i18n-aria="chatSend"><img class="ic" src="/assets/icons/with/right_arrow.svg" alt="" draggable="false"></button></div>
+    <div class="chat-row"><button class="btn secondary icon" id="btn-chat-emoji" aria-label="Emoji" data-i18n-aria="emojiLabel"><img class="ic" src="/assets/icons/with/grinning_face.svg" alt="" draggable="false"></button><input id="chat-input" maxlength="200" autocomplete="off" dir="auto" enterkeyhint="send" data-i18n-ph="chatPh" data-i18n-aria="chatPh" aria-label="اكتب رسالة…"><button class="btn primary icon" id="btn-chat-send" aria-label="Send" data-i18n-aria="chatSend"><img class="ic" src="/assets/icons/with/right_arrow.svg" alt="" draggable="false"></button></div>
   </div></div>
 
   <div class="modal" id="modal-avatar" hidden><div class="sheet">
@@ -377,13 +374,13 @@
   <div class="modal" id="modal-settings" hidden><div class="sheet">
     <h3 data-i18n="settingsTitle"></h3>
     <div class="set-row"><span data-i18n="language"></span>
-      <div class="seg"><button id="lang-ar" data-lang="ar">Ø§Ù„Ø¹Ø±Ø¨ÙŠØ©</button><button id="lang-en" data-lang="en">English</button></div></div>
-    <div class="set-row"><span><img class="ic" aria-hidden="true" src="/assets/icons/with/speaker_high_volume.svg" alt="" draggable="false"> <b data-i18n="sfx"></b></span><button class="switch" id="tg-sfx" role="switch" aria-checked="true" data-i18n-aria="sfx" aria-label="Ø§Ù„Ù…Ø¤Ø«Ø±Ø§Øª Ø§Ù„ØµÙˆØªÙŠØ©"><i></i></button></div>
-    <div class="set-row"><span><img class="ic" aria-hidden="true" src="/assets/icons/with/musical_notes.svg" alt="" draggable="false"> <b data-i18n="music"></b></span><button class="switch" id="tg-music" role="switch" aria-checked="false" data-i18n-aria="music" aria-label="Ø§Ù„Ù…ÙˆØ³ÙŠÙ‚Ù‰"><i></i></button></div>
-    <div class="set-row"><span><b data-i18n="autoMove"></b></span><button class="switch" id="tg-auto" role="switch" aria-checked="true" data-i18n-aria="autoMove" aria-label="ØªØ­Ø±ÙŠÙƒ ØªÙ„Ù‚Ø§Ø¦ÙŠ Ø¹Ù†Ø¯ ÙˆØ¬ÙˆØ¯ Ø®ÙŠØ§Ø± ÙˆØ§Ø­Ø¯"><i></i></button></div>
-    <div class="set-row"><span><b data-i18n="chatFeedToggle"></b></span><button class="switch" id="tg-feed" role="switch" aria-checked="true" data-i18n-aria="chatFeedToggle" aria-label="Ø¥Ø¸Ù‡Ø§Ø± Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ Ø¹Ù„Ù‰ Ø§Ù„Ø´Ø§Ø´Ø© Ø£Ø«Ù†Ø§Ø¡ Ø§Ù„Ù„Ø¹Ø¨"><i></i></button></div>
-    <div class="set-row"><span><b data-i18n="rotateBoard"></b></span><button class="switch" id="tg-rot" role="switch" aria-checked="true" data-i18n-aria="rotateBoard" aria-label="ØªØ¯ÙˆÙŠØ± Ø§Ù„Ù„ÙˆØ­Ø© Ù„ÙŠÙƒÙˆÙ† Ù„ÙˆÙ†Ùƒ Ø£Ø³ÙÙ„ Ø§Ù„ÙŠØ³Ø§Ø±"><i></i></button></div>
-    <div class="set-row"><span><img class="ic" aria-hidden="true" src="/assets/icons/with/crown.svg" alt="" draggable="false"> <b data-i18n="devProfile"></b></span><button class="switch" id="tg-dev" role="switch" aria-checked="false" data-i18n-aria="devProfile" aria-label="Ø­Ø³Ø§Ø¨ Ø§Ù„Ù…Ø·ÙˆÙ‘Ø±"><i></i></button></div>
+      <div class="seg"><button id="lang-ar" data-lang="ar">العربية</button><button id="lang-en" data-lang="en">English</button></div></div>
+    <div class="set-row"><span><img class="ic" aria-hidden="true" src="/assets/icons/with/speaker_high_volume.svg" alt="" draggable="false"> <b data-i18n="sfx"></b></span><button class="switch" id="tg-sfx" role="switch" aria-checked="true" data-i18n-aria="sfx" aria-label="المؤثرات الصوتية"><i></i></button></div>
+    <div class="set-row"><span><img class="ic" aria-hidden="true" src="/assets/icons/with/musical_notes.svg" alt="" draggable="false"> <b data-i18n="music"></b></span><button class="switch" id="tg-music" role="switch" aria-checked="false" data-i18n-aria="music" aria-label="الموسيقى"><i></i></button></div>
+    <div class="set-row"><span><b data-i18n="autoMove"></b></span><button class="switch" id="tg-auto" role="switch" aria-checked="true" data-i18n-aria="autoMove" aria-label="تحريك تلقائي عند وجود خيار واحد"><i></i></button></div>
+    <div class="set-row"><span><b data-i18n="chatFeedToggle"></b></span><button class="switch" id="tg-feed" role="switch" aria-checked="true" data-i18n-aria="chatFeedToggle" aria-label="إظهار الرسائل على الشاشة أثناء اللعب"><i></i></button></div>
+    <div class="set-row"><span><b data-i18n="rotateBoard"></b></span><button class="switch" id="tg-rot" role="switch" aria-checked="true" data-i18n-aria="rotateBoard" aria-label="تدوير اللوحة ليكون لونك أسفل اليسار"><i></i></button></div>
+    <div class="set-row"><span><img class="ic" aria-hidden="true" src="/assets/icons/with/crown.svg" alt="" draggable="false"> <b data-i18n="devProfile"></b></span><button class="switch" id="tg-dev" role="switch" aria-checked="false" data-i18n-aria="devProfile" aria-label="حساب المطوّر"><i></i></button></div>
     <div class="data-zone">
       <div class="muted small" data-i18n="dataHint"></div>
       <div class="row2">
@@ -454,7 +451,7 @@
       <div class="avatar xl" id="res-avatar"></div>
       <span class="res-place" id="res-place">1</span>
     </div>
-    <span class="res-outcome" id="res-outcome" hidden>ÙÙˆØ²</span>
+    <span class="res-outcome" id="res-outcome" hidden>فوز</span>
     <h3 id="res-title"></h3><p class="muted center" id="res-sub"></p>
     <p class="res-line" id="res-line" hidden><b id="res-line-name"></b><span id="res-line-text"></span></p>
     <div class="res-summary" id="res-summary" hidden></div>
@@ -468,9 +465,9 @@
     <p class="muted center" id="recap-sub"></p>
     <div class="recap-board"><svg id="recap-board" viewBox="0 0 150 150" aria-hidden="true"></svg></div>
     <div class="recap-controls">
-      <button class="btn secondary sm" id="recap-prev" type="button" data-i18n-aria="prev" aria-label="Ø§Ù„Ø³Ø§Ø¨Ù‚">â€¹</button>
+      <button class="btn secondary sm" id="recap-prev" type="button" data-i18n-aria="prev" aria-label="السابق">‹</button>
       <button class="btn primary sm" id="recap-play" type="button" data-i18n="echoPlay"></button>
-      <button class="btn secondary sm" id="recap-next" type="button" data-i18n-aria="next" aria-label="Ø§Ù„ØªØ§Ù„ÙŠ">â€º</button>
+      <button class="btn secondary sm" id="recap-next" type="button" data-i18n-aria="next" aria-label="التالي">›</button>
       <span class="recap-count" id="recap-count"></span>
     </div>
     <div class="recap-story" id="recap-story"></div>
@@ -494,35 +491,30 @@
 
 <div id="ba-bot-modal" class="ba-modal-backdrop" style="position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9999;">
   <div class="ba-modal" style="background:#2a0f14;border:1px solid #c9a227;border-radius:12px;padding:16px;min-width:280px;">
-    <h2>Ø§Ù„Ø¹Ø¨ Ø¶Ø¯ Ø§Ù„Ø¨ÙˆØª</h2>
-    <div style="margin:8px 0;"><label>Ø¹Ø¯Ø¯ Ø§Ù„Ø¨ÙˆØªØ§Øª:</label>
+    <h2>العب ضد البوت</h2>
+    <div style="margin:8px 0;"><label>عدد البوتات:</label>
       <select id="ba-bot-count"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
-    <div style="margin:8px 0;"><label>Ø§Ù„ØµØ¹ÙˆØ¨Ø©:</label>
+    <div style="margin:8px 0;"><label>الصعوبة:</label>
       <select id="ba-bot-diff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></div>
     <div style="display:flex;gap:8px;margin-top:12px;">
-      <button id="ba-bot-start" class="btn primary sm">Ø§Ø¨Ø¯Ø£</button>
-      <button id="ba-bot-cancel" class="btn secondary sm">Ø¥Ù„ØºØ§Ø¡</button>
+      <button id="ba-bot-start" class="btn primary sm">ابدأ</button>
+      <button id="ba-bot-cancel" class="btn secondary sm">إلغاء</button>
     </div>
   </div>
 </div>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/shared/ludo.js?v=8.14.02"></script>
-<script src="/shared/battle.js?v=8.14.02"></script>
-<script src="/shared/catalog.js?v=8.14.02"></script>
-<script defer src="/js/i18n.js?v=8.14.02"></script>
-<script defer src="/js/sound.js?v=8.14.02"></script>
-<script defer src="/js/ui.js?v=8.14.66"></script>
-<script defer src="/js/palette.js?v=8.14.02"></script>
-<script defer src="/js/characters.js?v=8.14.02"></script>
-<script defer src="/js/board-adapter.js?v=8.14.02"></script>
-<script src="/js/battle-sfx.js?v=8.14.02b54"></script>
-<script src="/js/battle-announcer.js?v=8.14.02b54"></script>
-<script src="/js/battle-cine.js?v=8.14.02b54"></script>
-<script src="/js/battle-fx-controller.js?v=8.14.02b54"></script>
-<script defer src="/js/board-art-battle.js?v=8.14.02"></script>
-<script src="/royal-ui/core/royal-ui.js?v=8.14.61"></script>
-<script src="/royal-ui/core/royal-theme.js?v=8.14.61"></script>
-<script src="/royal-ui/core/royal-layout.js?v=8.14.61"></script>
+<script src="/shared/ludo.js?v=8.14.97"></script>
+<script src="/shared/battle.js?v=8.14.97"></script>
+<script src="/shared/catalog.js?v=8.14.97"></script>
+<script defer src="/js/i18n.js?v=8.14.97"></script>
+<script defer src="/js/sound.js?v=8.14.97"></script>
+<script defer src="/js/ui.js?v=8.14.97"></script>
+<script defer src="/js/palette.js?v=8.14.97"></script>
+<script defer src="/js/characters.js?v=8.14.97"></script>
+<script defer src="/js/board-adapter.js?v=8.14.97"></script>
+<script src="/royal-ui/core/royal-ui.js?v=8.14.97"></script>
+<script src="/royal-ui/core/royal-theme.js?v=8.14.97"></script>
+<script src="/royal-ui/core/royal-layout.js?v=8.14.97"></script>
 
-<script src="/js/battle-ui.js?v=8.14.96"></script>
+<script src="/js/battle-ui.js?v=8.14.97"></script>
 </body>

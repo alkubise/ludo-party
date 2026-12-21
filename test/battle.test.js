@@ -286,7 +286,11 @@ assert.strictEqual(g.players[g.turnIndex], 'green');
 r = B.rollDice(g, 'green', 3, 'fz3');
 assert.strictEqual(r.passed, true); // the frozen piece cannot move, so the turn passes
 assert.strictEqual(g.players[g.turnIndex], 'red');
-assert.deepStrictEqual(g.frozen.green, { 0: 1 });
+assert.deepStrictEqual(g.frozen.green, {});
+assert(g.thaw.green);
+g.inventory.red=['freeze'];
+g.lastPowerup.red=null;
+assert.strictEqual(B.usePowerup(g,'red','freeze',{targetColor:'green',targetPiece:0}).error,'IMMUNE');
 
 // ---- swap: each piece keeps the other's board cell ----
 g = B.newGame(2);
@@ -309,36 +313,54 @@ assert.strictEqual(r.ok, true);
 assert.notStrictEqual(g.pieces.red[0], 2);
 assert.strictEqual(g.turnActionUsed, true);
 
-// ---- steal ----
-g = B.newGame(2);
-g.inventory.red = ['steal'];
-g.pieces.red[0] = 0;
-g.pieces.green[0] = 2; // track index 2 for green? set track index 2
-let spos = (2 - L.START.green + 52) % 52;
-g.pieces.green[0] = spos;
-g.turnPhase = 'tactical';
-r = B.usePowerup(g, 'red', 'steal', { targetColor: 'green', targetPiece: 0 }, 'st1');
-assert.strictEqual(r.ok, true);
-assert.strictEqual(g.pieces.green[0], -1);
+// ---- steal transfers one power, without capturing a piece ----
+g=B.newGame(2);
+g.inventory.red=['steal','bomb','swap'];g.inventory.green=['shield'];
+g.pieces.red[0]=0;g.pieces.green[0]=41;
+r=B.usePowerup(g,'red','steal',{targetColor:'green',targetPiece:0},'s1');
+assert(r.ok);
+assert.deepStrictEqual(g.inventory.red,['bomb','swap','shield']);
+assert.deepStrictEqual(g.inventory.green,[]);
+assert.strictEqual(g.pieces.green[0],41);
 
-// ---- magnet: only inside the range ahead of my piece ----
-g = B.newGame(2);
-g.inventory.red = ['magnet'];
-g.pieces.green[1] = 9;
-g.pieces.red[0] = 18; // four cells behind green on the track
-g.turnPhase = 'tactical';
-r = B.usePowerup(g, 'red', 'magnet', { targetColor: 'green', targetPiece: 1 }, 'mg1');
-assert.strictEqual(r.ok, true);
-assert.strictEqual(g.pieces.green[1], 9 - B.MAGNET_PULL);
-// far away target is refused
-g = B.newGame(2);
-g.inventory.red = ['magnet'];
-g.pieces.green[1] = 30;
-g.pieces.red[0] = 0;
-g.turnPhase = 'tactical';
-r = B.usePowerup(g, 'red', 'magnet', { targetColor: 'green', targetPiece: 1 }, 'mg2');
-assert.strictEqual(r.ok, false);
-assert.strictEqual(r.error, 'OUT_OF_RANGE');
+// ---- magnet pulls a chest, never a pawn ----
+g=B.newGame(2);g.pieces.red[0]=0;g.inventory.red=['magnet'];
+assert.strictEqual(B.usePowerup(g,'red','magnet',{piece:0,node:18}).error,'OUT_OF_RANGE');
+assert(B.usePowerup(g,'red','magnet',{piece:0,node:5}).ok);
+assert.strictEqual(g.powerCells[5].available,false);
+assert.deepStrictEqual(g.inventory.red,['shield']);
+
+// ---- crossing a tile, full inventory and respawn ----
+for(const full of [false,true]){
+  g=B.newGame(2);g.pieces.red[0]=3;
+  if(full)g.inventory.red=['bomb','swap','freeze'];
+  B.rollDice(g,'red',4);r=B.movePiece(g,'red',0);
+  assert.strictEqual(g.powerCells[5].available,full);
+  assert.strictEqual(r.picked,full?null:'shield');
+}
+
+// ---- bomb, shield, lightning, protected cells, legal choices ----
+for(const defended of [true,false]){
+  g=B.newGame(2);g.pieces.red[0]=1;g.inventory.red=['bomb'];
+  g.pieces.green[0]=40;
+  assert(!B.usePowerup(g,'red','bomb',{piece:0,node:0}).ok);
+  assert(B.usePowerup(g,'red','bomb',{piece:0,node:3}).ok);
+  B.advanceTurn(g);
+  if(defended)g.shields.green[0]=true;
+  B.rollDice(g,'green',2);r=B.movePiece(g,'green',0);
+  assert.strictEqual(r.bomb,!defended);assert.strictEqual(r.bombBlocked,defended);
+  assert.strictEqual(g.bombs.length,0);
+}
+for(const kind of B.POWER_KINDS){
+  g=B.newGame(2);g.pieces.red[0]=3;g.pieces.green[0]=43;
+  g.inventory.red=[kind];g.inventory.green=['bomb'];g.shields.green[0]=true;
+  const before=B.clone(g), choices=B.powerChoices(g,'red',kind);
+  assert.deepStrictEqual(g,before);
+  assert(choices.length,kind);
+  for(const choice of choices)assert(B.usePowerup(B.clone(g),'red',kind,choice).ok);
+  assert(B.usePowerup(g,'red',kind,choices[0]).ok);
+  if(kind==='lightning')assert(!g.shields.green[0]);
+}
 
 // ---- one power-up per turn ----
 g = B.newGame(2);
