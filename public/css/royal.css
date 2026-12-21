@@ -396,6 +396,8 @@ body {
 #screen-game .dock-labelled:hover b { color: var(--r-gold-l) !important; }
 #screen-game .dock-side .n-icon:active,
 #screen-game .dock-labelled:active { transform: translateY(1px); }
+/* chat open button becomes a rectangle */
+#btn-chat-g, #btn-g-chat { border-radius: 0 !important; }
 
 /* surrender keeps the alarm colour, quietly */
 #screen-game #btn-surrender {
@@ -526,9 +528,15 @@ body {
 .chat-sheet {
   background: var(--r-surface) !important;
   border: 1px solid var(--r-hair-2) !important;
-  border-radius: 22px 22px 0 0 !important;
+  border-radius: 0 !important;
   color: var(--r-ivory) !important;
   box-shadow: 0 -20px 46px rgba(0, 0, 0, .6) !important;
+}
+/* chat panel becomes a rectangle and half-transparent once opened */
+#chat-sheet-mobile.open,
+#modal-chat:not([hidden]) .chat-sheet {
+  background: rgba(24, 9, 13, .5) !important;
+  border-radius: 0 !important;
 }
 /* chat dock aside itself (wide screens) */
 #screen-game.chat-docked #chat-dock,
@@ -538,7 +546,7 @@ body {
   box-shadow: none !important;
 
 }
-.chat-sheet-mobile { border-radius: 22px 22px 0 0 !important; }
+.chat-sheet-mobile { border-radius: 0 !important; }
 .chat-sheet-handle { background: rgba(217, 178, 98, .45) !important; }
 .chat-sheet-header,
 .chat-head { border-bottom: 1px solid var(--r-hair) !important; background: none !important; }

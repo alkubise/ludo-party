@@ -530,6 +530,7 @@ export class Board3D {
     this._pulseTimer = 0;
     this._pulseSlow = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     this.neonBits = [];
+    this.tileGlows = [];
     this._raf = 0;
     this._pending = [];
     this._draining = false;
@@ -1591,6 +1592,56 @@ export class Board3D {
     return t;
   }
 
+  /* Neon tile flash: a rounded-square lamp the size of one cell. White here;
+     the mesh material tints it with the moving horse's colour. The bright rim
+     plus the soft inner wash read as a glowing tube around the tile edge. */
+  _neonTileTexture() {
+    if (this._neonTileTex) return this._neonTileTex;
+    const S = 128;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const x = c.getContext('2d');
+    const box = (pad, rad) => {
+      const a = pad, b = S - pad, r = Math.min(rad, (b - a) / 2);
+      x.beginPath();
+      x.moveTo(a + r, a);
+      x.lineTo(b - r, a);
+      x.quadraticCurveTo(b, a, b, a + r);
+      x.lineTo(b, b - r);
+      x.quadraticCurveTo(b, b, b - r, b);
+      x.lineTo(a + r, b);
+      x.quadraticCurveTo(a, b, a, b - r);
+      x.lineTo(a, a + r);
+      x.quadraticCurveTo(a, a, a + r, a);
+      x.closePath();
+    };
+    // Soft wash over the tile face: brighter toward the rim.
+    const g = x.createRadialGradient(S / 2, S / 2, 8, S / 2, S / 2, S * 0.62);
+    g.addColorStop(0, 'rgba(255,255,255,.36)');
+    g.addColorStop(0.62, 'rgba(255,255,255,.24)');
+    g.addColorStop(1, 'rgba(255,255,255,.08)');
+    x.fillStyle = g;
+    box(12, 20);
+    x.fill();
+    // Neon tube: a wide blurred stroke, then a thin white-hot core.
+    x.lineJoin = 'round';
+    x.shadowColor = 'rgba(255,255,255,1)';
+    x.shadowBlur = 20;
+    x.strokeStyle = 'rgba(255,255,255,.96)';
+    x.lineWidth = 8;
+    box(21, 15);
+    x.stroke();
+    x.stroke();
+    x.shadowBlur = 0;
+    x.strokeStyle = 'rgba(255,255,255,1)';
+    x.lineWidth = 2.6;
+    box(21, 15);
+    x.stroke();
+    const t = this._neonTileTex = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
   _crystalHoleTexture() {
     if (this._crystalHoleTex) return this._crystalHoleTex;
     const S = 128;
@@ -1980,6 +2031,9 @@ export class Board3D {
       if (!batches.has(key)) batches.set(key, { material, spots: [] });
       batches.get(key).spots.push([cx - 7.5, cy - 7.5]);
     };
+    // One record per tile cell, so a moving horse can turn that tile's own
+    // colour to its player colour and put it back afterwards.
+    this.tileCells = new Map();
     const flushTiles = () => {
       const m4 = new THREE.Matrix4();
       for (const b of batches.values()) {
@@ -1998,9 +2052,13 @@ export class Board3D {
         // and the variation is what keeps 200 identical cells from reading as
         // one flat sheet of colour.
         const tint = new THREE.Color();
-        b.spots.forEach((_, idx) => {
+        b.spots.forEach((p, idx) => {
           tint.setScalar(0.955 + Math.random() * 0.09);
           inst.setColorAt(idx, tint);
+          const key = Math.round(p[0] + 7) + ',' + Math.round(p[1] + 7);
+          this.tileCells.set(key, {
+            inst, idx, mat: b.material, base: tint.clone(), baseColor: b.material.color.clone(), flashId: 0
+          });
         });
         if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
       }
@@ -2264,6 +2322,26 @@ export class Board3D {
       });
     });
     flushTiles();
+
+    // Neon tile flash pool: one lamp per recently crossed cell. Additive and
+    // depth-write free, so it lies on the tile top without hiding the tile or
+    // the horse. The material colour is set to the mover's colour at use time.
+    const tgTex = this._neonTileTexture();
+    const tgGeo = new THREE.PlaneGeometry(1.0, 1.0);
+    tgGeo.rotateX(-Math.PI / 2);
+    this.tileGlows = [];
+    for (let k = 0; k < 12; k++) {
+      const mat = new THREE.MeshBasicMaterial({
+        map: tgTex, color: 0xffffff, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+      });
+      const m = new THREE.Mesh(tgGeo, mat);
+      m.position.y = BASE_Y + 0.02;
+      m.renderOrder = 3;
+      m.visible = false;
+      add(m);
+      this.tileGlows.push({ mesh: m, mat, busy: false });
+    }
 
     // centre: four inlaid triangles around a stepped gold seal
     const tri = (pts, color) => {
@@ -2798,6 +2876,71 @@ export class Board3D {
   }
 
   /* ---------------- movement ---------------- */
+  /* Colour a tile in the moving player's colour while the horse stands on it.
+     The tile's own colour (instance tint) turns to the player colour, then
+     returns to its original tint. A small neon rim glow rides on top. */
+  _neonTile(cell, color) {
+    const hex = PAL[color];
+    if (hex == null) return;
+
+    // 1. Recolour the tile itself through its instanced tint.
+    const e = this.tileCells && this.tileCells.get(Math.round(cell[0] - 0.5) + ',' + Math.round(cell[1] - 0.5));
+    if (e && e.inst) {
+      const id = ++e.flashId;
+      const inst = e.inst, idx = e.idx, base = e.base;
+      // Desired lit colour, divided by the tile's material colour so the result
+      // after multiplying is the player colour even on a coloured lane tile.
+      const goal = new THREE.Color(hex).multiplyScalar(1.25);
+      const mc = e.baseColor;
+      const target = new THREE.Color(
+        Math.min(5, goal.r / Math.max(0.03, mc.r)),
+        Math.min(5, goal.g / Math.max(0.03, mc.g)),
+        Math.min(5, goal.b / Math.max(0.03, mc.b))
+      );
+      const mid = new THREE.Color();
+      this._tween(700, (p) => {
+        if (e.flashId !== id) return;
+        let k;
+        if (p < 0.12) k = p / 0.12;
+        else if (p < 0.52) k = 1;
+        else k = 1 - (p - 0.52) / 0.48;
+        mid.copy(base).lerp(target, k);
+        inst.setColorAt(idx, mid);
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      }, (x) => x).then(() => {
+        if (e.flashId !== id) return;
+        inst.setColorAt(idx, base);
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        this.dirty = true;
+      });
+    }
+
+    // 2. Neon rim overlay on the tile top.
+    const pool = this.tileGlows;
+    if (!pool || !pool.length) return;
+    let slot = pool.find((s) => !s.busy);
+    if (!slot) {
+      slot = pool.reduce((a, b) => (b.mat.opacity < a.mat.opacity ? b : a), pool[0]);
+    }
+    slot.busy = true;
+    slot.mat.color.setHex(hex).lerp(new THREE.Color(0xffffff), 0.16).multiplyScalar(1.7);
+    slot.mat.opacity = 1;
+    slot.mesh.position.set(cell[0] - 7.5, BASE_Y + 0.02, cell[1] - 7.5);
+    slot.mesh.scale.setScalar(0.9);
+    slot.mesh.visible = true;
+    this._tween(560, (p) => {
+      const rise = Math.min(1, p / 0.16);
+      const fall = p < 0.16 ? 1 : Math.max(0, 1 - (p - 0.16) / 0.84);
+      slot.mat.opacity = rise * fall * fall;
+      slot.mesh.scale.setScalar(0.9 + 0.14 * p);
+    }, (x) => x).then(() => {
+      slot.mesh.visible = false;
+      slot.mat.opacity = 0;
+      slot.busy = false;
+    });
+    this.dirty = true;
+  }
+
   async _walk(mv, steps, ep) {
     const t = this.tokens[mv.c + mv.i];
     if (!t) return;
@@ -2816,6 +2959,7 @@ export class Board3D {
       const from = t.pos;
       const a = A().coord(mv.c, from, mv.i);
       const b = A().coord(mv.c, step, mv.i);
+      this._neonTile(b, mv.c);
       t.pos = step;
       // The horse turns into the step it takes, then keeps that heading.
       const yaw = this._heading(mv.c, step, mv.i);

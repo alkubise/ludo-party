@@ -733,7 +733,8 @@
   #screen-game .dock-side .n-icon .ic, #screen-game .dock-labelled .ic { width: 17px; height: 17px; }
   #screen-game #btn-surrender b { display: none !important; }
   #screen-game #btn-roll { font-size: .84rem !important; }
-  #chat-sheet-mobile { border-radius: 16px 16px 0 0 !important; }
+  #chat-sheet-mobile { border-radius: 0 !important; }
+  #btn-chat-g, #btn-g-chat { border-radius: 0 !important; }
   #chat-sheet-mobile .chat-sheet-header h3 { display: none !important; }
   #chat-sheet-mobile .chat-sheet-header { padding-inline: 12px !important; }
   #chat-sheet-mobile .chat-sheet-tabs { margin-inline-start: 0 !important; width: 100%; }
@@ -978,3 +979,217 @@
 @keyframes aaaPlayPulse { 0%,100% { box-shadow: 0 12px 30px rgba(212,150,40,.45), 0 0 0 1px rgba(255,215,120,.35) inset; } 50% { box-shadow: 0 16px 40px rgba(255,190,60,.6), 0 0 0 1px rgba(255,225,140,.5) inset; } }
 #screen-menu .pp-sub { transition: transform .18s ease, box-shadow .18s ease; }
 #screen-menu .pp-sub:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(0,0,0,.4); }
+
+/* chat open button must stay a rectangle (overrides rounded dock rules) */
+html body #screen-game #btn-chat-g,
+html body #screen-game #btn-g-chat,
+html body #btn-chat-g,
+html body #btn-g-chat { border-radius: 0 !important; }
+
+/* ==========================================================================
+   8.14.82 / 8.14.83 · game-screen fixes
+   The old Lumen "paper" sheet (loaded earlier but very specific) was resetting
+   the dock and the labelled buttons, so the dock bar disappeared and the chat
+   / emoji buttons rendered as invisible text. These rules restore the Royal
+   look with a higher specificity. The dock itself stays a transparent rail
+   (no big card around the footer or the chat button), and every seated player
+   plate is the gold profile card (avatar + name + level).
+   ========================================================================== */
+html body #app #screen-game .dock {
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  backdrop-filter: none !important;
+}
+html body #app #screen-game .dock::before { display: none !important; content: none !important; }
+html body #app #screen-game .dock .status {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 10px rgba(0, 0, 0, .7) !important;
+}
+html body #app #screen-game .dock-side .n-icon,
+html body #app #screen-game .dock-side .dock-labelled {
+  background: linear-gradient(180deg, rgba(82, 24, 38, .92), rgba(35, 8, 16, .98)) !important;
+  border: 1px solid rgba(210, 166, 78, .42) !important;
+  color: #F8E7BD !important;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 202, .12), 0 2px 0 rgba(14, 3, 8, .55) !important;
+  clip-path: none !important;
+}
+html body #app #screen-game .dock > .dock-side:nth-child(3) .dock-labelled {
+  min-height: 44px !important;
+  padding: 0 12px !important;
+  gap: 8px !important;
+  justify-content: center !important;
+  border-radius: 10px !important;
+}
+html body #app #screen-game .dock > .dock-side:nth-child(3) .dock-labelled b {
+  display: inline !important;
+  color: #F8E7BD !important;
+  font-family: var(--ra-display, inherit) !important;
+  font-size: .76rem !important;
+  font-weight: 800 !important;
+  letter-spacing: .01em !important;
+}
+html body #app #screen-game .dock-side .dock-labelled .ic { width: 20px !important; height: 20px !important; }
+/* the chat open button must stay a rectangle */
+html body #app #screen-game #btn-chat-g { border-radius: 0 !important; }
+
+/* softer scrim so the 50% transparent chat sheet reads as translucent */
+html body #screen-game .chat-sheet-scrim,
+html body .chat-sheet-scrim { background: rgba(5, 1, 3, .45) !important; }
+
+/* ---- player card (avatar + name + level) for every seated player ------- */
+/* Fixed footprint: the plate never grows with a long name (the name
+   truncates inside the fixed box). 3D bevel + gold frame + depth. */
+html body #app #screen-game .pod .chip:not(.empty) {
+  flex-direction: row !important;
+  box-sizing: border-box !important;
+  width: 150px !important;
+  min-width: 150px !important;
+  max-width: 150px !important;
+  height: 58px !important;
+  min-height: 58px !important;
+  max-height: 58px !important;
+  padding: 6px 10px 6px 8px !important;
+  gap: 8px !important;
+  border: 2px solid #B77A24 !important;
+  border-radius: 12px !important;
+  background:
+    linear-gradient(135deg, rgba(255, 246, 214, .13) 0%, transparent 44%),
+    linear-gradient(180deg, rgba(255, 255, 255, .05), transparent 52%),
+    rgba(24, 9, 13, .50) !important;
+  box-shadow:
+    0 14px 28px rgba(0, 0, 0, .45),
+    0 4px 8px rgba(0, 0, 0, .30),
+    inset 0 1px 0 rgba(255, 246, 214, .45),
+    inset 0 -1px 0 rgba(0, 0, 0, .35),
+    0 0 0 1px rgba(245, 212, 124, .12) !important;
+  transform: perspective(800px) rotateY(-8deg) rotateX(3deg) !important;
+  transform-style: preserve-3d !important;
+  /* the round avatar pokes out of the top edge, so the card must not clip */
+  overflow: visible !important;
+  position: relative !important;
+}
+html body #app #screen-game.gl-live .pod .chip:not(.empty) {
+  width: 126px !important;
+  min-width: 126px !important;
+  max-width: 126px !important;
+  height: 56px !important;
+  min-height: 56px !important;
+  max-height: 56px !important;
+  padding: 5px 9px 5px 7px !important;
+  gap: 7px !important;
+  border-radius: 11px !important;
+  transform: perspective(800px) rotateY(-8deg) rotateX(3deg) !important;
+}
+html body #app #screen-game .pod .chip:not(.empty).me { border-color: #B77A24 !important; }
+html body #app #screen-game .pod .chip:not(.empty).active {
+  border-color: #F5D47C !important;
+  background:
+    linear-gradient(135deg, rgba(255, 246, 214, .17) 0%, transparent 44%),
+    linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 52%),
+    rgba(24, 9, 13, .50) !important;
+  box-shadow:
+    0 16px 30px rgba(0, 0, 0, .55),
+    0 0 20px rgba(245, 212, 124, .25),
+    inset 0 1px 0 rgba(255, 246, 214, .55),
+    inset 0 -1px 0 rgba(0, 0, 0, .45),
+    0 0 0 1px rgba(245, 212, 124, .2) !important;
+  transform: perspective(800px) rotateY(-8deg) rotateX(3deg) translateY(-2px) !important;
+}
+html body #app #screen-game .pod .chip:not(.empty)::before { display: none !important; content: none !important; }
+html body #app #screen-game .pod .chip:not(.empty) .chip-state,
+html body #app #screen-game .pod .chip:not(.empty) .chip-pips { display: none !important; }
+/* Big round avatar inside the card. The picture or upload fills the whole
+   circle, and a thin neon ring in the player colour runs around it. */
+html body #app #screen-game .pod .chip:not(.empty) .av {
+  position: relative !important;
+  width: 48px !important; height: 48px !important;
+  flex: 0 0 48px !important;
+  margin: 0 !important;
+}
+html body #app #screen-game.gl-live .pod .chip:not(.empty) .av {
+  width: 44px !important; height: 44px !important;
+  flex: 0 0 44px !important;
+}
+html body #app #screen-game .pod .chip:not(.empty) .ring { inset: -2px !important; width: calc(100% + 4px) !important; height: calc(100% + 4px) !important; }
+html body #app #screen-game .pod .chip:not(.empty) .avatar,
+html body #app #screen-game .pod .chip:not(.empty) .avatar.sm {
+  width: 100% !important; height: 100% !important; font-size: 29px !important;
+  line-height: 1 !important; padding: 0 !important;
+  border: 1.5px solid var(--c, #F5D47C) !important; border-radius: 50% !important; overflow: hidden !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  background: radial-gradient(circle at 50% 36%, rgba(255, 246, 220, .22), transparent 60%), #2a0a12 !important;
+  box-shadow:
+    0 0 6px var(--c, #F5D47C),
+    0 0 2px var(--c, #F5D47C),
+    inset 0 2px 5px rgba(0, 0, 0, .45) !important;
+}
+html body #app #screen-game .pod .chip:not(.empty) .avatar img {
+  width: 100% !important; height: 100% !important;
+  object-fit: cover !important; border-radius: 50% !important;
+  display: block !important;
+}
+html body #app #screen-game.gl-live .pod .chip:not(.empty) .avatar {
+  font-size: 26px !important;
+}
+html body #app #screen-game .pod .chip:not(.empty) .chip-info {
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  direction: rtl !important;
+  text-align: start !important;
+  padding: 0 !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+html body #app #screen-game .pod .chip:not(.empty) .chip-name {
+  font-family: var(--ra-display, inherit) !important;
+  font-size: .84rem !important;
+  font-weight: 900 !important;
+  line-height: 1.15 !important;
+  color: #F8E7BD !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .6) !important;
+}
+html body #app #screen-game.gl-live .pod .chip:not(.empty) .chip-name {
+  font-size: .62rem !important;
+  line-height: 1.1 !important;
+}
+html body #app #screen-game .pod .chip:not(.empty) .chip-name .name-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html body #app #screen-game .pod .chip:not(.empty) .chip-level {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  padding: 1px 7px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, rgba(245, 212, 124, .20), rgba(183, 122, 36, .14)) !important;
+  border: 1px solid rgba(245, 212, 124, .45) !important;
+  font-family: var(--ra-display, inherit) !important;
+  font-size: .60rem !important;
+  font-weight: 900 !important;
+  line-height: 1.1 !important;
+  color: #F5D47C !important;
+  white-space: nowrap !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .5) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, .25) !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body #app #screen-game.gl-live .pod .chip:not(.empty) .chip-level {
+  font-size: .54rem !important;
+  padding: 1px 5px !important;
+}
+html body #app #screen-game .pod .chip:not(.empty) .chip-level[hidden] { display: none !important; }

@@ -17,38 +17,38 @@
 <!-- One board module, one URL. The pawn-only WebGL layer (pawns3d.js) is not
      preloaded: the 3D table draws its own knights, so that layer loads only for
      the no-WebGL fallback. -->
-<link rel="modulepreload" href="/js/board3d.js?v=8.14.72">
+<link rel="modulepreload" href="/js/board3d.js?v=8.14.90">
 <link rel="modulepreload" href="/vendor/three.module.js">
 
-<link rel="stylesheet" href="/css/style.css?v=8.14.72">
-<link rel="stylesheet" href="/css/tokens.css?v=8.14.72">
-<link rel="stylesheet" href="/css/ui.css?v=8.14.72">
-<link rel="stylesheet" href="/css/boot.css?v=8.14.72">
-<link rel="stylesheet" href="/css/menu.css?v=8.14.72">
-<link rel="stylesheet" href="/css/screens.css?v=8.14.72">
+<link rel="stylesheet" href="/css/style.css?v=8.14.90">
+<link rel="stylesheet" href="/css/tokens.css?v=8.14.90">
+<link rel="stylesheet" href="/css/ui.css?v=8.14.90">
+<link rel="stylesheet" href="/css/boot.css?v=8.14.90">
+<link rel="stylesheet" href="/css/menu.css?v=8.14.90">
+<link rel="stylesheet" href="/css/screens.css?v=8.14.90">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="ludo-version" content="8.14.72">
-<link rel="stylesheet" href="/css/party.css?v=8.14.72">
-<link rel="stylesheet" href="/css/reference.css?v=8.14.72">
-<link rel="stylesheet" href="/css/tournament.css?v=8.14.72">
-<link rel="stylesheet" href="/css/neon.css?v=8.14.72">
-<link rel="stylesheet" href="/css/lumen.css?v=8.14.72">
-<link rel="stylesheet" href="/css/royal.css?v=8.14.72">
-<link rel="stylesheet" href="/css/royal-aaa.css?v=8.14.72">
-  <link rel="stylesheet" href="/css/royal-aaa-game.css?v=8.14.72">
-  <link rel="stylesheet" href="/css/aaa-metrics.css?v=8.14.72">
-  <link rel="stylesheet" href="/css/ui-kit.css?v=8.14.72">
-  <link rel="stylesheet" href="/royal-ui/css/tokens.css?v=8.14.72">
-  <link rel="stylesheet" href="/royal-ui/css/materials.css?v=8.14.72">
-  <link rel="stylesheet" href="/royal-ui/css/components.css?v=8.14.72">
-  <link rel="stylesheet" href="/royal-ui/css/home.css?v=8.14.72">
-  <link rel="stylesheet" href="/royal-ui/css/game.css?v=8.14.72">
-  <link rel="stylesheet" href="/royal-ui/css/lobby.css?v=8.14.72">
-  <link rel="stylesheet" href="/royal-ui/css/responsive.css?v=8.14.72">
-  <link rel="stylesheet" href="/royal-ui/css/motion.css?v=8.14.72">
-  <link rel="stylesheet" href="/royal-ui/css/boot-casino.css?v=8.14.72">
-  <link rel="stylesheet" href="/royal-ui/css/menu-royal.css?v=8.14.72">
-  <link rel="stylesheet" href="/royal-ui/css/mode-royal.css?v=8.14.72">
+<meta name="ludo-version" content="8.14.90">
+<link rel="stylesheet" href="/css/party.css?v=8.14.90">
+<link rel="stylesheet" href="/css/reference.css?v=8.14.90">
+<link rel="stylesheet" href="/css/tournament.css?v=8.14.90">
+<link rel="stylesheet" href="/css/neon.css?v=8.14.90">
+<link rel="stylesheet" href="/css/lumen.css?v=8.14.90">
+<link rel="stylesheet" href="/css/royal.css?v=8.14.90">
+<link rel="stylesheet" href="/css/royal-aaa.css?v=8.14.90">
+  <link rel="stylesheet" href="/css/royal-aaa-game.css?v=8.14.90">
+  <link rel="stylesheet" href="/css/aaa-metrics.css?v=8.14.90">
+  <link rel="stylesheet" href="/css/ui-kit.css?v=8.14.90">
+  <link rel="stylesheet" href="/royal-ui/css/tokens.css?v=8.14.90">
+  <link rel="stylesheet" href="/royal-ui/css/materials.css?v=8.14.90">
+  <link rel="stylesheet" href="/royal-ui/css/components.css?v=8.14.90">
+  <link rel="stylesheet" href="/royal-ui/css/home.css?v=8.14.90">
+  <link rel="stylesheet" href="/royal-ui/css/game.css?v=8.14.90">
+  <link rel="stylesheet" href="/royal-ui/css/lobby.css?v=8.14.90">
+  <link rel="stylesheet" href="/royal-ui/css/responsive.css?v=8.14.90">
+  <link rel="stylesheet" href="/royal-ui/css/motion.css?v=8.14.90">
+  <link rel="stylesheet" href="/royal-ui/css/boot-casino.css?v=8.14.90">
+  <link rel="stylesheet" href="/royal-ui/css/menu-royal.css?v=8.14.90">
+  <link rel="stylesheet" href="/royal-ui/css/mode-royal.css?v=8.14.90">
   <style>#screen-menu .menu-side,#screen-menu .menu-stats{display:none !important}</style>
 </head>
 <body data-screen="menu" class="ludo-classic">
@@ -62,7 +62,7 @@
   <div class="bc-stage" aria-hidden="true">
     <span class="bc-shadow"></span>
   </div>
-  <p class="bc-version">v <b id="boot-version">8.14.72</b></p>
+  <p class="bc-version">v <b id="boot-version">8.14.90</b></p>
   <span class="sr-only" id="boot-live" aria-live="polite"></span>
 </div>
 
@@ -162,8 +162,9 @@
 
 <header class="aaa-header-global" aria-label="الهدر">
   <div class="aaa-header">
-    <img class="aaa-header-bg" src="/assets/Royal_Red.webp?v=8.14.72" alt="" aria-hidden="true" draggable="false" />
+    <img class="aaa-header-bg" src="/assets/Royal_Red.webp?v=8.14.90" alt="" aria-hidden="true" draggable="false" />
     <div class="aaa-header-overlay">
+      <div class="hdr-profile-card" aria-hidden="true"></div>
       <button class="hdr-avatar" id="btn-avatar-menu" type="button" aria-label="الملف الشخصي"></button>
       <div class="hdr-player-info" role="button" tabindex="0" aria-label="الملف الشخصي">
         <span class="hdr-player-name" id="hudPlayerName"></span>
@@ -219,20 +220,20 @@
       </div>
 
       <div class="rm-body">
-        <img class="rm-crown" src="/assets/royal/menu/crown.png?v=8.14.72" alt="" aria-hidden="true" draggable="false">
+        <img class="rm-crown" src="/assets/royal/menu/crown.png?v=8.14.90" alt="" aria-hidden="true" draggable="false">
         <h2 class="rm-title" dir="ltr" role="button" tabindex="0" aria-label="ROYAL CASINO">ROYAL CASINO</h2>
 
         <div class="rm-arenas">
           <button class="rm-card rm-card--classic" id="btn-quick" type="button" aria-label="كلاسيك">
             <span class="rm-card-frame">
-              <img src="/assets/royal/menu/classic.jpg?v=8.14.72" alt="" draggable="false">
+              <img src="/assets/royal/menu/classic.jpg?v=8.14.90" alt="" draggable="false">
               <b>CLASSIC</b>
             </span>
             <span class="rm-card-pill">كلاسيك</span>
           </button>
           <button class="rm-card rm-card--battle" id="btn-battle" type="button" aria-label="باتل">
             <span class="rm-card-frame">
-              <img src="/assets/royal/menu/battle.jpg?v=8.14.72" alt="" draggable="false">
+              <img src="/assets/royal/menu/battle.jpg?v=8.14.90" alt="" draggable="false">
               <b>BATTLE</b>
             </span>
             <span class="rm-card-pill">باتل</span>
@@ -515,8 +516,11 @@ EOF  <!-- GAME -->
           </div>
         </div>
         <div class="dock-side">
-          <button class="dock-labelled" id="btn-chat-g" type="button" data-i18n-aria="chatTab" aria-label="الدردشة"><img class="ic" aria-hidden="true" src="/assets/icons/with/speech_balloon.svg" alt="" draggable="false"><b data-i18n="chatTab">الدردشة</b><span class="chat-badge" hidden></span></button>
-          <button class="dock-labelled" id="btn-emoji" type="button" data-i18n-aria="emojiTab" aria-label="الوجوه"><img class="ic" aria-hidden="true" src="/assets/icons/with/grinning_face.svg" alt="" draggable="false"><b data-i18n="emojiTab">الوجوه</b><span class="chat-badge" hidden></span></button>
+          <div class="chat-bar-g" id="chat-bar-g">
+            <button class="cb-btn cb-send" id="btn-chat-send-g" type="button" data-i18n-aria="chatSend" aria-label="إرسال"><img class="ic" aria-hidden="true" src="/assets/icons/with/right_arrow.svg" alt="" draggable="false"></button>
+            <input id="chat-g-input" maxlength="200" autocomplete="off" dir="auto" enterkeyhint="send" data-i18n-ph="chatPh" data-i18n-aria="chatPh" aria-label="اكتب رسالة…" placeholder="اكتب رسالة…">
+            <button class="cb-btn cb-emoji" id="btn-emoji" type="button" data-i18n-aria="emojiTab" aria-label="الوجوه"><img class="ic" aria-hidden="true" src="/assets/icons/with/grinning_face.svg" alt="" draggable="false"><span class="chat-badge" hidden></span></button>
+          </div>
         </div>
         <div class="emoji-panel" id="emoji-panel" hidden></div>
       </div>
@@ -587,6 +591,11 @@ EOF  <!-- GAME -->
       <input class="name-input rm-name-input" id="inp-name-menu" maxlength="14" autocomplete="nickname" dir="auto" data-i18n-ph="nickPh" data-i18n-aria="nickname" placeholder="اكتب اسمك" aria-label="اسمك">
     </label>
     <div class="avatar-grid" id="avatar-grid"></div>
+    <label class="btn secondary" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+      <img class="ic" src="/assets/icons/with/plus.svg" alt="" draggable="false">
+      <span>إضافة صورة</span>
+      <input type="file" id="avatar-upload" accept="image/*" hidden>
+    </label>
     <button class="btn secondary" data-close data-i18n="close"></button></div></div>
 
   <div class="modal" id="modal-install" hidden><div class="sheet">
@@ -715,23 +724,23 @@ EOF  <!-- GAME -->
 </div>
 
 <script defer src="/socket.io/socket.io.js"></script>
-<script defer src="/shared/ludo.js?v=8.14.72"></script>
-<script defer src="/shared/catalog.js?v=8.14.72"></script>
-<script defer src="/shared/echo.js?v=8.14.72"></script>
-<script defer src="/js/i18n.js?v=8.14.72"></script>
-<script defer src="/js/sound.js?v=8.14.72"></script>
-<script defer src="/js/ui.js?v=8.14.72"></script>
-<script defer src="/js/palette.js?v=8.14.72"></script>
-<script defer src="/js/characters.js?v=8.14.72"></script>
-<script defer src="/js/board-adapter.js?v=8.14.72"></script>
-<script defer src="/js/board.js?v=8.14.72"></script>
-<script defer src="/js/board-art.js?v=8.14.72"></script>
-<script defer src="/js/echo.js?v=8.14.72"></script>
-<script defer src="/royal-ui/core/royal-ui.js?v=8.14.72"></script>
-<script defer src="/royal-ui/core/royal-theme.js?v=8.14.72"></script>
-<script defer src="/royal-ui/core/royal-layout.js?v=8.14.72"></script>
-<script defer src="/js/app.js?v=8.14.72"></script>
-<script defer src="/js/menu.js?v=8.14.72"></script>
-<script type="module" src="/royal-ui/boot/boot-die.js?v=8.14.72"></script>
+<script defer src="/shared/ludo.js?v=8.14.90"></script>
+<script defer src="/shared/catalog.js?v=8.14.90"></script>
+<script defer src="/shared/echo.js?v=8.14.90"></script>
+<script defer src="/js/i18n.js?v=8.14.90"></script>
+<script defer src="/js/sound.js?v=8.14.90"></script>
+<script defer src="/js/ui.js?v=8.14.90"></script>
+<script defer src="/js/palette.js?v=8.14.90"></script>
+<script defer src="/js/characters.js?v=8.14.90"></script>
+<script defer src="/js/board-adapter.js?v=8.14.90"></script>
+<script defer src="/js/board.js?v=8.14.90"></script>
+<script defer src="/js/board-art.js?v=8.14.90"></script>
+<script defer src="/js/echo.js?v=8.14.90"></script>
+<script defer src="/royal-ui/core/royal-ui.js?v=8.14.90"></script>
+<script defer src="/royal-ui/core/royal-theme.js?v=8.14.90"></script>
+<script defer src="/royal-ui/core/royal-layout.js?v=8.14.90"></script>
+<script defer src="/js/app.js?v=8.14.90"></script>
+<script defer src="/js/menu.js?v=8.14.90"></script>
+<script type="module" src="/royal-ui/boot/boot-die.js?v=8.14.90"></script>
 </body>
 </html>

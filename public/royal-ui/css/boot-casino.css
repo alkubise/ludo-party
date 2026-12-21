@@ -18,7 +18,8 @@
   isolation: isolate;
   color: #f8e7bd;
   background:
-    radial-gradient(ellipse 95% 62% at 50% 42%, #3a0c18 0%, #260810 46%, #18090d 100%);
+    radial-gradient(ellipse 40% 27% at 50% 49%, rgba(138, 62, 14, .5), transparent 72%),
+    radial-gradient(ellipse 95% 62% at 50% 44%, #340a12 0%, #1d060c 48%, #110306 100%);
   opacity: 1;
   visibility: visible;
   transition: opacity .32s ease, visibility .32s ease;
@@ -48,7 +49,31 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 72% 62% at 50% 46%, transparent 52%, rgba(12, 4, 7, .6) 100%);
+  background: radial-gradient(ellipse 72% 62% at 50% 46%, transparent 52%, rgba(8, 2, 4, .72) 100%);
+  pointer-events: none;
+}
+
+/* Soft floor reflection: a blurred mirror of the ruby die below the shadow.
+   CSS-only so it fades cleanly and costs no extra WebGL pass. */
+.bc-stage::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--bc-size) * 1.3);
+  height: calc(var(--bc-size) * 1.2);
+  transform: translate(-50%, calc(var(--bc-size) * 1.05));
+  background:
+    radial-gradient(circle at 36% 26%, rgba(245, 212, 124, .62) 0 4%, transparent 6.5%),
+    radial-gradient(circle at 62% 30%, rgba(245, 212, 124, .5) 0 3.5%, transparent 6%),
+    radial-gradient(circle at 28% 46%, rgba(245, 212, 124, .42) 0 3%, transparent 5.5%),
+    radial-gradient(circle at 50% 55%, rgba(245, 212, 124, .38) 0 3%, transparent 5%),
+    radial-gradient(ellipse at 50% 42%, rgba(176, 24, 52, 1), rgba(74, 8, 24, .55) 62%, transparent 82%);
+  filter: blur(5px);
+  opacity: .9;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .95), transparent 80%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .95), transparent 80%);
   pointer-events: none;
 }
 
@@ -95,6 +120,13 @@
   letter-spacing: .2em;
   color: rgba(248, 231, 189, .45);
   pointer-events: none;
+}
+.bc-version::before {
+  content: '';
+  width: 20px;
+  height: 16px;
+  background: url('/royal-ui/svg/crowns/crown.svg?v=8.14.78') center / contain no-repeat;
+  opacity: .7;
 }
 .bc-version b {
   font-weight: 700;

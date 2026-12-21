@@ -511,6 +511,25 @@ html body .hdr-player-info {
   overflow: hidden !important;
   direction: ltr !important;
 }
+html body .hdr-profile-card {
+  position: absolute !important;
+  left: -0.5% !important;
+  top: 0 !important;
+  width: 68% !important;
+  height: 100% !important;
+  border-radius: 14px !important;
+  border: 2px solid #B77A24 !important;
+  background: rgba(24, 9, 13, 0.90) !important;
+  backdrop-filter: blur(4px) !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,.35), inset 0 1px 0 rgba(245,212,124,.35) !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  transform: perspective(700px) rotateY(-4deg) !important;
+}
+html body .hdr-avatar,
+html body .hdr-player-info {
+  z-index: 1 !important;
+}
 html body .hdr-player-name {
   direction: rtl !important;
   unicode-bidi: plaintext !important;
@@ -656,4 +675,193 @@ html body[data-screen="game"] .aaa-header {
 /* game screen uses full viewport height (header no longer reserved) */
 html body[data-screen="game"] #app {
   height: 100dvh !important;
+}
+
+/* WhatsApp-like chat rectangle: the chat and the faces buttons open the same
+   floating rectangular window, with corners on all four sides. */
+html body #app #chat-sheet-mobile.chat-sheet-mobile {
+  position: fixed !important;
+  top: auto !important;
+  left: 8px !important;
+  right: 8px !important;
+  width: auto !important;
+  max-width: none !important;
+  bottom: 10px !important;
+  height: min(560px, 68dvh) !important;
+  max-height: 68dvh !important;
+  border: 1px solid rgba(210, 166, 78, .5) !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  background: linear-gradient(170deg, #34101a, #16050b) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .65) !important;
+}
+html body #app #chat-sheet-mobile .chat-sheet-handle { display: none !important; }
+html body #app #chat-sheet-mobile .chat-sheet-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px !important;
+  background: #4a1220 !important;
+  border-bottom: 1px solid rgba(210, 166, 78, .25) !important;
+}
+html body #app #chat-sheet-mobile .chat-sheet-header h3 { margin: 0 !important; font-size: .95rem !important; color: var(--ra-gold-1, #f5d47c) !important; }
+html body #app #chat-sheet-mobile .chat-sheet-header h3::before { content: "💬 "; }
+html body #app #chat-sheet-mobile .chat-sheet-tabs { margin-inline-start: auto !important; }
+html body #app #chat-sheet-mobile .chat-sheet-tab { border-radius: 8px !important; }
+html body #app #chat-sheet-mobile .chat-sheet-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+html body #app #chat-sheet-mobile .chat-sheet-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+html body #app #chat-sheet-mobile .chat-sheet-panel[hidden] { display: none !important; }
+html body #app #chat-sheet-mobile .chat-list {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px;
+  padding: 10px !important; overflow-y: auto;
+  background: #1c0a10 !important;
+}
+html body #app #chat-sheet-mobile .msg {
+  max-width: 82%; padding: 6px 10px !important;
+  border-radius: 10px 10px 10px 2px !important;
+  background: #2a141c !important;
+  border: 1px solid rgba(210, 166, 78, .18) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+}
+html body #app #chat-sheet-mobile .msg.me {
+  margin-inline-start: auto;
+  background: #1f4a3b !important;
+  border-color: rgba(90, 200, 150, .35) !important;
+  border-radius: 10px 10px 2px 10px !important;
+}
+html body #app #chat-sheet-mobile .chat-row {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px !important; background: #2a0d16 !important;
+  border-top: 1px solid rgba(210, 166, 78, .2) !important;
+}
+html body #app #chat-sheet-mobile .chat-row input {
+  flex: 1 1 auto !important; min-width: 0 !important;
+  border-radius: 18px !important; height: 40px !important;
+  background: #1c0a10 !important;
+}
+html body #app #chat-sheet-mobile .chat-row .btn.icon { width: 40px !important; height: 40px !important; border-radius: 50% !important; flex: 0 0 40px !important; }
+html body #app #chat-sheet-mobile .chat-sheet-panel > .muted.small.center { padding: 5px 10px 0 !important; font-size: .68rem !important; }
+html body #app #chat-sheet-mobile .chat-to { padding: 6px 10px 0 !important; }
+html body #app #chat-sheet-mobile #chat-sheet-emoji-panel .emo-tabs {
+  display: flex; gap: 4px; padding: 8px 10px !important;
+  border-bottom: 1px solid rgba(210, 166, 78, .2) !important;
+  background: #2a0d16 !important;
+}
+html body #app #chat-sheet-mobile #chat-sheet-emoji-panel .emo-tab {
+  flex: 1; height: 36px; font-size: 20px; border-radius: 8px; border: 0;
+  background: transparent; color: #fff; cursor: pointer;
+}
+html body #app #chat-sheet-mobile #chat-sheet-emoji-panel .emo-tab.on { background: rgba(245, 212, 124, .22); box-shadow: inset 0 -2px 0 var(--ra-gold-1, #f5d47c); }
+html body #app #chat-sheet-mobile #chat-sheet-emoji-panel .emo-grid {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+  padding: 10px; max-height: none; flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  align-content: start;
+}
+html body #app #chat-sheet-mobile #chat-sheet-emoji-panel .emo-grid button {
+  height: 42px; border: 0; border-radius: 8px; font-size: 24px; line-height: 1; cursor: pointer;
+  background: rgba(255, 255, 255, .06);
+}
+html body #app #chat-sheet-mobile #chat-sheet-emoji-panel .emo-phrases {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; overflow-y: auto; flex: 1 1 auto; min-height: 0; align-content: start;
+}
+html body #app #chat-sheet-mobile #chat-sheet-emoji-panel .emo-phrases button {
+  font-family: inherit; font-size: .8rem; font-weight: 700; padding: 10px; border-radius: 8px;
+  border: 1px solid rgba(210, 166, 78, .3); background: #2a141c; color: #f7ead0; cursor: pointer;
+}
+
+/* 8.14.90 · in-game chat bar: round arrow button + message field + round faces button
+   (replaces the two big "الدردشة / الوجوه" dock cards) */
+html body #app #screen-game .dock > .dock-side:nth-child(3) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+}
+html body #app #screen-game .chat-bar-g {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  max-width: 360px !important;
+  padding: 8px 10px !important;
+  box-sizing: border-box !important;
+  direction: ltr !important;
+  border-top: 1px solid rgba(210, 166, 78, .45) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(180deg, rgba(46, 14, 24, .96), rgba(26, 7, 13, .98)) !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .45) !important;
+}
+html body #app #screen-game .chat-bar-g .cb-btn {
+  flex: 0 0 46px !important;
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  min-height: 46px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: relative !important;
+  cursor: pointer !important;
+  overflow: visible !important;
+}
+html body #app #screen-game .chat-bar-g .cb-send {
+  background: radial-gradient(circle at 35% 28%, #fff3c4 0%, #f0c85a 38%, #c8912a 78%, #8c5d14 100%) !important;
+  border: 1px solid #f5d47c !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .5), inset 0 1px 2px rgba(255, 255, 255, .6) !important;
+}
+html body #app #screen-game .chat-bar-g .cb-send .ic {
+  width: 24px !important;
+  height: 24px !important;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)) !important;
+}
+html body #app #screen-game .chat-bar-g .cb-emoji {
+  background: radial-gradient(circle at 40% 30%, #4a1826 0%, #2a0b15 75%) !important;
+  border: 1.5px solid rgba(210, 166, 78, .7) !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .45) !important;
+}
+html body #app #screen-game .chat-bar-g .cb-emoji .ic {
+  width: 28px !important;
+  height: 28px !important;
+}
+html body #app #screen-game .chat-bar-g .chat-badge {
+  position: absolute !important;
+  top: -4px !important;
+  right: -4px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  line-height: 18px !important;
+  border-radius: 9px !important;
+  background: #e0402e !important;
+  color: #fff !important;
+  font-size: .66rem !important;
+  font-weight: 800 !important;
+  text-align: center !important;
+  padding: 0 4px !important;
+}
+html body #app #screen-game .chat-bar-g input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 46px !important;
+  padding: 0 16px !important;
+  box-sizing: border-box !important;
+  border-radius: 23px !important;
+  border: 1px solid rgba(210, 166, 78, .55) !important;
+  background: rgba(26, 8, 14, .95) !important;
+  color: #f7ead0 !important;
+  font-size: .9rem !important;
+  font-family: inherit !important;
+  outline: none !important;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .55) !important;
+}
+html body #app #screen-game .chat-bar-g input::placeholder {
+  color: #e9d8b8 !important;
+  opacity: .85 !important;
+}
+html body #app #screen-game .chat-bar-g input:focus {
+  border-color: #f5d47c !important;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .55), 0 0 0 2px rgba(245, 212, 124, .25) !important;
+}
+@media (min-width: 700px) {
+  html body #app #screen-game .chat-bar-g { max-width: 300px !important; }
 }

@@ -73,6 +73,7 @@
   var prefs = load('ludo.prefs', { lang: 'ar', sfx: true, music: false, autoMove: true, rotate: true, feed: true });
   var profile = load('ludo.profile', { name: '', avatar: randAvatar(), color: 'red', games: 0, wins: 0, coins: 0, gems: 0, dev: false });
   if (!(profile.avatar >= 0 && profile.avatar < AVATARS.length && profile.avatar !== CAT.BOT_AVATAR)) profile.avatar = 0;
+  if (typeof profile.avatarUrl !== 'string' || !/^data:image\//.test(profile.avatarUrl)) profile.avatarUrl = null;
   profile.style = (function (st) {
     var d = CAT.DEFAULT_STYLE, ok = function (list, v, def) { return list.indexOf(v) >= 0 ? v : def; };
     st = st || {};
@@ -132,8 +133,21 @@
     return botName(p.color) || p.name;
   }
   function setAvatar(node, idx, color) {
-    node.textContent = AVATARS[idx] || AVATARS[0];
     node.style.setProperty('--ac', PAL[color || profile.color].main);
+    // A player may use their own photo instead of an emoji avatar.
+    if (profile && profile.avatarUrl && idx === profile.avatar && (color === profile.color || !color)) {
+      node.textContent = '';
+      var img = document.createElement('img');
+      img.src = profile.avatarUrl;
+      img.alt = '';
+      img.style.width = '100%';
+      img.style.height = '100%';
+      img.style.objectFit = 'cover';
+      img.style.borderRadius = 'inherit';
+      node.appendChild(img);
+      return;
+    }
+    node.textContent = AVATARS[idx] || AVATARS[0];
   }
   // Haptics are optional and only fire after the player has interacted with the
   // page: browsers reject vibrate() before that and log an error every turn.
@@ -940,7 +954,7 @@
       d.innerHTML = '<img class="chip-crown" aria-hidden="true" src="/assets/icons/with/crown.svg" alt="" draggable="false">' +
         '<span class="chip-crest" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="#i-crest"/></svg></span>' +
         '<div class="av"><svg class="ring" viewBox="0 0 44 44"><circle class="rt" cx="22" cy="22" r="19.5"/><circle class="rf" cx="22" cy="22" r="19.5" pathLength="100"/></svg><span class="avatar sm"></span></div>' +
-        '<div class="chip-info"><div class="chip-name"></div><div class="chip-state"></div><div class="chip-pips"><i></i><i></i><i></i><i></i></div></div><img class="ic chip-off" src="/assets/icons/with/warning.svg" alt="" draggable="false">';
+        '<div class="chip-info"><div class="chip-name"></div><div class="chip-level" hidden></div><div class="chip-state"></div><div class="chip-pips"><i></i><i></i><i></i><i></i></div></div><img class="ic chip-off" src="/assets/icons/with/warning.svg" alt="" draggable="false">';
       S.chips[c] = d;
     });
   }
@@ -993,11 +1007,12 @@
           x = ax;
         }
         // Ludo classic: two name plates above the top yards and two below the
-        // bottom yards, centered over each yard.
+        // bottom yards, centered over each yard. Keep them clear of the home
+        // cells so pawn names do not cover the pieces in the yards.
         if (document.body.classList.contains('ludo-classic')) {
           var topRow = corner < 2;
           x = hr.left - pr.left + hr.width * (corner % 2 === 0 ? 0.25 : 0.75);
-          y = (topRow ? hr.top : hr.bottom) - pr.top + (topRow ? 1 : -1) * (ph / 2 - 4);
+          y = (topRow ? hr.top : hr.bottom) - pr.top + (topRow ? -1 : 1) * (ph / 2 + 14);
         }
         // Keep the plate on screen on a narrow phone.
         x = Math.max(pw / 2 + 4, Math.min(pr.width - pw / 2 - 4, x));
@@ -1080,8 +1095,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.14.72')
-      : import('/js/board3d.js?v=8.14.72');
+      ? import('/js/board3d-battle.js?v=8.14.90')
+      : import('/js/board3d.js?v=8.14.90');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1096,13 +1111,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.14.72').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.14.90').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.14.72').then(function (m) {
+    import('/js/pawns3d.js?v=8.14.90').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -1276,6 +1291,14 @@
     }, 1000);
   }
 
+  // The room state has no level for the other seats, so bots and remote players
+  // get a stable, name-based level (1..15) for their profile card.
+  function seatLevel(p, c) {
+    var s = String((p && p.name) || ''), h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 131 + s.charCodeAt(i)) % 9973;
+    var seat = Math.max(0, L.COLORS.indexOf(c));
+    return 1 + ((h + seat * 4) % 15);
+  }
   function renderChips(st) {
     L.COLORS.forEach(function (c) {
       var chip = S.chips[c], p = playerOf(st, c);
@@ -1291,6 +1314,16 @@
       var av = $('.avatar', chip), nm = $('.chip-name', chip), stt = $('.chip-state', chip);
       if (!p) { av.textContent = '·'; av.style.setProperty('--ac', 'rgba(255,255,255,.15)'); nm.textContent = '—'; }
       else { setAvatar(av, p.avatar, c); paintName(nm, nameOf(st, p), c); }
+      var lvl = $('.chip-level', chip);
+      if (lvl) {
+        if (p) {
+          var lv = c === actColor(st)
+            ? ((window.Menu && window.Menu.levelOf) ? window.Menu.levelOf(profile) : 1 + Math.floor((profile.games || 0) / 3))
+            : seatLevel(p, c);
+          lvl.textContent = T('levelWord') + ' ' + lv;
+          lvl.hidden = false;
+        } else { lvl.textContent = ''; lvl.hidden = true; }
+      }
       if (stt) {
         stt.className = 'chip-state' + (active ? '' : ' wait');
         stt.innerHTML = '<i class="dot"></i><span></span>';
@@ -1922,6 +1955,7 @@
   }
   var sheetReturnFocus = null, sheetTimer = null;
   function isSheetOpen() { return $('#chat-sheet-mobile').classList.contains('open'); }
+  function isSheetEmojiTab() { return $('#chat-sheet-emoji-panel') && !$('#chat-sheet-emoji-panel').hidden; }
   function openSheet() {
     var sheet = $('#chat-sheet-mobile'), scrim = $('#chat-sheet-scrim');
     if (!sheet.hidden && sheet.classList.contains('open')) return;
@@ -2665,10 +2699,35 @@
     AVATARS.forEach(function (a, i) {
       if (i === CAT.BOT_AVATAR) return;
       var b = document.createElement('button'); b.type = 'button'; b.className = 'avatar-opt'; b.textContent = a;
-      b.addEventListener('click', function () { profile.avatar = i; save('ludo.profile', profile); syncProfileUI(); window.Sound.click(); closeModals(); });
+      b.addEventListener('click', function () { profile.avatar = i; profile.avatarUrl = null; save('ludo.profile', profile); syncProfileUI(); window.Sound.click(); closeModals(); });
       grid.appendChild(b);
     });
     $$('#btn-avatar-menu, [data-avatar-open]').forEach(function (b) { b.addEventListener('click', function () { window.Sound.click(); openModal('modal-avatar'); }); });
+    var avatarUpload = $('#avatar-upload');
+    if (avatarUpload) avatarUpload.addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var size = Math.min(img.width, img.height);
+          var sx = (img.width - size) / 2, sy = (img.height - size) / 2;
+          var canvas = document.createElement('canvas');
+          canvas.width = 128; canvas.height = 128;
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, sx, sy, size, size, 0, 0, 128, 128);
+          profile.avatarUrl = canvas.toDataURL('image/jpeg', 0.85);
+          save('ludo.profile', profile);
+          syncProfileUI();
+          window.Sound.click();
+          closeModals();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(f);
+      e.target.value = '';
+    });
     renderModeAvatars();
 
     var modeLocal = $('#mode-local');
@@ -2782,7 +2841,14 @@
     $('#chat-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sendChat(); } });
     $('#btn-roll').addEventListener('click', roll);
     $('#dice').addEventListener('click', roll);
-    $('#btn-emoji').addEventListener('click', function (e) { e.stopPropagation(); window.Sound.click(); var p = $('#emoji-panel'); p.hidden = !p.hidden; });
+    // Faces open the same chat rectangle on the faces tab.
+    $('#btn-emoji').addEventListener('click', function (e) {
+      e.stopPropagation(); window.Sound.click();
+      var p = $('#emoji-panel'); p.hidden = true;
+      if (isSheetOpen() && isSheetEmojiTab()) { closeSheet(); return; }
+      openChat();
+      setSheetTab('emoji');
+    });
     document.addEventListener('pointerdown', function (e) {
       var p = $('#emoji-panel');
       if (!p.hidden && !p.contains(e.target) && !$('#btn-emoji').contains(e.target)) p.hidden = true;
@@ -2867,7 +2933,19 @@
     if (styleApply) styleApply.addEventListener('click', function () { window.Sound.click(); closeStyle(); });
     var styleCoins = $('#store-coins');
     if (styleCoins) styleCoins.textContent = String(window.Menu && window.Menu.coinsOf ? window.Menu.coinsOf(profile) : (profile.coins || 0));
-    $('#btn-chat-g').addEventListener('click', function () { window.Sound.click(); openChat(); });
+    // In-game chat bar: arrow button + message field send a chat message.
+    function sendGameChat() {
+      var inp = $('#chat-g-input'), text = inp.value.trim();
+      if (!text || !chatOn()) return;
+      var d = { text: text };
+      if (CH.to) d.to = CH.to;
+      request('chat:send', d, { noLoader: true }).then(function (r) {
+        if (r.ok) inp.value = '';
+        else { window.Sound.error(); toast(errText(r.error), 'bad'); }
+      });
+    }
+    $('#btn-chat-send-g').addEventListener('click', function () { window.Sound.click(); sendGameChat(); });
+    $('#chat-g-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sendGameChat(); } });
     $('#btn-chat-emoji').addEventListener('click', function () { window.Sound.click(); var ce = $('#chat-emoji'); ce.hidden = !ce.hidden; });
     // Chat sheet mobile events
     $('#btn-chat-sheet-close').addEventListener('click', function () { window.Sound.click(); closeSheet(); });
@@ -2920,6 +2998,19 @@
     renderControls();
   });
   socket.on('connect_error', function () { banner(S.everConnected ? T('netLost') : T('connecting'), true); });
+  // Browser-level network state: react even when socket.io has not fired yet.
+  window.addEventListener('offline', function () {
+    S.connected = false; S.wasDown = true; S.moving = false; S.rolling = false;
+    banner(T('netLost'), true); renderControls();
+  });
+  window.addEventListener('online', function () {
+    banner(T('connecting'), true);
+    if (!socket.connected) try { socket.connect(); } catch (e) { /* ignore */ }
+  });
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    S.connected = false; S.wasDown = true;
+    banner(T('netLost'), true);
+  }
   socket.on('room:state', handleState);
   socket.on('room:notice', function (n) {
     if (S.me && n.color === S.me.color && (n.key === 'joined' || n.key === 'back')) return;
