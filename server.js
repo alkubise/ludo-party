@@ -1627,6 +1627,10 @@ io.on('connection', (socket) => {
     ctx.r.autoColor = null;
     const res = B.usePowerup(ctx.r.game, ctx.color, d && d.kind, d || {}, d && d.opId);
     if (!res.ok) return cb({ ok: false, error: res.error });
+    if(!res.duplicate){
+      const counts=ctx.r.game.missionPowers??={};
+      counts[ctx.color]=(counts[ctx.color]||0)+1;
+    }
     broadcastBattle(ctx.r);
     cb({ ok: true, action: res.action });
   });

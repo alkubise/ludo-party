@@ -188,3 +188,7 @@ html body #screen-style.active #style-preview:not(:has(>img)){background:radial-
 #king #k-recovery[hidden],#king #k-backup[hidden],#king #k-login button[hidden],#king #k-recovery form[hidden]{display:none!important}
 #king #k-backup{display:grid;gap:8px;margin:12px 0}
 #king #k-recovery input{font-size:16px}
+#modal-rewards .royal-goal{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;background:#0b1934;border:1px solid #ffffff15;border-radius:12px;margin:5px 0;font-size:14px}
+.royal-goal button{min-height:44px;padding:5px 10px;border:none;border-radius:10px;background:linear-gradient(#ffe6a2,#e9a238);font:inherit;font-weight:bold;color:#241b11;white-space:nowrap}
+.royal-goal button:disabled{background:#142848;color:#95d9ff}
+#goal-tasks h4,#goal-medals h4{margin:14px 0 6px;color:#ffdc98}

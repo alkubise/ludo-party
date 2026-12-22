@@ -1104,8 +1104,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.15.7')
-      : import('/js/board3d.js?v=8.15.7');
+      ? import('/js/board3d-battle.js?v=8.15.8')
+      : import('/js/board3d.js?v=8.15.8');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1120,13 +1120,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.15.7').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.15.8').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.15.7').then(function (m) {
+    import('/js/pawns3d.js?v=8.15.8').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -2453,10 +2453,44 @@
       if(!res.ok&&res.error!=='CLAIMED')claimError=localText('تعذّر التأكيد، حاول مجدداً','Could not confirm. Try again.');
     }finally{collecting=false;drawChest()}
   };
+  const goalLabels={
+    daily:['تحديات اليوم','Daily challenges'],weekly:['تحديات الأسبوع','Weekly challenges'],career:['إنجازات دائمة','Lifetime achievements'],
+    games:['إكمال المباريات','Complete matches'],captures:['أسر الفرسان','Capture riders'],wins:['الفوز بالمباريات','Win matches'],
+    powers:['استخدام قدرات البتل','Use Battle powers'],together:['العب مع لاعب آخر','Play with another player'],streak:['انتصارات متتالية','Consecutive wins']
+  };
+  let claimingGoal=false;
+  function drawGoals(goals){
+    const tasks=$('#goal-tasks'),medals=$('#goal-medals');
+    tasks.replaceChildren();medals.replaceChildren();
+    for(const period of ['daily','weekly','career']){
+      const box=period==='career'?medals:tasks;
+      const heading=document.createElement('h4');
+      heading.textContent=localText(...goalLabels[period]);box.append(heading);
+      for(const goal of goals.filter(g=>g.period===period)){
+        const row=document.createElement('div'),label=document.createElement('span'),button=document.createElement('button');
+        row.className='royal-goal';
+        label.textContent=localText(...goalLabels[goal.metric])+' · ⁦'+goal.count+'/'+goal.target+'⁩';
+        const eligible=goal.count>=goal.target&&!goal.claimed;
+        button.disabled=!eligible;
+        button.textContent=goal.claimed?localText('✓ استلمت','✓ Claimed'):(eligible?localText('استلم ','Claim '):'')+goal.gems+' 💎';
+        button.onclick=async()=>{
+          if(claimingGoal)return;
+          claimingGoal=true;button.disabled=true;button.textContent='…';
+          try{
+            const res=await request('shop:action',{op:'mission',id:goal.id},{noLoader:true});
+            if(res.wallet)acceptWallet(res);
+            else {button.disabled=false;button.textContent=localText('حاول مجدداً','Retry')}
+          }finally{claimingGoal=false}
+        };
+        row.append(label,button);box.append(row);
+      }
+    }
+  }
   function acceptWallet(res){
     if(!res.wallet||res.wallet.revision<(shopUI.wallet?.revision||0))return;
     const w=shopUI.wallet=res.wallet;
     shopUI.prices=res.prices;shopUI.ready=true;
+    drawGoals(res.goals||[]);
     gift=res.daily;
     if(gift)resetAt=performance.now()+gift.remaining;
     drawChest();

@@ -28,6 +28,9 @@ const path=require('node:path');
    let handle;
    shop.bind({data:{},handshake:{auth:{wallet:'3'.repeat(64)}},join(){},to(){return {emit(){}}},on:(k,h)=>{handle=h}},()=>false);
    assert.equal((await new Promise(cb=>handle({op:'prize',id:2000},cb))).error,'ACTION');
+   assert.equal((await tx('mission','career-wins')).error,'INCOMPLETE');
+   assert.equal((await tx('mission','bogus')).error,'ITEM');
+   assert.equal((await tx('read')).goals.find(g=>g.id==='weekly-games').count,10);
    const claim=()=>new Promise(cb=>handle({op:'daily',id:9999,amount:9999},cb));
    const pair=await Promise.all([claim(),claim()]);
    assert.deepEqual(pair.map(r=>r.error),[null,'CLAIMED']);
@@ -44,6 +47,18 @@ const path=require('node:path');
      assert.equal(result.wallet.equipped,'ice');
      now+=2*86400000;
    }
+   const battle={captures:{red:15},missionPowers:{red:3}};
+   shop.reward(io,battle,list,'red');shop.reward(io,battle,list,'red');
+   const before=(await tx('read')).wallet.gems;
+   const prizes=await Promise.all([tx('mission','daily-powers'),tx('mission','daily-powers')]);
+   assert.deepEqual(prizes.map(r=>r.error),[null,'CLAIMED']);
+   assert.equal((await tx('read')).wallet.gems,before+2);
+   now+=86400000;
+   assert.equal((await tx('mission','daily-powers')).error,'INCOMPLETE');
+   now+=7*86400000;
+   assert.equal((await tx('mission','weekly-captures')).error,'INCOMPLETE');
+   assert.equal((await tx('read')).goals.find(g=>g.id==='career-wins').count,2);
+   console.log('Mission eligibility, limit independence, duplicate claims and reset passed');
    console.log('Daily chest: double claim, midnight, missed days, restart, rollover and independent cap passed');
    console.log('Shop: balance, ownership, persistence, parallel buys, award cap and forged prize passed');
  }finally{await fs.rm(dir,{recursive:true,force:true})}
