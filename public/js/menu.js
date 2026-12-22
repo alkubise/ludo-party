@@ -24,7 +24,7 @@
   function isDev(p) { var x = p || readProfile(); return !!(x.dev || x.admin); }
   function levelOf(p) { return isDev(p) ? DEV.level : 1 + Math.floor((p.games || 0) / LV_STEP); }
   function coinsOf(p) { p = p || readProfile(); return isDev(p) ? DEV.coins : (p.coins || 0); }
-  function gemsOf(p) { p = p || readProfile(); return isDev(p) ? DEV.gems : (p.gems || 0); }
+  function gemsOf(p) { p = p || readProfile(); return window.PalaceWallet?.balance ?? (isDev(p) ? DEV.gems : (p.gems || 0)); }
 
   function writeProfile(p) { try { localStorage.setItem('ludo.profile', JSON.stringify(p)); window.dispatchEvent(new Event("party-profile")); } catch (e) { /* private mode */ } }
 
@@ -235,7 +235,7 @@
     if (skins) skins.addEventListener('click', function () { if (window.Sound) window.Sound.click(); openRewards(); });
 
     var themes = document.getElementById('btn-themes');
-    if (themes) themes.addEventListener('click', function () { if (window.Sound) window.Sound.click(); openStyleTab('board'); });
+    if (themes) themes.addEventListener('click', function () { if (window.Sound) window.Sound.click(); document.getElementById('btn-style').click(); });
 
     var menu = document.getElementById('screen-menu');
     if (menu && window.MutationObserver) {

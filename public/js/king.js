@@ -21,7 +21,7 @@
    k.querySelector('#k-me span').textContent=(p.name||user?.email?.split('@')[0]||'ضيف')+'\nالمستوى '+(window.Menu?.levelOf(p)||1);
    const amount=n=>Intl.NumberFormat('en',{notation:'compact'}).format(n||0);
    id('k-money').textContent='🪙 '+amount(window.Menu?.coinsOf(p)??p.coins);
-   id('k-gems').textContent='💎 '+amount(p.gems);
+   id('k-gems').textContent='💎 '+amount(window.PalaceWallet?.balance??p.gems);
  }
  function sync(){
    if(document.body.dataset.screen!=='menu'||document.querySelector('.modal:not([hidden])')){

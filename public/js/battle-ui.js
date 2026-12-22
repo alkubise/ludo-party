@@ -4,7 +4,7 @@
   const $$ = (sel) => Array.prototype.slice.call(document.querySelectorAll(sel));
   const log = (msg) => { const p = $('ba-logtext'); if (p) { p.textContent += msg + '\n'; p.scrollTop = p.scrollHeight; } };
 
-  const socket = io({ transports: ['websocket'] });
+  const socket = io({ auth:window.PalaceWallet?.auth()||{}, transports: ['websocket'] });
   // The seat is kept in this browser so a reload returns to the same match.
   const SESSION_KEY = 'ludo.battle.session';
   function saveSession() { try { localStorage.setItem(SESSION_KEY, JSON.stringify(me)); } catch (e) { /* private mode */ } }
@@ -394,9 +394,9 @@
   function loadGLBoardCls() {
     if (GLBoardCls) return Promise.resolve(GLBoardCls);
     if (boardLoading) return boardLoading;
-    boardLoading = ensureDep('/js/palette.js?v=8.15.4', function(){ return !!window.LudoPalette; })
-      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.15.4', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.15.4'); })
+    boardLoading = ensureDep('/js/palette.js?v=8.15.5', function(){ return !!window.LudoPalette; })
+      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.15.5', function(){ return !!window.BoardAdapter; }); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.15.5'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -452,7 +452,7 @@
       }
       host.replaceChildren();
       host.classList.remove('gl-board');
-      if (!window.Board) return loadScript('/js/board.js?v=8.15.4').then(ok=>ok?createSvgBoard(host,skins):null);
+      if (!window.Board) return loadScript('/js/board.js?v=8.15.5').then(ok=>ok?createSvgBoard(host,skins):null);
       return createSvgBoard(host, skins);
     });
   }

@@ -19,6 +19,7 @@ const B = require('./shared/battle');
 const C = require('./shared/catalog');
 const E = require('./shared/echo');
 const STORE = require('./store');
+const shop = require('./shop').createShop();
 const FLAGS = require('./shared/flags');
 const MAIL = require('./agentmail');
 
@@ -635,6 +636,7 @@ function doMove(r, p, ti) {
     r.phase = 'ended'; r.winner = p.color;
     setAction(r, { type: 'win', color: p.color, token: ti, from: res.from, to: res.to, captured, dice: roll });
     sealGame(r, p);
+    if(!r.local)shop.reward(io,r.action,Object.values(r.players),r.winner);
     sync(r);
     return;
   }
@@ -943,6 +945,7 @@ function runBotStep(r, color) {
 }
 function broadcastBattle(r) {
   if(r.game&&!r.game.matchId)r.game.matchId=crypto.randomUUID();
+  if(!r.local&&r.game?.winner)shop.reward(io,r.game,Object.values(r.players),r.game.winner);
   battlePickHost(r);
   r.version = (r.version || 0) + 1;
   r.lastActive = Date.now();
@@ -961,6 +964,7 @@ function broadcastBattle(r) {
 
 io.on('connection', (socket) => {
   socket.data = { code: null, color: null };
+  shop.bind(socket,rateLimited);
 
   socket.on('room:create', (d, cb) => {
     cb = ack(cb);

@@ -64,6 +64,7 @@
     }
     clearTimeout(deleteArmed);
     deleteArmed = 0;
+    try { localStorage.removeItem('ludo.palace.key'); } catch (_) {}
     DATA_KEYS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
     clearSession();
     toast(T('dataDeleteDone'), 'good');
@@ -103,7 +104,7 @@
     echo: { replay: null, player: null, key: 'daily', verified: false, card: null, cardText: '' }
   };
 
-  var socket = io({ reconnectionDelayMax: 3000 });
+  var socket = io({ auth:window.PalaceWallet?.auth()||{}, reconnectionDelayMax: 3000 });
 
   // Capture the native prompt before the browser consumes it, then present our
   // own in-page bar. Safari has no event, so it gets a short instructions sheet.
@@ -1103,8 +1104,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.15.4')
-      : import('/js/board3d.js?v=8.15.4');
+      ? import('/js/board3d-battle.js?v=8.15.5')
+      : import('/js/board3d.js?v=8.15.5');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1119,13 +1120,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.15.4').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.15.5').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.15.4').then(function (m) {
+    import('/js/pawns3d.js?v=8.15.5').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -2361,21 +2362,6 @@
     b.addEventListener('click', function () { window.Sound.click(); fn(); });
     return b;
   }
-  // Cosmetics unlock with the local level: locked cards stay visible but cannot be picked.
-  function optCardL(label, sw, on, fn, level) {
-    var card = optCard(label, sw, on, fn);
-    var lv = window.Menu ? window.Menu.levelOf(profile) : 1;
-    if (level && lv < level) {
-      card.classList.add('locked');
-      card.disabled = true;
-      card.title = T('lockedAt', { n: level });
-      var lock = document.createElement('span');
-      lock.className = 'opt-lock';
-      lock.textContent = String(level);
-      card.appendChild(lock);
-    }
-    return card;
-  }
   function mkSwatch(cls, text, vars) {
     var s = document.createElement('span');
     s.className = 'swatch ' + cls;
@@ -2383,36 +2369,128 @@
     Object.keys(vars || {}).forEach(function (k) { s.style.setProperty(k, vars[k]); });
     return s;
   }
-  function renderStyle() {
-    $$('#style-tabs button').forEach(function (b) {
-      var on = b.getAttribute('data-tab') === ST.tab;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
-    });
-    var menu = window.Menu;
-    var wallet = String(menu && menu.coinsOf ? menu.coinsOf(profile) : (profile.coins || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    var gems = menu && menu.gemsOf ? menu.gemsOf(profile) : (profile.gems || 0);
-    var sc = $('#store-coins'), sp = $('#store-price-num'), sg = $('#store-gems');
-    if (sc) sc.textContent = wallet;
-    if (sp) sp.textContent = wallet;
-    if (sg) sg.textContent = String(gems);
-    var box = $('#style-options'), grid, label;
-    box.innerHTML = '';
-    var group = function (title) { if (title) { label = document.createElement('div'); label.className = 'opt-group'; label.textContent = title; box.appendChild(label); } grid = document.createElement('div'); grid.className = 'opt-grid'; box.appendChild(grid); };
-    if (ST.tab === 'board') {
-      group(null);
-      CAT.THEMES.forEach(function (id) { grid.appendChild(optCardL(T('t.' + id), mkSwatch('sw-theme', '', { '--a': THEME_SW[id][0], '--b': THEME_SW[id][1] }), profile.style.theme === id, function () { setStyle('theme', id); }, CAT.UNLOCK.theme[id])); });
-    } else if (ST.tab === 'frame') {
-      group(null);
-      var currentSeason = CAT.seasonalFrame ? CAT.seasonalFrame(new Date()) : null;
-      var seasonalIds = Object.keys(CAT.SEASONAL_FRAMES || {}).map(function (k) { return CAT.SEASONAL_FRAMES[k]; });
-      CAT.FRAMES.filter(function (id) { return seasonalIds.indexOf(id) < 0 || id === currentSeason; }).forEach(function (id) {
-        grid.appendChild(optCardL(T('frame.' + id), mkSwatch('sw-frame', '', { '--frame': CAT.FRAME_COLORS[id] || 'var(--line)' }), profile.style.frame === id, function () { setStyle('frame', id); }, CAT.UNLOCK.frame[id]));
-      });
-    } else {
-      group(null);
-      CAT.DICES.forEach(function (id) { grid.appendChild(optCardL(T('d.' + id), mkSwatch('sw-dice', '\u2685', { '--b': DICE_SW[id][0], '--p': DICE_SW[id][1] }), profile.style.dice === id, function () { setStyle('dice', id); }, CAT.UNLOCK.dice[id])); });
+  const halls={
+    palace:['القصر الملكي','Royal Palace','أساسي','Classic','#eed7a1'],
+    ice:['قصر الجليد','Ice Palace','نادر','Rare','#6cdfff'],
+    cloud:['قصر السحاب','Cloud Palace','ملحمي','Epic','#ed9aff'],
+    babylon:['حدائق بابل','Gardens of Babylon','أسطوري','Legendary','#ffbe41']
+  };
+  const localText=(ar,en)=>prefs.lang==='en'?en:ar;
+  const palaceArt=id=>'/assets/king/'+id+'.webp';
+  const shopUI={wallet:null,prices:{},busy:false,ready:false};
+  const selectionKey=()=>ST.tab==='board'?'theme':ST.tab;
+  const equipped=()=>ST.tab==='palace'?shopUI.wallet?.equipped||'palace':profile.style[selectionKey()];
+  function acceptWallet(res){
+    if(!res.wallet||res.wallet.revision<(shopUI.wallet?.revision||0))return;
+    const w=shopUI.wallet=res.wallet;
+    shopUI.prices=res.prices;shopUI.ready=true;
+    window.PalaceWallet.balance=w.gems;
+    if ($('#hudGems')) $('#hudGems').textContent=w.gems;
+    $('#k-gems').textContent='💎 '+w.gems;
+    $('#king').style.setProperty('--palace-art','url('+palaceArt(w.equipped)+')');
+    if(S.screen==='style')renderStyle();
+  }
+  async function walletRead(){
+    const res=await request('shop:action',{op:'read'},{noLoader:true});
+    if(res.ok)acceptWallet(res);
+    else if(S.screen==='style'&&ST.tab==='palace')$('#store-notice').textContent=localText('تعذّر تحميل المحفظة. اضغط تحديث المحفظة','Wallet unavailable. Tap to retry.');
+  }
+  socket.on('shop:wallet',acceptWallet);
+  socket.on('connect',walletRead);
+  socket.on('disconnect',()=>{shopUI.ready=false;if(S.screen==='style')renderStyle()});
+  function refreshOffer(){
+    const apply=$('#btn-style-apply'),note=$('#store-notice'),id=ST.choice;
+    const isHall=ST.tab==='palace',owned=shopUI.wallet?.owned.includes(id),price=shopUI.prices[id];
+    apply.disabled=shopUI.busy;
+    if(!isHall){
+      note.textContent=id===equipped()?localText('مجهّز حالياً','Equipped'):localText('معاينة · متاح مجاناً','Preview · Free');
+      apply.textContent=id===equipped()?localText('تم','Done'):localText('تجهيز','Equip');
+      return;
     }
+    note.textContent=localText('الفوز +5 💎 · الخسارة +2 💎 · الحد اليومي 30','Win +5 💎 · Loss +2 💎 · Daily limit 30');
+    if(!shopUI.ready){
+      apply.textContent=localText('تحديث المحفظة','Refresh wallet');return;
+    }
+    if(owned)apply.textContent=id===equipped()?localText('مجهّز · رجوع','Equipped · Back'):localText('تجهيز القصر','Equip palace');
+    else if(shopUI.wallet.gems<price){
+      apply.disabled=true;apply.textContent=localText('ينقصك ','Need ')+(price-shopUI.wallet.gems)+' 💎';
+    }else apply.textContent=localText('شراء مقابل ','Buy for ')+price+' 💎';
+  }
+  async function commitHall(op,id){
+    if(shopUI.busy)return;
+    shopUI.busy=true;refreshOffer();
+    const res=await request('shop:action',{op,id},{noLoader:true});
+    shopUI.busy=false;
+    if(res.wallet)acceptWallet(res);
+    if(S.screen!=='style'||ST.tab!=='palace'||ST.choice!==id)return;
+    refreshOffer();
+    if(!res.ok){
+      $('#store-notice').textContent=res.error==='OWNED'?localText('القصر ضمن مقتنياتك','Already owned'):localText('لم نتأكد من العملية. حدّث المحفظة.','Check your wallet and try again.');
+      walletRead();return;
+    }
+    if(op==='equip')closeStyle();
+    else $('#store-notice').textContent=localText('تم الشراء! يمكنك الآن تجهيز القصر','Purchased! Ready to equip.');
+  }
+  function applyOffer(){
+    if(shopUI.busy)return;
+    const id=ST.choice;
+    if(ST.tab!=='palace'){setStyle(selectionKey(),id);closeStyle();return}
+    if(!shopUI.ready)return walletRead();
+    if(id===equipped())return closeStyle();
+    if(shopUI.wallet.owned.includes(id))return commitHall('equip',id);
+    const dialog=$('#purchase'),price=shopUI.prices[id],balance=shopUI.wallet.gems;
+    dialog.querySelector('h3').textContent=localText('تأكيد الشراء','Confirm purchase');
+    dialog.querySelector('p').textContent=localText(...halls[id])+' · '+price+' 💎\n'+localText('الرصيد بعد الشراء ','Remaining balance ')+(balance-price)+' 💎';
+    dialog.querySelector('small').textContent=localText('خلفية للقائمة فقط · مرتبطة بهذا المتصفح وغير متزامنة سحابياً','Menu background · This browser only');
+    $('#cancel-purchase').textContent=localText('إلغاء','Cancel');
+    $('#confirm-purchase').textContent=localText('تأكيد الشراء','Confirm purchase');
+    $('#cancel-purchase').onclick=()=>dialog.close();
+    $('#confirm-purchase').onclick=()=>{dialog.close();commitHall('buy',id)};
+    dialog.showModal();$('#cancel-purchase').focus();
+  }
+  function renderStyle(){
+    if(!ST.choice)ST.choice=equipped();
+    const selected=ST.choice,key=selectionKey();
+    const screen=$('#screen-style');
+    screen.classList.toggle('shop-halls',key==='palace');
+    $('#style-tabs [data-tab=palace] span').textContent=localText('القصور','Palaces');
+    $$('#style-tabs button').forEach(b=>{
+      const on=b.dataset.tab===ST.tab;
+      b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
+    });
+    $('#store-coins').textContent=window.Menu.coinsOf(profile);
+    $('#store-gems').textContent=shopUI.wallet?.gems??'—';
+    const box=$('#style-options'),grid=document.createElement('div');
+    grid.className='opt-grid';box.replaceChildren(grid);
+    const choose=id=>{
+      ST.choice=id;
+      for(const b of grid.children){
+        b.classList.toggle('on',b.dataset.item===id);
+        b.setAttribute('aria-pressed',String(b.dataset.item===id));
+      }
+      startPreview();refreshOffer();
+    };
+    function card(id,label,sw,caption){
+      const b=optCard(label,sw,id===selected,()=>choose(id));
+      b.dataset.item=id;b.setAttribute('aria-pressed',String(id===selected));
+      const status=document.createElement('small');
+      status.textContent=id===equipped()?localText('✓ مجهّز','✓ Equipped'):caption||localText('مملوك','Owned');
+      b.append(status);grid.append(b);
+    }
+    if(key==='palace'){
+      for(const [id,info] of Object.entries(halls)){
+        const sw=mkSwatch('hall-art','',{'--art':'url('+palaceArt(id)+')'});
+        const owned=shopUI.wallet?.owned.includes(id);
+        card(id,localText(...info),sw,owned?'':shopUI.ready?shopUI.prices[id]+' 💎':'…');
+        grid.lastChild.style.setProperty('--rare',info[4]);
+      }
+    }else if(key==='theme'){
+      CAT.THEMES.forEach(id=>card(id,T('t.'+id),mkSwatch('sw-theme','',{'--a':THEME_SW[id][0],'--b':THEME_SW[id][1]})));
+    }else if(key==='frame'){
+      const seasonal=Object.values(CAT.SEASONAL_FRAMES||{});
+      CAT.FRAMES.filter(id=>!seasonal.includes(id)||id===CAT.seasonalFrame(new Date())||id===equipped()).forEach(id=>card(id,T('frame.'+id),mkSwatch('sw-frame','',{'--frame':CAT.FRAME_COLORS[id]||'var(--line)'})));
+    }else CAT.DICES.forEach(id=>card(id,T('d.'+id),mkSwatch('sw-dice','⚅',{'--b':DICE_SW[id][0],'--p':DICE_SW[id][1]})));
+    refreshOffer();
   }
   function setStyle(key, val) {
     if (profile.style[key] === val) return;
@@ -2439,15 +2517,21 @@
     stopPreview();
     var fb = $('#style-fallback'), host = $('#style-preview');
     if (!host || S.screen !== 'style') { if (fb) fb.hidden = true; return; }
-    if (ST.tab === 'frame' || ST.tab === 'dice') {
+    if(ST.tab==='palace'){
+      const info=halls[ST.choice],image=document.createElement('img'),badge=document.createElement('b');
+      image.src=palaceArt(ST.choice);image.alt=localText(...info);
+      badge.textContent=image.alt+'  ·  '+localText(info[2],info[3]);badge.style.color=info[4];
+      host.replaceChildren(image,badge);return;
+    }
+    if (ST.tab === 'frame'  || ST.tab === 'dice') {
       var tile = document.createElement('div');
       tile.className = 'king-sample';
       if(ST.tab==='frame'){
-        tile.style.borderColor=CAT.FRAME_COLORS[profile.style.frame]||'#f6ce7a';
-        tile.style.backgroundImage='url(/assets/king/face.webp)';
+        tile.style.borderColor=CAT.FRAME_COLORS[ST.choice]||'#f6ce7a';
+        setAvatar(tile,profile.avatar,profile.color);
         tile.style.borderRadius='50%';
       }else{
-        var pair=DICE_SW[profile.style.dice]||DICE_SW.ivory;
+        var pair=DICE_SW[ST.choice]||DICE_SW.ivory;
         tile.style.backgroundColor=pair[0];tile.style.color=pair[1];
         tile.textContent='⚄';
       }
@@ -2457,7 +2541,7 @@
     var skins = { red: sk, green: sk, yellow: sk, blue: sk };
     try {
       host.innerHTML = '<div class="style-board-frame"><svg viewBox="0 0 150 150" aria-hidden="true"></svg></div>';
-      var b = new window.Board(host.querySelector('svg'), skins, { theme: profile.style.theme });
+      var b = new window.Board(host.querySelector('svg'), skins, { theme: ST.choice });
       if (b.draw) b.draw();
       b.update(DEMO_SNAP, true);
       b.setTurn('red');
@@ -2470,8 +2554,9 @@
     ST.from = from;
     // Pawn pieces are switched off: the store offers boards, dice and frames, so a
     // stale 'pawn' request opens the board tab instead of an empty sheet.
-    if (tab && ['board', 'dice', 'frame'].indexOf(tab) >= 0) ST.tab = tab;
+    if (tab && ['board', 'dice', 'frame', 'palace'].indexOf(tab) >= 0) ST.tab = tab;
     if (ST.tab === 'pawn') ST.tab = 'board';
+    ST.choice=equipped();
     show('style');
     renderStyle();
     startPreview();
@@ -2946,15 +3031,15 @@
     };
     $('#btn-admin-gifts').addEventListener('click', function () { closeModals(); showGifts(); });
     $$('#btn-gift, #btn-lobby-gift').forEach(function (b) { b.addEventListener('click', showGifts); });
-    $('#btn-style').addEventListener('click', function () { window.Sound.click(); openStyle('menu'); });
+    $('#btn-style').addEventListener('click', function () { window.Sound.click(); openStyle('menu','palace'); });
     $('#btn-lobby-style').addEventListener('click', function () { window.Sound.click(); openStyle('lobby'); });
     $('#btn-style-back').addEventListener('click', function () { window.Sound.click(); closeStyle(); });
     $$('#style-tabs button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-tab') === ST.tab));
-      b.addEventListener('click', function () { window.Sound.click(); ST.tab = b.getAttribute('data-tab'); renderStyle(); startPreview(); });
+      b.addEventListener('click', function () { window.Sound.click(); ST.tab = b.getAttribute('data-tab'); ST.choice=equipped(); renderStyle(); startPreview(); });
     });
     var styleApply = $('#btn-style-apply');
-    if (styleApply) styleApply.addEventListener('click', function () { window.Sound.click(); closeStyle(); });
+    if (styleApply) styleApply.addEventListener('click', function () { window.Sound.click(); applyOffer(); });
     var styleCoins = $('#store-coins');
     if (styleCoins) styleCoins.textContent = String(window.Menu && window.Menu.coinsOf ? window.Menu.coinsOf(profile) : (profile.coins || 0));
     // In-game chat bar: arrow button + message field send a chat message.

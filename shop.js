@@ -1,0 +1,82 @@
+'use strict';
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const crypto=require('node:crypto');
+const prices=Object.freeze({palace:0,ice:20,cloud:35,babylon:60});
+const initial=()=>({gems:25,owned:['palace'],equipped:'palace',day:0,earned:0,revision:0});
+function change(w,op,id){
+  if(op==='read')return null;
+  if(op==='prize'){
+    const day=Math.floor(Date.now()/86400000);
+    if(day!==w.day){w.day=day;w.earned=0}
+    const reward=Math.min(id,30-w.earned);
+    if(reward<=0)return 'LIMIT';
+    w.earned+=reward;w.gems+=reward;
+  }else{
+    if(typeof id!=='string'||!Object.hasOwn(prices,id))return 'ITEM';
+    if(op==='buy'){
+      if(w.owned.includes(id))return 'OWNED';
+      if(w.gems<prices[id])return 'FUNDS';
+      w.gems-=prices[id];w.owned.push(id);
+    }else if(op==='equip'){
+      if(!w.owned.includes(id))return 'LOCKED';
+      w.equipped=id;
+    }else return 'ACTION';
+  }
+  w.revision++;return null;
+}
+function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data','palaces')){
+  const queue=new Map();
+  function account(token){
+    if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))return null;
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+  function run(key,op,id){
+    if(!key||!/^[a-f0-9]{64}$/.test(key))return Promise.resolve({ok:false,error:'SESSION'});
+    const file=path.join(dir,key+'.json');
+    const action=(queue.get(key)||Promise.resolve()).then(async()=>{
+      let w;
+      try{w=JSON.parse(await fs.readFile(file,'utf8'))}
+      catch(e){if(e.code!=='ENOENT')throw e;w=initial()}
+      const error=change(w,op,id);
+      if(!error&&op!=='read'){
+        await fs.mkdir(dir,{recursive:true,mode:0o700});
+        await fs.writeFile(file+'.tmp',JSON.stringify(w),{mode:0o600});
+        await fs.rename(file+'.tmp',file);
+      }
+      return {ok:!error,error,wallet:w,prices};
+    }).catch(()=>({ok:false,error:'SAVE'}));
+    queue.set(key,action);
+    return action.finally(()=>{if(queue.get(key)===action)queue.delete(key)});
+  }
+  const settled=new WeakSet();
+  function reward(io,match,players,winner){
+    if(!match||settled.has(match))return;
+    settled.add(match);
+    const paid=new Set();
+    for(const p of players.filter(Boolean).sort((a,b)=>Number(b.color===winner)-Number(a.color===winner))){
+      if(p.left||p.bot||p.isBot||p.ghost||!p.connected)continue;
+      const socket=io.sockets.sockets.get(p.sid||p.socketId);
+      const key=socket?.data.shopKey;
+      if(!key||paid.has(key))continue;
+      paid.add(key);
+      run(key,'prize',p.color===winner?5:2).then(result=>{
+        if(result.ok)io.to('wallet:'+key).emit('shop:wallet',result);
+      });
+    }
+  }
+  function bind(socket,limited){
+    const key=account(socket.handshake.auth?.wallet);
+    if(key){socket.data.shopKey=key;socket.join('wallet:'+key)}
+    socket.on('shop:action',async(d,cb)=>{
+      if(typeof cb!=='function')return;
+      if(limited(socket,'shop',60))return cb({ok:false,error:'RATE'});
+      if(!['read','equip','buy'].includes(d?.op))return cb({ok:false,error:'ACTION'});
+      const result=await run(key,d.op,d.id);
+      if(result.ok&&d.op!=='read')socket.to('wallet:'+key).emit('shop:wallet',result);
+      cb(result);
+    });
+  }
+  return {bind,reward,run,account};
+}
+module.exports={createShop};
