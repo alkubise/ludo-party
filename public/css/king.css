@@ -89,3 +89,42 @@ body[data-screen=style] #screen-style.active{position:fixed!important;inset:0!im
 #king #k-title{position:absolute;bottom:calc(28.6% + env(safe-area-inset-bottom));width:100%;text-align:center;letter-spacing:.065em;font:900 min(8.6cqw,4.2dvh)/1.15 Georgia,serif;color:#ffe7a6;text-shadow:0 1px #9a531a,0 2px #6a3310,0 4px 7px #000}
 #king nav i{background-position:center top;background-size:130% auto;mask-image:radial-gradient(ellipse,#000 52%,transparent 75%)}
 #king nav button:nth-child(2) i,#king nav button:nth-child(4) i{background-size:110% auto}
+#king #k-sheet.profile-open{padding:max(10px,env(safe-area-inset-top)) 4% max(10px,env(safe-area-inset-bottom));background:#020a1bd4;overflow:auto;box-sizing:border-box}
+#king #k-sheet.profile-open>div{background:linear-gradient(#08193935,#0b1d3bf5 23%,#071428 57%),url(/assets/king/palace.webp) top/100% auto no-repeat #081831;padding:4%;border:1px solid #d4a860;border-radius:24px;box-shadow:0 12px 42px #000a,inset 0 0 0 4px #07152c88;min-width:0}
+#k-account{font:600 clamp(13px,3.6cqw,17px)/1.45 system-ui;text-align:start}
+#k-account .pr-top{display:flex;align-items:center;gap:12px;padding:2dvh 0;text-shadow:0 2px 5px #000}
+#k-account .pr-top>div:nth-child(2){flex:1;min-width:0}
+#pr-name{display:block;font-size:5.5cqw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#pr-title{color:#ffdb83}
+#king .pr-avatar{display:grid;place-items:center;width:17cqw;aspect-ratio:1;font-size:10cqw;border-radius:50%;background:#081730;border:3px solid var(--badge);outline:2px solid #ffdf92;box-shadow:0 4px 22px #000;overflow:hidden}
+#king .pr-avatar img{width:17cqw!important;height:17cqw!important}
+#king #k-account button:not(#k-colors button){height:auto;min-height:40px;border:1px solid #826b46;border-radius:12px;font:700 clamp(12px,3.6cqw,17px) system-ui;margin:0;background:#0c2141;color:#fff2ce;box-shadow:none}
+#king #k-account .pr-top button{width:18cqw}
+#k-account .pr-level{background:#071831dd;border:1px solid #5b6480;border-radius:14px;padding:11px 14px}
+.pr-level>div,.pr-tabs,.pr-filter,#pr-results>div{display:flex;justify-content:space-between;gap:5px;align-items:center}
+#pr-xp{color:#ffd07c;font-weight:800}
+#pr-meter{display:block;width:100%;height:9px;margin:9px 0;border:0;border-radius:8px;background:#233860;accent-color:#fbc346;overflow:hidden}
+#pr-meter::-webkit-progress-bar{background:#233860}
+#pr-meter::-webkit-progress-value{background:linear-gradient(90deg,#eb8b15,#ffe493);border-radius:8px}
+#k-account small,#pr-results{color:#c5d5f3;font-size:clamp(12px,3.2cqw,16px)}
+.pr-tabs{margin:1.8dvh 0}
+#king #k-sheet #k-account .pr-tabs button[aria-pressed=true],#king #k-sheet.profile-open #k-back{color:#341c08;background:linear-gradient(#ffecac,#eca436);border:1px solid #f9d583}
+#king #k-sheet #k-account .pr-filter button{border:0;background:transparent;color:#adbfdf;font-size:3.25cqw}
+#king #k-sheet #k-account .pr-filter button[aria-pressed=true]{color:#ffda83;box-shadow:inset 0 -2px #efb242;border-radius:0}
+.pr-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px;text-align:center}
+.pr-grid>div{background:linear-gradient(135deg,#19335a,#0c1f3e);border-radius:14px;padding:9px;border:1px solid #324c70;color:#d3e2ff}
+.pr-grid b{display:block;font:800 6cqw/1.2 system-ui;color:#ffde93}
+#k-account h3{font-size:4cqw;margin:6px 0}
+#pr-results>div{border-top:1px solid #f8cd761c;padding:6px 0}
+#pr-results .victory{color:#79f1c4}
+#pr-results .defeat{color:#ffa198}
+#pr-awards{display:grid;gap:6px;margin:12px 0}
+#king #k-account #pr-awards button{display:flex;align-items:center;text-align:start;gap:9px;padding:8px}
+#pr-awards i{font:22px Georgia;color:#ffce61}
+#pr-awards small{margin-inline-start:auto}
+#king #k-account #pr-awards button:disabled{background:#0d1a32;color:#acbfd9;border-color:#314264;opacity:1}
+#king #k-account #pr-awards button[aria-pressed=true]{border-color:#ffcc63;background:#4a341c}
+#king #k-sheet.profile-open #k-back{height:46px;font-size:17px}
+#pr-options{text-align:center}
+#pr-options p{margin:16px 0;color:#d0deef}
+@media(max-height:720px){#k-account .pr-top{padding:7px 0}.pr-grid>div{padding:5px}.pr-tabs{margin:7px 0}#pr-results>div{padding:3px 0}}

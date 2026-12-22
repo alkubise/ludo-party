@@ -33,10 +33,66 @@
  new MutationObserver(changes=>{if(changes.some(c=>c.target===document.body||c.target.classList.contains("modal")))sync()}).observe(document.body,{attributes:true,subtree:true,attributeFilter:['data-screen','hidden']});
  // Observe only game state changes, not the dialog's own visibility changes.
  sync();page('load');
+ let filter='all';
+ function profileData(){
+   try{return JSON.parse(localStorage.getItem('ludo.profile'))||{}}catch{return {}}
+ }
+ function tab(name){
+   for(const b of k.querySelectorAll('[data-panel]')){
+     const on=b.dataset.panel===name;
+     b.setAttribute('aria-pressed',String(on));id('pr-'+b.dataset.panel).hidden=!on;
+   }
+ }
+ function renderProfile(){
+   const p=profileData(),menu=window.Menu;
+   const stats=window.PartyProgress.stats(p,filter);
+   const level=menu.levelOf(p),worn=menu.titleOf(p);
+   id('pr-name').textContent=p.name||'ضيف';
+   id('pr-title').textContent=worn?menu.titleName(worn):'لاعب لودو';
+   id('pr-lv').textContent='المستوى '+level;
+   id('pr-meter').value=stats.xp;
+   id('pr-xp').textContent=stats.xp+' / '+stats.goal+' XP';
+   id('pr-next').textContent=menu.isDev(p)?'عرض المطوّر · المستوى تجميلي':('كل مباراة محسوبة تمنحك 100 نقطة خبرة');
+   for(const key of ['played','won','rate','taken'])id('pr-'+key).textContent=stats[key];
+   for(const b of k.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(filter===b.dataset.filter));
+   const results=id('pr-results');results.replaceChildren();
+   const modes={classic:'كلاسيك',echo:'صدى',battle:'بتل'};
+   const recent=Array.isArray(p.recent)?p.recent:[];
+   for(const item of recent.filter(x=>filter==='all'||(x.mode==='battle'?'battle':'classic')===filter).slice(0,5)){
+     const row=document.createElement('div'),label=document.createElement('b'),date=document.createElement('span');
+     label.textContent=item.won?'فوز':'خسارة';label.className=item.won?'victory':'defeat';
+     date.textContent=new Date(item.at).toLocaleDateString('ar-IQ',{day:'numeric',month:'short'});
+     row.append(label,modes[item.mode]||'لودو',date);results.append(row);
+   }
+   if(!results.children.length)results.textContent='ستظهر هنا نتائج المباريات القادمة';
+   const awards=id('pr-awards');awards.replaceChildren();
+   for(const d of menu.titles){
+     const b=document.createElement('button'),star=document.createElement('i'),tag=document.createElement('b'),desc=document.createElement('small');
+     const metric=Number(p[d.metric])||0;
+     b.disabled=!menu.isDev(p)&&metric<d.need;
+     b.setAttribute('aria-pressed',String(worn===d.id));
+     star.textContent=b.disabled?'◇':worn===d.id?'♛':'★';
+     tag.textContent=menu.titleName(d.id);
+     desc.textContent=b.disabled?window.I18N.t('titleNeed.'+d.metric,{n:d.need})+' · '+metric+'/'+d.need:worn===d.id?'مُجهّز':'تجهيز';
+     b.append(star,tag,desc);
+     b.onclick=()=>{if(menu.equipTitle(d.id)){const index=[...awards.children].indexOf(b);renderProfile();awards.children[index].focus({preventScroll:true})}};
+     awards.append(b);
+   }
+ }
+ k.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>tab(b.dataset.panel));
+ k.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderProfile()});
+ window.addEventListener('storage',e=>{
+   if(e.key!=='ludo.profile'||!ready||k.dataset.page!=='home')return;
+   hud();if(!sheet.hidden&&!id('k-account').hidden)renderProfile();
+ });
  function panel(account){
+   sheet.classList.toggle("profile-open",account);
+   if(account){filter="all";tab("stats");renderProfile()}
    id('k-modes').hidden=account;id('k-account').hidden=!account;
    k.querySelector('#k-account p').textContent=(user?.email||'ضيف')+' · التقدم محفوظ على هذا الجهاز';
    sheet.hidden=false;
+   sheet.scrollTop=0;
+   sheet.querySelector(account?"[data-panel=stats]":"[data-open=btn-quick]").focus({preventScroll:true});
  }
  k.oncancel=e=>{e.preventDefault();sheet.hidden=true};
  id('k-back').onclick=()=>sheet.hidden=true;

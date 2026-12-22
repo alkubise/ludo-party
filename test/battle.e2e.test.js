@@ -186,6 +186,7 @@ async function main() {
     assert((await req(local.s,'battle:restart',{})).ok);
     const fresh=await readLocal();
     assert(!fresh.game.winner);
+    assert(initial.game.matchId && initial.game.matchId !== fresh.game.matchId);
     assert.deepStrictEqual(fresh.players,initial.players);
     console.log('ok  pass-and-play through victory and rematch');
 

@@ -117,6 +117,12 @@
     pending++;
     stream=stream.then(async()=>{
       if(!me||st.code!==me.code)return;
+      if(st.game?.winner&&!st.local){
+        try{
+          const saved=JSON.parse(localStorage.getItem("ludo.profile")||"{}");
+          if(window.PartyProgress.recordBattle(saved,st,me.color))localStorage.setItem("ludo.profile",JSON.stringify(saved));
+        }catch(e){console.warn("Local result unavailable",e)}
+      }
       // A resumed mobile tab can receive a backlog. Play the latest actions only.
       if(pending>4&&st.game&&!st.game.winner)return;
       if(!myColor)myColor=me.color;
@@ -388,9 +394,9 @@
   function loadGLBoardCls() {
     if (GLBoardCls) return Promise.resolve(GLBoardCls);
     if (boardLoading) return boardLoading;
-    boardLoading = ensureDep('/js/palette.js?v=8.15.3', function(){ return !!window.LudoPalette; })
-      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.15.3', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.15.3'); })
+    boardLoading = ensureDep('/js/palette.js?v=8.15.4', function(){ return !!window.LudoPalette; })
+      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.15.4', function(){ return !!window.BoardAdapter; }); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.15.4'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -446,7 +452,7 @@
       }
       host.replaceChildren();
       host.classList.remove('gl-board');
-      if (!window.Board) return loadScript('/js/board.js?v=8.15.3').then(ok=>ok?createSvgBoard(host,skins):null);
+      if (!window.Board) return loadScript('/js/board.js?v=8.15.4').then(ok=>ok?createSvgBoard(host,skins):null);
       return createSvgBoard(host, skins);
     });
   }

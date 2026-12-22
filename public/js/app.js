@@ -482,6 +482,12 @@
     }
     return profile.name.trim();
   }
+  function pullProgress() {
+    var stored=load("ludo.profile",{});
+    ["games","wins","caps","battleStats","recent","title","coins","quests"].forEach(function(key){if(stored[key]!==undefined)profile[key]=stored[key];});
+  }
+  window.addEventListener("party-profile",pullProgress);
+  window.addEventListener("storage",function(e){if(e.key==="ludo.profile")pullProgress();});
   function renderMenuStats() {
     var box = $('#menu-stats');
     box.innerHTML = '';
@@ -1097,8 +1103,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.15.3')
-      : import('/js/board3d.js?v=8.15.3');
+      ? import('/js/board3d-battle.js?v=8.15.4')
+      : import('/js/board3d.js?v=8.15.4');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1113,13 +1119,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.15.3').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.15.4').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.15.3').then(function (m) {
+    import('/js/pawns3d.js?v=8.15.4').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -1645,8 +1651,7 @@
     }
     S.matchStart = 0;
     var lvBefore = 1 + Math.floor((profile.games || 0) / 3);
-    profile.games = (profile.games || 0) + 1;
-    if (won) profile.wins = (profile.wins || 0) + 1;
+    window.PartyProgress.finish(profile,won,st.echo && st.echo.mode === "echo" ? "echo" : "classic");
     // slow local coin economy (no purchases): a win pays more than a loss
     var earned = won ? 15 : 6;
     profile.coins = (profile.coins || 0) + earned;

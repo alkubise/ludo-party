@@ -134,6 +134,7 @@
       lastPowerup: {},
       frozen: {}, thaw: {},
       lastMove: null,
+      captures: {},
       turnActionUsed: false,
       bonusMove: false,
       winner: null,
@@ -269,6 +270,7 @@
       }
     }
     const picked=pickups[0]?.kind||null;
+    state.captures[color]=(state.captures[color]||0)+res.captured.length;
     for(const v of res.captured){
       if(isFrozen(state,v.color,v.token))state.thaw[v.color]=true;
       delete state.frozen[v.color][v.token];

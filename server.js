@@ -942,6 +942,7 @@ function runBotStep(r, color) {
   }
 }
 function broadcastBattle(r) {
+  if(r.game&&!r.game.matchId)r.game.matchId=crypto.randomUUID();
   battlePickHost(r);
   r.version = (r.version || 0) + 1;
   r.lastActive = Date.now();

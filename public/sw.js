@@ -5,12 +5,12 @@
  */
 'use strict';
 
-var VERSION = '8.15.3';
+var VERSION = '8.15.4';
 var V = 'ludo-shell-' + VERSION;
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
 // The boot screen stylesheet is versioned on its own so a loading-screen
 // redesign reaches returning visitors without a full release bump.
-var BOOT_CSS = '/css/boot.css?v=8.15.3';
+var BOOT_CSS = '/css/boot.css?v=8.15.4';
 // Precache the whole UI shell: an offline reload then looks identical to online.
 var SHELL = [
   '/', '/manifest.webmanifest', '/assets/icons/app-192.png',
@@ -20,7 +20,7 @@ var SHELL = [
   '/shared/ludo.js' + A, '/shared/catalog.js' + A, '/shared/echo.js' + A,
   '/js/i18n.js' + A, '/js/sound.js' + A, '/js/ui.js' + A,
   '/js/palette.js' + A, '/js/characters.js' + A, '/js/board-adapter.js' + A, '/js/board.js' + A, '/js/echo.js' + A, '/js/board3d.js' + A, '/js/pawns3d.js' + A,
-  '/js/app.js' + A, '/js/menu.js' + A,
+  '/js/progress.js' + A, '/js/app.js' + A, '/js/menu.js' + A,
   '/vendor/three.module.js', '/vendor/three.core.js',
   '/socket.io/socket.io.js',
   // CC0 sound files (~300KB total). Music is not precached: it loads only
