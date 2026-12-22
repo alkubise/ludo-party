@@ -19,7 +19,9 @@ const B = require('./shared/battle');
 const C = require('./shared/catalog');
 const E = require('./shared/echo');
 const STORE = require('./store');
-const shop = require('./shop').createShop();
+const cloud = require('./cloud-wallet').cloudWallet(accountConfig,process.env.SUPABASE_SECRET_KEY);
+const guestDb=require('./guest-db').fromEnvironment();
+const shop = require('./shop').createShop(undefined,Date.now,cloud,guestDb);
 const FLAGS = require('./shared/flags');
 const MAIL = require('./agentmail');
 
@@ -205,7 +207,15 @@ function health() {
   };
 }
 app.get('/health', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(health()); });
-app.get('/account-config', (req,res)=>res.set('Cache-Control','no-store').json(accountConfig || {}));
+app.post('/wallet/verify',express.json({limit:'1kb'}),async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  if(rateLimited({request:req},'recover',12))return res.sendStatus(429);
+  const key=shop.account(req.body?.wallet);
+  if(!guestDb||!key)return res.sendStatus(400);
+  try{res.json({found:!!await guestDb.lookup(key)})}
+  catch{res.sendStatus(503)}
+});
+app.get('/account-config', (req,res)=>res.set('Cache-Control','no-store').json({...accountConfig,cloud:!!cloud,persistent:!!guestDb}));
 app.get('/healthz', (req, res) => res.json({ ok: true, rooms: rooms.size }));
 
 const server = http.createServer(app);

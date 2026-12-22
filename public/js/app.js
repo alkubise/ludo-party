@@ -1104,8 +1104,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.15.6')
-      : import('/js/board3d.js?v=8.15.6');
+      ? import('/js/board3d-battle.js?v=8.15.7')
+      : import('/js/board3d.js?v=8.15.7');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1120,13 +1120,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.15.6').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.15.7').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.15.6').then(function (m) {
+    import('/js/pawns3d.js?v=8.15.7').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -2461,6 +2461,9 @@
     if(gift)resetAt=performance.now()+gift.remaining;
     drawChest();
     window.PalaceWallet.balance=w.gems;
+    window.PalaceWallet.cloud=res.cloud;
+    window.PalaceWallet.persistent=res.persistent;
+    $('#k-backup').hidden=!res.persistent;
     if ($('#hudGems')) $('#hudGems').textContent=w.gems;
     $('#k-gems').textContent='💎 '+w.gems;
     $('#king').style.setProperty('--palace-art','url('+palaceArt(w.equipped)+')');

@@ -89,7 +89,7 @@
    sheet.classList.toggle("profile-open",account);
    if(account){filter="all";tab("stats");renderProfile()}
    id('k-modes').hidden=account;id('k-account').hidden=!account;
-   k.querySelector('#k-account p').textContent=(user?.email||'ضيف')+' · التقدم محفوظ على هذا الجهاز';
+   k.querySelector('#k-account p').textContent=(user?.email||'ضيف')+(window.PalaceWallet.persistent?' · محفظة سحابية برمز استعادة · الإحصائيات على الجهاز':window.PalaceWallet.cloud?' · الجواهر والقصور محفوظة سحابياً · الإحصائيات على الجهاز':user?' · لم يتأكد الحفظ السحابي':' · محفظة ضيف مرتبطة بهذا المتصفح');
    sheet.hidden=false;
    sheet.scrollTop=0;
    sheet.querySelector(account?"[data-panel=stats]":"[data-open=btn-quick]").focus({preventScroll:true});
@@ -171,13 +171,49 @@
      msg.textContent=error?'تعذّر الإرسال، حاول لاحقاً':'افتح رابط الدخول في المتصفح نفسه';
    }finally{form.elements[1].disabled=false}
  };
+ const recovery=id('k-recovery').querySelector('form');
+ id('k-restore').onclick=()=>{
+   recovery.hidden=!recovery.hidden;
+   if(!recovery.hidden)recovery.elements[0].focus();
+   else recovery.reset();
+ };
+ id('k-copy-key').onclick=async()=>{
+   const button=id('k-copy-key');
+   try{
+     const key=localStorage.getItem('ludo.palace.key');
+     if(!window.PalaceWallet.persistent||!key)throw Error();
+     await navigator.clipboard.writeText(key);
+     button.textContent='نُسخ الرمز · احفظه بسرية';
+   }catch{button.textContent='تعذّر النسخ، تحقّق من إذن الحافظة'}
+   setTimeout(()=>button.textContent='نسخ رمز الاستعادة',3500);
+ };
+ recovery.onsubmit=async e=>{
+   e.preventDefault();
+   const wallet=recovery.elements[0].value;
+   recovery.elements[1].disabled=true;
+   try{
+     const response=await fetch('/wallet/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({wallet}),signal:AbortSignal.timeout(6000)});
+     if(!response.ok)throw Error();
+     if(!(await response.json()).found){msg.textContent='لم نجد محفظة بهذا الرمز';return}
+     const old=localStorage.getItem('ludo.palace.key');
+     if(old&&old!==wallet&&!confirm('سيُستبدل رمز المحفظة على هذا الجهاز. احفظ رمزك الحالي أولاً. هل تريد المتابعة؟'))return;
+     localStorage.setItem('ludo.palace.key',wallet);
+     localStorage.setItem('king.guest','1');
+     location.reload();
+   }catch{msg.textContent='تعذّر الاتصال بالمحفظة، حاول مجدداً'}
+   finally{recovery.elements[1].disabled=false;recovery.reset()}
+ };
+ window.addEventListener('storage',e=>{if(e.key==='ludo.palace.key'&&e.oldValue)location.reload()});
  async function account(){
-   const cfg=await fetch('/account-config',{signal:AbortSignal.timeout(4000)}).then(r=>r.json());
-   if(!cfg.url)return;
-   const {AuthClient}=await import('/vendor/auth-2.121.0.js');
-   auth=new AuthClient({url:cfg.url+'/auth/v1',headers:{apikey:cfg.key},flowType:'pkce',storageKey:'ludo-auth',detectSessionInUrl:true});
-   auth.onAuthStateChange((event,s)=>{user=s?.user;if(user)guest=false;if(ready)sync()});
-   user=(await auth.getSession()).data.session?.user;
+   const state=await window.PalaceWallet.ready;
+   auth=state.client;user=state.user;
+   if(user)guest=false;
+   id('k-recovery').hidden=!state.persistent;
+   if(state.persistent&&!auth){
+     id('k-google').hidden=id('k-mail').hidden=true;
+     msg.textContent='احفظ رمز الاستعادة من حسابك لنقل جواهرك وقصورك';
+   }else if(!auth)msg.textContent='اللعب كضيف متاح · تسجيل الحسابات غير متصل حالياً';
+   else if(state.cloud)msg.textContent='أول دخول لحساب جديد ينسخ جواهر الضيف وقصوره مرة واحدة';
  }
  const start=performance.now();
  let done=0;

@@ -1,6 +1,6 @@
 {
   "name": "ludo-party",
-  "version": "8.15.6",
+  "version": "8.15.7",
   "description": "Ludo Party – premium mobile-first multiplayer Ludo (Arabic RTL first) built with Express and Socket.IO",
   "main": "server.js",
   "private": true,
@@ -8,7 +8,7 @@
     "start": "node server.js",
     "dev": "node server.js",
     "mail": "node agentmail.js",
-    "test": "node test/rules.test.js && node test/battle.test.js && node test/echo.test.js && node test/ops.test.js && node test/e2e.test.js && node test/battle.e2e.test.js && node test/features.test.js && node test/echo.e2e.test.js && node test/catalog.test.js && node test/adapter.test.js && node test/progress.test.js && node test/shop.test.js",
+    "test": "node test/rules.test.js && node test/battle.test.js && node test/echo.test.js && node test/ops.test.js && node test/e2e.test.js && node test/battle.e2e.test.js && node test/features.test.js && node test/echo.e2e.test.js && node test/catalog.test.js && node test/adapter.test.js && node test/progress.test.js && node test/shop.test.js && node test/cloud-wallet.test.js",
     "check:version": "node tools/check-version.js",
     "check:css": "node tools/check-css.js",
     "check": "npm run check:version && npm run check:css",
@@ -20,6 +20,7 @@
   "dependencies": {
     "agentmail": "0.5.58",
     "express": "^4.19.2",
+    "pg": "^8.23.1",
     "socket.io": "^4.7.5",
     "svix": "1.99.1",
     "three": "^0.187.0"

@@ -185,3 +185,6 @@ html body #screen-style.active #style-preview:not(:has(>img)){background:radial-
 #match-progress{accent-color:#44ccf8;width:100%;height:9px}
 #k-home .gift-ready{position:relative}
 #k-home .gift-ready:after{content:"";position:absolute;inset:3px 12% auto auto;background:#fa444d;border:2px solid #ffd080;border-radius:50%;width:9px;height:9px;box-shadow:0 0 9px #ff643f}
+#king #k-recovery[hidden],#king #k-backup[hidden],#king #k-login button[hidden],#king #k-recovery form[hidden]{display:none!important}
+#king #k-backup{display:grid;gap:8px;margin:12px 0}
+#king #k-recovery input{font-size:16px}

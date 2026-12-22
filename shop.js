@@ -37,26 +37,35 @@ function change(w,op,id,now){
   }
   w.revision++;return null;
 }
-function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data','palaces'),clock=Date.now){
+function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data','palaces'),clock=Date.now,cloud=null,db=null){
   const queue=new Map();
   function account(token){
     if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))return null;
     return crypto.createHash('sha256').update(token).digest('hex');
   }
   function run(key,op,id){
-    if(!key||!/^[a-f0-9]{64}$/.test(key))return Promise.resolve({ok:false,error:'SESSION'});
+    const remote=cloud&&typeof key==='string'&&key.startsWith('user:');
+    if(!remote&&(!key||!/^[a-f0-9]{64}$/.test(key)))return Promise.resolve({ok:false,error:'SESSION'});
     const file=path.join(dir,key+'.json');
     const action=(queue.get(key)||Promise.resolve()).then(async()=>{
-      let w;
-      try{w=JSON.parse(await fs.readFile(file,'utf8'))}
-      catch(e){if(e.code!=='ENOENT')throw e;w=initial()}
-      const now=clock(),error=change(w,op,id,now);
-      if(!error&&op!=='read'){
+      function apply(w){
+        const now=clock(),error=change(w,op,id,now);
+        return {ok:!error,error,wallet:w,prices,daily:calendar(w,now),cloud:!!remote};
+      }
+      if(remote)return cloud.transact(key.slice(5),apply);
+      async function loadFile(){
+        try{return JSON.parse(await fs.readFile(file,'utf8'))}
+        catch(e){if(e.code!=='ENOENT')throw e;return initial()}
+      }
+      if(db)return db.transact(key,loadFile,apply);
+      const w=await loadFile();
+      const result=apply(w);
+      if(result.ok&&op!=='read'){
         await fs.mkdir(dir,{recursive:true,mode:0o700});
         await fs.writeFile(file+'.tmp',JSON.stringify(w),{mode:0o600});
         await fs.rename(file+'.tmp',file);
       }
-      return {ok:!error,error,wallet:w,prices,daily:calendar(w,now)};
+      return result;
     }).catch(()=>({ok:false,error:'SAVE'}));
     queue.set(key,action);
     return action.finally(()=>{if(queue.get(key)===action)queue.delete(key)});
@@ -78,12 +87,31 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     }
   }
   function bind(socket,limited){
-    const key=account(socket.handshake.auth?.wallet);
-    if(key){socket.data.shopKey=key;socket.join('wallet:'+key)}
+    const auth=socket.handshake.auth||{},guest=account(auth.wallet);
+    async function resolveWallet(){
+      let key=guest;
+      if(auth.accessToken!==undefined){
+        if(!cloud||limited(socket,'walletAuth',30))return null;
+        const owner=await cloud.identify(auth.accessToken);
+        await cloud.open(owner,guest,async()=>{
+          if(!guest)return initial();
+          const source=await run(guest,'read');
+          if(!source.ok)throw Error('SAVE');
+          return source.wallet;
+        },initial);
+        key='user:'+owner;
+      }
+      if(key&&socket.connected!==false){socket.data.shopKey=key;socket.join('wallet:'+key)}
+      return key;
+    }
+    let ready=resolveWallet().catch(()=>null);
     socket.on('shop:action',async(d,cb)=>{
       if(typeof cb!=='function')return;
       if(limited(socket,'shop',60))return cb({ok:false,error:'RATE'});
       if(!['read','equip','buy','daily'].includes(d?.op))return cb({ok:false,error:'ACTION'});
+      if(!ready)ready=resolveWallet().catch(()=>null);
+      const key=await ready;
+      if(!key)ready=null;
       const result=await run(key,d.op,d.id);
       if(result.ok&&d.op!=='read')socket.to('wallet:'+key).emit('shop:wallet',result);
       cb(result);
