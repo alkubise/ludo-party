@@ -2696,6 +2696,9 @@ export class Board3D {
     if (id === this.theme) return;
     this.theme = id;
     this.castle?.refresh();
+    // The mounted realm owns the board surface. Preserve the current riders,
+    // including their movement and combat state, on a cosmetic swap.
+    if (this.castle?.active) { this.dirty = true; return; }
     this.draw();
     // keep the current position while only the table changes
     if (this.snap) this.build(this.snap, this.skins);

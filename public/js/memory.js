@@ -85,6 +85,13 @@
         actions.append(btn(tr('تدرّب مجدداً','Try again'),()=>send('start'),'rm-wide'));
       }
       if(init){
+        // Show six backs immediately. No slot value is available until reveal.
+        if(!practice){
+          for(let i=0;i<6;i++){
+            const back=el('span','rm-slot');
+            back.setAttribute('aria-hidden','true');back.append(card(skin()));cards.append(back);
+          }
+        }
         actions.append(btn(tr('ابدأ الحفظ','Memorize')+' · '+s.duration/1000+'s',()=>send('reveal'),'rm-wide'));
       }else{
         for(let i=0;i<6;i++){

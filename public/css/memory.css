@@ -78,9 +78,9 @@ body:not([data-screen=game]) #screen-game .rm-pad,.rm-pad[hidden],.rm-pad [hidde
 #keep-frame:has(#keep-scene:not([data-realm=classic])){background:radial-gradient(ellipse,#492032,#0b0714 72%)}
 .rm-tile:not(.front){background:url(/assets/realms/seals.webp) var(--back-x) 50% / 689.6% 104% no-repeat;border-radius:10%;aspect-ratio:.7}
 .rm-tile:not(.front)>*,.rm-tile:not(.front):before,.rm-tile:not(.front):after{display:none!important}
-#screen-style .realm-art{display:block;position:relative;aspect-ratio:283/166;background-image:url(/assets/realms/maps.webp);background-size:334.98% 240.96%;background-repeat:no-repeat;clip-path:polygon(8% 0,92% 0,100% 13%,100% 90%,94% 100%,6% 100%,0 90%,0 13%)}
+#screen-style .realm-art{display:block;position:relative;aspect-ratio:336/418;background-image:url(/assets/realms/boards.webp);background-size:600% 100%;background-repeat:no-repeat;clip-path:polygon(8% 0,92% 0,100% 13%,100% 90%,94% 100%,6% 100%,0 90%,0 13%)}
 #style-preview .realm-art{height:91%;max-width:98%;z-index:2}
-#screen-style.active[data-collection=theme] .opt-grid .opt .realm-art{width:98%;flex:none}
+#screen-style.active[data-collection=theme] .opt-grid .opt .realm-art{height:57%;max-width:96%;flex:none}
 #screen-style.active:is([data-collection=theme],[data-collection=dice]) .opt-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;direction:ltr}
 #screen-style.active:is([data-collection=theme],[data-collection=dice]) .opt-grid .opt{background:radial-gradient(ellipse at top,#762537,#230911 83%)!important;border:1px solid #a56e39!important;gap:4px!important;direction:rtl}
 #screen-style.active:is([data-collection=theme],[data-collection=dice]) .opt-grid .opt.on{border-color:#ffdb82!important;box-shadow:inset 0 0 13px #ff970991,0 0 5px #e7a03d!important}
@@ -95,3 +95,26 @@ html body #screen-style.active:is([data-collection=theme],[data-collection=dice]
 }
 #king[data-page=login] .k-scene:before{height:44%}
 #king[data-page=home] #k-title{top:21%;left:11%;width:78%;bottom:auto;height:19%;color:transparent;text-shadow:none;background:url(/assets/realms/royal.webp) center/contain no-repeat;pointer-events:none}
+
+/* The worlds render behind a transparent HUD, with chat beside the lower seats. */
+#keep-scene[data-realm]:not([data-realm=classic]) > canvas:first-child{z-index:3!important}
+#keep-scene[data-realm]:not([data-realm=classic]).keep-duel > canvas:first-child{visibility:hidden}
+#keep-scene[data-realm]:not([data-realm=classic]) .keep-flame,
+.royal-memory #keep-scene[data-realm]:not([data-realm=classic]):after{display:none}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad{
+ width:min(96vw,54dvh,460px);height:min(18.4dvh,37vw,157px);
+ bottom:calc((100dvh - min(100dvh,201vw,853px))/2 + min(1.25dvh,2.5vw,11px));
+ color:white;text-shadow:0 1px 3px black,0 0 5px #0a0a16
+}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-cards{height:min(69cqh,24cqw);gap:1.2%}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) :is(.rm-score,.rm-hint){background:#0a0c1eee;border-radius:15px;padding:1px 8px;color:#ffeac6}
+#screen-game .rm-pad .rm-cards span.rm-slot{display:none}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) span.rm-slot{display:block;min-height:0}
+#screen-game:not(.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic]))) .rm-cards:has(span.rm-slot){display:none}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad:has(.rm-wide) .rm-score{display:none}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad:has(.rm-wide) .rm-cards{height:min(58cqh,19cqw)}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad span.rm-slot .rm-tile{display:grid}
+/* Keep the three powers clear of the last playable row and the chat targets. */
+.arena #keep-scene[data-realm]:not([data-realm=classic]) #pu-bar{top:70.65%;left:50%;flex-direction:row;transform:translate(-50%,-50%)}
+.arena #keep-scene[data-realm]:not([data-realm=classic]) #pu-bar button:not(.rematch){width:min(5.9cqh,50px)}
+#keep-scene[data-realm]:not([data-realm=classic]){width:min(100vw,56.28dvh,480px);height:min(100dvh,201vw,853px)}

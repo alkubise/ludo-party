@@ -1,3 +1,4 @@
+import {createWorld} from './living-worlds.js';
 import * as T from '/vendor/three.module.js';
 
 const W = 941, H = 1672;
@@ -84,8 +85,8 @@ export async function install(b) {
   const roll=control(466,1495,252,'dice');
   roll.className='keep-roll';
   const chat=control(111,1564,108,'btn-g-chat');
-  control(831,1564,108,'btn-emoji');
-  control(470,243,94,'btn-g-settings',()=>{
+  const reactions=control(831,1564,108,'btn-emoji');
+  const settings=control(470,243,94,'btn-g-settings',()=>{
     menu.replaceChildren(); menu.dir=document.documentElement.dir;
     for(const id of ['g-code','btn-g-settings','btn-g-sound','btn-gift','btn-g-rewards','btn-g-themes','btn-g-exit']){
       const src=$(id);
@@ -98,70 +99,51 @@ export async function install(b) {
     menu.showModal();
   });
   menu.onclick=e=>{if(e.target===menu) menu.close();};
-  // Composite once per map. Keep the board's projection and gameplay coordinates.
-  const realms={
-    royal:[0,'#192440','#ffca6e',0,'♜'],
-    ocean:[1,'#006b77','#ffdd8d',-24,'⚓'],
-    wood:[2,'#550f13','#ff7944',-28,'♞'],
-    neon:[3,'#36157a','#83f5ff',190,'✧'],
-    desert:[4,'#8b461b','#ffdb79',9,'☥']
-  };
-  const worlds=new Image(),layer=document.createElement('canvas');
-  layer.width=W;layer.height=H;
-  let painted=null,ready=false;
-  function landscape(){
-    const spec=realms[b.theme];
-    scene.dataset.realm=b.theme;
-    if(!spec)return art;
-    if(!worlds.src){
-      worlds.onload=()=>{ready=true;if(!b.disposed&&api.active)cards()};
-      worlds.src='/assets/realms/worlds.webp';
-    }
-    if(!ready)return art;
-    if(painted===b.theme)return layer;
-    const [row,ink,metal,hue,sigil]=spec,g=layer.getContext('2d');
-    const sy=[1,308,614,922,1229][row];
-    g.save();
-    g.filter='hue-rotate('+hue+'deg) saturate(1.18)';
-    g.drawImage(art,0,0);g.filter='none';
-    g.drawImage(worlds,0,sy,1024,303,0,0,W,336);
-    // The profile capsules and interactive settings stay aligned with the HUD.
-    for(const [x,y,w,h] of [[59,190,334,114],[547,190,334,114],[438,211,65,65],[64,1244,347,119],[525,1244,349,119],[51,1504,120,120],[771,1504,120,120]]){
-      g.save();g.beginPath();g.roundRect(x,y,w,h,h/2);g.clip();g.drawImage(art,0,0);g.restore();
-    }
-    // Protect all lane colours and start markers from the metal finish.
-    g.save();g.beginPath();g.rect(391,340,159,750);g.rect(83,625,775,154);g.clip();g.drawImage(art,0,0);g.restore();
-    const courts=[
-      [77,349,353,349,380,372,381,596,353,618,89,618,47,586,63,369],
-      [588,349,862,349,883,370,895,584,860,618,590,618,560,590,560,373],
-      [87,791,350,791,379,815,378,1055,351,1082,66,1082,25,1044,42,830],
-      [592,791,855,791,901,832,917,1045,877,1082,594,1082,563,1057,563,817]
-    ];
-    courts.forEach((points,i)=>{
-      const x=i%2?730:210,y=i<2?480:935;
-      g.save();g.beginPath();
-      for(let j=0;j<points.length;j+=2)g.lineTo(points[j],points[j+1]);
-      g.closePath();g.clip();
-      g.fillStyle=ink;g.fillRect(x-200,y-170,400,340);
-      g.globalAlpha=.32;g.drawImage(worlds,i%2?645:0,sy,379,303,x-186,y-148,372,300);
-      const glow=g.createRadialGradient(x,y,8,x,y,175);
-      glow.addColorStop(0,metal);glow.addColorStop(1,'#020310');
-      g.fillStyle=glow;g.globalAlpha=.48;g.fillRect(x-200,y-170,400,340);
-      g.fillStyle=metal;g.font='bold 82px serif';g.textAlign='center';g.fillText(sigil,x,y+26);
-      g.strokeStyle=metal;g.lineWidth=6;g.globalAlpha=.82;g.stroke();g.restore();
-    });
-    g.restore();painted=b.theme;
-    return layer;
+
+  let world;
+  const layout=[[69,71,232],[651,71,814],[651,1290,814],[69,1290,232]];
+  function panel(x,y,w,h){
+    ctx.save();
+    ctx.shadowColor='#100911';ctx.shadowBlur=11;ctx.shadowOffsetY=6;
+    const fill=ctx.createLinearGradient(0,y-h/2,0,y+h/2);
+    fill.addColorStop(0,'#38303b');fill.addColorStop(.44,'#151521');fill.addColorStop(1,'#080916');
+    ctx.fillStyle=fill;ctx.strokeStyle='#efbc60';ctx.lineWidth=5;
+    ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,h/2);ctx.fill();ctx.stroke();ctx.restore();
   }
   function cards(){
-    ctx.drawImage(landscape(),0,0,W,H);
-    lanes(ctx,art,b.k);
+    if(scene.dataset.realm!==b.theme){
+      world?.dispose();
+      world=b.theme==='classic'?null:createWorld(b,b.theme);
+      scene.dataset.realm=b.theme;
+      api.resize();
+      settings.style.top=pct(world?71:243,H);
+      chat.style.left=pct(world?406:111,W);
+      reactions.style.left=pct(world?535:831,W);
+      chat.style.top=reactions.style.top=pct(world?1290:1564,H);
+      b.dirty=true;
+    }
+    ctx.clearRect(0,0,W,H);
+    if(world){
+      for(const [x,y] of [[470,71],[406,1290],[535,1290]]){
+        panel(x,y,94,94);
+        ctx.fillStyle='#ffd37a';ctx.textAlign='center';ctx.font='bold 65px system-ui';
+        if(y===1290){
+          ctx.save();ctx.beginPath();ctx.arc(x,y,44,0,Math.PI*2);ctx.clip();
+          ctx.drawImage(art,(x===406?111:831)-46,1518,92,92,x-44,y-44,88,88);ctx.restore();
+        }else ctx.fillText('⚙',x,y+22,71);
+      }
+    }else{
+      ctx.drawImage(art,0,0,W,H);
+      lanes(ctx,art,b.k);
+    }
     document.querySelectorAll('#pods .pod').forEach((slot,i)=>{
       const chip=slot.querySelector('.chip');
       if(!chip) return;
       const color=chip.dataset.color;
-      const [x,y,label]=seats[i], [sx,sy]=seats[portraits[color]];
+      const [x,y,label]=(world?layout:seats)[i], [sx,sy]=seats[portraits[color]];
+      if(world)panel(x+111,y,317,108);
       ctx.save();
+      if(world){ctx.translate(x,y);ctx.scale(.84,.84);ctx.translate(-x,-y)}
       ctx.beginPath();ctx.arc(x,y,65,0,Math.PI*2);ctx.clip();
       ctx.drawImage(art,sx-66,sy-66,132,132,x-66,y-66,132,132);
       ctx.restore();
@@ -171,7 +153,7 @@ export async function install(b) {
         ctx.shadowColor='#ff8d00';ctx.shadowBlur=13;
         ctx.strokeStyle='#fff6a5';ctx.lineWidth=6;
         const frac=chip.classList.contains('counting')?Math.min(1,Math.max(.001,(+chip.dataset.dl-Date.now())/parseFloat(chip.style.getPropertyValue('--dur')))):1;
-        ctx.beginPath();ctx.arc(x,y,70,-Math.PI/2,Math.PI*(2*frac-.5));ctx.stroke();
+        ctx.beginPath();ctx.arc(x,y,world?57:70,-Math.PI/2,Math.PI*(2*frac-.5));ctx.stroke();
       }
       ctx.restore();
       ctx.font='bold 37px system-ui'; ctx.textAlign='center'; ctx.fillStyle='#ffeaca';
@@ -321,11 +303,11 @@ export async function install(b) {
       if(!w||!h)return;
       b.renderer.setSize(w,h,false);
       // Long lens, with the optical axis passing through the board, above screen centre.
-      const cam=b.camera, d=73, slope=.88, fy=50*d/slope;
+      const cam=b.camera, d=73, slope=.88, fy=(world?54:50)*d/slope;
       cam.position.set(0,.075+d*slope,d*Math.sqrt(1-slope*slope));cam.lookAt(0,.075,0);
       cam.fov=2*Math.atan(H/(2*fy))*180/Math.PI;
       cam.setViewOffset(W,H,0,H/2-700,W,H);
-      cam.aspect=W/H*fy/(52*d);cam.updateProjectionMatrix();
+      cam.aspect=W/H*fy/((world?57:52)*d);cam.updateProjectionMatrix();
       b.cine.aspect=w/h;b.cine.updateProjectionMatrix();b.dirty=true;
     },
     render(cam){
@@ -335,6 +317,7 @@ export async function install(b) {
       b.staticGroup.visible=false;
       scene.classList.toggle('keep-duel',cine);
       if(b.turnRing)b.turnRing.visible=false;
+      world?.frame(cine);
       if(cine)return duel(cam);
       const r=b.renderer;
       try {
@@ -365,13 +348,15 @@ export async function install(b) {
   };
   function tick(){
     if(document.hidden||!frame.offsetWidth)return;
-    if(!reduced.matches)flames.forEach((draw,i)=>{if(i<2||b.theme==='classic')draw(performance.now())});
+    if(world){if(!reduced.matches)b.dirty=true;}
+    else if(!reduced.matches)flames.forEach((draw,i)=>{if(i<2||b.theme==='classic')draw(performance.now())});
     const second=Math.floor(Date.now()/1000);
     if(second!==previous){previous=second;if(document.querySelector('#pods .counting'))cards();}
   }
   function unmount(){
     if(!api.active)return;
     api.active=false; clearInterval(interval);
+    world?.dispose();world=null;delete scene.dataset.realm;
     observer.disconnect();resizeObserver.disconnect();
     menu.close();frame.remove();b.viewport.classList.remove('keep-live');
     b.host.append(b.canvas); b.root.add(b.die,b.dieShadow);

@@ -2654,7 +2654,7 @@
   function mapArt(id){
     const i=CAT.THEMES.indexOf(id),tile=document.createElement('span');
     tile.className='realm-art';
-    tile.style.backgroundPosition=(100*[11,325,644][i%3]/665)+'% '+(i<3?'4%':'99%');
+    tile.style.backgroundPosition=(20*i)+'% 50%';
     tile.setAttribute('aria-label',T('t.'+id));tile.setAttribute('role','img');
     return tile;
   }

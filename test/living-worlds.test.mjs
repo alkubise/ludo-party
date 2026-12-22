@@ -1,0 +1,53 @@
+// Exercise the real scene graph with Three.js and no GPU, server or DOM.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import * as T from 'three';
+import Ludo from '../shared/ludo.js';
+import catalog from '../shared/catalog.js';
+
+globalThis.window={Ludo};
+globalThis.matchMedia=()=>({matches:false});
+const src=await readFile(new URL('../public/js/living-worlds.js',import.meta.url),'utf8');
+const three=new URL('../node_modules/three/build/three.module.js',import.meta.url);
+const code=src.replace('/vendor/three.module.js',three.href);
+const {createWorld}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+const expected=[...Ludo.TRACK,...Object.values(Ludo.LANES).flat()].map(([x,z])=>[x-7,z-7]).sort();
+assert.equal(expected.length,72);
+for(const id of catalog.THEMES.filter(id=>id!=='classic')){
+  const scene=new T.Scene(),root=new T.Group(),camera=new T.PerspectiveCamera(28,.56,.1,180);
+  camera.position.set(0,64,34);camera.lookAt(0,0,0);camera.updateMatrixWorld();
+  scene.add(root);
+  let handler;
+  const canvas={
+    addEventListener(e,f){assert.equal(e,'pointerdown');handler=f},
+    removeEventListener(e,f){assert.equal(handler,f);handler=null},
+    getBoundingClientRect(){return {width:400,height:800,left:0,top:0}}
+  };
+  const tokens={red0:{pos:-1}};
+  const world=createWorld({scene,root,camera,canvas,tokens},id);
+  const board=root.children[0],sky=scene.children[1];
+  const cells=board.children.find(m=>m.isInstancedMesh&&m.geometry.type==='ExtrudeGeometry');
+  assert.equal(cells.count,144); // a foundation and a tile at every legal coordinate
+  const coords=[],v=new T.Matrix4();
+  for(let i=0;i<cells.count;i++){
+    cells.getMatrixAt(i,v);
+    if(v.elements[13]>-.2)coords.push([v.elements[12],v.elements[14]]);
+  }
+  assert.deepEqual(coords.sort(),expected);
+  for(let k=0;k<4;k++){
+    root.rotation.y=-k*Math.PI/2;
+    world.frame(false);scene.updateMatrixWorld();
+    scene.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
+  }
+  const ground=sky.children.find(o=>o.material?.isShaderMaterial);
+  assert.equal(ground.material.uniforms.strike.value.z,-100);
+  handler({button:0,clientX:200,clientY:400});
+  assert.ok(ground.material.uniforms.strike.value.z>=0);
+  assert.equal(tokens.red0.pos,-1);
+  world.frame(true);assert.ok(!board.visible&&!sky.visible);
+  tokens.red0.pos=Ludo.FINISH;
+  world.frame(false);assert.ok(board.visible&&sky.visible);
+  world.dispose();
+  assert.equal(handler,null);assert.equal(root.children.length,0);assert.deepEqual(scene.children,[root]);
+  console.log(id,'72 cells, four orientations, input, duel and disposal passed');
+}
