@@ -1107,8 +1107,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.17.0')
-      : import('/js/board3d.js?v=8.17.0');
+      ? import('/js/board3d-battle.js?v=8.17.1')
+      : import('/js/board3d.js?v=8.17.1');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1123,13 +1123,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.17.0').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.17.1').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.17.0').then(function (m) {
+    import('/js/pawns3d.js?v=8.17.1').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -2732,7 +2732,7 @@
     stage.textContent=localText('جارٍ تجهيز الفارس…','Loading knight…');
     armory.showModal();
     try{
-      const module=await import('./armory.js?v=8.17.0');
+      const module=await import('./armory.js?v=8.17.1');
       await module.mount(armory,session.signal,localText,shopUI,async(op,id)=>{
         const res=await request('shop:action',{op,id},{noLoader:true});
         if(res.wallet)acceptWallet(res);
