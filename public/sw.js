@@ -5,12 +5,12 @@
  */
 'use strict';
 
-var VERSION = '8.17.2';
+var VERSION = '8.17.3';
 var V = 'ludo-shell-throne-' + VERSION;
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
 // The boot screen stylesheet is versioned on its own so a loading-screen
 // redesign reaches returning visitors without a full release bump.
-var BOOT_CSS = '/css/boot.css?v=8.17.2';
+var BOOT_CSS = '/css/boot.css?v=8.17.3';
 // Precache the whole UI shell: an offline reload then looks identical to online.
 var SHELL = [
   '/', '/manifest.webmanifest', '/assets/icons/app-192.png',
@@ -22,7 +22,7 @@ var SHELL = [
   '/js/palette.js' + A, '/js/characters.js' + A, '/js/board-adapter.js' + A, '/js/board.js' + A, '/js/echo.js' + A, '/js/board3d.js' + A, '/js/pawns3d.js' + A,
   '/assets/realms/throne.webp','/assets/realms/royal.webp','/assets/realms/seals.webp','/assets/realms/boards.webp' + A,
   '/js/citadel.js' + A,'/js/living-worlds.js' + A,'/assets/bg/citadel.webp',
-  '/js/memory.js?v=8.17.2','/css/memory.css?v=8.17.2',
+  '/js/memory.js?v=8.17.3','/css/memory.css?v=8.17.3',
   '/js/player-card.js' + A, '/js/wallet.js' + A, '/js/progress.js' + A, '/js/app.js' + A, '/js/menu.js' + A,
   '/vendor/three.module.js', '/vendor/three.core.js',
   '/socket.io/socket.io.js',
