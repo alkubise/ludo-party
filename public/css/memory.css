@@ -74,8 +74,8 @@ body:not([data-screen=game]) #screen-game .rm-pad,.rm-pad[hidden],.rm-pad [hidde
 .rm-pad .rm-slot:enabled:active{transform:translateY(2px)}
 /* Royal Memory collection */
 #king #k-title{font-size:min(7.5cqw,3.8dvh);letter-spacing:.025em;white-space:nowrap}
-#keep-scene:not([data-realm=classic]) .keep-flame:nth-of-type(n+3){display:none}
-#keep-frame:has(#keep-scene:not([data-realm=classic])){background:radial-gradient(ellipse,#492032,#0b0714 72%)}
+#keep-scene:not([data-realm=""]) .keep-flame:nth-of-type(n+3){display:none}
+#keep-frame:has(#keep-scene:not([data-realm=""])){background:radial-gradient(ellipse,#492032,#0b0714 72%)}
 .rm-tile:not(.front){background:url(/assets/realms/seals.webp) var(--back-x) 50% / 689.6% 104% no-repeat;border-radius:10%;aspect-ratio:.7}
 .rm-tile:not(.front)>*,.rm-tile:not(.front):before,.rm-tile:not(.front):after{display:none!important}
 #screen-style .realm-art{display:block;position:relative;aspect-ratio:336/418;background-image:url(/assets/realms/boards.webp?v=8.17.1);background-size:600% 100%;background-repeat:no-repeat;clip-path:polygon(8% 0,92% 0,100% 13%,100% 90%,94% 100%,6% 100%,0 90%,0 13%)}
@@ -97,58 +97,97 @@ html body #screen-style.active:is([data-collection=theme],[data-collection=dice]
 #king[data-page=home] #k-title{top:21%;left:11%;width:78%;bottom:auto;height:19%;color:transparent;text-shadow:none;background:url(/assets/realms/royal.webp) center/contain no-repeat;pointer-events:none}
 
 /* The worlds render behind a transparent HUD, with chat beside the lower seats. */
-#keep-scene[data-realm]:not([data-realm=classic]) > canvas:first-child{z-index:3!important}
-#keep-scene[data-realm]:not([data-realm=classic]).keep-duel > canvas:first-child{visibility:hidden}
-#keep-scene[data-realm]:not([data-realm=classic]) .keep-flame,
-.royal-memory #keep-scene[data-realm]:not([data-realm=classic]):after{display:none}
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad{
+#keep-scene[data-realm]:not([data-realm=""]) > canvas:first-child{z-index:3!important}
+#keep-scene[data-realm]:not([data-realm=""]).keep-duel > canvas:first-child{visibility:hidden}
+#keep-scene[data-realm]:not([data-realm=""]) .keep-flame,
+.royal-memory #keep-scene[data-realm]:not([data-realm=""]):after{display:none}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-pad{
  width:min(96vw,54dvh,460px);height:min(17.65dvh,35.47vw,150px);
  bottom:calc((100dvh - min(100dvh,201vw,853px))/2 + min(2.15dvh,4.32vw,18px));
  color:white;text-shadow:0 1px 3px black,0 0 5px #0a0a16
 }
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-cards{height:min(69cqh,24cqw);gap:1.2%}
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) :is(.rm-score,.rm-hint){border-radius:15px;color:#ffeac6}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-cards{height:min(69cqh,24cqw);gap:1.2%}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) :is(.rm-score,.rm-hint){border-radius:15px;color:#ffeac6}
 #screen-game .rm-pad .rm-cards span.rm-slot{display:none}
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) span.rm-slot{display:block;min-height:0}
-#screen-game:not(.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic]))) .rm-cards:has(span.rm-slot){display:none}
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad:has(.rm-wide) .rm-score{display:none}
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad:has(.rm-wide) .rm-cards{height:min(58cqh,19cqw)}
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad span.rm-slot .rm-tile{display:grid}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) span.rm-slot{display:block;min-height:0}
+#screen-game:not(.keep-live:has(#keep-scene[data-realm]:not([data-realm=""]))) .rm-cards:has(span.rm-slot){display:none}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-pad:has(.rm-wide) .rm-score{display:none}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-pad:has(.rm-wide) .rm-cards{height:min(58cqh,19cqw)}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-pad span.rm-slot .rm-tile{display:grid}
 /* Keep the three powers clear of the last playable row and the chat targets. */
-.arena #keep-scene[data-realm]:not([data-realm=classic]) #pu-bar{top:70.65%;left:50%;flex-direction:row;transform:translate(-50%,-50%)}
-.arena #keep-scene[data-realm]:not([data-realm=classic]) #pu-bar button:not(.rematch){width:min(5.9cqh,50px)}
-#keep-scene[data-realm]:not([data-realm=classic]){width:min(100vw,56.28dvh,480px);height:min(100dvh,201vw,853px)}
+.arena #keep-scene[data-realm]:not([data-realm=""]) #pu-bar{top:70.65%;left:50%;flex-direction:row;transform:translate(-50%,-50%)}
+.arena #keep-scene[data-realm]:not([data-realm=""]) #pu-bar button:not(.rematch){width:min(5.9cqh,50px)}
+#keep-scene[data-realm]:not([data-realm=""]){width:min(100vw,56.28dvh,480px);height:min(100dvh,201vw,853px)}
 /* Keep the action prompt on the same visual baseline as the six slots. */
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad {
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-pad {
   --rail:linear-gradient(180deg,#201a20ed,#0b0b15f5);
   --rim:linear-gradient(#ffe8a1,#966126 48%,#dfac53);
 }
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-actions {width:100%}
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) :is(.rm-hint,.rm-score){
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-actions {width:100%}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) :is(.rm-hint,.rm-score){
   align-self:center;gap:12px;padding:1px 14px;
   border:1px solid transparent;background:var(--rail) padding-box,var(--rim) border-box;
   box-shadow:0 2px 6px #0005
 }
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-wide{
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-wide{
   width:69%;margin-inline:auto;border-radius:30px;
   min-height:min(30px,23cqh);border:1px solid #ffea9d;
   background:linear-gradient(#ffefa4 0%,#fcc254 34%,#dc8629 85%,#ffcb68 100%);
   box-shadow:0 0 0 2px #5d3011,inset 0 0 0 2px #ae5f23,0 3px 8px #03050db0;
   color:#351807;text-shadow:0 1px #fff6ad
 }
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-slot .rm-tile{filter:drop-shadow(0 3px 3px #07081391)}
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-slot:enabled:focus-visible{outline:2px solid #fff7a7;outline-offset:1px}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-slot .rm-tile{filter:drop-shadow(0 3px 3px #07081391)}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-slot:enabled:focus-visible{outline:2px solid #fff7a7;outline-offset:1px}
 @media (orientation:landscape) and (max-height:570px){
-  #screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad:has(.rm-wide) {
+  #screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-pad:has(.rm-wide) {
     display:grid;grid-template-rows:22% minmax(0,1fr) 26%;align-items:center;gap:2px
   }
-  #screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad:has(.rm-wide) .rm-cards{
+  #screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-pad:has(.rm-wide) .rm-cards{
     height:100%;margin:0
   }
-  #screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-actions .rm-wide {
+  #screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-actions .rm-wide {
     min-height:0;height:22cqh;padding:0;font:700 min(10px,14cqh)/1 system-ui
   }
-  #screen-game.keep-live #keep-scene[data-realm]:not([data-realm=classic]) > output {
+  #screen-game.keep-live #keep-scene[data-realm]:not([data-realm=""]) > output {
     font-size:min(10px,2.15cqh);line-height:1;white-space:nowrap
   }
 }
+
+/* Match identity and account portrait */
+#keep-scene > button.pc-hit{border-radius:50px}
+#keep-scene > button.pc-hit[hidden]{display:none!important}
+.pc-photo{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.pc-mini{display:inline-grid;place-items:center;vertical-align:middle;width:30px;height:30px;margin-inline-end:6px;border-radius:50%;box-shadow:0 0 0 1px #ffc16f}
+body dialog.pc-sheet{
+  position:fixed;inset:0;margin:auto;padding:23px 21px;width:min(90vw,360px);max-height:88dvh;
+  overflow:auto;overscroll-behavior:contain;color:#fff1d3;box-sizing:border-box;
+  font:600 16px/1.5 system-ui;text-align:center;border-radius:26px;border:2px solid #da984b;
+  background:radial-gradient(ellipse at 50% -10%,#7c303c55,transparent 70%),linear-gradient(#221623,#100c17);
+  box-shadow:inset 0 0 0 4px #2c1420,inset 0 0 0 5px #8d6249,0 24px 94px #080412cc
+}
+body dialog.pc-sheet[open]{display:flex;flex-direction:column;align-items:stretch;gap:11px}
+body dialog.pc-sheet::backdrop{background:#080410be;backdrop-filter:blur(4px)}
+.pc-sheet :is(h2,p){margin:0}
+.pc-sheet h2{padding:0 24px;color:#ffde9f;font-size:21px}
+.pc-sheet strong{color:#ffe299}
+.pc-sheet small{display:block;font:500 13px/1.55 system-ui;color:#e9ccb0}
+.pc-sheet small:empty,.pc-sheet [hidden]{display:none!important}
+.pc-sheet :is(canvas,.pc-head){align-self:center;display:grid;place-items:center;flex:none;width:clamp(98px,21dvh,170px);aspect-ratio:1;border-radius:50%;border:3px solid #ffcc72;outline:1px solid #99542b;outline-offset:3px;background:#130b1b;touch-action:none;margin:6px 0;font-size:64px;cursor:grab}
+.pc-sheet .pc-head{width:105px;cursor:auto;overflow:hidden}
+.pc-sheet :is(button,input[type=text]){font:700 15px system-ui;min-height:44px;border:1px solid #9d7147;color:#ffe9bc;background:linear-gradient(#432736,#221522);border-radius:13px;padding:7px 12px;cursor:pointer}
+.pc-sheet input[type=text]{text-align:center;font-size:18px;background:#0d0912;cursor:text}
+.pc-sheet input[type=range]{align-self:center;accent-color:#ffce78;width:76%;min-height:27px}
+.pc-sheet :disabled{opacity:.46;cursor:default}
+.pc-sheet button.pc-close{position:absolute;inset-inline-end:10px;top:10px;border:none;background:none;font-size:23px;width:44px}
+.pc-sheet button.pc-primary{color:#361507;background:linear-gradient(#fff0a7,#ec9e38);border-color:#ffd593;box-shadow:0 3px #803c24}
+.pc-sheet .pc-row{display:flex;align-items:center;justify-content:center;gap:10px}
+.pc-sheet .pc-row button{flex:1}
+.pc-sheet .pc-row small{font-size:11px}
+.pc-sheet :focus-visible{outline:2px solid #ffdb86;outline-offset:2px}
+#king #k-sheet #k-account .pr-top button.pr-avatar[data-avatar-view]{
+  flex:none;width:17cqw;height:17cqw;padding:0;border:3px solid var(--badge,#e9b05f);border-radius:50%;
+  font:normal 10cqw/1 system-ui;box-shadow:0 4px 18px #05071799
+}
+#king #k-sheet #k-account .pr-top button.pr-avatar img,#king #k-badge img{width:100%!important;height:100%!important;min-width:0;min-height:0}
+#screen-lobby [data-portrait] .pc-photo{border-radius:50%}
+#screen-style .realm-art.throne-art{background-image:url(/assets/realms/throne.webp);background-size:100% 100%}

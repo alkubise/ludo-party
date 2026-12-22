@@ -50,6 +50,16 @@ async function send(url,options){
    assert.equal(claims.filter(r=>r.ok).length,1);
    assert.equal((await second('read')).wallet.gems,7);
    assert.equal((await connect('other')('read')).wallet.gems,25);
+   const created=await first('profile',{previous:'',name:'ليث',pixels:Buffer.alloc(49152,128)});
+   assert(created.ok);
+   assert.equal((await second('read')).wallet.identity.photo,created.wallet.identity.photo);
+   const renames=await Promise.all([first,second].map((call,i)=>
+     call('profile',{previous:'ليث',name:i?'عمر':'علي',confirm:true})));
+   assert.equal(renames.filter(r=>r.ok).length,1);
+   const stored=(await connect('first','c'.repeat(64))('read')).wallet.identity;
+   assert.equal(stored.renamed,true);
+   assert.equal((await first('profile',{previous:stored.name,name:'نور',confirm:true})).error,'NAME_LOCKED');
+   assert.equal((await connect('other')('read')).wallet.identity,undefined);
    outage=true;
    assert.equal((await first('equip','palace')).error,'SAVE');
    assert.equal((await connect(undefined)('read')).wallet.gems,5);

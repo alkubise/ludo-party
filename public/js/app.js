@@ -105,6 +105,8 @@
   };
 
   var socket = io({ auth:window.PalaceWallet?.auth()||{}, reconnectionDelayMax: 3000 });
+  PlayerCard.bind(socket,{battle:false,avatars:AVATARS,apply:acceptWallet,
+    gift:color=>{giftTo=color;buildGiftPanel();openModal('modal-gifts')}});
   const memory=RoyalMemory.install(socket);
 
   // Capture the native prompt before the browser consumes it, then present our
@@ -134,13 +136,15 @@
     if (!p.bot) return p.name;
     return botName(p.color) || p.name;
   }
-  function setAvatar(node, idx, color) {
+  function setAvatar(node, idx, color, seat) {
     node.style.setProperty('--ac', PAL[color || profile.color].main);
-    // A player may use their own photo instead of an emoji avatar.
-    if (profile && profile.avatarUrl && idx === profile.avatar && (color === profile.color || !color)) {
+    if(seat)return PlayerCard.avatar(node,seat);
+    delete node.dataset.portrait;
+    const url=arguments.length===3&&(PlayerCard.own?PlayerCard.own.photo:profile.avatarUrl);
+    if (url) {
       node.textContent = '';
       var img = document.createElement('img');
-      img.src = profile.avatarUrl;
+      img.src = url;
       img.alt = '';
       img.style.width = '100%';
       img.style.height = '100%';
@@ -476,6 +480,7 @@
   }
   function defaultName() { return pickNick(); }
   function currentName() {
+    if(PlayerCard.own)return PlayerCard.own.name;
     var cur = profile.name.trim();
     // A name saved by an older build is replaced once, so existing players also
     // lose the "لاعب 96" default.
@@ -501,7 +506,7 @@
     });
   }
   function syncProfileUI() {
-    $$('#inp-name, .name-input').forEach(function (i) { if (i.value !== profile.name) i.value = profile.name; });
+    $$('#inp-name, .name-input:not(.local-seat-name)').forEach(function (i) { if (i.value !== profile.name) i.value = profile.name; });
     var ma = $('#menu-avatar'); if (ma) setAvatar(ma, profile.avatar, profile.color);
     $$('[data-avatar-view]').forEach(function (n) { setAvatar(n, profile.avatar, profile.color); if(atelier)decorate(n,profile.style.frame); });
     var badge = $('#dev-badge');
@@ -707,7 +712,7 @@
       var av = document.createElement('button');
       av.type = 'button'; av.className = 'avatar sm local-seat-av';
       av.setAttribute('aria-label', T('chooseAvatar'));
-      setAvatar(av, seat.avatar, seat.color);
+      setAvatar(av, seat.avatar, seat.color, seat);
       av.addEventListener('click', function () {
         window.Sound.click();
         var pool = avatarPool(), at = pool.indexOf(seat.avatar);
@@ -850,7 +855,7 @@
         crest.className = 'seat-crest'; crest.setAttribute('aria-hidden', 'true');
         crest.innerHTML = '<svg viewBox="0 0 48 48"><use href="#i-crest"/></svg>';
         slot.appendChild(crest);
-        var av = document.createElement('span'); av.className = 'avatar'; setAvatar(av, p.avatar, c);
+        var av = document.createElement('span'); av.className = 'avatar'; setAvatar(av, p.avatar, c, p);
         var info = document.createElement('div'); info.className = 'slot-info';
         var nm = document.createElement('b'); paintName(nm, nameOf(st, p), c); info.appendChild(nm);
         if (c === st.host) { var h = document.createElement('span'); h.className = 'tag'; h.innerHTML = '<img class="ic" src="/assets/icons/with/crown.svg" alt="" draggable="false">'; h.appendChild(document.createTextNode(T('host'))); info.appendChild(h); }
@@ -1325,13 +1330,13 @@
       chip.classList.toggle('active', active);
       var av = $('.avatar', chip), nm = $('.chip-name', chip), stt = $('.chip-state', chip);
       if (!p) { av.textContent = '·'; av.style.setProperty('--ac', 'rgba(255,255,255,.15)'); nm.textContent = '—'; }
-      else { setAvatar(av, p.avatar, c); paintName(nm, nameOf(st, p), c); }
+      else { setAvatar(av, p.avatar, c, p); paintName(nm, nameOf(st, p), c); }
       var lvl = $('.chip-level', chip);
       if (lvl) {
         if (p) {
-          var lv = c === actColor(st)
+          var lv = p.card?.level || (c === actColor(st)
             ? ((window.Menu && window.Menu.levelOf) ? window.Menu.levelOf(profile) : 1 + Math.floor((profile.games || 0) / 3))
-            : seatLevel(p, c);
+            : seatLevel(p, c));
           lvl.textContent = T('levelWord') + ' ' + lv;
           lvl.hidden = false;
         } else { lvl.textContent = ''; lvl.hidden = true; }
@@ -1478,7 +1483,7 @@
     var nm = nameOf(st, p);
     gate.hidden = false;
     gate.style.setProperty('--c', PAL[st.turn].main);
-    setAvatar($('#pass-avatar'), p.avatar, st.turn);
+    setAvatar($('#pass-avatar'), p.avatar, st.turn, p);
     $('#pass-title').textContent = T('localPassTitle', { name: nm });
     $('#pass-sub').textContent = T('localPassSub', { name: nm });
     $('#btn-pass-go').textContent = T('localPassBtn', { name: nm });
@@ -1582,7 +1587,7 @@
     var w = playerOf(st, st.winner);
     if (!w) return;
     var won = S.me && st.winner === S.me.color;
-    setAvatar($('#res-avatar'), w.avatar, w.color);
+    setAvatar($('#res-avatar'), w.avatar, w.color, w);
     $('#res-title').textContent = T('winTitle', { name: decoratedText(nameOf(st, w)) });
     $('#res-sub').textContent = won ? T('youWon') : (st.action && st.action.forfeit ? T('forfeitWin') : T('someoneWon'));
     $('#modal-result .sheet').style.setProperty('--c', PAL[w.color].main);
@@ -1621,7 +1626,7 @@
       var r = document.createElement('div'), av = document.createElement('span'), nm = document.createElement('span'), stt = document.createElement('span'), rk = document.createElement('span');
       r.className = 'res-row' + (p.color === st.winner ? ' win' : '');
       rk.className = 'res-rank'; rk.textContent = String(i + 1);
-      av.className = 'avatar'; setAvatar(av, p.avatar, p.color);
+      av.className = 'avatar'; setAvatar(av, p.avatar, p.color, p);
       nm.className = 'res-name'; paintName(nm, nameOf(st, p), p.color);
       stt.className = 'res-stat';
       [['🏠', p.done + '/4', T('stHome')], ['⚔', p.stats.captures, T('stCaps')], ['🎲', p.stats.sixes, T('stSixes')]].forEach(function (x) {
@@ -2306,7 +2311,7 @@
     var life = 4 + Math.min(5, m.text.length * 0.06);
     d.className = 'feed-item' + (m.to ? ' priv' : '');
     d.style.setProperty('--c', PAL[m.from] ? PAL[m.from].main : '#fff'); d.style.setProperty('--life', life + 's');
-    av.className = 'avatar'; setAvatar(av, p ? p.avatar : 0, m.from);
+    av.className = 'avatar'; setAvatar(av, p ? p.avatar : 0, m.from, p);
     body.className = 'feed-body'; who.className = 'feed-who'; tx.className = 'feed-text'; tx.setAttribute('dir', 'auto');
     paintName(who, m.name, m.from);
     if (m.to) who.appendChild(document.createTextNode(' · ' + T('chatPrivFrom')));
@@ -2563,6 +2568,11 @@
   function acceptWallet(res){
     if(!res.wallet||res.wallet.revision<(shopUI.wallet?.revision||0))return;
     const w=shopUI.wallet=res.wallet;
+    if(w.identity&&profile.name!==w.identity.name){
+      profile.name=w.identity.name;
+      save('ludo.profile',profile);
+    }
+    syncProfileUI();
     RoyalMemory.profile(w);
     shopUI.prices=res.prices;shopUI.ready=true;
     if($('#armory').open)$('#armory').dispatchEvent(new Event('wallet'));
@@ -2598,8 +2608,6 @@
     if(res.ok)acceptWallet(res);
     else if(S.screen==='style'&&ST.tab==='palace')$('#store-notice').textContent=localText('تعذّر تحميل المحفظة. اضغط تحديث المحفظة','Wallet unavailable. Tap to retry.');
   }
-  socket.on('shop:wallet',acceptWallet);
-  socket.on('connect',walletRead);
   socket.on('disconnect',()=>{shopUI.ready=false;drawChest();if(S.screen==='style')renderStyle()});
   function refreshOffer(){
     const apply=$('#btn-style-apply'),note=$('#store-notice'),id=ST.choice;
@@ -2654,6 +2662,7 @@
   function mapArt(id){
     const i=CAT.THEMES.indexOf(id),tile=document.createElement('span');
     tile.className='realm-art';
+    if(id==='classic')tile.classList.add('throne-art');
     tile.style.backgroundPosition=(20*i)+'% 50%';
     tile.setAttribute('aria-label',T('t.'+id));tile.setAttribute('role','img');
     return tile;
@@ -3043,41 +3052,24 @@
     $$('[data-close]').forEach(function (b) { b.addEventListener('click', function () { window.Sound.click(); closeModals(); }); });
     $$('.modal').forEach(function (m) { m.addEventListener('pointerdown', function (e) { if (e.target === m) closeModals(); }); });
 
-    $$('#inp-name, .name-input').forEach(function (i) {
-      i.addEventListener('input', function () { profile.name = i.value.slice(0, 14); save('ludo.profile', profile); $$('#inp-name, .name-input').forEach(function (o) { if (o !== i) o.value = profile.name; }); if (window.syncHeader) window.syncHeader(); });
+    $$('#inp-name, .name-input:not(.local-seat-name)').forEach(function (i) {
+      i.readOnly=true;
+      i.onclick=()=>PlayerCard.edit();
+      i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();PlayerCard.edit()}};
     });
     var grid = $('#avatar-grid');
     grid.classList.add('many');
     AVATARS.forEach(function (a, i) {
       if (i === CAT.BOT_AVATAR) return;
       var b = document.createElement('button'); b.type = 'button'; b.className = 'avatar-opt'; b.textContent = a;
-      b.addEventListener('click', function () { profile.avatar = i; profile.avatarUrl = null; save('ludo.profile', profile); syncProfileUI(); window.Sound.click(); closeModals(); });
+      b.addEventListener('click', function () { if(PlayerCard.own?.photo){closeModals();PlayerCard.edit();return} profile.avatar = i; profile.avatarUrl = null; save('ludo.profile', profile); syncProfileUI(); window.Sound.click(); closeModals(); });
       grid.appendChild(b);
     });
     $$('#btn-avatar-menu, [data-avatar-open]').forEach(function (b) { b.addEventListener('click', function () { window.Sound.click(); openModal('modal-avatar'); }); });
     var avatarUpload = $('#avatar-upload');
     if (avatarUpload) avatarUpload.addEventListener('change', function (e) {
-      var f = e.target.files && e.target.files[0];
-      if (!f) return;
-      var reader = new FileReader();
-      reader.onload = function () {
-        var img = new Image();
-        img.onload = function () {
-          var size = Math.min(img.width, img.height);
-          var sx = (img.width - size) / 2, sy = (img.height - size) / 2;
-          var canvas = document.createElement('canvas');
-          canvas.width = 128; canvas.height = 128;
-          var ctx = canvas.getContext('2d');
-          ctx.drawImage(img, sx, sy, size, size, 0, 0, 128, 128);
-          profile.avatarUrl = canvas.toDataURL('image/jpeg', 0.85);
-          save('ludo.profile', profile);
-          syncProfileUI();
-          window.Sound.click();
-          closeModals();
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(f);
+      const file=e.target.files?.[0];
+      if(file){closeModals();PlayerCard.edit(file)}
       e.target.value = '';
     });
     renderModeAvatars();

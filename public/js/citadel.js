@@ -87,6 +87,12 @@ export async function install(b) {
   roll.className='keep-roll';
   const chat=control(111,1564,108,'btn-g-chat');
   const reactions=control(831,1564,108,'btn-emoji');
+  const seatsUI=Array.from({length:4},()=>{
+    const btn=element(scene,'button');
+    btn.type='button';btn.className='pc-hit';btn.hidden=true;
+    btn.onclick=()=>window.PlayerCard.view(btn.dataset.color,btn.getAttribute('aria-label'));
+    return btn;
+  });
   const settings=control(470,243,94,'btn-g-settings',()=>{
     menu.replaceChildren(); menu.dir=document.documentElement.dir;
     for(const id of ['g-code','btn-g-settings','btn-g-sound','btn-gift','btn-g-rewards','btn-g-themes','btn-g-exit']){
@@ -126,13 +132,33 @@ export async function install(b) {
     const counting=slot.classList.contains('counting');
     const duration=parseFloat(slot.style.getPropertyValue('--dur'));
     const fraction=counting&&duration>0?Math.min(1,Math.max(0,(+slot.dataset.dl-Date.now())/duration)):1;
+    const pc=window.PlayerCard,person=pc.player(color),photo=pc.image(color);
+    const accent=window.Catalog.FRAME_COLORS[person?.skin?.frame];
+    if(active){
+      ctx.save();ctx.shadowColor='#ffac27';ctx.shadowBlur=23;ctx.fillStyle='#ffb035';
+      ctx.beginPath();ctx.roundRect(x-48,y-46,313,92,46);ctx.fill();ctx.restore();
+    }
     panel(x+108,y,311,91);
     ctx.save();
     ctx.beginPath();ctx.arc(x,y,55,0,Math.PI*2);ctx.clip();
-    ctx.drawImage(art,sx-63,sy-63,126,126,x-56,y-56,112,112);ctx.restore();
+    if(photo)ctx.drawImage(photo,x-56,y-56,112,112);
+    else if(person&&!person.bot&&!person.ghost){
+      const fill=ctx.createRadialGradient(x,y,5,x,y,56);
+      fill.addColorStop(0,colors[color]);fill.addColorStop(1,'#181324');ctx.fillStyle=fill;
+      ctx.fillRect(x-56,y-56,112,112);ctx.font='71px system-ui';ctx.textAlign='center';
+      ctx.fillStyle='#ffe2aa';ctx.fillText(pc.emoji(person),x,y+24);
+    }else ctx.drawImage(art,sx-63,sy-63,126,126,x-56,y-56,112,112);
+    ctx.restore();
     ctx.save();
     ctx.beginPath();ctx.arc(x,y,55,0,Math.PI*2);ctx.lineWidth=6;
-    ctx.strokeStyle=metal(y,111);ctx.stroke();
+    ctx.strokeStyle=accent||metal(y,111);ctx.stroke();
+    if(accent){
+      for(let n=0;n<8;n++){
+        const a=n*Math.PI/4;
+        ctx.save();ctx.translate(x+55*Math.cos(a),y+55*Math.sin(a));ctx.rotate(a+.785);
+        ctx.fillStyle=metal(0,10);ctx.fillRect(-4,-4,8,8);ctx.restore();
+      }
+    }
     ctx.beginPath();ctx.arc(x,y,50,0,Math.PI*2);ctx.lineWidth=3;
     ctx.strokeStyle=colors[color];ctx.stroke();
     if(active){
@@ -145,15 +171,22 @@ export async function install(b) {
     const name=slot.querySelector('.chip-name').textContent.replace(/🤖/gu,'').trim();
     ctx.font='bold 32px system-ui';ctx.fillStyle=active?'#fff2a6':'#fff2d9';ctx.textAlign='center';
     ctx.fillText(name,label,y-7,166);
-    // A single progress rail and the four actual finish indicators.
-    ctx.fillStyle='#05040a';ctx.strokeStyle='#966c3a';ctx.lineWidth=1.6;
-    ctx.beginPath();ctx.roundRect(label-87,y+9,82,14,7);ctx.fill();ctx.stroke();
-    ctx.fillStyle=active?metal(y+16,11):colors[color];
-    ctx.beginPath();ctx.roundRect(label-85,y+11,78*fraction,10,5);ctx.fill();
+    const level=person?.card?.level;
+    if(level){
+      ctx.beginPath();ctx.roundRect(x-24,y+32,48,29,11);ctx.fillStyle=metal(y+46,30);ctx.fill();
+      ctx.fillStyle='#251327';ctx.font='900 24px system-ui';ctx.fillText(String(level),x,y+55,42);
+      ctx.fillStyle='#f9d394';ctx.font='bold 23px system-ui';ctx.fillText(pc.rank(level),label-45,y+26,82);
+    }else{
+      ctx.fillStyle='#05040a';ctx.strokeStyle='#966c3a';ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.roundRect(label-87,y+9,82,14,7);ctx.fill();ctx.stroke();
+      ctx.fillStyle=active?metal(y+16,11):colors[color];
+      ctx.beginPath();ctx.roundRect(label-85,y+11,78*fraction,10,5);ctx.fill();
+    }
     slot.querySelectorAll('.chip-pips i').forEach((pip,j)=>{
       const on=pip.classList.contains('on');
-      ctx.beginPath();ctx.arc(label+12+22*j,y+16,7.7,0,Math.PI*2);
-      ctx.fillStyle=on?metal(y+16,16):'#302a32';ctx.fill();
+      const dx=label+12+22*j;
+      ctx.beginPath();ctx.moveTo(dx,y+6);ctx.lineTo(dx+8,y+16);ctx.lineTo(dx,y+26);ctx.lineTo(dx-8,y+16);ctx.closePath();
+      ctx.fillStyle=on?colors[color]:'#302a32';ctx.fill();
       ctx.strokeStyle=on?'#ffeb94':'#8a734f';ctx.lineWidth=1.7;ctx.stroke();
     });
     ctx.restore();
@@ -161,7 +194,7 @@ export async function install(b) {
   function cards(){
     if(scene.dataset.realm!==b.theme){
       world?.dispose();
-      world=b.theme==='classic'?null:createWorld(b,b.theme);
+      world=createWorld(b,b.theme);
       scene.dataset.realm=b.theme;
       api.resize();
       settings.style.top=pct(world?71:243,H);
@@ -189,9 +222,14 @@ export async function install(b) {
     }
     document.querySelectorAll('#pods .pod').forEach((slot,i)=>{
       const chip=slot.querySelector('.chip');
-      if(!chip) return;
+      const hit=seatsUI[i];
+      if(!chip){hit.hidden=true;return}
       const color=chip.dataset.color;
       const [x,y,label]=(world?layout:seats)[i], [sx,sy]=seats[portraits[color]];
+      hit.hidden=!window.PlayerCard.player(color);
+      hit.dataset.color=color;
+      hit.setAttribute('aria-label',chip.querySelector('.chip-name').textContent.replace(/🤖/gu,'').trim());
+      Object.assign(hit.style,{left:pct(x+108,W),top:pct(y,H),width:pct(322,W),height:pct(112,H)});
       if(world)return badge(chip,color,x,y,label,sx,sy);
       ctx.save();
       ctx.beginPath();ctx.arc(x,y,65,0,Math.PI*2);ctx.clip();
@@ -409,6 +447,7 @@ export async function install(b) {
     if(!api.active)return;
     api.active=false; clearInterval(interval);
     world?.dispose();world=null;delete scene.dataset.realm;
+    window.removeEventListener("portrait-ready",cards);
     observer.disconnect();resizeObserver.disconnect();
     menu.close();frame.remove();b.viewport.classList.remove('keep-live');
     b.host.append(b.canvas); b.root.add(b.die,b.dieShadow);
@@ -424,7 +463,6 @@ export async function install(b) {
     b._resize();if(!b.busy)b.layout();
   }
   function toggle(){
-    if(!portrait.matches&&b.theme==='classic')return unmount();
     if(api.active&&!b.disposed){cards();return}
     if(api.active||b.disposed)return;
     api.active=true;b.viewport.append(frame);scene.append(b.canvas);
@@ -433,6 +471,7 @@ export async function install(b) {
     b.viewport.querySelector('.game-bar').inert=true;
     cup.add(b.die,b.dieShadow);
     for(const id of ['pods','dice','status','btn-g-chat'])observer.observe($(id),{attributes:true,childList:true,characterData:true,subtree:true});
+    window.addEventListener("portrait-ready",cards);
     resizeObserver.observe(scene);api.resize();sync();
     interval=setInterval(tick,reduced.matches?1000:50);
   }

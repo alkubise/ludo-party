@@ -27,7 +27,7 @@
   // arena never asks for it again.
   const SAVED = (function () { try { return JSON.parse(localStorage.getItem('ludo.profile') || '{}') || {}; } catch (e) { return {}; } })();
   const arenaTheme=window.Catalog.THEMES.includes(SAVED.style?.theme)?SAVED.style.theme:'classic';
-  const playerName = (typeof SAVED.name === 'string' && SAVED.name.trim().slice(0, 14)) || 'Player';
+  let playerName = (typeof SAVED.name === 'string' && SAVED.name.trim().slice(0, 14)) || 'Player';
   let playerAvatar = (typeof SAVED.avatar === 'number' && SAVED.avatar >= 0 && SAVED.avatar < 40) ? SAVED.avatar : 1;
   const COLORS = ['red', 'green', 'yellow', 'blue'];
   // Same emoji list as Classic (app.js) so a seat avatar looks identical.
@@ -179,6 +179,17 @@
   }
 
   $('ab-name').value=playerName;
+  const identityFields=[$('ab-name'),$('join-name')];
+  for(const field of identityFields){
+    field.readOnly=true;field.onclick=()=>PlayerCard.edit();
+    field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();PlayerCard.edit()}};
+  }
+  PlayerCard.bind(socket,{battle:true,avatars:AVATARS,apply:res=>{
+    const identity=res.wallet.identity;
+    if(!identity)return;
+    playerName=identity.name;
+    for(const field of identityFields)field.value=playerName;
+  },gift:color=>socket.emit('game:gift',{battle:true,gift:'chest',to:color},r=>{if(!r.ok)toast(bi('تعذر الإرسال','Not sent'))})});
   $('inp-code').value=invitation;
   for(const id of ['ab-avatar','join-avatar','seat-avatar']){
     AVATARS.forEach((a,i)=>$(id).add(new Option(a,i)));
@@ -468,6 +479,11 @@
       const color=COLORS[(j-k+4)%4],p=st.players.find(x=>x?.color===color);
       const chip=document.createElement('div');
       chip.className='chip'+(g.players[g.turnIndex]===color?' active':'');
+      if(st.timer&&st.deadline&&chip.classList.contains('active')){
+        chip.classList.add('counting');
+        chip.dataset.dl=st.deadline;
+        chip.style.setProperty('--dur',st.timer*1000+'ms');
+      }
       chip.dataset.color=color;chip.style.setProperty('--c',colorHex(color));
       chip.innerHTML='<div class="chip-info"><div class="chip-name"></div><div class="chip-pips"><i></i><i></i><i></i><i></i></div></div>';
       chip.querySelector('.chip-name').textContent=p?.name||'—';
@@ -655,7 +671,8 @@
         const row=document.createElement('div');row.className='seat';
         row.style.borderInlineStartColor=colorHex(p.color);
         const label=document.createElement('span');
-        label.textContent=AVATARS[p.avatar]+' '+p.name+(p.color===myColor?' (أنت)':'');
+        label.textContent=' '+p.name+(p.color===myColor?' (أنت)':'');
+        const face=document.createElement('span');face.className='pc-mini';PlayerCard.avatar(face,p);label.prepend(face);
         const flag=document.createElement('span');
         flag.textContent=!p.connected?'غير متصل':p.bot?({normal:'عادي',hard:'صعب',easy:'سهل'})[p.difficulty]:st.host===p.color?'المضيف':p.ready?'جاهز':'بانتظار الجاهزية';
         row.append(label,flag);
@@ -727,7 +744,10 @@
     const canRoll = !pending && !puTarget && isMyTurn && g.turnPhase === 'roll' && !g.winner;
     if (diceBtn) { diceBtn.disabled = !canRoll; diceBtn.classList.toggle('mine', canRoll); }
     if (classicRoll) { classicRoll.disabled = !canRoll; classicRoll.classList.toggle('pulse', canRoll); }
-    if(g.winner&&statusEl)statusEl.textContent=bi('الفائز ','Winner ')+(playerOf(g.winner)?.name||g.winner);
+    if(g.winner&&statusEl){
+      statusEl.textContent=bi('الفائز ','Winner ')+(playerOf(g.winner)?.name||g.winner);
+      const face=document.createElement('span');face.className='pc-mini';PlayerCard.avatar(face,playerOf(g.winner));statusEl.prepend(face);
+    }
   }
 
   const btnGExit = $('btn-g-exit'); if (btnGExit) btnGExit.onclick = () => { socket.emit('battle:leave-room', {}, (r) => { me = null; myColor = null; clearSession(); disposeBoard(); location.href = '/battle.html'; }); };
@@ -759,8 +779,10 @@
     const btn=document.createElement('button');btn.textContent=face;btn.onclick=()=>{send(face);chat.close();};
     chat.querySelector('.faces').appendChild(btn);
   }
+  socket.on('game:gift',m=>toast(m.fromName+'  '+m.emoji+'  →  '+(playerOf(m.to)?.name||'')));
   socket.on('battle:message',m=>{
     const row=document.createElement('p');row.textContent=m.name+' · '+m.text;
+    const face=document.createElement('span');face.className='pc-mini';PlayerCard.avatar(face,playerOf(m.color));row.prepend(face);
     feed.appendChild(row);if(feed.children.length>60)feed.firstChild.remove();
     feed.scrollTop=feed.scrollHeight;
     if(!chat.open)toast(row.textContent);

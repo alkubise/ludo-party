@@ -433,6 +433,22 @@ function readEchoMode(d) {
   };
 }
 
+const portraits=new WeakMap();
+function attachCard(p,socket){
+  const card=socket.data.card;
+  if(!card)return;
+  p.name=card.name;
+  p.card=card;
+  portraits.set(p,socket.data.photo);
+}
+function cardChanged(socket){
+  for(const [ctx,send] of [[ctxOf(socket),broadcast],[battleCtx(socket),broadcastBattle]]){
+    if(!ctx||ctx.r.local||ctx.p.card?.id!==socket.data.card.id)continue;
+    if(JSON.stringify(ctx.p.card)===JSON.stringify(socket.data.card))continue;
+    attachCard(ctx.p,socket);
+    send(ctx.r);
+  }
+}
 function visibleSkin(p){
   const livery=io.sockets.sockets.get(p.sid||p.socketId)?.data.livery;
   return livery&&livery!=='standard'&&!p.bot&&!p.isBot?{...p.skin,livery}:p.skin;
@@ -451,7 +467,7 @@ function publicState(r) {
       const p = r.players[c];
       if (!p) return null;
       return {
-        color: c, name: p.name, avatar: p.avatar, skin: visibleSkin(p), bot: !!p.bot, ghost: !!p.ghost, auto: !!p.auto,
+        color: c, name: p.name, avatar: p.avatar, card:p.card, skin: visibleSkin(p), bot: !!p.bot, ghost: !!p.ghost, auto: !!p.auto,
         connected: p.bot ? true : p.connected, left: !!p.left,
         ready: c === r.host || p.ready, tokens: p.tokens,
         done: p.tokens.filter((x) => x === L.FINISH).length, stats: p.stats
@@ -518,6 +534,7 @@ function mkPlayer(color, name, avatar, sid, bot, skin, ghost, clientId) {
 
 function addPlayer(r, socket, prof, color) {
   const p = mkPlayer(color, prof.name, prof.avatar, socket.id, false, prof.skin, false, prof.clientId);
+  if(!r.local)attachCard(p,socket);
   r.players[color] = p;
   socket.data.code = r.code;
   socket.data.color = color;
@@ -885,7 +902,7 @@ function leaveBattleCurrent(socket) {
 function battlePublicState(r) {
   const players = r.colors.map(function (c) {
     const p = r.players[c];
-    return p ? { color: c, name: p.name, avatar: p.avatar, skin: visibleSkin(p), bot: !!p.isBot, difficulty:p.difficulty, ready: p.ready, connected: p.connected } : null;
+    return p ? { color: c, name: p.name, avatar: p.avatar, card:p.card, skin: visibleSkin(p), bot: !!p.isBot, difficulty:p.difficulty, ready: p.ready, connected: p.connected } : null;
   });
   return { memoryMs:r.memoryMs,code: r.code, mode: 'battle', local:!!r.local,timer:r.timer||0,deadline:r.deadline||0,players: players, started: r.started, host: r.host, game: r.game ? B.clone(r.game) : null, version: r.version };
 }
@@ -1003,7 +1020,30 @@ function broadcastBattle(r) {
 
 io.on('connection', (socket) => {
   socket.data = { code: null, color: null };
-  shop.bind(socket,rateLimited);
+  shop.bind(socket,rateLimited,cardChanged);
+  function roomPeer(d){
+    const ctx=d?.battle?battleCtx(socket):ctxOf(socket);
+    if(!ctx||ctx.r.local||!L.COLORS.includes(d?.color))return;
+    const p=ctx.r.players[d.color];
+    if(p?.card&&!p.left)return p;
+  }
+  socket.on('profile:photo',(d,cb)=>{
+    cb=ack(cb);
+    if(rateLimited(socket,'portrait',60))return cb({ok:false,error:'RATE'});
+    const p=roomPeer(d);
+    if(!p||!p.card.photoId||p.card.photoId!==d.photoId)return cb({ok:false});
+    cb({ok:true,photo:portraits.get(p)});
+  });
+  socket.on('profile:contact',async(d,cb)=>{
+    cb=ack(cb);
+    if(rateLimited(socket,'contacts',20))return cb({ok:false,error:'RATE'});
+    const peer=roomPeer(d),key=socket.data.shopKey;
+    if(!key||typeof d?.id!=='string'||!/^RM-[A-F0-9]{20}$/.test(d.id)||
+      (!d.remove&&(!peer||peer.card.id!==d.id||peer.card.id===socket.data.card?.id)))return cb({ok:false,error:'BAD_INPUT'});
+    const result=await shop.run(key,'contact',{id:d.id,name:peer?.name,remove:!!d.remove});
+    if(result.ok)io.to('wallet:'+key).emit('shop:wallet',result);
+    cb({ok:result.ok});
+  });
   let practice;
   socket.on('memory:practice',(d,callback)=>{
     const cb=ack(callback);
@@ -1134,6 +1174,8 @@ io.on('connection', (socket) => {
     if (!p || p.left) return cb({ ok: false, error: 'NO_SESSION' });
     if (socket.data.code && socket.data.code !== r.code) leaveCurrent(socket);
     clearTimeout(p.dropTimer);
+    if(p.card&&p.card.id!==socket.data.card?.id)return cb({ok:false,error:'NO_SESSION'});
+    if(!r.local)attachCard(p,socket);
     p.sid = socket.id; p.connected = true; p.auto = false; p.strikes = 0;
     if (!p.clientId) p.clientId = clientIdOf(d);
     socket.data.code = r.code; socket.data.color = p.color;
@@ -1432,7 +1474,8 @@ io.on('connection', (socket) => {
   socket.on('game:gift', (d, cb) => {
     cb = ack(cb);
     if (rateLimited(socket, 'gift', 30)) return cb({ ok: false, error: 'RATE' });
-    const c = ctxOf(socket);
+    const battle=d?.battle===true;
+    const c = battle?battleCtx(socket):ctxOf(socket);
     if (!c) return cb({ ok: false, error: 'NOT_IN_ROOM' });
     const g = C.giftOf(d && d.gift);
     if (!g) return cb({ ok: false, error: 'BAD_INPUT' });
@@ -1442,8 +1485,8 @@ io.on('connection', (socket) => {
       target = L.COLORS.includes(to) ? c.r.players[to] : null;
       if (!target || target === c.p || target.left) return cb({ ok: false, error: 'BAD_INPUT' });
     }
-    io.to(c.r.code).emit('game:gift', {
-      id: Date.now() + ':' + c.p.color, from: c.p.color, fromName: c.p.name,
+    io.to(battle?'battle:'+c.r.code:c.r.code).emit('game:gift', {
+      id: Date.now() + ':' + c.p.color, from: battle?c.color:c.p.color, fromName: c.p.name,
       to: target ? target.color : null, gift: g.id, emoji: g.emoji
     });
     cb({ ok: true });
@@ -1557,6 +1600,7 @@ io.on('connection', (socket) => {
     const color = (prof.color && L.COLORS.includes(prof.color)) ? prof.color : L.COLORS[0];
     const pid = genBattlePid();
     r.players[color] = { name: prof.name, avatar: prof.avatar, skin: prof.skin, color: color, pid: pid, socketId: socket.id, connected: true, ready: false };
+    attachCard(r.players[color],socket);
     r.colors.push(color); r.host = color;
     M.configure(r,d);if(r.game)M.begin(r,true);
     battleRooms.set(r.code, r);
@@ -1582,6 +1626,7 @@ io.on('connection', (socket) => {
     if (!color) return cb({ ok: false, error: 'ROOM_FULL' });
     const pid = genBattlePid();
     r.players[color] = { name: prof.name, avatar: prof.avatar, skin: prof.skin, color: color, pid: pid, socketId: socket.id, connected: true, ready: false };
+    attachCard(r.players[color],socket);
     r.colors.push(color);
     socket.data.battleCode = r.code; socket.data.battleColor = color; socket.data.battlePid = pid;
     socket.join('battle:' + r.code);
@@ -1600,6 +1645,8 @@ io.on('connection', (socket) => {
     if (!color) return cb({ ok: false, error: 'NO_SESSION' });
     const p = r.players[color];
     if(p.isBot)return cb({ok:false,error:'NO_SESSION'});
+    if(p.card&&p.card.id!==socket.data.card?.id)return cb({ok:false,error:'NO_SESSION'});
+    if(!r.local)attachCard(p,socket);
     if(p.socketId&&p.socketId!==socket.id)io.sockets.sockets.get(p.socketId)?.leave('battle:'+r.code);
     p.connected = true; p.socketId = socket.id;
     battlePickHost(r);
@@ -1759,6 +1806,7 @@ io.on('connection', (socket) => {
     const orderedColors = [hostColor].concat(colors.filter((c) => c !== hostColor).slice(0, total - 1));
     const pid = genBattlePid();
     r.players[hostColor] = { name: prof.name, avatar: prof.avatar, skin: prof.skin, color: hostColor, pid: pid, socketId: socket.id, connected: true, ready: true, isBot: false };
+    attachCard(r.players[hostColor],socket);
     r.colors.push(hostColor); r.host = hostColor;
     socket.data.battleCode = r.code; socket.data.battleColor = hostColor; socket.data.battlePid = pid;
     socket.join('battle:' + r.code);

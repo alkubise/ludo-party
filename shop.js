@@ -1,4 +1,5 @@
 'use strict';
+const cards=require('./player-card');
 const missions=require('./missions');
 const fs=require('node:fs/promises');
 const path=require('node:path');
@@ -18,7 +19,15 @@ const ranks=[[150,100],[100,70],[60,40],[30,20]];
 function change(w,op,id,now){
   if(op==='read')return null;
   const day=Math.floor(now/dayMs);
-  if(op==='developer'){
+  if(op==='enroll'||op==='profile'){
+    if(op==='enroll'&&w.identity)return null;
+    const err=cards.edit(w,op==='enroll'?{name:cards.cleanName(id)||'فارس',previous:''}:id);
+    if(err)return err;
+  }else if(op==='contact'){
+    const list=(w.contacts||[]).filter(c=>c.id!==id.id);
+    if(!id.remove)list.unshift({id:id.id,name:id.name});
+    w.contacts=list.slice(0,100);
+  }else if(op==='developer'){
     if(w.developerGrant)return 'CLAIMED';
     w.developerGrant=true;w.gems+=100000;
   }else if(op==='daily'){
@@ -31,6 +40,8 @@ function change(w,op,id,now){
     if(error)return error;
   }else if(op==='prize'){
     missions.record(w,day,id);
+    w.onlineGames=(w.onlineGames||0)+1;
+    w.onlineWins=(w.onlineWins||0)+Number(!!id.wins);
     if(id.memory){
       w.memoryBest=Math.max(w.memoryBest||0,id.memory.rating);
       w.memoryBadges=[...new Set([...(w.memoryBadges||[]),...id.memory.badges])];
@@ -97,8 +108,8 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       }
       if(db)return db.transact(key,loadFile,apply);
       const w=await loadFile();
-      const result=apply(w);
-      if(result.ok&&op!=='read'){
+      const already=!!w.identity,result=apply(w);
+      if(result.ok&&op!=='read'&&!(op==='enroll'&&already)){
         await fs.mkdir(dir,{recursive:true,mode:0o700});
         await fs.writeFile(file+'.tmp',JSON.stringify(w),{mode:0o600});
         await fs.rename(file+'.tmp',file);
@@ -124,11 +135,29 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       paid.add(key);
       run(key,'prize',{memory:memory?.metrics(p.color),place:position+1,games:1,wins:Number(p.color===winner),together:Number(participants.size>1),
         captures:match.captures?.[p.color]??p.stats?.captures??0,powers:match.missionPowers?.[p.color]||0}).then(result=>{
-        if(result.ok)io.to('wallet:'+key).emit('shop:wallet',result);
+        if(result.ok){publish(socket,key,result);io.to('wallet:'+key).emit('shop:wallet',result)}
       });
     }
   }
-  function bind(socket,limited){
+  const listeners=new WeakMap();
+  function refresh(socket,w){
+    if((socket.data.profileRevision??-1)>w.revision)return;
+    socket.data.profileRevision=w.revision;
+    const card=cards.view(w);
+    socket.data.card=card;
+    socket.data.livery=w.livery||'standard';
+    socket.data.photo=w.identity?.photo;
+    if(card)listeners.get(socket)?.(socket);
+  }
+  function publish(socket,key,result){
+    const peers=socket.nsp?.adapter.rooms.get('wallet:'+key)||[];
+    for(const sid of peers){
+      const peer=socket.nsp.sockets.get(sid);
+      if(peer)refresh(peer,result.wallet);
+    }
+  }
+  function bind(socket,limited,onCard){
+    listeners.set(socket,onCard);
     const auth=socket.handshake.auth||{},guest=account(auth.wallet);
     async function resolveWallet(){
       let key=guest;
@@ -139,7 +168,10 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
           if(!guest)return initial();
           const source=await run(guest,'read');
           if(!source.ok)throw Error('SAVE');
-          return source.wallet;
+          const w=source.wallet;
+          // Copied guest wallets and signed-in accounts must never share public IDs.
+          if(w.identity)w.identity.id=cards.publicId();
+          return w;
         },initial);
         key='user:'+owner;
       }
@@ -148,32 +180,39 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     }
     let ready=resolveWallet().catch(()=>null);
     const entrances=new Set(['room:create','room:join','room:rejoin','battle:create-room','battle:join-room','battle:rejoin','battle:create-bot-match','battle:local']);
-    let loading;
-    socket.use?.(([event],next)=>{
-      if(!entrances.has(event)||!guest&&!auth.accessToken)return next();
-      loading??=Promise.resolve(ready).then(key=>run(key,'read')).then(r=>{
-        if(r.ok)socket.data.livery=r.wallet.livery||'standard';
-        else loading=null;
-      });
-      loading.then(()=>next(),()=>next());
+    socket.use?.(async([event,d,cb],next)=>{
+      if(!entrances.has(event)||(!guest&&auth.accessToken===undefined)||event==='battle:local'||(event==='room:create'&&d?.mode==='local'))return next();
+      if(socket.data.card)return next();
+      if(limited(socket,'identity',60)){
+        if(typeof cb==='function')cb({ok:false,error:'RATE'});
+        return;
+      }
+      if(!ready)ready=resolveWallet().catch(()=>null);
+      const key=await ready;
+      const rejoin=event.endsWith(':rejoin');
+      const r=await run(key,rejoin?'read':'enroll',d?.name);
+      if(!r.ok){
+        if(!key)ready=null;
+        if(typeof cb==='function')cb({ok:false,error:r.error});
+        return;
+      }
+      refresh(socket,r.wallet);
+      if(!rejoin)socket.emit('shop:wallet',r);
+      next();
     });
     socket.on('shop:action',async(d,cb)=>{
       if(typeof cb!=='function')return;
       if(limited(socket,'shop',60))return cb({ok:false,error:'RATE'});
-      if(!['read','equip','buy','daily','mission','developer'].includes(d?.op))return cb({ok:false,error:'ACTION'});
+      if(!['read','profile','equip','buy','daily','mission','developer'].includes(d?.op))return cb({ok:false,error:'ACTION'});
+      if(d.op==='profile'&&limited(socket,'profileSave',10))return cb({ok:false,error:'RATE'});
       if(d.op==='developer'&&limited(socket,'developerGrant',6))return cb({ok:false,error:'RATE'});
       if(!ready)ready=resolveWallet().catch(()=>null);
       const key=await ready;
       if(!key)ready=null;
       const result=await run(key,d.op,d.id);
-      if(result.ok&&d.op==='equip'&&Object.hasOwn(gear,d.id)){
-        const peers=socket.nsp?.adapter.rooms.get('wallet:'+key)||[];
-        for(const sid of peers){
-          const peer=socket.nsp.sockets.get(sid);
-          if(peer)peer.data.livery=result.wallet.livery;
-        }
-        socket.data.livery=result.wallet.livery;
-      }
+      if(result.ok&&d.op==='read')refresh(socket,result.wallet);
+      if(result.ok&&d.op==='profile')publish(socket,key,result);
+      if(result.ok&&d.op==='equip'&&Object.hasOwn(gear,d.id))publish(socket,key,result);
       if(result.ok&&d.op!=='read')socket.to('wallet:'+key).emit('shop:wallet',result);
       cb(result);
     });

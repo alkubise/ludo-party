@@ -90,9 +90,9 @@
   <div id="k-modes"><button class="k-gold" data-open="btn-quick">كلاسيك</button><button data-open="btn-battle">ساحة الفرسان · Battle</button><button data-open="btn-join">الانضمام برمز</button></div>
   <div id="k-account" hidden>
     <header class="pr-top">
-      <div class="pr-avatar" data-avatar-view></div>
+      <button class="pr-avatar" type="button" data-avatar-view data-open="btn-avatar-menu" aria-label="اختيار الأفاتار"></button>
       <div><b id="pr-name" dir="auto"></b><span id="pr-title"></span></div>
-      <button data-open="btn-avatar-menu" type="button">تعديل</button>
+      <button id="pr-edit" type="button">تعديل</button>
     </header>
     <div class="pr-level"><div><b id="pr-lv"></b><span id="pr-xp" dir="ltr"></span></div>
       <progress id="pr-meter" aria-label="التقدم للمستوى التالي" max="300"></progress>
@@ -813,6 +813,7 @@ EOF  <!-- GAME -->
   </div></div>
 </div>
 
+<script src="/js/player-card.js?v=8.17.1"></script>
 <script src="/js/wallet.js?v=8.17.1"></script>
 <script src="/js/progress.js?v=8.17.1"></script>
 <script src="/js/memory.js?v=8.17.1"></script>

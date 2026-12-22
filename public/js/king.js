@@ -139,7 +139,8 @@
    refreshDaily();paint();
  };
  id('btn-rewards').addEventListener('click',refreshDaily);
- id('k-friends').onclick=()=>panel(false);
+ id('pr-edit').onclick=()=>PlayerCard.edit();
+ id('k-friends').onclick=()=>PlayerCard.list(()=>panel(false));
  id('k-me').onclick=()=>panel(true);
  k.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{sheet.hidden=true;id(b.dataset.open).click()});
  id('k-quest').onclick=()=>{id('btn-rewards').click();id('treasury-tasks').click()};

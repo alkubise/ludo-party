@@ -14,7 +14,7 @@ const code=src.replace('/vendor/three.module.js',three.href);
 const {createWorld}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const expected=[...Ludo.TRACK,...Object.values(Ludo.LANES).flat()].map(([x,z])=>[x-7,z-7]).sort();
 assert.equal(expected.length,72);
-for(const id of catalog.THEMES.filter(id=>id!=='classic')){
+for(const id of catalog.THEMES){
   const scene=new T.Scene(),root=new T.Group(),camera=new T.PerspectiveCamera(28,.56,.1,180);
   camera.position.set(0,64,34);camera.lookAt(0,0,0);camera.updateMatrixWorld();
   scene.add(root);
