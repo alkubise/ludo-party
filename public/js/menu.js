@@ -23,7 +23,7 @@
   function isAdmin(p) { return !!(p || readProfile()).admin; }
   function isDev(p) { var x = p || readProfile(); return !!(x.dev || x.admin); }
   function levelOf(p) { return isDev(p) ? DEV.level : 1 + Math.floor((p.games || 0) / LV_STEP); }
-  function coinsOf(p) { p = p || readProfile(); return isDev(p) ? DEV.coins : (p.coins || 0); }
+  function coinsOf(p) { p = p || readProfile(); return window.PalaceWallet?.gold ?? (p.coins || 0); }
   function gemsOf(p) { p = p || readProfile(); return window.PalaceWallet?.balance ?? (isDev(p) ? DEV.gems : (p.gems || 0)); }
 
   function writeProfile(p) { try { localStorage.setItem('ludo.profile', JSON.stringify(p)); window.dispatchEvent(new Event("party-profile")); } catch (e) { /* private mode */ } }

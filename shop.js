@@ -13,10 +13,15 @@ function calendar(w,now){
   return {claimed,index:claimed?w.chestIndex:((w.chestIndex??-1)+1)%gifts.length,
     rewards:gifts,remaining:dayMs-now%dayMs,earned:w.day===day?w.earned:0,limit:matchLimit};
 }
+const developerDigest='c5ca429a8ce410205a71c20dfd204d6a5f866ef799500963da541bc4b877a493';
+const ranks=[[150,100],[100,70],[60,40],[30,20]];
 function change(w,op,id,now){
   if(op==='read')return null;
   const day=Math.floor(now/dayMs);
-  if(op==='daily'){
+  if(op==='developer'){
+    if(w.developerGrant)return 'CLAIMED';
+    w.developerGrant=true;w.gems+=100000;
+  }else if(op==='daily'){
     const gift=calendar(w,now);
     if(gift.claimed)return 'CLAIMED';
     w.chestDay=day;w.chestIndex=gift.index;
@@ -26,6 +31,13 @@ function change(w,op,id,now){
     if(error)return error;
   }else if(op==='prize'){
     missions.record(w,day,id);
+    const [gold,xp]=ranks[id.place-1];
+    if(w.rewardDay!==day){w.rewardDay=day;w.rewardCount=0}
+    const eligible=w.rewardCount<12;
+    w.lastAward={place:id.place,gold:eligible?gold:0,xp:eligible?xp:0};
+    w.gold=(w.gold||0)+w.lastAward.gold;
+    w.xp=(w.xp||0)+w.lastAward.xp;
+    w.rewardCount++;
     if(day!==w.day){w.day=day;w.earned=0}
     const reward=Math.min(id.wins?5:2,matchLimit-w.earned);
     w.earned+=reward;w.gems+=reward;
@@ -44,7 +56,7 @@ function change(w,op,id,now){
   }
   w.revision++;return null;
 }
-function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data','palaces'),clock=Date.now,cloud=null,db=null){
+function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data','palaces'),clock=Date.now,cloud=null,db=null,digest=developerDigest){
   const queue=new Map();
   function account(token){
     if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))return null;
@@ -55,9 +67,24 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     if(!remote&&(!key||!/^[a-f0-9]{64}$/.test(key)))return Promise.resolve({ok:false,error:'SESSION'});
     const file=path.join(dir,key+'.json');
     const action=(queue.get(key)||Promise.resolve()).then(async()=>{
+      if(op==='developer'){
+        if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||crypto.createHash('sha256').update(id).digest('hex')!==digest)
+          return {ok:false,error:'CODE'};
+        if(db){
+          if(!await db.reserveGrant(key))return {ok:false,error:'CLAIMED'};
+        }else{
+          await fs.mkdir(dir,{recursive:true,mode:0o700});
+          const lock=path.join(dir,'developer.owner');
+          try{await fs.writeFile(lock,key,{flag:'wx',mode:0o600})}
+          catch(e){
+            if(e.code!=='EEXIST')throw e;
+            if(await fs.readFile(lock,'utf8')!==key)return {ok:false,error:'CLAIMED'};
+          }
+        }
+      }
       function apply(w){
         const now=clock(),error=change(w,op,id,now);
-        return {ok:!error,error,wallet:w,prices,daily:calendar(w,now),goals:missions.list(w,Math.floor(now/dayMs)),cloud:!!remote};
+        return {ok:!error,error,wallet:w,award:op==='prize'?w.lastAward:undefined,prices,daily:calendar(w,now),goals:missions.list(w,Math.floor(now/dayMs)),cloud:!!remote};
       }
       if(remote)return cloud.transact(key.slice(5),apply);
       async function loadFile(){
@@ -83,13 +110,15 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     settled.add(match);
     const paid=new Set(),participants=new Set(players.filter(p=>p?.connected&&!p.left&&!p.bot&&!p.isBot&&!p.ghost)
       .map(p=>io.sockets.sockets.get(p.sid||p.socketId)?.data.shopKey).filter(Boolean));
-    for(const p of players.filter(Boolean).sort((a,b)=>Number(b.color===winner)-Number(a.color===winner))){
+    const score=p=>p.color===winner?1e6:(p.tokens||match.pieces?.[p.color]||[]).reduce((s,v)=>s+v+1,0);
+    const ordered=players.filter(Boolean).sort((a,b)=>score(b)-score(a));
+    for(const [position,p] of ordered.entries()){
       if(p.left||p.bot||p.isBot||p.ghost||!p.connected)continue;
       const socket=io.sockets.sockets.get(p.sid||p.socketId);
       const key=socket?.data.shopKey;
       if(!key||paid.has(key))continue;
       paid.add(key);
-      run(key,'prize',{games:1,wins:Number(p.color===winner),together:Number(participants.size>1),
+      run(key,'prize',{place:position+1,games:1,wins:Number(p.color===winner),together:Number(participants.size>1),
         captures:match.captures?.[p.color]??p.stats?.captures??0,powers:match.missionPowers?.[p.color]||0}).then(result=>{
         if(result.ok)io.to('wallet:'+key).emit('shop:wallet',result);
       });
@@ -127,7 +156,8 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     socket.on('shop:action',async(d,cb)=>{
       if(typeof cb!=='function')return;
       if(limited(socket,'shop',60))return cb({ok:false,error:'RATE'});
-      if(!['read','equip','buy','daily','mission'].includes(d?.op))return cb({ok:false,error:'ACTION'});
+      if(!['read','equip','buy','daily','mission','developer'].includes(d?.op))return cb({ok:false,error:'ACTION'});
+      if(d.op==='developer'&&limited(socket,'developerGrant',6))return cb({ok:false,error:'RATE'});
       if(!ready)ready=resolveWallet().catch(()=>null);
       const key=await ready;
       if(!key)ready=null;

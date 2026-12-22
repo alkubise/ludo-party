@@ -28,7 +28,13 @@ function guestStore(pool){
     }
     throw Error('CONFLICT');
   }
-  return {lookup,transact};
+  async function reserveGrant(key){
+    await pool.query('CREATE TABLE IF NOT EXISTS ludo_grant_owner (id int PRIMARY KEY, owner text NOT NULL)');
+    await pool.query('INSERT INTO ludo_grant_owner VALUES (1,$1) ON CONFLICT DO NOTHING',[key]);
+    const result=await pool.query('SELECT owner FROM ludo_grant_owner WHERE id=1');
+    return result.rows[0].owner===key;
+  }
+  return {lookup,transact,reserveGrant};
 }
 function fromEnvironment(){
   if(!process.env.DATABASE_URL)return null;

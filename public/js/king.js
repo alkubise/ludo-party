@@ -50,9 +50,11 @@
    id('pr-name').textContent=p.name||'ضيف';
    id('pr-title').textContent=worn?menu.titleName(worn):'لاعب لودو';
    id('pr-lv').textContent='المستوى '+level;
+   const xp=window.PalaceWallet.xp||0;
+   id('pr-online').textContent='المباريات عبر الإنترنت · '+xp+' XP · '+(window.PalaceWallet.gold||0)+' 🪙';
    id('pr-meter').value=stats.xp;
    id('pr-xp').textContent=stats.xp+' / '+stats.goal+' XP';
-   id('pr-next').textContent=menu.isDev(p)?'عرض المطوّر · المستوى تجميلي':('كل مباراة محسوبة تمنحك 100 نقطة خبرة');
+   id('pr-next').textContent=menu.isDev(p)?'عرض المطوّر · المستوى تجميلي':('تقدم الجهاز · 100 نقطة لكل مباراة محسوبة');
    for(const key of ['played','won','rate','taken'])id('pr-'+key).textContent=stats[key];
    for(const b of k.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(filter===b.dataset.filter));
    const results=id('pr-results');results.replaceChildren();
@@ -81,6 +83,9 @@
  }
  k.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>tab(b.dataset.panel));
  k.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderProfile()});
+ window.addEventListener('party-wallet',()=>{
+   hud();if(!sheet.hidden&&!id('k-account').hidden)renderProfile();
+ });
  window.addEventListener('storage',e=>{
    if(e.key!=='ludo.profile'||!ready||k.dataset.page!=='home')return;
    hud();if(!sheet.hidden&&!id('k-account').hidden)renderProfile();

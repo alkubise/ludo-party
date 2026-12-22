@@ -1104,8 +1104,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.15.10')
-      : import('/js/board3d.js?v=8.15.10');
+      ? import('/js/board3d-battle.js?v=8.15.11')
+      : import('/js/board3d.js?v=8.15.11');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1120,13 +1120,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.15.10').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.15.11').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.15.10').then(function (m) {
+    import('/js/pawns3d.js?v=8.15.11').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -1626,7 +1626,7 @@
       // reference sheet shows the coin prize per rank; the same economy pays it
       var cn = document.createElement('span');
       cn.className = 'res-coins';
-      cn.textContent = '+' + (p.color === st.winner ? 15 : 6);
+      cn.textContent = st.local?'+'+(p.color===st.winner?15:6):'#'+(i+1);
       r.appendChild(cn);
       tbl.appendChild(r);
     });
@@ -1654,7 +1654,7 @@
     var lvBefore = 1 + Math.floor((profile.games || 0) / 3);
     window.PartyProgress.finish(profile,won,st.echo && st.echo.mode === "echo" ? "echo" : "classic");
     // slow local coin economy (no purchases): a win pays more than a loss
-    var earned = won ? 15 : 6;
+    var earned = st.local ? (won ? 15 : 6) : 0;
     profile.coins = (profile.coins || 0) + earned;
     save('ludo.profile', profile); renderMenuStats(); if (window.syncHeader) window.syncHeader();
     var lvAfter = 1 + Math.floor((profile.games || 0) / 3);
@@ -1663,7 +1663,11 @@
       prize.innerHTML = '';
       var pc = document.createElement('span');
       pc.className = 'prize-chip';
-      pc.textContent = T('coinsEarned', { n: earned });
+      if(st.local)pc.textContent=T('coinsEarned',{n:earned});
+      else{
+        pc.classList.add('online-award');
+        pc.textContent=st.onlineAward||localText('مكافآت الإنترنت في المحفظة','Online rewards in wallet');
+      }
       prize.appendChild(pc);
       if (lvAfter > lvBefore) {
         var pl = document.createElement('span');
@@ -2496,6 +2500,20 @@
     if(gift)resetAt=performance.now()+gift.remaining;
     drawChest();
     window.PalaceWallet.balance=w.gems;
+    window.PalaceWallet.gold=w.gold||0;
+    window.PalaceWallet.xp=w.xp||0;
+    window.dispatchEvent(new Event('party-wallet'));
+    if(res.award){
+      const award=res.award;
+      const label=award.gold?'+'+award.gold+' 🪙 · +'+award.xp+' XP':localText('بلغت حد مكافآت اليوم','Daily reward limit reached');
+      if(S.room?.winner&&!S.room.local){
+        S.room.onlineAward=label;
+        const chip=$('#res-prize .online-award');
+        if(chip)chip.textContent=label;
+      }
+      toast(label,'good');
+    }
+    if($('#hudCoins'))$('#hudCoins').textContent=String(w.gold||0);
     window.PalaceWallet.cloud=res.cloud;
     window.PalaceWallet.persistent=res.persistent;
     $('#k-backup').hidden=!res.persistent;
@@ -2632,7 +2650,7 @@
     stage.textContent=localText('جارٍ تجهيز الفارس…','Loading knight…');
     armory.showModal();
     try{
-      const module=await import('./armory.js?v=8.15.10');
+      const module=await import('./armory.js?v=8.15.11');
       await module.mount(armory,session.signal,localText,shopUI,async(op,id)=>{
         const res=await request('shop:action',{op,id},{noLoader:true});
         if(res.wallet)acceptWallet(res);
@@ -2715,6 +2733,7 @@
     $('#tg-auto').setAttribute('aria-checked', String(prefs.autoMove));
     $('#tg-rot').setAttribute('aria-checked', String(prefs.rotate));
     $('#tg-feed').setAttribute('aria-checked', String(prefs.feed));
+    $('#dev-grant').hidden=!(profile.dev||profile.admin);
     $('#tg-dev').setAttribute('aria-checked', String(!!(profile.dev || profile.admin)));
     var delBtn = $('#btn-data-delete');
     if (delBtn && !deleteArmed) { delBtn.textContent = T('dataDelete'); delBtn.classList.add('secondary'); delBtn.classList.remove('danger'); }
@@ -2745,6 +2764,19 @@
   function toggleSfx() { togglePref('sfx', function () { window.Sound.setSfx(prefs.sfx); }); }
   /* Developer profile is a local cosmetic mode: it opens the whole catalog and
      shows a full wallet. It never changes game state or talks to the server. */
+  $('#dev-grant').onsubmit=async e=>{
+    e.preventDefault();
+    const form=e.currentTarget,input=form.querySelector('input'),button=form.querySelector('button'),out=form.querySelector('output');
+    if(button.disabled||!(profile.dev||profile.admin))return;
+    const id=input.value.trim().toLowerCase();
+    input.value='';button.disabled=true;out.textContent='…';
+    try{
+      const res=await request('shop:action',{op:'developer',id},{noLoader:true});
+      if(res.wallet)acceptWallet(res);
+      out.textContent=res.ok?localText('تمت إضافة 100,000 جوهرة','100,000 gems credited'):
+        res.error==='CLAIMED'?localText('سبق استلام المنحة','Already claimed'):localText('تحقق من الرمز والاتصال','Check code and connection');
+    }finally{button.disabled=false}
+  };
   function toggleDev() {
     // One effective switch: turning it off also ends a local admin session.
     var on = !(profile.dev || profile.admin);
