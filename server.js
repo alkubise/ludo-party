@@ -14,6 +14,7 @@ const accountConfig = /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(authUrl) && /^s
   ? {url:authUrl,key:publishable} : null;
 const express = require('express');
 const { Server } = require('socket.io');
+const M = require('./memory-rooms');
 const L = require('./shared/ludo');
 const B = require('./shared/battle');
 const C = require('./shared/catalog');
@@ -438,7 +439,7 @@ function visibleSkin(p){
 }
 function publicState(r) {
   return {
-    code: r.code, local: !!r.local, phase: r.phase, host: r.host, turn: r.turn, dice: r.dice,
+    memoryMs:r.memoryMs,code: r.code, local: !!r.local, phase: r.phase, host: r.host, turn: r.turn, dice: r.dice,
     rollId: r.rollId, legal: r.legal, winner: r.winner, action: r.action,
     settings: r.settings, turnMs: r.settings.timer * UNIT, deadline: r.deadline, now: Date.now(),
     echo: {
@@ -459,7 +460,7 @@ function publicState(r) {
   };
 }
 
-function broadcast(r) { r.last = Date.now(); io.to(r.code).emit('room:state', publicState(r)); }
+function broadcast(r) { r.last = Date.now(); M.prepare(r);io.to(r.code).emit('room:state', publicState(r)); M.notify(io,r); }
 function sync(r) { schedule(r); broadcast(r); } // (re)arm timers first so the deadline is part of the state
 function notice(r, key, p) { io.to(r.code).emit('room:notice', { key, name: p ? p.name : '', color: p ? p.color : null, bot: !!(p && p.bot) }); }
 function setAction(r, a) {
@@ -562,7 +563,8 @@ function startGame(r) {
   });
   const order = active(r);
   r.phase = 'playing';
-  r.turn = order[r.mode === 'echo' ? E.rng(r.seed, 'order').int(order.length) : crypto.randomInt(order.length)];
+  M.begin(r);
+  r.turn = r.memory?order[0]:order[r.mode === 'echo' ? E.rng(r.seed, 'order').int(order.length) : crypto.randomInt(order.length)];
   r.dice = null; r.legal = []; r.sixes = 0; r.winner = null; r.rollId = 0; r.timerKey = null;
   r.dieRng = null; r.firstRoll = {};
   if (r.mode === 'echo') {
@@ -590,13 +592,17 @@ function passTurn(r) {
   sync(r);
 }
 
-function doRoll(r, p) {
+function applyClassicMemory(r,p,result){
+  if(result.outcome==='success')return doRoll(r,p,result.value);
+  clearTimer(r);r.rollId++;passTurn(r);
+}
+function doRoll(r, p, value) {
   clearTimer(r);
-  const n = rollDie(r);
+  const n = r.memory?value:rollDie(r);
   r.firstRoll[p.color] = (r.firstRoll[p.color] || 0) + 1;
   r.rollId++;
   r.dice = n;
-  r.sixes = n === 6 ? r.sixes + 1 : 0;
+  r.sixes = !r.memory && n === 6 ? r.sixes + 1 : 0;
   p.stats.rolls++;
   if (n === 6) p.stats.sixes++;
   // Consecutive sixes always forfeit the turn after three. Echo house rules
@@ -645,12 +651,13 @@ function doMove(r, p, ti) {
   const victims = captured.map((c) => ({ color: c.color, token: c.token }));
   p.stats.moves++;
   p.stats.captures += victims.length;
+  r.memory?.recordMove(p.color,res.from,res.to,victims.length);
   captured.forEach((c) => { r.players[c.color].stats.captured++; });
   if (p.tokens.every((x) => x === L.FINISH)) {
     r.phase = 'ended'; r.winner = p.color;
     setAction(r, { type: 'win', color: p.color, token: ti, from: res.from, to: res.to, captured, dice: roll });
     sealGame(r, p);
-    if(!r.local)shop.reward(io,r.action,Object.values(r.players),r.winner);
+    if(!r.local)shop.reward(io,r.action,Object.values(r.players),r.winner,r.memory);
     sync(r);
     return;
   }
@@ -660,7 +667,7 @@ function doMove(r, p, ti) {
   });
   p.safeTurnUsed = bonus.safeTurnUsed;
   const extra = !bonus.firstSixBlocked &&
-    (roll === 6 || (victims.length > 0 && r.settings.bonusCapture) ||
+    ((!r.memory && roll === 6) || (victims.length > 0 && r.settings.bonusCapture) ||
       (res.finished && r.settings.bonusHome) || bonus.safeBonus);
   const type = victims.length ? 'capture' : res.finished ? 'finish' : 'move';
   setAction(r, { type, color: p.color, token: ti, from: res.from, to: res.to, captured, dice: roll, bonus: extra });
@@ -753,6 +760,7 @@ function bestMove(r, p) {
 function autoStep(r) {
   const q = r.players[r.turn];
   if (r.phase !== 'playing' || !q) return;
+  if(r.memory&&r.dice===null)return applyClassicMemory(r,q,M.auto(r,q.color));
   if (r.dice === null) doRoll(r, q);
   else if (r.legal.length) doMove(r, q, bestMove(r, q));
 }
@@ -763,6 +771,7 @@ function schedule(r) {
   // Pass & play: the device changes hands between turns, so there is no turn
   // timer and no auto-play — every seat is a person holding the same phone.
   if (r.local) return;
+  M.prepare(r);
   const p = r.players[r.turn];
   if (!p) return;
   if (!(r.dice === null || r.legal.length > 0)) return;
@@ -778,7 +787,7 @@ function schedule(r) {
       if (r.phase === 'playing' && q && automated(q)) autoStep(r);
     });
   } else if (r.settings.timer > 0) {
-    const ms = r.settings.timer * UNIT;
+    const ms = r.settings.timer * UNIT+(r.memory&&r.dice===null?M.view(r,r.turn).remaining:0);
     setTimer(r, 'turn', ms, () => {
       const q = r.players[r.turn];
       if (r.phase !== 'playing' || !q || automated(q)) return;
@@ -878,7 +887,7 @@ function battlePublicState(r) {
     const p = r.players[c];
     return p ? { color: c, name: p.name, avatar: p.avatar, skin: visibleSkin(p), bot: !!p.isBot, difficulty:p.difficulty, ready: p.ready, connected: p.connected } : null;
   });
-  return { code: r.code, mode: 'battle', local:!!r.local,timer:r.timer||0,deadline:r.deadline||0,players: players, started: r.started, host: r.host, game: r.game ? B.clone(r.game) : null, version: r.version };
+  return { memoryMs:r.memoryMs,code: r.code, mode: 'battle', local:!!r.local,timer:r.timer||0,deadline:r.deadline||0,players: players, started: r.started, host: r.host, game: r.game ? B.clone(r.game) : null, version: r.version };
 }
 function hasBots(r) { return !!(r && r.colors && r.colors.some(function (c) { return r.players[c] && r.players[c].isBot; })); }
 // If the host leaves, a connected human takes the room so a rematch stays possible.
@@ -924,6 +933,12 @@ function runBotStep(r, color) {
           }
         }
       }
+      if(r.memory){
+        const result=M.auto(r,color);
+        r.botRunning=false;
+        applyBattleMemory(r,color,result);
+        return;
+      }
       const roll = crypto.randomInt(1, 7);
       const res = B.rollDice(g, color, roll, 'bot-roll-' + g.version);
       if (res.ok) broadcastBattle(r);
@@ -957,28 +972,83 @@ function runBotStep(r, color) {
     r.botRunning = false;
   }
 }
+function applyBattleMemory(r,color,result){
+  const g=r.game;
+  if(result.outcome==='success')B.rollDice(g,color,result.value);
+  else {
+    B.endTurn(g,color);
+    g.event={type:'memory-pass',color};
+  }
+  broadcastBattle(r);
+}
 function broadcastBattle(r) {
+  M.prepare(r);
   if(r.game&&!r.game.matchId)r.game.matchId=crypto.randomUUID();
-  if(!r.local&&r.game?.winner)shop.reward(io,r.game,Object.values(r.players),r.game.winner);
+  if(!r.local&&r.game?.winner)shop.reward(io,r.game,Object.values(r.players),r.game.winner,r.memory);
   battlePickHost(r);
   r.version = (r.version || 0) + 1;
   r.lastActive = Date.now();
   if(r.timer&&r.game&&!r.game.winner){
-    const phase=r.game.round+'-'+B.currentColor(r.game);
+    const phase=r.memory?r.memory.turnId+'-'+r.game.turnPhase:r.game.round+'-'+B.currentColor(r.game);
     if(r.clockPhase!==phase){
       r.clockPhase=phase;
-      r.deadline=Date.now()+r.timer*1000;
+      r.deadline=Date.now()+r.timer*1000+(r.memory?M.view(r,B.currentColor(r.game)).remaining:0);
     }
   }else r.deadline=0;
   // Auto-play ends as soon as the turn passes to another colour.
   if (r.autoColor && r.game && B.currentColor(r.game) !== r.autoColor) r.autoColor = null;
-  io.to('battle:' + r.code).emit('battle:state', battlePublicState(r));
+  io.to('battle:' + r.code).emit('battle:state', battlePublicState(r));M.notify(io,r);
   scheduleBotIfNeeded(r);
 }
 
 io.on('connection', (socket) => {
   socket.data = { code: null, color: null };
   shop.bind(socket,rateLimited);
+  let practice;
+  socket.on('memory:practice',(d,callback)=>{
+    const cb=ack(callback);
+    if(rateLimited(socket,'memoryPractice',300))return cb({ok:false,error:'RATE'});
+    if(d?.op==='start'){
+      practice=new (require('./royal-memory').RoyalMemory)(['solo'],{duration:d.duration});
+      practice.begin('solo');
+    }
+    if(!practice)return cb({ok:false,error:'NO_MATCH'});
+    const legal=()=>true;
+    const result=['start','sync'].includes(d?.op)?{ok:true}:practice.request('solo',d?.op,d,legal);
+    if(result.outcome&&practice.players.get('solo').consumedCards.length<6)practice.begin('solo');
+    cb({...result,state:practice.view('solo',legal)});
+  });
+
+  socket.on('memory:action',(d,callback)=>{
+    const cb=ack(callback);
+    if(rateLimited(socket,'memory',600))return cb({ok:false,error:'RATE'});
+    const ctx=d?.battle?battleCtx(socket):ctxOf(socket),r=ctx?.r;
+    if(!r?.memory||r.game?.winner||(!r.game&&r.phase!=='playing'))return cb({ok:false,error:'NO_MATCH'});
+    const turn=r.game?B.currentColor(r.game):r.turn;
+    const color=r.local?turn:ctx.p.color;
+    if(!r.memory.players.has(color))return cb({ok:false,error:'NO_SEAT'});
+    const snapshot=()=>M.view(r,color);
+    if(d.op==='sync')return cb({ok:true,state:snapshot()});
+    const result=r.memory.request(color,d.op,d,n=>M.legal(r,color,n).length);
+    if(!result.ok)return cb({...result,state:snapshot()});
+    if(!result.outcome){
+      if(d.op==='reveal'&&color===turn){
+        if(r.game&&r.timer)r.deadline=Date.now()+r.memory.duration+r.timer*1000;
+        if(!r.game){clearTimer(r);schedule(r)}
+      }
+      return cb({...result,state:snapshot()});
+    }
+    cb(result);
+    if(r.game){
+      r.autoColor=null;
+      applyBattleMemory(r,color,result);
+    }else{
+      const actor=r.players[color];actor.auto=false;actor.strikes=0;
+      applyClassicMemory(r,actor,result);
+    }
+  });
+
+
 
   socket.on('room:create', (d, cb) => {
     cb = ack(cb);
@@ -990,6 +1060,7 @@ io.on('connection', (socket) => {
     if (!local && !prof) return cb({ ok: false, error: 'BAD_INPUT' });
     leaveCurrent(socket);
     const r = newRoom();
+    M.configure(r,d);
     if (seats) {
       // Hotseat room: the device owns every seat, so the match starts at once and
       // there is no lobby, no turn timer and nobody to wait for.
@@ -1011,6 +1082,8 @@ io.on('connection', (socket) => {
       return;
     }
     const em = readEchoMode(d);
+    if(em.mode==='echo'&&process.env.ROYAL_MEMORY==='1')return cb({ok:false,error:'BAD_INPUT'});
+    if(em.mode==='echo')delete r.memoryMs;
     r.mode = em.mode; r.echoKey = em.key; r.seed = em.seed; r.seedHash = em.seedHash; r.stream = em.stream;
     if (em.stamp) r.stamp = em.stamp;
     if (em.mode === 'echo') r.seedHash = E.seedHash(em.seed, { room: r.code, key: em.key, stamp: em.stamp, stream: em.stream });
@@ -1276,6 +1349,7 @@ io.on('connection', (socket) => {
     if (!p) return cb({ ok: false, error: 'BAD_STATE' });
     if (r.phase !== 'playing') return cb({ ok: false, error: 'BAD_STATE' });
     if (r.turn !== p.color) return cb({ ok: false, error: 'NOT_YOUR_TURN' });
+    if(r.memory)return cb({ok:false,error:'MEMORY_REQUIRED'});
     if (r.dice !== null) return cb({ ok: false, error: 'BAD_STATE' });
     p.auto = false; p.strikes = 0;
     cb({ ok: true });
@@ -1292,6 +1366,7 @@ io.on('connection', (socket) => {
     if (!p) return cb({ ok: false, error: 'BAD_STATE' });
     if (r.phase !== 'playing') return cb({ ok: false, error: 'BAD_STATE' });
     if (r.turn !== p.color) return cb({ ok: false, error: 'NOT_YOUR_TURN' });
+    if(!M.stamp(r,d))return cb({ok:false,error:'STALE'});
     const ti = d && d.token;
     if (r.dice === null || !Number.isInteger(ti) || !r.legal.includes(ti)) {
       return cb({ ok: false, error: 'ILLEGAL_MOVE' });
@@ -1432,6 +1507,7 @@ io.on('connection', (socket) => {
     const colors=L.COLORS.slice(0,seats.length),pid=genBattlePid();
     const r={code:genBattleCode(),local:true,players:{},colors,host:colors[0],started:true,game:B.newGame(colors),version:0};
     colors.forEach((color,i)=>r.players[color]={...seats[i],pid: i?genBattlePid():pid,color,connected:true,ready:true,socketId:socket.id});
+    M.configure(r,d);M.begin(r,true);
     battleRooms.set(r.code,r);
     Object.assign(socket.data,{battleCode:r.code,battleColor:r.host,battlePid:pid});
     socket.join('battle:'+r.code);
@@ -1482,6 +1558,7 @@ io.on('connection', (socket) => {
     const pid = genBattlePid();
     r.players[color] = { name: prof.name, avatar: prof.avatar, skin: prof.skin, color: color, pid: pid, socketId: socket.id, connected: true, ready: false };
     r.colors.push(color); r.host = color;
+    M.configure(r,d);if(r.game)M.begin(r,true);
     battleRooms.set(r.code, r);
     socket.data.battleCode = r.code; socket.data.battleColor = color; socket.data.battlePid = pid;
     socket.join('battle:' + r.code);
@@ -1573,7 +1650,7 @@ io.on('connection', (socket) => {
     if (r.colors.length < 2) return cb({ ok: false, error: 'NOT_ENOUGH_PLAYERS' });
     if (!r.colors.every((c) => r.players[c].connected&&(c===r.host||r.players[c].ready))) return cb({ ok: false, error: 'NOT_READY' });
     r.started = true;
-    r.game = B.newGame(r.colors);
+    r.game = B.newGame(r.colors);M.begin(r,true);
     broadcastBattle(r);
     cb({ ok: true });
   });
@@ -1604,6 +1681,7 @@ io.on('connection', (socket) => {
     cb = ack(cb);
     const ctx = battleRequire(battleCtx(socket), cb);
     if (!ctx) return;
+    if(ctx.r.memory)return cb({ok:false,error:'MEMORY_REQUIRED'});
     ctx.r.autoColor = null; // the player is back in control
     const roll = crypto.randomInt(1, 7);
     const res = B.rollDice(ctx.r.game, ctx.color, roll, d && d.opId);
@@ -1617,9 +1695,11 @@ io.on('connection', (socket) => {
     const ctx = battleRequire(battleCtx(socket), cb);
     if (!ctx) return;
     ctx.r.autoColor = null;
+    if(!M.stamp(ctx.r,d))return cb({ok:false,error:'STALE'});
     const piece = d && d.piece;
     const res = B.movePiece(ctx.r.game, ctx.color, piece, d && d.opId);
     if (!res.ok) return cb({ ok: false, error: res.error });
+    if(res.captured&&!res.duplicate)ctx.r.memory?.recordMove(ctx.color,res.from,ctx.r.game.pieces[ctx.color][piece],res.captured.length);
     broadcastBattle(ctx.r);
     cb({ ok: true });
   });
@@ -1629,6 +1709,8 @@ io.on('connection', (socket) => {
     const ctx = battleRequire(battleCtx(socket), cb);
     if (!ctx) return;
     ctx.r.autoColor = null;
+    if(ctx.r.memory&&(ctx.r.memory.active!==ctx.color||ctx.r.memory.players.get(ctx.color).selectedTarget))
+      return cb({ok:false,error:'BAD_PHASE'});
     const res = B.usePowerup(ctx.r.game, ctx.color, d && d.kind, d || {}, d && d.opId);
     if (!res.ok) return cb({ ok: false, error: res.error });
     if(!res.duplicate){
@@ -1646,7 +1728,7 @@ io.on('connection', (socket) => {
     const r = ctx.r;
     if (r.host !== ctx.color) return cb({ ok: false, error: 'NOT_HOST' });
     if (!r.started || !r.game || !r.game.winner) return cb({ ok: false, error: 'BAD_STATE' });
-    r.game = B.newGame(r.colors);
+    r.game = B.newGame(r.colors);M.begin(r,true);
     r.botRunning = false;r.clockPhase=null;r.autoColor=null;
     broadcastBattle(r);
     cb({ ok: true });
@@ -1687,6 +1769,7 @@ io.on('connection', (socket) => {
       r.colors.push(bc);
     }
     r.game = B.newGame(orderedColors);
+    M.configure(r,d);if(r.game)M.begin(r,true);
     battleRooms.set(r.code, r);
     cb({ ok: true, code: r.code, pid: pid, color: hostColor });
     broadcastBattle(r);

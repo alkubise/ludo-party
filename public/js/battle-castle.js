@@ -1,5 +1,5 @@
 // Battle reuses Classic's renderer, animation clock, picking, yard and duel camera.
-import {Board3D as Classic} from './board3d.js?v=8.15.12';
+import {Board3D as Classic} from './board3d.js?v=8.16.0';
 import * as T from '/vendor/three.module.js';
 const V=T.Vector3;
 function cell(n) {
@@ -180,11 +180,11 @@ export class Board3D extends Classic {
       while(this._building&&!this.disposed)await new Promise(requestAnimationFrame);
       if(this.disposed)return;
       this.tokenGroup.visible=true;
-      this.setDice(g.dice);this.marks(g);return;
+      this.setDice(g.memory?null:g.dice);this.marks(g);return;
     }
     this.busy++;
     try {
-      if(e.type==='roll'){
+      if(e.type==='roll'&&!g.memory){
         if(this._reduce)this.setDice(e.roll);
         else {this.rollDice(e.roll);await this._tween(1130,()=>{});}
       }else if(e.type==='move'){

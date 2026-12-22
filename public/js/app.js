@@ -105,6 +105,7 @@
   };
 
   var socket = io({ auth:window.PalaceWallet?.auth()||{}, reconnectionDelayMax: 3000 });
+  const memory=RoyalMemory.install(socket);
 
   // Capture the native prompt before the browser consumes it, then present our
   // own in-page bar. Safari has no event, so it gets a short instructions sheet.
@@ -429,6 +430,8 @@
   });
 
   function request(ev, data, opts) {
+    if(ev==='room:create'&&data.mode!=='echo')data.memoryMs=RoyalMemory.duration();
+    if(ev==='game:move'&&S.room?.memoryMs)Object.assign(data,memory.stamp());
     opts = opts || {};
     return new Promise(function (resolve) {
       var done = false, lt = null, to = null;
@@ -1104,8 +1107,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.15.12')
-      : import('/js/board3d.js?v=8.15.12');
+      ? import('/js/board3d-battle.js?v=8.16.0')
+      : import('/js/board3d.js?v=8.16.0');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1120,13 +1123,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.15.12').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.16.0').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.15.12').then(function (m) {
+    import('/js/pawns3d.js?v=8.16.0').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -1410,7 +1413,8 @@
       } else if (alt) alt.textContent = '';
     }
     $('#screen-game').style.setProperty('--pc', st.turn ? PAL[st.turn].main : '#fff');
-    if (st.rollId !== S.lastRollId) {
+    if(st.memoryMs){board.setDice?.(null);S.lastRollId=st.rollId}
+    else if (st.rollId !== S.lastRollId) {
       S.lastRollId = st.rollId;
       if (st.dice !== null) {
         animateDice(st.dice);
@@ -1511,7 +1515,7 @@
     if (!playing) msg = T('gameEnded');
     else if (S.diceAnim) msg = T('rolling');
     else if (st.dice === null) {
-      if (a.bonus && a.color === st.turn && mine) msg = T('sixBonus');
+      if (a.bonus && a.color === st.turn && mine) msg = st.memoryMs?localText('دور إضافي','Extra turn'):T('sixBonus');
       else if (mine) msg = T('yourTurn');
       else if (tp && !tp.connected) msg = T('offlineTurn', { name: name });
       else msg = T('turnOf', { name: name });
@@ -1526,6 +1530,7 @@
   }
 
   function roll() {
+    if(S.room?.memoryMs)return;
     if ($('#btn-roll').disabled || boardBusy()) return;
     S.rolling = true; renderControls();
     request('game:roll', {}, { noLoader: true }).then(function (r) {
@@ -2558,6 +2563,7 @@
   function acceptWallet(res){
     if(!res.wallet||res.wallet.revision<(shopUI.wallet?.revision||0))return;
     const w=shopUI.wallet=res.wallet;
+    RoyalMemory.profile(w);
     shopUI.prices=res.prices;shopUI.ready=true;
     if($('#armory').open)$('#armory').dispatchEvent(new Event('wallet'));
     drawGoals(res.goals||[]);
@@ -2600,7 +2606,7 @@
     const isHall=ST.tab==='palace',owned=shopUI.wallet?.owned.includes(id),price=shopUI.prices[id];
     apply.disabled=shopUI.busy;
     if(!isHall){
-      note.textContent=ST.tab==='dice'?localText('اسحب النرد لتدويره','Drag to rotate'):ST.tab==='frame'?localText('اضغط على الإطار للتكبير','Tap to zoom'):localText('مظهر اللوحة على جهازك','Board theme on this device');
+      note.textContent=ST.tab==='dice'?localText('تصميم تجميلي للبطاقات','Cosmetic card back'):ST.tab==='frame'?localText('اضغط على الإطار للتكبير','Tap to zoom'):localText('مظهر اللوحة على جهازك','Board theme on this device');
       apply.textContent=id===equipped()?localText('تم','Done'):localText('تجهيز','Equip');
       return;
     }
@@ -2651,6 +2657,7 @@
     const screen=$('#screen-style');
     screen.classList.toggle('shop-halls',key==='palace');
     $('#armory-open span').textContent=localText('الفرسان','Knights');
+    $('#style-tabs [data-tab=dice] span').textContent=localText('البطاقات','Cards');
     $('#style-tabs [data-tab=palace] span').textContent=localText('القصور','Palaces');
     $$('#style-tabs button[data-tab]').forEach(b=>{
       const on=b.dataset.tab===ST.tab;
@@ -2670,7 +2677,7 @@
     };
     function card(id,label,sw,caption){
       const b=optCard(label,sw,id===selected,()=>choose(id));
-      if(key!=='palace')decorate(b,id);
+      if(key!=='palace'&&key!=='dice')decorate(b,id);
       b.dataset.item=id;b.setAttribute('aria-pressed',String(id===selected));
       const status=document.createElement('small');
       status.textContent=id===equipped()?localText('✓ مجهّز','✓ Equipped'):caption||localText('مملوك','Owned');
@@ -2688,7 +2695,7 @@
     }else if(key==='frame'){
       const seasonal=Object.values(CAT.SEASONAL_FRAMES||{});
       CAT.FRAMES.filter(id=>!seasonal.includes(id)||id===CAT.seasonalFrame(new Date())||id===equipped()).forEach(id=>card(id,T('frame.'+id),exhibit('frame',id)));
-    }else CAT.DICES.forEach(id=>card(id,T('d.'+id),exhibit('dice',id)));
+    }else CAT.DICES.forEach(id=>card(id,localText(...RoyalMemory.styles[id]),RoyalMemory.card(id)));
     refreshOffer();
   }
   function setStyle(key, val) {
@@ -2717,7 +2724,7 @@
     stage.textContent=localText('جارٍ تجهيز الفارس…','Loading knight…');
     armory.showModal();
     try{
-      const module=await import('./armory.js?v=8.15.12');
+      const module=await import('./armory.js?v=8.16.0');
       await module.mount(armory,session.signal,localText,shopUI,async(op,id)=>{
         const res=await request('shop:action',{op,id},{noLoader:true});
         if(res.wallet)acceptWallet(res);
@@ -2748,7 +2755,8 @@
       badge.textContent=image.alt+'  ·  '+localText(info[2],info[3]);badge.style.color=info[4];
       host.replaceChildren(image,badge);return;
     }
-    if (ST.tab === 'frame'  || ST.tab === 'dice') {
+    if(ST.tab==='dice'){host.replaceChildren(RoyalMemory.card(ST.choice));return}
+    if (ST.tab === 'frame') {
       displayPiece(host,ST.tab,ST.choice);return;
     }
     var sk = { pawn: profile.style.pawn, finish: profile.style.finish, frame: profile.style.frame };

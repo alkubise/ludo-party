@@ -1,4 +1,4 @@
-import {liveries,tint} from './liveries.js?v=8.15.12';
+import {liveries,tint} from './liveries.js?v=8.16.0';
 import * as T from '/vendor/three.module.js';
 import {GLTFLoader} from '/vendor/GLTFLoader-187.js';
 

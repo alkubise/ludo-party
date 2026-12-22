@@ -289,6 +289,7 @@ export async function install(b) {
         for(const [g,q,z] of restore){g.rotation.copy(q);g.scale.z=z;}
         restore.length=0;
       }
+      if(document.body.classList.contains('royal-memory'))return;
       shown=b.die.visible;
       if(!shown){b.die.visible=true;b.die.quaternion.copy(b._dieFaceQuat(5));}
       r.autoClear=false;

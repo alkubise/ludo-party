@@ -31,6 +31,10 @@ function change(w,op,id,now){
     if(error)return error;
   }else if(op==='prize'){
     missions.record(w,day,id);
+    if(id.memory){
+      w.memoryBest=Math.max(w.memoryBest||0,id.memory.rating);
+      w.memoryBadges=[...new Set([...(w.memoryBadges||[]),...id.memory.badges])];
+    }
     const [gold,xp]=ranks[id.place-1];
     if(w.rewardDay!==day){w.rewardDay=day;w.rewardCount=0}
     const eligible=w.rewardCount<12;
@@ -105,7 +109,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     return action.finally(()=>{if(queue.get(key)===action)queue.delete(key)});
   }
   const settled=new WeakSet();
-  function reward(io,match,players,winner){
+  function reward(io,match,players,winner,memory){
     if(!match||settled.has(match))return;
     settled.add(match);
     const paid=new Set(),participants=new Set(players.filter(p=>p?.connected&&!p.left&&!p.bot&&!p.isBot&&!p.ghost)
@@ -118,7 +122,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       const key=socket?.data.shopKey;
       if(!key||paid.has(key))continue;
       paid.add(key);
-      run(key,'prize',{place:position+1,games:1,wins:Number(p.color===winner),together:Number(participants.size>1),
+      run(key,'prize',{memory:memory?.metrics(p.color),place:position+1,games:1,wins:Number(p.color===winner),together:Number(participants.size>1),
         captures:match.captures?.[p.color]??p.stats?.captures??0,powers:match.missionPowers?.[p.color]||0}).then(result=>{
         if(result.ok)io.to('wallet:'+key).emit('shop:wallet',result);
       });

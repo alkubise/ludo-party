@@ -1,6 +1,6 @@
 {
   "name": "ludo-party",
-  "version": "8.15.12",
+  "version": "8.16.0",
   "description": "Ludo Party – premium mobile-first multiplayer Ludo (Arabic RTL first) built with Express and Socket.IO",
   "main": "server.js",
   "private": true,
@@ -8,11 +8,12 @@
     "start": "node server.js",
     "dev": "node server.js",
     "mail": "node agentmail.js",
-    "test": "node test/rules.test.js && node test/battle.test.js && node test/echo.test.js && node test/ops.test.js && node test/e2e.test.js && node test/battle.e2e.test.js && node test/features.test.js && node test/echo.e2e.test.js && node test/catalog.test.js && node test/adapter.test.js && node test/progress.test.js && node test/shop.test.js && node test/cloud-wallet.test.js",
+    "test": "node test/rules.test.js && node test/battle.test.js && node test/echo.test.js && node test/ops.test.js && node test/e2e.test.js && node test/battle.e2e.test.js && node test/features.test.js && node test/echo.e2e.test.js && node test/catalog.test.js && node test/adapter.test.js && node test/progress.test.js && node test/shop.test.js && node test/cloud-wallet.test.js && node test/memory.test.js && node test/memory.e2e.test.js",
     "check:version": "node tools/check-version.js",
     "check:css": "node tools/check-css.js",
     "check": "npm run check:version && npm run check:css",
-    "bump": "node tools/bump-version.js"
+    "bump": "node tools/bump-version.js",
+    "memory": "node -e \"process.env.ROYAL_MEMORY='1';require('./server')\""
   },
   "engines": {
     "node": ">=18"

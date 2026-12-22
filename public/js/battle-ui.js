@@ -5,6 +5,7 @@
   const log = (msg) => { const p = $('ba-logtext'); if (p) { p.textContent += msg + '\n'; p.scrollTop = p.scrollHeight; } };
 
   const socket = io({ auth:window.PalaceWallet?.auth()||{}, transports: ['websocket'] });
+  const memory=RoyalMemory.install(socket,true);
   // The seat is kept in this browser so a reload returns to the same match.
   const SESSION_KEY = 'ludo.battle.session';
   function saveSession() { try { localStorage.setItem(SESSION_KEY, JSON.stringify(me)); } catch (e) { /* private mode */ } }
@@ -138,7 +139,7 @@
         b.setRotation?.(st.local?0:(3-COLORS.indexOf(myColor)+4)%4,false);
         b.notice=(kind,c)=>toast((playerOf(c)?.name||c)+'  ·  '+puLabel(kind));
         drawSeats(st);
-        $('status').textContent=st.game.event?.type==='roll'?bi('رمي النرد…','Rolling…'):bi('جارٍ اللعب…','Playing…');
+        $('status').textContent=!st.memoryMs&&st.game.event?.type==='roll'?bi('رمي النرد…','Rolling…'):bi('جارٍ اللعب…','Playing…');
         $('dice').disabled=true;
         $('btn-roll').disabled=true;
         $('pu-bar').inert=true;
@@ -173,7 +174,7 @@
   populateColors('join-colors', joinColor, (c) => { joinColor = c; });
 
   function profile(name, color) {
-    return { name: name || playerName, avatar: playerAvatar, color: color || null, skin:SAVED.style };
+    return { memoryMs:RoyalMemory.duration(),name: name || playerName, avatar: playerAvatar, color: color || null, skin:SAVED.style };
   }
 
   $('ab-name').value=playerName;
@@ -211,7 +212,7 @@
     }
   }
   $('local-count').onchange=localSeats;
-  $('local-start').onclick=()=>socket.emit('battle:local',{mode:'local',seats:$$('#local-seats .rows').map(row=>({name:row.firstChild.value,avatar:+row.lastChild.value}))},enter);
+  $('local-start').onclick=()=>socket.emit('battle:local',{memoryMs:RoyalMemory.duration(),mode:'local',seats:$$('#local-seats .rows').map(row=>({name:row.firstChild.value,avatar:+row.lastChild.value}))},enter);
   function configure(data){socket.emit('battle:configure',data,r=>{if(!r?.ok)failure(r);});}
   $('room-clock').onchange=()=>configure({timer:+$('room-clock').value});
   // join
@@ -344,7 +345,7 @@
 
   function rollIfMine() {
     var st = lastState;
-    if (pending||puTarget||!st || !st.game || !myColor) return;
+    if (st?.memoryMs||pending||puTarget||!st || !st.game || !myColor) return;
     var g = st.game;
     if (g.players[g.turnIndex] !== myColor) return;
     if (g.turnPhase !== 'roll') return;
@@ -362,7 +363,7 @@
     if (color !== myColor) return;
     if (g.players[g.turnIndex] !== myColor) return;
     if (g.turnPhase !== 'move') return;
-    emit('battle:move-piece', { piece: piece, opId: 'mv-' + Date.now() });
+    emit('battle:move-piece', { ...memory.stamp(),piece: piece, opId: 'mv-' + Date.now() });
   }
 
   // The 3D table fires these callbacks itself (dice tap / pawn tap).
@@ -397,9 +398,9 @@
   function loadGLBoardCls() {
     if (GLBoardCls) return Promise.resolve(GLBoardCls);
     if (boardLoading) return boardLoading;
-    boardLoading = ensureDep('/js/palette.js?v=8.15.12', function(){ return !!window.LudoPalette; })
-      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.15.12', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.15.12'); })
+    boardLoading = ensureDep('/js/palette.js?v=8.16.0', function(){ return !!window.LudoPalette; })
+      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.16.0', function(){ return !!window.BoardAdapter; }); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.16.0'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -455,7 +456,7 @@
       }
       host.replaceChildren();
       host.classList.remove('gl-board');
-      if (!window.Board) return loadScript('/js/board.js?v=8.15.12').then(ok=>ok?createSvgBoard(host,skins):null);
+      if (!window.Board) return loadScript('/js/board.js?v=8.16.0').then(ok=>ok?createSvgBoard(host,skins):null);
       return createSvgBoard(host, skins);
     });
   }
@@ -713,7 +714,7 @@
       const turnName = bi(turnColor === 'red' ? 'أحمر' : turnColor === 'green' ? 'أخضر' : turnColor === 'yellow' ? 'أصفر' : 'أزرق',
         turnColor);
       let msg = turnColor === myColor ? bi('دورك', 'Your turn') : bi('دور ', 'Turn: ') + turnName;
-      if (g.turnPhase === 'roll') msg += bi(' — ارمِ النرد', ' — roll the dice');
+      if (g.turnPhase === 'roll') msg += g.memory?bi(' — اختر بطاقتك',' — choose a card'):bi(' — ارمِ النرد', ' — roll the dice');
       else if (g.turnPhase === 'move') msg += bi(' — حرّك قطعة', ' — move a piece')+' · '+g.dice;
       else if (g.dice != null) msg += ' — ' + g.dice;
       statusEl.textContent = msg;

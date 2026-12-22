@@ -1,0 +1,70 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {spawn}=require('node:child_process');
+const {once}=require('node:events');
+const {setTimeout:sleep}=require('node:timers/promises');
+const net=require('node:net');
+const {io}=require('socket.io-client');
+const sockets=[];
+let child,port,seq=0;
+async function connect(){
+ const s=io('http://127.0.0.1:'+port,{transports:['websocket'],forceNew:true});
+ sockets.push(s);
+ s.onAny((event,data)=>{
+   if(event==='memory:sync')s.memory=data;
+   if(['room:state','battle:state'].includes(event))s.room=data;
+   if(['room:state','battle:state','memory:sync'].includes(event))assert(!JSON.stringify(data).includes('"deck"'));
+ });
+ await once(s,'connect');return s;
+}
+const call=(s,e,d={})=>s.timeout(4000).emitWithAck(e,d);
+async function play(battle){
+ const clients=await Promise.all([connect(),connect(),connect(),connect()]);
+ const host=clients[0],enter=await call(host,battle?'battle:create-room':'room:create',{name:'Host',color:'red',memoryMs:1500});
+ assert(enter.ok);
+ for(const s of clients.slice(1)){
+   const join=await call(s,battle?'battle:join-room':'room:join',{name:'Friend',code:enter.code});
+   assert(join.ok,JSON.stringify(join));
+   assert((await call(s,battle?'battle:ready':'room:ready',{ready:true})).ok);
+ }
+ assert((await call(host,battle?'battle:start':'game:start')).ok);
+ const sync=s=>call(s,'memory:action',{battle,op:'sync'}).then(r=>r.state);
+ const send=(s,state,op,data={})=>call(s,'memory:action',{...state,battle,op,requestId:'test'+(++seq),...data});
+ const shown=await Promise.all(clients.map(async s=>send(s,await sync(s),'reveal')));
+ for(const r of shown)assert.equal(new Set(r.deck).size,6);
+ const deck=shown[0].deck;
+ assert.equal((await call(host,battle?'battle:roll-dice':'game:roll')).error,'MEMORY_REQUIRED');
+ assert(!(await send(host,await sync(host),'target',{target:6})).ok);
+ host.disconnect();
+ const restored=clients[0]=await connect();
+ assert((await call(restored,battle?'battle:rejoin':'room:rejoin',enter)).ok);
+ assert.equal((await send(restored,await sync(restored),'reveal')).error,'ALREADY_SHOWN');
+ await sleep(1550);
+ const current=await sync(restored);
+ assert(current.turn);
+ assert(!(await send(clients[1],current,'target',{target:6})).ok);
+ assert(!(await send(restored,current,'discard',{target:1})).ok);
+ const choose=await send(restored,current,'target',{target:6});
+ assert(choose.ok,JSON.stringify(choose));
+ const hit=await send(restored,choose.state,'card',{target:6,slot:deck.indexOf(6)});
+ assert.equal(hit.value,6);
+ assert(!(await send(restored,choose.state,'card',{target:6,slot:deck.indexOf(6)})).ok);
+ const move=battle?'battle:move-piece':'game:move';
+ assert(!(await call(restored,move,{token:0,piece:0})).ok);
+ assert((await call(restored,move,{...current,token:0,piece:0})).ok);
+ assert(!(await sync(restored)).turn);
+ const next=clients.find(s=>s.memory?.turn);
+ assert(next);
+ const second=await send(next,await sync(next),'target',{target:6});
+ const fail=await send(next,second.state,'card',{target:6,slot:shown[clients.indexOf(next)].deck.indexOf(1)});
+ assert.deepEqual(fail,{ok:true,outcome:'failure'});
+ const after=await sync(next);assert.equal(after.used.length,0);assert(!after.turn);assert.equal(after.stats.incorrect,1);
+ clients.forEach(s=>s.disconnect());
+ console.log('Memory 4 seats, private reveal, rejoin, move, six, stale inputs and miss:',battle?'Battle':'Classic');
+}
+(async()=>{
+ const server=net.createServer();server.listen(0,'127.0.0.1');await once(server,'listening');port=server.address().port;server.close();
+ child=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:String(port),LUDO_FAST:'1'},stdio:['ignore','pipe','inherit']});
+ await once(child.stdout,'data');
+ await play(false);await play(true);
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{sockets.forEach(s=>s.disconnect());child?.kill()});

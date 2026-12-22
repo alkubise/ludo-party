@@ -1,0 +1,38 @@
+body.royal-memory :is(#dice,#btn-roll,.keep-roll,#dice-announce){display:none!important}
+body:not([data-screen=game]) #screen-game .rm-pad,.rm-pad[hidden],.rm-pad [hidden],#screen-game:has(#pass-gate:not([hidden])) .rm-pad,#screen-game:has(.keep-duel) .rm-pad{display:none!important}
+.rm-pad,.rm-training{box-sizing:border-box;color:#ffe8bb;background:linear-gradient(150deg,#262239f9,#11111efa 60%,#321524f9);border:1px solid #ce9b54;border-radius:17px;padding:8px;box-shadow:inset 0 0 0 3px #0f1021,0 6px 18px #0008;text-align:center;font:700 13px/1.4 system-ui}
+#screen-game .rm-pad{position:fixed;bottom:max(env(safe-area-inset-bottom),5px);left:50%;transform:translateX(-50%);width:min(96vw,420px);z-index:59}
+#screen-game.keep-live .rm-pad{width:min(73vw,47dvh);bottom:max(env(safe-area-inset-bottom),1dvh);padding:6px}
+.rm-pad.rm-small .rm-hint,.rm-pad.rm-small .rm-score,.rm-pad.rm-small .rm-cards,.rm-pad.rm-small .rm-targets{display:none}
+#screen-game .rm-pad.rm-small:not(:has(.rm-answer:not(:empty))){display:none}
+.rm-hint{display:flex;justify-content:space-evenly;gap:5px;font-size:clamp(11px,1.65dvh,14px);line-height:1.5}
+.rm-hint b{direction:ltr;color:#ffdc72}
+.rm-pad progress{width:95%;accent-color:#e3aa48;height:7px}
+.rm-cards,.rm-targets{display:grid;direction:ltr;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.rm-cards:not(:empty),.rm-targets:not(:empty){margin:4px 0}
+.rm-pad button,.rm-training>button,.rm-training select,#king .rm-practice{font:700 15px system-ui;cursor:pointer;color:#ffe7b3;border:1px solid #be9254;border-radius:10px;min-height:38px;min-width:0;background:linear-gradient(#34334e,#151323);padding:0 3px;touch-action:manipulation}
+.rm-pad button:disabled{cursor:default}
+.rm-targets button:disabled{opacity:.42}
+.rm-targets .rm-wide{grid-column:1/-1}
+.rm-targets button[aria-pressed=true],.rm-targets .rm-wide{opacity:1;background:linear-gradient(#fff3b4,#e3a345);color:#301805}
+.rm-pad button.rm-slot{padding:0;border:none;background:none;display:grid;place-items:center}
+.rm-tile{position:relative;box-sizing:border-box;display:grid;place-items:center;aspect-ratio:.78;width:100%;border-radius:14%;background:linear-gradient(145deg,#fff0bc,#9e6222 33%,#ffe9a2 63%,#995315);box-shadow:0 3px 3px #0008;overflow:hidden;color:#ffe7ab;container-type:inline-size}
+.rm-tile:before{content:'';position:absolute;inset:5%;border-radius:10%;background:repeating-conic-gradient(from 15deg,#fff1 0deg 10deg,transparent 12deg 30deg),radial-gradient(ellipse,var(--velvet),#180c1b);border:1px solid #603815}
+.rm-tile:after{content:'';position:absolute;inset:24% 16%;border:1px solid #ffe19788;transform:rotate(45deg);border-radius:20%}
+.rm-tile .rm-seal{z-index:1;line-height:1;color:#ffe7a0;font:bold 51cqw Georgia,serif;text-shadow:0 2px 4px #000}
+.rm-tile.front .rm-seal{font-size:76cqw;color:white}
+.rm-tile.spent{opacity:.44;filter:grayscale(.7)}
+.rm-slot:enabled .rm-tile{box-shadow:0 0 7px #ffd473}
+.rm-score{font-size:11px;color:#d7c6aa}
+.rm-answer:not(:empty){color:#ffe596}
+.rm-answer.miss{color:#ffb9ad}
+.rm-training{margin:auto;padding:18px;width:min(94vw,450px)}
+.rm-training::backdrop{background:#010312d9}
+.rm-training>button,.rm-training select{margin:5px;padding:7px 12px;background-color:#18243e}
+.rm-training .rm-pad{margin:10px 0}
+#king .rm-practice{position:absolute;bottom:37%;left:50%;transform:translateX(-50%);padding:5px 16px;background:#241024da;color:#ffe09c;white-space:nowrap}
+#style-preview .rm-tile{height:80%;width:auto}
+#style-options .rm-tile{height:55%;width:auto}
+@media(prefers-reduced-motion:no-preference){.rm-pad.flipping .rm-tile{animation:rm-flip .38s ease-out}}
+@keyframes rm-flip{from{transform:perspective(300px) rotateY(90deg)}to{transform:perspective(300px) rotateY(0)}}
+@media(max-height:570px){#screen-game .rm-pad,#screen-game.keep-live .rm-pad{width:min(43vw,305px);left:auto;right:4px;transform:none}.rm-score{display:none}}

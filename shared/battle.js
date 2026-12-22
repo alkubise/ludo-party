@@ -190,7 +190,7 @@
     if (state.winner) return { ok: false, error: 'GAME_OVER', state: state };
     // Three sixes in a row forfeit the turn, like Classic.
     state.event = {type:'roll',color,roll};
-    state.sixes = roll === 6 ? (state.sixes || 0) + 1 : 0;
+    state.sixes = !state.memory && roll === 6 ? (state.sixes || 0) + 1 : 0;
     if (state.sixes >= 3) {
       state.sixes = 0;
       state.dice = null;
@@ -280,7 +280,7 @@
     const rolled = state.dice;
     const won = checkWinner(state);
 
-    const extraRoll = !won && (rolled === 6 || res.captured.length > 0 || res.finished);
+    const extraRoll = !won && ((!state.memory && rolled === 6) || res.captured.length > 0 || res.finished);
     state.lastMove = { color: color, piece: pieceIndex, from: res.from, to: state.pieces[color][pieceIndex], captured: res.captured, picked: picked, bomb: bombHit };
     state.event={type:'move',...state.lastMove,landed:to,held,bombBlocked,pickups};
     state.dice = null;
