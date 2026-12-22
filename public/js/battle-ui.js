@@ -26,6 +26,7 @@
   // The player name comes from the profile saved in the main menu, so the
   // arena never asks for it again.
   const SAVED = (function () { try { return JSON.parse(localStorage.getItem('ludo.profile') || '{}') || {}; } catch (e) { return {}; } })();
+  const arenaTheme=window.Catalog.THEMES.includes(SAVED.style?.theme)?SAVED.style.theme:'classic';
   const playerName = (typeof SAVED.name === 'string' && SAVED.name.trim().slice(0, 14)) || 'Player';
   let playerAvatar = (typeof SAVED.avatar === 'number' && SAVED.avatar >= 0 && SAVED.avatar < 40) ? SAVED.avatar : 1;
   const COLORS = ['red', 'green', 'yellow', 'blue'];
@@ -398,9 +399,9 @@
   function loadGLBoardCls() {
     if (GLBoardCls) return Promise.resolve(GLBoardCls);
     if (boardLoading) return boardLoading;
-    boardLoading = ensureDep('/js/palette.js?v=8.16.2', function(){ return !!window.LudoPalette; })
-      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.16.2', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.16.2'); })
+    boardLoading = ensureDep('/js/palette.js?v=8.17.0', function(){ return !!window.LudoPalette; })
+      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.0', function(){ return !!window.BoardAdapter; }); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.17.0'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -424,7 +425,7 @@
     svg.setAttribute('height', '100%');
     svg.id = 'board';svg.setAttribute('viewBox','0 0 150 150');
     host.appendChild(svg);
-    var b = new window.Board(svg, skins, {theme:'classic'});
+    var b = new window.Board(svg, skins, {theme:arenaTheme});
     b.markCells=g=>{
       svg.querySelectorAll('.battle-marker').forEach(n=>n.remove());
       const marker=(node,icon)=>{
@@ -450,13 +451,13 @@
       var skins = skinsFromState(st || lastState);
       if (cls) {
         try {
-          board = wireBoard(new cls(host, skins, { theme: 'classic', cameraMap: '2' }));
+          board = wireBoard(new cls(host, skins, { theme: arenaTheme, cameraMap: '2' }));
           return board;
         } catch (e) { board = null; log('gl board err: ' + e); }
       }
       host.replaceChildren();
       host.classList.remove('gl-board');
-      if (!window.Board) return loadScript('/js/board.js?v=8.16.2').then(ok=>ok?createSvgBoard(host,skins):null);
+      if (!window.Board) return loadScript('/js/board.js?v=8.17.0').then(ok=>ok?createSvgBoard(host,skins):null);
       return createSvgBoard(host, skins);
     });
   }

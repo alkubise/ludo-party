@@ -1,13 +1,14 @@
 (()=>{
   'use strict';
   const tr=(ar,en)=>document.documentElement.lang==='en'?en:ar;
+  // Keep legacy entitlement IDs for older player profiles.
+  const backs=['ivory','uae','wood','saudi','egypt','neon'];
   const styles={
-    ivory:['الذهب الملكي','Royal Gold','#8c4a0c','♛'],neon:['المملكة السماوية','Celestial Kingdom','#4039a6','✧'],
-    wood:['مملكة التنين','Dragon Kingdom','#832310','♞'],iraq:['التاج الأسطوري','Legendary Crown','#9d2237','♛'],
-    saudi:['إمبراطورية الزمرد','Emerald Empire','#08694f','✥'],turkey:['المخمل القرمزي','Crimson Royal','#ab1336','✦'],
-    uae:['الفارس الداكن','Dark Knight','#25344b','♞'],egypt:['القلعة الجليدية','Frozen Castle','#216e9e','❄'],
-    morocco:['حصن الأطلس','Atlas Fortress','#35554a','⚜']
+    ivory:['التاج الملكي','Royal Crown','#8d1421','♛'],uae:['حصان الفرسان','Royal Steed','#1d3970','♞'],
+    wood:['لهيب التنين','Dragon Flame','#7d1c0c','♞'],saudi:['جوهرة الزمرد','Emerald','#00634d','✥'],
+    egypt:['بلورة الجليد','Ice Crystal','#216e9e','❄'],neon:['اللوتس السماوي','Celestial Lotus','#702b87','✧']
   };
+  function back(id){return backs.includes(id)?id:({turkey:'ivory',iraq:'wood',morocco:'saudi'}[id]||'ivory')}
   function el(tag,cls,text){
     const n=document.createElement(tag);n.className=cls;if(text!=null)n.textContent=text;return n;
   }
@@ -21,9 +22,12 @@
   const duration=()=>read('rm.seconds',5000);
   const skin=()=>read('ludo.profile',{}).style?.dice||'ivory';
   function card(id){
-    const design=styles[id]||styles.ivory;
+    id=back(id);
+    const design=styles[id];
+
     const n=el('span','rm-tile');
     n.style.setProperty('--velvet',design[2]);
+    n.style.setProperty('--back-x',(100*[5,153,298,442,586,731][backs.indexOf(id)]/737)+'%');
     n.append(el('span','rm-seal',design[3]));
     const trim=document.createElementNS('http://www.w3.org/2000/svg','svg');
     trim.setAttribute('viewBox','0 0 80 104');trim.setAttribute('aria-hidden','true');
@@ -176,5 +180,5 @@
     field.textContent=[tr('أفضل تقييم للعب بالبطاقات ','Best card play score ')+(w.memoryBest||0)+'/1000',
       ...(w.memoryBadges||[]).map(k=>labels[k])].join(' · ');
   }
-  window.RoyalMemory={profile,install,duration,styles,card};
+  window.RoyalMemory={profile,install,duration,styles,card,backs,back};
 })();

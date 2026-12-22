@@ -8,7 +8,7 @@
  * unavailable the SVG pawns stay visible and the game is unchanged.
  */
 import * as THREE from '/vendor/three.module.js';
-import { PAL, createKnightPawn } from '/js/board3d-battle.js?v=8.16.2';
+import { PAL, createKnightPawn } from '/js/board3d-battle.js?v=8.17.0';
 
 const STEP = 190;                 // matches board.js; never changes server timing
 const BASE_Y = 0.08;
@@ -335,7 +335,7 @@ export class Pawns3D {
       p.ownMaterials = owned;
       this.tokens[k] = p;
       if (!ghost) {
-        import('/js/red-knight.js?v=8.16.2').then(m => m.attach(this, p))
+        import('/js/red-knight.js?v=8.17.0').then(m => m.attach(this, p))
           .catch(() => { /* The existing knight stays playable. */ });
       }
     });

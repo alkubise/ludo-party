@@ -1,4 +1,4 @@
-/* Ludo Party – client application. All game state comes from the server. */
+/* Royal Memory – client application. All game state comes from the server. */
 (function () {
   'use strict';
   var L = window.Ludo, T = window.I18N.t, PAL = window.Board.PAL;
@@ -78,7 +78,7 @@
   profile.style = (function (st) {
     var d = CAT.DEFAULT_STYLE, ok = function (list, v, def) { return list.indexOf(v) >= 0 ? v : def; };
     st = st || {};
-    return { theme: ok(CAT.THEMES, st.theme, d.theme), pawn: ok(CAT.PAWNS, st.pawn, d.pawn), finish: ok(CAT.FINISHES, st.finish, d.finish), dice: ok(CAT.DICES, st.dice, d.dice), frame: ok(CAT.FRAMES, st.frame, d.frame) };
+    return { theme: ok(CAT.THEMES, st.theme, d.theme), pawn: ok(CAT.PAWNS, st.pawn, d.pawn), finish: ok(CAT.FINISHES, st.finish, d.finish), dice: RoyalMemory.back(ok(CAT.DICES, st.dice, d.dice)), frame: ok(CAT.FRAMES, st.frame, d.frame) };
   })(profile.style);
   if (L.COLORS.indexOf(profile.color) < 0) profile.color = 'red';
   // Anonymous local id used only by Echo success metrics. It is never a name,
@@ -1107,8 +1107,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.16.2')
-      : import('/js/board3d.js?v=8.16.2');
+      ? import('/js/board3d-battle.js?v=8.17.0')
+      : import('/js/board3d.js?v=8.17.0');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1123,13 +1123,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.16.2').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.17.0').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.16.2').then(function (m) {
+    import('/js/pawns3d.js?v=8.17.0').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -1885,9 +1885,9 @@
     var url = S.room ? inviteLink(S.room.code) : location.origin;
     var file = S.echo.card ? cardFile(S.echo.card) : null;
     if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ title: 'Ludo Party', text: text, url: url, files: [file] }).catch(function () { /* cancelled */ });
+      navigator.share({ title: 'Royal Memory', text: text, url: url, files: [file] }).catch(function () { /* cancelled */ });
     } else if (navigator.share) {
-      navigator.share({ title: 'Ludo Party', text: text, url: url }).catch(function () { /* cancelled */ });
+      navigator.share({ title: 'Royal Memory', text: text, url: url }).catch(function () { /* cancelled */ });
     } else copyText(text + ' ' + url).then(function () { toast(T('linkCopied'), 'good'); }, function () { toast(text); });
   }
   function saveRecapCard() {
@@ -2651,10 +2651,18 @@
     $('#confirm-purchase').onclick=()=>{dialog.close();commitHall('buy',id)};
     dialog.showModal();$('#cancel-purchase').focus();
   }
+  function mapArt(id){
+    const i=CAT.THEMES.indexOf(id),tile=document.createElement('span');
+    tile.className='realm-art';
+    tile.style.backgroundPosition=(100*[11,325,644][i%3]/665)+'% '+(i<3?'4%':'99%');
+    tile.setAttribute('aria-label',T('t.'+id));tile.setAttribute('role','img');
+    return tile;
+  }
   function renderStyle(){
     if(!ST.choice)ST.choice=equipped();
     const selected=ST.choice,key=selectionKey();
     const screen=$('#screen-style');
+    screen.dataset.collection=key;
     screen.classList.toggle('shop-halls',key==='palace');
     $('#armory-open span').textContent=localText('الفرسان','Knights');
     $('#style-tabs [data-tab=dice] span').textContent=localText('البطاقات','Cards');
@@ -2691,11 +2699,11 @@
         grid.lastChild.style.setProperty('--rare',info[4]);
       }
     }else if(key==='theme'){
-      CAT.THEMES.forEach(id=>card(id,T('t.'+id),exhibit('theme',id)));
+      CAT.THEMES.forEach(id=>card(id,T('t.'+id),mapArt(id)));
     }else if(key==='frame'){
       const seasonal=Object.values(CAT.SEASONAL_FRAMES||{});
       CAT.FRAMES.filter(id=>!seasonal.includes(id)||id===CAT.seasonalFrame(new Date())||id===equipped()).forEach(id=>card(id,T('frame.'+id),exhibit('frame',id)));
-    }else CAT.DICES.forEach(id=>card(id,localText(...RoyalMemory.styles[id]),RoyalMemory.card(id)));
+    }else RoyalMemory.backs.forEach(id=>card(id,localText(...RoyalMemory.styles[id]),RoyalMemory.card(id)));
     refreshOffer();
   }
   function setStyle(key, val) {
@@ -2724,7 +2732,7 @@
     stage.textContent=localText('جارٍ تجهيز الفارس…','Loading knight…');
     armory.showModal();
     try{
-      const module=await import('./armory.js?v=8.16.2');
+      const module=await import('./armory.js?v=8.17.0');
       await module.mount(armory,session.signal,localText,shopUI,async(op,id)=>{
         const res=await request('shop:action',{op,id},{noLoader:true});
         if(res.wallet)acceptWallet(res);
@@ -2749,6 +2757,8 @@
     var fb = $('#style-fallback'), host = $('#style-preview');
     if (!host || S.screen !== 'style') { if (fb) fb.hidden = true; return; }
     decorate(host,ST.choice);
+    if(ST.tab==='board'){host.replaceChildren(mapArt(ST.choice));return}
+    if(ST.tab==='dice')delete host.dataset.flag;
     if(ST.tab==='palace'){
       const info=halls[ST.choice],image=document.createElement('img'),badge=document.createElement('b');
       image.src=palaceArt(ST.choice);image.alt=localText(...info);
@@ -3148,7 +3158,7 @@
     $('#g-code').addEventListener('click', function () { copyText(S.room.code).then(function () { toast(T('copied'), 'good'); }, function () { toast(S.room.code); }); });
     $('#btn-share').addEventListener('click', function () {
       var code = S.room.code, link = inviteLink(code);
-      if (navigator.share) navigator.share({ title: 'Ludo Party', text: T('shareText', { code: code }), url: link }).catch(function () { /* cancelled */ });
+      if (navigator.share) navigator.share({ title: 'Royal Memory', text: T('shareText', { code: code }), url: link }).catch(function () { /* cancelled */ });
       else copyText(link).then(function () { toast(T('linkCopied'), 'good'); }, function () { toast(link); });
     });
     $('#btn-ready').addEventListener('click', function () {
@@ -3267,7 +3277,7 @@
     };
     $('#btn-admin-gifts').addEventListener('click', function () { closeModals(); showGifts(); });
     $$('#btn-gift, #btn-lobby-gift').forEach(function (b) { b.addEventListener('click', showGifts); });
-    $('#btn-style').addEventListener('click', function () { window.Sound.click(); openStyle('menu','palace'); });
+    $('#btn-style').addEventListener('click', function () { window.Sound.click(); openStyle('menu','board'); });
     $('#btn-lobby-style').addEventListener('click', function () { window.Sound.click(); openStyle('lobby'); });
     $('#btn-style-back').addEventListener('click', function () { window.Sound.click(); closeStyle(); });
     $$('#style-tabs button[data-tab]').forEach(function (b) {

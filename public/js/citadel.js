@@ -98,8 +98,63 @@ export async function install(b) {
     menu.showModal();
   });
   menu.onclick=e=>{if(e.target===menu) menu.close();};
+  // Composite once per map. Keep the board's projection and gameplay coordinates.
+  const realms={
+    royal:[0,'#192440','#ffca6e',0,'♜'],
+    ocean:[1,'#006b77','#ffdd8d',-24,'⚓'],
+    wood:[2,'#550f13','#ff7944',-28,'♞'],
+    neon:[3,'#36157a','#83f5ff',190,'✧'],
+    desert:[4,'#8b461b','#ffdb79',9,'☥']
+  };
+  const worlds=new Image(),layer=document.createElement('canvas');
+  layer.width=W;layer.height=H;
+  let painted=null,ready=false;
+  function landscape(){
+    const spec=realms[b.theme];
+    scene.dataset.realm=b.theme;
+    if(!spec)return art;
+    if(!worlds.src){
+      worlds.onload=()=>{ready=true;if(!b.disposed&&api.active)cards()};
+      worlds.src='/assets/realms/worlds.webp';
+    }
+    if(!ready)return art;
+    if(painted===b.theme)return layer;
+    const [row,ink,metal,hue,sigil]=spec,g=layer.getContext('2d');
+    const sy=[1,308,614,922,1229][row];
+    g.save();
+    g.filter='hue-rotate('+hue+'deg) saturate(1.18)';
+    g.drawImage(art,0,0);g.filter='none';
+    g.drawImage(worlds,0,sy,1024,303,0,0,W,336);
+    // The profile capsules and interactive settings stay aligned with the HUD.
+    for(const [x,y,w,h] of [[59,190,334,114],[547,190,334,114],[438,211,65,65],[64,1244,347,119],[525,1244,349,119],[51,1504,120,120],[771,1504,120,120]]){
+      g.save();g.beginPath();g.roundRect(x,y,w,h,h/2);g.clip();g.drawImage(art,0,0);g.restore();
+    }
+    // Protect all lane colours and start markers from the metal finish.
+    g.save();g.beginPath();g.rect(391,340,159,750);g.rect(83,625,775,154);g.clip();g.drawImage(art,0,0);g.restore();
+    const courts=[
+      [77,349,353,349,380,372,381,596,353,618,89,618,47,586,63,369],
+      [588,349,862,349,883,370,895,584,860,618,590,618,560,590,560,373],
+      [87,791,350,791,379,815,378,1055,351,1082,66,1082,25,1044,42,830],
+      [592,791,855,791,901,832,917,1045,877,1082,594,1082,563,1057,563,817]
+    ];
+    courts.forEach((points,i)=>{
+      const x=i%2?730:210,y=i<2?480:935;
+      g.save();g.beginPath();
+      for(let j=0;j<points.length;j+=2)g.lineTo(points[j],points[j+1]);
+      g.closePath();g.clip();
+      g.fillStyle=ink;g.fillRect(x-200,y-170,400,340);
+      g.globalAlpha=.32;g.drawImage(worlds,i%2?645:0,sy,379,303,x-186,y-148,372,300);
+      const glow=g.createRadialGradient(x,y,8,x,y,175);
+      glow.addColorStop(0,metal);glow.addColorStop(1,'#020310');
+      g.fillStyle=glow;g.globalAlpha=.48;g.fillRect(x-200,y-170,400,340);
+      g.fillStyle=metal;g.font='bold 82px serif';g.textAlign='center';g.fillText(sigil,x,y+26);
+      g.strokeStyle=metal;g.lineWidth=6;g.globalAlpha=.82;g.stroke();g.restore();
+    });
+    g.restore();painted=b.theme;
+    return layer;
+  }
   function cards(){
-    ctx.drawImage(art,0,0,W,H);
+    ctx.drawImage(landscape(),0,0,W,H);
     lanes(ctx,art,b.k);
     document.querySelectorAll('#pods .pod').forEach((slot,i)=>{
       const chip=slot.querySelector('.chip');
@@ -310,7 +365,7 @@ export async function install(b) {
   };
   function tick(){
     if(document.hidden||!frame.offsetWidth)return;
-    if(!reduced.matches)flames.forEach(draw=>draw(performance.now()));
+    if(!reduced.matches)flames.forEach((draw,i)=>{if(i<2||b.theme==='classic')draw(performance.now())});
     const second=Math.floor(Date.now()/1000);
     if(second!==previous){previous=second;if(document.querySelector('#pods .counting'))cards();}
   }
@@ -331,7 +386,8 @@ export async function install(b) {
     b._resize();if(!b.busy)b.layout();
   }
   function toggle(){
-    if(!portrait.matches||b.theme!=='classic')return unmount();
+    if(!portrait.matches&&b.theme==='classic')return unmount();
+    if(api.active&&!b.disposed){cards();return}
     if(api.active||b.disposed)return;
     api.active=true;b.viewport.append(frame);scene.append(b.canvas);
     b.viewport.classList.add('keep-live');

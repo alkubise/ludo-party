@@ -48,7 +48,7 @@
    const stats=window.PartyProgress.stats(p,filter);
    const level=menu.levelOf(p),worn=menu.titleOf(p);
    id('pr-name').textContent=p.name||'ضيف';
-   id('pr-title').textContent=worn?menu.titleName(worn):'لاعب لودو';
+   id('pr-title').textContent=worn?menu.titleName(worn):'فارس المملكة';
    id('pr-lv').textContent='المستوى '+level;
    const xp=window.PalaceWallet.xp||0;
    id('pr-online').textContent='المباريات عبر الإنترنت · '+xp+' XP · '+(window.PalaceWallet.gold||0)+' 🪙';
@@ -64,7 +64,7 @@
      const row=document.createElement('div'),label=document.createElement('b'),date=document.createElement('span');
      label.textContent=item.won?'فوز':'خسارة';label.className=item.won?'victory':'defeat';
      date.textContent=new Date(item.at).toLocaleDateString('ar-IQ',{day:'numeric',month:'short'});
-     row.append(label,modes[item.mode]||'لودو',date);results.append(row);
+     row.append(label,modes[item.mode]||'الذاكرة الملكية',date);results.append(row);
    }
    if(!results.children.length)results.textContent='ستظهر هنا نتائج المباريات القادمة';
    const awards=id('pr-awards');awards.replaceChildren();

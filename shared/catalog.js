@@ -9,7 +9,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var THEMES = ['classic', 'wood', 'neon', 'royal', 'ocean', 'desert', 'iraq', 'saudi', 'turkey', 'uae', 'egypt', 'morocco'];   // board themes (local to each player)
+  var THEMES = ['classic','royal','ocean','wood','neon','desert'];   // board themes (local to each player)
   var CLASSIC_PAWNS = ['classic', 'crown', 'gem', 'orb', 'rook'];          // original abstract shapes
   var CHARACTERS = ['king', 'cat', 'bird', 'car', 'robot', 'fox'];         // cartoon characters (seen by everyone)
   var COUNTRY_PAWNS = ['flag_iraq', 'flag_saudi', 'flag_turkey', 'flag_uae', 'flag_egypt', 'flag_morocco']; // flag pawns (seen by everyone)
@@ -48,7 +48,7 @@
   // Every cosmetic is playable from the first match. The maps stay as one
   // validation source for the client and the server, not as a progress wall.
   var UNLOCK = {
-    theme: { classic: 1, wood: 1, neon: 1, royal: 1, ocean: 1, desert: 1, iraq: 1, saudi: 1, turkey: 1, uae: 1, egypt: 1, morocco: 1 },
+    theme: { classic:1, royal:1, ocean:1, wood:1, neon:1, desert:1 },
     pawn: { classic: 1, crown: 1, gem: 1, orb: 1, rook: 1, king: 1, cat: 1, bird: 1, car: 1, robot: 1, fox: 1, flag_iraq: 1, flag_saudi: 1, flag_turkey: 1, flag_uae: 1, flag_egypt: 1, flag_morocco: 1 },
     finish: { glossy: 1, matte: 1, gold: 1, chrome: 1, glass: 1, neon: 1 },
     dice: { ivory: 1, neon: 1, wood: 1, iraq: 1, saudi: 1, turkey: 1, uae: 1, egypt: 1, morocco: 1 },

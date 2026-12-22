@@ -53,7 +53,8 @@ async function play(battle){
  assert(!(await call(restored,move,{token:0,piece:0})).ok);
  assert((await call(restored,move,{...current,token:0,piece:0})).ok);
  assert(!(await sync(restored)).turn);
- const next=clients.find(s=>s.memory?.turn);
+ const turns=await Promise.all(clients.map(sync));
+ const next=clients[turns.findIndex(s=>s.turn)];
  assert(next);
  const slot=shown[clients.indexOf(next)].deck.indexOf(1);
  const pass=await send(next,await sync(next),'card',{slot,target:6,value:6});

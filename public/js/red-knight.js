@@ -1,5 +1,5 @@
-import {liveries,tint} from './liveries.js?v=8.16.2';
-import { bindMotion } from './cavalry-motion.js?v=8.16.2';
+import {liveries,tint} from './liveries.js?v=8.17.0';
+import { bindMotion } from './cavalry-motion.js?v=8.17.0';
 // One shared GLB, independent skeleton and clip times for every team and pawn.
 // The board still owns movement, picking, combat timing, FX and the render loop.
 import * as THREE from '/vendor/three.module.js';

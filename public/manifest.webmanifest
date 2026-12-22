@@ -1,7 +1,7 @@
 {
-  "name": "لودو بارتي",
-  "short_name": "لودو",
-  "description": "Premium mobile-first multiplayer Ludo (Arabic RTL first)",
+  "name": "الذاكرة الملكية",
+  "short_name": "Royal Memory",
+  "description": "Royal Memory · تذكّر، خطّط، تحرّك، انتصر",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1a050b",

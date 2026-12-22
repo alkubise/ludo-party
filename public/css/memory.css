@@ -72,3 +72,26 @@ body:not([data-screen=game]) #screen-game .rm-pad,.rm-pad[hidden],.rm-pad [hidde
 #screen-game.keep-live .rm-cards{height:min(54cqh,24cqw)}
 #screen-game.keep-live .rm-slot{height:100%;grid-template-rows:minmax(0,1fr)}
 .rm-pad .rm-slot:enabled:active{transform:translateY(2px)}
+/* Royal Memory collection */
+#king #k-title{font-size:min(7.5cqw,3.8dvh);letter-spacing:.025em;white-space:nowrap}
+#keep-scene:not([data-realm=classic]) .keep-flame:nth-of-type(n+3){display:none}
+#keep-frame:has(#keep-scene:not([data-realm=classic])){background:radial-gradient(ellipse,#492032,#0b0714 72%)}
+.rm-tile:not(.front){background:url(/assets/realms/seals.webp) var(--back-x) 50% / 689.6% 104% no-repeat;border-radius:10%;aspect-ratio:.7}
+.rm-tile:not(.front)>*,.rm-tile:not(.front):before,.rm-tile:not(.front):after{display:none!important}
+#screen-style .realm-art{display:block;position:relative;aspect-ratio:283/166;background-image:url(/assets/realms/maps.webp);background-size:334.98% 240.96%;background-repeat:no-repeat;clip-path:polygon(8% 0,92% 0,100% 13%,100% 90%,94% 100%,6% 100%,0 90%,0 13%)}
+#style-preview .realm-art{height:91%;max-width:98%;z-index:2}
+#screen-style.active[data-collection=theme] .opt-grid .opt .realm-art{width:98%;flex:none}
+#screen-style.active:is([data-collection=theme],[data-collection=dice]) .opt-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;direction:ltr}
+#screen-style.active:is([data-collection=theme],[data-collection=dice]) .opt-grid .opt{background:radial-gradient(ellipse at top,#762537,#230911 83%)!important;border:1px solid #a56e39!important;gap:4px!important;direction:rtl}
+#screen-style.active:is([data-collection=theme],[data-collection=dice]) .opt-grid .opt.on{border-color:#ffdb82!important;box-shadow:inset 0 0 13px #ff970991,0 0 5px #e7a03d!important}
+html body #screen-style.active:is([data-collection=theme],[data-collection=dice]) #style-preview{background:radial-gradient(ellipse,#7b1b31,#220918)!important}
+#screen-style.active:is([data-collection=theme],[data-collection=dice]) #style-preview:before{display:none!important}
+#screen-style.active[data-collection=theme] .opt-grid .opt>span:nth-child(2){font-size:clamp(10px,3vw,13px)!important}
+#screen-style.active[data-collection=theme] .opt-grid .opt{overflow:hidden}
+@media(orientation:landscape){#screen-game.keep-live .rm-pad{left:50%;right:auto;transform:translateX(-50%)}}
+#king:is([data-page=load],[data-page=login]) .k-scene:before{
+ content:"";position:absolute;z-index:1;inset:0 0 auto;height:40%;pointer-events:none;
+ background:url(/assets/realms/royal.webp) center 15% / 82% auto no-repeat,linear-gradient(#071638 0%,#10265c 73%,transparent)
+}
+#king[data-page=login] .k-scene:before{height:44%}
+#king[data-page=home] #k-title{top:21%;left:11%;width:78%;bottom:auto;height:19%;color:transparent;text-shadow:none;background:url(/assets/realms/royal.webp) center/contain no-repeat;pointer-events:none}
