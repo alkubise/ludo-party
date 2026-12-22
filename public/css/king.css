@@ -192,3 +192,16 @@ html body #screen-style.active #style-preview:not(:has(>img)){background:radial-
 .royal-goal button{min-height:44px;padding:5px 10px;border:none;border-radius:10px;background:linear-gradient(#ffe6a2,#e9a238);font:inherit;font-weight:bold;color:#241b11;white-space:nowrap}
 .royal-goal button:disabled{background:#142848;color:#95d9ff}
 #goal-tasks h4,#goal-medals h4{margin:14px 0 6px;color:#ffdc98}
+#armory{margin:auto;width:min(94vw,520px);height:min(86dvh,780px);max-height:95dvh;padding:14px;color:#ffe6aa;background:linear-gradient(#172e53,#070e21);border:1px solid #dcaf66;border-radius:22px;box-shadow:0 14px 60px #0009}
+#armory[open]{display:grid;grid-template-rows:auto minmax(130px,1fr) auto auto auto;gap:9px}
+#armory::backdrop{background:#010516cf}
+#armory header,#arm-tools{display:flex;align-items:center;justify-content:space-between}
+#arm-stage{display:grid;place-items:center;position:relative;background:radial-gradient(ellipse,#51688b,#09152c 75%);border-radius:18px;overflow:hidden}
+#arm-stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#armory button{min-width:40px;min-height:44px;background:#182c4b;color:#ffe7b3;border:1px solid #52627a;border-radius:12px;font:bold 14px system-ui}
+#armory button[aria-pressed=true]{border-color:#ffdb83;background:#684021}
+#armory header button,#arm-tools button{font-size:21px}
+#arm-tools button[aria-pressed]:before{content:'';display:block;margin:auto;width:22px;height:22px;border-radius:50%;background:var(--coat);box-shadow:inset 0 3px 4px #fff7}
+#arm-clips{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#arm-clips button:first-child{grid-column:span 2}
+#armory small{text-align:center;color:#c9d7ef}

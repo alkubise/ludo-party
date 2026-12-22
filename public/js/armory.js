@@ -1,0 +1,80 @@
+import * as T from '/vendor/three.module.js';
+import {GLTFLoader} from '/vendor/GLTFLoader-187.js';
+
+export async function mount(dialog,signal,tr){
+  const stage=dialog.querySelector('#arm-stage');
+  if(signal.aborted)return;
+  const response=await fetch('/assets/models/royal-knight-red-v2.glb',{signal});
+  if(!response.ok)throw Error('model');
+  const {scene:model,animations}=await new GLTFLoader().parseAsync(await response.arrayBuffer(),'');
+  if(signal.aborted)return;
+  const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+  const canvas=renderer.domElement,scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.01,100);
+  const mixer=new T.AnimationMixer(model),pivot=new T.Group();
+  let frame,observer,angle=.77,zoom=1,active,dirty=true;
+  signal.addEventListener('abort',()=>{
+    cancelAnimationFrame(frame);observer?.disconnect();mixer.stopAllAction();mixer.uncacheRoot(model);
+    scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.skeleton?.dispose()});
+    renderer.dispose();renderer.forceContextLoss();canvas.remove();
+  },{once:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+  stage.replaceChildren(canvas);
+  scene.add(pivot);pivot.add(model);
+  const bounds=new T.Box3().setFromObject(model,true),size=bounds.getSize(new T.Vector3());
+  const center=bounds.getCenter(new T.Vector3());
+  pivot.scale.setScalar(2/size.y);model.position.sub(center);
+  scene.add(new T.HemisphereLight(0xfff3db,0x859bc7,1.7));
+  for(const [x,z,color] of [[4,5,0xffe7bf],[-3,-3,0xa9ccff]]){
+    const lamp=new T.DirectionalLight(color,2.6);lamp.position.set(x,4,z);scene.add(lamp);
+  }
+  for(const [r,y,c] of [[1.38,-1.095,0xb98236],[1.34,-1.055,0x293450]]){
+    const base=new T.Mesh(new T.CylinderGeometry(r,r,.1,64),new T.MeshStandardMaterial({color:c}));
+    base.position.y=y;scene.add(base);
+  }
+  function fit(){
+    const w=stage.clientWidth,h=stage.clientHeight;
+    if(!w||!h)return;
+    renderer.setSize(w,h,false);camera.aspect=w/h;
+    camera.position.set(0,.43,Math.max(4.8,5.2/camera.aspect)/zoom);
+    camera.lookAt(0,0,0);camera.updateProjectionMatrix();dirty=true;
+  }
+  observer=new ResizeObserver(fit);observer.observe(stage);fit();
+  function button(group,text,fn){
+    const b=document.createElement('button');b.type='button';b.textContent=text;
+    b.onclick=()=>{fn();dirty=true};dialog.querySelector(group).append(b);return b;
+  }
+  const colors=[];
+  for(const [name,en,color] of [['أحمر','Red','#df2638'],['أزرق','Blue','#1465ea'],['أخضر','Green','#159855'],['أصفر','Yellow','#ffbc0b']]){
+    const b=button('#arm-tools','',()=>{
+      model.traverse(o=>{if(o.material?.name==='Team')o.material.color.set(color)});
+      colors.forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
+    });
+    b.style.setProperty('--coat',color);b.setAttribute('aria-label',tr(name,en));colors.push(b);
+  }
+  colors[0].click();
+  for(const delta of [-1,1])button('#arm-tools',delta>0?'+':'−',()=>{zoom=T.MathUtils.clamp(zoom+delta*.15,.7,1.75);fit()});
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const buttons=[];
+  for(const [clip,ar] of [['Idle','انتظار'],['Walk','مشي'],['Run','ركض'],['Attack','هجوم'],['Guard','دفاع'],['Hit','إصابة'],['Victory','نصر']]){
+    const action=mixer.clipAction(T.AnimationClip.findByName(animations,clip));
+    const b=button('#arm-clips',tr(ar,clip),()=>{
+      active?.stop();active=action.reset().play();
+      buttons.forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
+    });
+    buttons.push(b);
+  }
+  buttons[0].click();active.paused=reduced;
+  let x;
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);x=e.clientX};
+  canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){angle+=(e.clientX-x)*.015;x=e.clientX;dirty=true}};
+  canvas.tabIndex=0;canvas.setAttribute('aria-label',tr('تدوير بالأسهم','Rotate with arrow keys'));
+  canvas.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){angle+=e.key==='ArrowLeft'?-.25:.25;dirty=true}};
+  let previous=0;
+  function draw(time){
+    frame=requestAnimationFrame(draw);
+    if(active.paused&&!dirty)return;
+    pivot.rotation.y=angle;mixer.update(Math.min(.06,(time-previous)/1000));previous=time;
+    renderer.render(scene,camera);dirty=false;
+  }
+  frame=requestAnimationFrame(draw);
+}

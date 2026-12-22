@@ -1104,8 +1104,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.15.8')
-      : import('/js/board3d.js?v=8.15.8');
+      ? import('/js/board3d-battle.js?v=8.15.9')
+      : import('/js/board3d.js?v=8.15.9');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1120,13 +1120,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.15.8').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.15.9').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.15.8').then(function (m) {
+    import('/js/pawns3d.js?v=8.15.9').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -2566,8 +2566,9 @@
     const selected=ST.choice,key=selectionKey();
     const screen=$('#screen-style');
     screen.classList.toggle('shop-halls',key==='palace');
+    $('#armory-open span').textContent=localText('الفرسان','Knights');
     $('#style-tabs [data-tab=palace] span').textContent=localText('القصور','Palaces');
-    $$('#style-tabs button').forEach(b=>{
+    $$('#style-tabs button[data-tab]').forEach(b=>{
       const on=b.dataset.tab===ST.tab;
       b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
     });
@@ -2619,6 +2620,26 @@
       if (key === 'dice') applyDiceSkin(profile.style.dice);
     }
   }
+  const armory=$('#armory');
+  let armSession;
+  armory.querySelector('button').onclick=()=>armory.close();
+  armory.onclose=()=>{armSession?.abort();armory.querySelectorAll('div').forEach(el=>el.replaceChildren())};
+  $('#armory-open').onclick=async()=>{
+    const session=armSession=new AbortController(),stage=$('#arm-stage');
+    $('#arm-title').textContent=localText('فرسان المملكة','Royal cavalry');
+    armory.querySelector('small').textContent=localText('اسحب للتدوير · معاينة فقط','Drag to rotate · Preview only');
+    stage.textContent=localText('جارٍ تجهيز الفارس…','Loading knight…');
+    armory.showModal();
+    try{
+      const module=await import('./armory.js?v=8.15.9');
+      await module.mount(armory,session.signal,localText);
+    }catch{
+      if(!session.signal.aborted){
+        session.abort();
+        stage.textContent=localText('تعذّر عرض الفارس. تحقق من الاتصال ودعم WebGL.','Check your connection and WebGL support.');
+      }
+    }
+  };
   function stopPreview() {
     clearTimeout(ST.timer);
     if (!ST.preview) return;
@@ -3147,7 +3168,7 @@
     $('#btn-style').addEventListener('click', function () { window.Sound.click(); openStyle('menu','palace'); });
     $('#btn-lobby-style').addEventListener('click', function () { window.Sound.click(); openStyle('lobby'); });
     $('#btn-style-back').addEventListener('click', function () { window.Sound.click(); closeStyle(); });
-    $$('#style-tabs button').forEach(function (b) {
+    $$('#style-tabs button[data-tab]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-tab') === ST.tab));
       b.addEventListener('click', function () { window.Sound.click(); ST.tab = b.getAttribute('data-tab'); ST.choice=equipped(); renderStyle(); startPreview(); });
     });
