@@ -2,9 +2,6 @@ body.royal-memory :is(#dice,#btn-roll,.keep-roll,#dice-announce){display:none!im
 body:not([data-screen=game]) #screen-game .rm-pad,.rm-pad[hidden],.rm-pad [hidden],#screen-game:has(#pass-gate:not([hidden])) .rm-pad,#screen-game:has(.keep-duel) .rm-pad{display:none!important}
 .rm-pad,.rm-training{box-sizing:border-box;color:#ffe8bb;background:linear-gradient(150deg,#262239f9,#11111efa 60%,#321524f9);border:1px solid #ce9b54;border-radius:17px;padding:8px;box-shadow:inset 0 0 0 3px #0f1021,0 6px 18px #0008;text-align:center;font:700 13px/1.4 system-ui}
 #screen-game .rm-pad{position:fixed;bottom:max(env(safe-area-inset-bottom),5px);left:50%;transform:translateX(-50%);width:min(96vw,420px);z-index:59}
-#screen-game.keep-live .rm-pad{width:min(73vw,47dvh);bottom:max(env(safe-area-inset-bottom),1dvh);padding:6px}
-.rm-pad.rm-small .rm-hint,.rm-pad.rm-small .rm-score,.rm-pad.rm-small .rm-cards,.rm-pad.rm-small .rm-targets{display:none}
-#screen-game .rm-pad.rm-small:not(:has(.rm-answer:not(:empty))){display:none}
 .rm-hint{display:flex;justify-content:space-evenly;gap:5px;font-size:clamp(11px,1.65dvh,14px);line-height:1.5}
 .rm-hint b{direction:ltr;color:#ffdc72}
 .rm-pad progress{width:95%;accent-color:#e3aa48;height:7px}
@@ -18,10 +15,8 @@ body:not([data-screen=game]) #screen-game .rm-pad,.rm-pad[hidden],.rm-pad [hidde
 .rm-pad button.rm-slot{padding:0;border:none;background:none;display:grid;place-items:center}
 .rm-tile{position:relative;box-sizing:border-box;display:grid;place-items:center;aspect-ratio:.78;width:100%;border-radius:14%;background:linear-gradient(145deg,#fff0bc,#9e6222 33%,#ffe9a2 63%,#995315);box-shadow:0 3px 3px #0008;overflow:hidden;color:#ffe7ab;container-type:inline-size}
 .rm-tile:before{content:'';position:absolute;inset:5%;border-radius:10%;background:repeating-conic-gradient(from 15deg,#fff1 0deg 10deg,transparent 12deg 30deg),radial-gradient(ellipse,var(--velvet),#180c1b);border:1px solid #603815}
-.rm-tile:after{content:'';position:absolute;inset:24% 16%;border:1px solid #ffe19788;transform:rotate(45deg);border-radius:20%}
 .rm-tile .rm-seal{z-index:1;line-height:1;color:#ffe7a0;font:bold 51cqw Georgia,serif;text-shadow:0 2px 4px #000}
 .rm-tile.front .rm-seal{font-size:76cqw;color:white}
-.rm-tile.spent{opacity:.44;filter:grayscale(.7)}
 .rm-slot:enabled .rm-tile{box-shadow:0 0 7px #ffd473}
 .rm-score{font-size:11px;color:#d7c6aa}
 .rm-answer:not(:empty){color:#ffe596}
@@ -36,3 +31,39 @@ body:not([data-screen=game]) #screen-game .rm-pad,.rm-pad[hidden],.rm-pad [hidde
 @media(prefers-reduced-motion:no-preference){.rm-pad.flipping .rm-tile{animation:rm-flip .38s ease-out}}
 @keyframes rm-flip{from{transform:perspective(300px) rotateY(90deg)}to{transform:perspective(300px) rotateY(0)}}
 @media(max-height:570px){#screen-game .rm-pad,#screen-game.keep-live .rm-pad{width:min(43vw,305px);left:auto;right:4px;transform:none}.rm-score{display:none}}
+/* Royal card rail across the old cup inlay, between the two chat controls. */
+.royal-memory #keep-scene:after{
+ content:"";position:absolute;inset:81.7% 17% 0;pointer-events:none;z-index:1;
+ background:radial-gradient(ellipse at 50% 20%,#501a2a,#140f1b 66%,#100d18);
+ clip-path:polygon(6% 0,94% 0,100% 15%,100% 100%,0 100%,0 15%);
+ border-top:2px solid #dea559;box-shadow:inset 0 0 0 3px #3f2530,inset 0 0 28px #000;
+}
+#screen-game.keep-live .rm-pad{
+ width:min(65vw,41.6dvh);bottom:calc((100dvh - min(100dvh,201vw))/2 + min(2.3dvh,4.6vw));
+ height:min(15.6dvh,31.35vw);padding:0 2px;display:flex;flex-direction:column;justify-content:center;
+ border:none;background:none;box-shadow:none;container-type:size;pointer-events:none
+}
+#screen-game.keep-live .rm-pad button{pointer-events:auto}
+#screen-game.keep-live .rm-cards{height:min(43cqh,20cqw);margin:2px 0}
+#screen-game.keep-live .rm-cards:empty{display:none}
+#screen-game.keep-live .rm-slot{min-height:0}
+#screen-game.keep-live .rm-tile{height:min(43cqh,20cqw);width:auto}
+#screen-game.keep-live .rm-targets{margin:1px 0}
+#screen-game.keep-live .rm-targets button{min-height:min(34px,26cqh);font-size:clamp(11px,12cqh,16px);border-radius:7px}
+#screen-game.keep-live .rm-hint,#screen-game.keep-live .rm-score{font-size:clamp(10px,10cqh,14px);line-height:1.25}
+#screen-game.keep-live .rm-answer:not(:empty){position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#211421;border-radius:10px;padding:3px 10px;white-space:nowrap}
+.rm-tile svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.65;color:#ffd98a;filter:drop-shadow(0 1px 1px #50220c)}
+.rm-tile:before{background:linear-gradient(130deg,#fff2,transparent 40%),repeating-linear-gradient(45deg,#ffdf940c 0 1px,transparent 1px 4px),radial-gradient(ellipse,var(--velvet),#210c1a 92%)}
+.rm-tile:not(.front):after{content:"";position:absolute;inset:24% 16%;transform:rotate(45deg);border:1px solid #ebbf7077;border-radius:30%;box-shadow:inset 0 0 8px #0008}
+.rm-tile.front .rm-seal{font-size:66cqw}
+.rm-tile.spent:before{background:radial-gradient(ellipse at 40% 25%,#fff8d7,#c79858)}
+.rm-tile.spent .rm-seal{color:#482114;text-shadow:0 1px #fff9}
+.rm-tile.spent svg{color:#97612d;filter:none}
+.rm-tile.spent:after{content:"✓";position:absolute;bottom:0;right:0;color:#fff5bb;background:#164b40;border-radius:50%;width:36%;font:800 26cqw/1.35 system-ui}
+.rm-pad .rm-slot:disabled{opacity:1}
+@media(max-height:570px){#screen-game.keep-live .rm-pad{left:50%;right:auto;transform:translateX(-50%)}#screen-game.keep-live .rm-hint{font-size:9px}}
+#screen-game.keep-live .rm-cards:not(:empty)+.rm-targets{min-height:min(34px,26cqh)}
+#screen-game.keep-live .rm-pad progress{position:absolute;bottom:27%;left:5%;width:90%}
+#screen-game.keep-live .rm-answer:not(:empty){bottom:17%;padding:2px 9px;font-size:clamp(10px,11cqh,14px);pointer-events:none}
+#screen-game.keep-live .rm-pad:has(.rm-targets button) .rm-answer:not(:empty){bottom:0}
+.rm-pad .rm-slot:enabled:active{transform:translateY(2px)}

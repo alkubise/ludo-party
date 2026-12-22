@@ -33,9 +33,12 @@ for(const duration of durations){
      assert.equal(m.request('red','card',choice,all).value,n);
      assert(!m.request('red','card',choice,all).ok);
    }
+   assert.deepEqual(m.view('red',all).spent,Object.fromEntries(deck.slice(0,deck.indexOf(n)+1).entries()));
+   assert.deepEqual(m.view('blue',all).spent,{});
    if(n!==deck[5]){m.begin('red');assert(!send('target',{target:n}).ok)}
  }
  assert.equal(m.view('red',all).cycleId,1);m.begin('red');
+ assert.deepEqual(m.view('red',all).spent,{});
  assert.equal(m.view('red',all).cycleId,2);
  assert.equal(m.view('red',all).stats.incorrect,1);
 }

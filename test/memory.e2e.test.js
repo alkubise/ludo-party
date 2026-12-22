@@ -48,6 +48,7 @@ async function play(battle){
  assert(choose.ok,JSON.stringify(choose));
  const hit=await send(restored,choose.state,'card',{target:6,slot:deck.indexOf(6)});
  assert.equal(hit.value,6);
+ assert.deepEqual((await sync(restored)).spent,{[deck.indexOf(6)]:6});
  assert(!(await send(restored,choose.state,'card',{target:6,slot:deck.indexOf(6)})).ok);
  const move=battle?'battle:move-piece':'game:move';
  assert(!(await call(restored,move,{token:0,piece:0})).ok);
@@ -58,7 +59,7 @@ async function play(battle){
  const second=await send(next,await sync(next),'target',{target:6});
  const fail=await send(next,second.state,'card',{target:6,slot:shown[clients.indexOf(next)].deck.indexOf(1)});
  assert.deepEqual(fail,{ok:true,outcome:'failure'});
- const after=await sync(next);assert.equal(after.used.length,0);assert(!after.turn);assert.equal(after.stats.incorrect,1);
+ const after=await sync(next);assert.deepEqual(after.spent,{});assert.equal(after.used.length,0);assert(!after.turn);assert.equal(after.stats.incorrect,1);
  clients.forEach(s=>s.disconnect());
  console.log('Memory 4 seats, private reveal, rejoin, move, six, stale inputs and miss:',battle?'Battle':'Classic');
 }

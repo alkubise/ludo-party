@@ -80,6 +80,7 @@ class RoyalMemory {
     const available=this.left(p),choices=turn?available.filter(legal):[];
     return {matchId:this.matchId,playerId:c,turnId:this.turnId,cycleId:p.cycleId,stateVersion:p.stateVersion,
       phase,remaining,duration:this.duration,turn,used:p.consumedCards.slice(),available,
+      spent:Object.fromEntries(p.consumedCards.map(slot=>[slot,p.deck[slot]])),
       choices,discard:turn&&!choices.length,selected:p.selectedTarget,skill:this.metrics(c),stats:{...p.stats}};
   }
   request(c,op,d,legal){

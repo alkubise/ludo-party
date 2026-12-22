@@ -24,7 +24,11 @@
     const design=styles[id]||styles.ivory;
     const n=el('span','rm-tile');
     n.style.setProperty('--velvet',design[2]);
-    n.append(el('span','rm-seal',design[3]));return n;
+    n.append(el('span','rm-seal',design[3]));
+    const trim=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    trim.setAttribute('viewBox','0 0 80 104');trim.setAttribute('aria-hidden','true');
+    trim.innerHTML='<path d="M7 19 Q19 19 19 7 H61 Q61 19 73 19 V85 Q61 85 61 97 H19 Q19 85 7 85 Z M10 10l4 1-3 3z M70 10l-4 1 3 3z M10 94l4-1-3-3z M70 94l-4-1 3-3z"/><path fill="currentColor" d="M40 10l5 7-5 7-5-7z M40 94l5-7-5-7-5 7z M12 52l3-5 3 5-3 5z M68 52l-3-5-3 5 3 5z"/><path d="M20 14Q25 21 34 17 M60 14Q55 21 46 17 M20 90Q25 83 34 87 M60 90Q55 83 46 87"/>';
+    n.append(trim);return n;
   }
   function controls(host,socket,battle,practice){
     const hint=el('div','rm-hint'),message=el('span',''),clock=el('b',''),bar=el('progress','');
@@ -68,26 +72,27 @@
       summary.textContent=tr('دورة ','Cycle ')+s.cycleId+' · '+s.used.length+'/6 · ✓ '+stats.correct+' · ✗ '+stats.incorrect+' · '+acc+'%';
       if(practice&&stats.total)summary.textContent+=' · '+(stats.ms/stats.total/1000).toFixed(1)+'s';
       message.textContent=shown?tr('احفظ مواقع الأرقام','Remember the positions'):init?tr('ست بطاقات · مشاهدة واحدة','Six cards · one look'):
-        waiting?tr('بانتظار الدور أو تحريك الفارس','Waiting for turn or move'):
+        waiting?tr('بطاقاتك','Your cards'):
         s.phase==='MEMORIZING'?tr('انتهى العرض','Reveal closed'):
         s.discard?tr('لا حركة متاحة · اختر رقماً للتخلص منه','No moves · discard a number'):
         s.selected?tr('أين البطاقة ','Find card ')+s.selected+'؟':tr('حدّد عدد الخطوات أولاً','Choose your target first');
+      if(s.used.length===6)message.textContent=tr('اكتملت الدورة','Cycle complete');
       if(practice&&s.used.length===6){
         message.textContent=tr('اكتمل التدريب','Practice complete');
         const best=Math.max(acc,read('rm.best.'+s.duration,0));save('rm.best.'+s.duration,best);
         summary.textContent+=tr(' · أفضل دقة ',' · Best ')+best+'%';
-        targets.append(btn(tr('تدرّب مجدداً','Try again'),()=>send('start'),'rm-wide'));updateClock();return;
+        targets.append(btn(tr('تدرّب مجدداً','Try again'),()=>send('start'),'rm-wide'));
       }
       if(init){
         targets.append(btn(tr('ابدأ الحفظ','Memorize')+' · '+s.duration/1000+'s',()=>send('reveal'),'rm-wide'));
-      }else if(!waiting){
+      }else{
         for(let i=0;i<6;i++){
           const used=s.used.includes(i),b=btn('',()=>send('card',{slot:i,target:s.selected}),'rm-slot');
           const face=card(skin());b.append(face);
           if(shown){face.firstChild.textContent=visible[i];face.classList.add('front')}
-          if(used){face.firstChild.textContent='✓';face.classList.add('spent')}
+          if(used){face.firstChild.textContent=s.spent[i];face.classList.add('front','spent')}
           b.disabled=used||!usable||!s.selected;
-          b.setAttribute('aria-label',shown?String(visible[i]):tr('الموقع ','Slot ')+(i+1)+(used?' ✓':''));
+          b.setAttribute('aria-label',used?s.spent[i]+tr(' · مستخدمة',' · used'):shown?String(visible[i]):tr('الموقع ','Slot ')+(i+1));
           cards.append(b);
         }
         if(usable)for(let n=1;n<=6;n++){
