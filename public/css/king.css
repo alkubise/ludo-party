@@ -205,3 +205,9 @@ html body #screen-style.active #style-preview:not(:has(>img)){background:radial-
 #arm-clips{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 #arm-clips button:first-child{grid-column:span 2}
 #armory small{text-align:center;color:#c9d7ef}
+#armory[open]{height:min(92dvh,850px);grid-template-rows:auto minmax(140px,1fr) repeat(5,auto);gap:7px}
+#arm-gear{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#arm-pay{display:flex;gap:12px;align-items:center}
+#armory #arm-pay button{flex:1;color:#26160a;background:linear-gradient(#ffe8a7,#e5a130)}
+#armory #arm-pay button:disabled{background:#203654;color:#ffe2aa}
+@media(max-height:690px){#armory[open]{gap:4px;padding:8px}#armory button{min-height:38px}}

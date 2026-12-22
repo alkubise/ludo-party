@@ -9,6 +9,17 @@ const path=require('node:path');
  try{
    let now=Date.UTC(2026,11,22,23,59,59);
    const shop=createShop(dir,()=>now),key=shop.account('3'.repeat(64));
+   const gearKey=shop.account('4'.repeat(64));
+   const gear=(op,id)=>shop.run(gearKey,op,id);
+   assert.equal((await gear('equip','obsidian')).error,'LOCKED');
+   assert.equal((await gear('buy','standard')).error,'OWNED');
+   const buys=await Promise.all([gear('buy','snow'),gear('buy','snow')]);
+   assert.equal(buys.filter(b=>b.ok).length,1);
+   const equipped=await gear('equip','snow');
+   assert.equal(equipped.wallet.equipped,'palace');
+   assert.equal(equipped.wallet.gems,10);
+   assert.equal((await createShop(dir).run(gearKey,'read')).wallet.livery,'snow');
+   assert.equal((await gear('equip','standard')).wallet.livery,'standard');
    const tx=(op,id)=>shop.run(key,op,id);
    assert.equal((await tx('read')).wallet.gems,25);
    assert.equal((await tx('buy','__proto__')).error,'ITEM');

@@ -432,6 +432,10 @@ function readEchoMode(d) {
   };
 }
 
+function visibleSkin(p){
+  const livery=io.sockets.sockets.get(p.sid||p.socketId)?.data.livery;
+  return livery&&livery!=='standard'&&!p.bot&&!p.isBot?{...p.skin,livery}:p.skin;
+}
 function publicState(r) {
   return {
     code: r.code, local: !!r.local, phase: r.phase, host: r.host, turn: r.turn, dice: r.dice,
@@ -446,7 +450,7 @@ function publicState(r) {
       const p = r.players[c];
       if (!p) return null;
       return {
-        color: c, name: p.name, avatar: p.avatar, skin: p.skin, bot: !!p.bot, ghost: !!p.ghost, auto: !!p.auto,
+        color: c, name: p.name, avatar: p.avatar, skin: visibleSkin(p), bot: !!p.bot, ghost: !!p.ghost, auto: !!p.auto,
         connected: p.bot ? true : p.connected, left: !!p.left,
         ready: c === r.host || p.ready, tokens: p.tokens,
         done: p.tokens.filter((x) => x === L.FINISH).length, stats: p.stats
@@ -872,7 +876,7 @@ function leaveBattleCurrent(socket) {
 function battlePublicState(r) {
   const players = r.colors.map(function (c) {
     const p = r.players[c];
-    return p ? { color: c, name: p.name, avatar: p.avatar, skin: p.skin, bot: !!p.isBot, difficulty:p.difficulty, ready: p.ready, connected: p.connected } : null;
+    return p ? { color: c, name: p.name, avatar: p.avatar, skin: visibleSkin(p), bot: !!p.isBot, difficulty:p.difficulty, ready: p.ready, connected: p.connected } : null;
   });
   return { code: r.code, mode: 'battle', local:!!r.local,timer:r.timer||0,deadline:r.deadline||0,players: players, started: r.started, host: r.host, game: r.game ? B.clone(r.game) : null, version: r.version };
 }

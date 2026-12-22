@@ -1,4 +1,5 @@
-import { bindMotion } from './cavalry-motion.js?v=8.15.9';
+import {liveries,tint} from './liveries.js?v=8.15.10';
+import { bindMotion } from './cavalry-motion.js?v=8.15.10';
 // One shared GLB, independent skeleton and clip times for every team and pawn.
 // The board still owns movement, picking, combat timing, FX and the render loop.
 import * as THREE from '/vendor/three.module.js';
@@ -18,6 +19,7 @@ export async function attach(owner, pawn, poses) {
   const gltf = await load();
   if (owner.disposed || owner.tokens[pawn.c + pawn.i] !== pawn || pawn.royal) return;
 
+  const livery=owner.skins?.[pawn.c]?.livery;
   const model = clone(gltf.scene);
   const sword = model.getObjectByName('Sword');
   const mixer = new THREE.AnimationMixer(model);
@@ -36,6 +38,11 @@ export async function attach(owner, pawn, poses) {
     skeletons.add(o.skeleton);
     o.castShadow = pawn.cast ?? true;
     o.receiveShadow = true;
+    if(typeof liveries[livery]?.[2]?.[o.material.name]==='number'){
+      o.material=o.material.clone();
+      tint(o.material,livery);
+      materials.add(o.material);
+    }
     if (o.material.name === 'Team' && coat?.color) {
       o.material = o.material.clone();
       o.material.color.copy(coat.color);

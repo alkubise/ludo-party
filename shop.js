@@ -3,7 +3,8 @@ const missions=require('./missions');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const crypto=require('node:crypto');
-const prices=Object.freeze({palace:0,ice:20,cloud:35,babylon:60});
+const gear=Object.freeze({standard:0,snow:15,obsidian:30,sun:45});
+const prices=Object.freeze({...gear,palace:0,ice:20,cloud:35,babylon:60});
 const initial=()=>({gems:25,owned:['palace'],equipped:'palace',day:0,earned:0,revision:0});
 const gifts=Object.freeze([2,3,4,5,6,7,10]);
 const matchLimit=30,dayMs=86400000;
@@ -30,13 +31,15 @@ function change(w,op,id,now){
     w.earned+=reward;w.gems+=reward;
   }else{
     if(typeof id!=='string'||!Object.hasOwn(prices,id))return 'ITEM';
+    if(id==='standard'&&op==='buy')return 'OWNED';
     if(op==='buy'){
       if(w.owned.includes(id))return 'OWNED';
       if(w.gems<prices[id])return 'FUNDS';
       w.gems-=prices[id];w.owned.push(id);
     }else if(op==='equip'){
-      if(!w.owned.includes(id))return 'LOCKED';
-      w.equipped=id;
+      if(id!=='standard'&&!w.owned.includes(id))return 'LOCKED';
+      if(Object.hasOwn(gear,id))w.livery=id;
+      else w.equipped=id;
     }else return 'ACTION';
   }
   w.revision++;return null;
@@ -111,6 +114,16 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       return key;
     }
     let ready=resolveWallet().catch(()=>null);
+    const entrances=new Set(['room:create','room:join','room:rejoin','battle:create-room','battle:join-room','battle:rejoin','battle:create-bot-match','battle:local']);
+    let loading;
+    socket.use?.(([event],next)=>{
+      if(!entrances.has(event)||!guest&&!auth.accessToken)return next();
+      loading??=Promise.resolve(ready).then(key=>run(key,'read')).then(r=>{
+        if(r.ok)socket.data.livery=r.wallet.livery||'standard';
+        else loading=null;
+      });
+      loading.then(()=>next(),()=>next());
+    });
     socket.on('shop:action',async(d,cb)=>{
       if(typeof cb!=='function')return;
       if(limited(socket,'shop',60))return cb({ok:false,error:'RATE'});
@@ -119,6 +132,14 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       const key=await ready;
       if(!key)ready=null;
       const result=await run(key,d.op,d.id);
+      if(result.ok&&d.op==='equip'&&Object.hasOwn(gear,d.id)){
+        const peers=socket.nsp?.adapter.rooms.get('wallet:'+key)||[];
+        for(const sid of peers){
+          const peer=socket.nsp.sockets.get(sid);
+          if(peer)peer.data.livery=result.wallet.livery;
+        }
+        socket.data.livery=result.wallet.livery;
+      }
       if(result.ok&&d.op!=='read')socket.to('wallet:'+key).emit('shop:wallet',result);
       cb(result);
     });

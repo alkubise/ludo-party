@@ -1,7 +1,8 @@
+import {liveries,tint} from './liveries.js?v=8.15.10';
 import * as T from '/vendor/three.module.js';
 import {GLTFLoader} from '/vendor/GLTFLoader-187.js';
 
-export async function mount(dialog,signal,tr){
+export async function mount(dialog,signal,tr,shop,commit){
   const stage=dialog.querySelector('#arm-stage');
   if(signal.aborted)return;
   const response=await fetch('/assets/models/royal-knight-red-v2.glb',{signal});
@@ -43,6 +44,44 @@ export async function mount(dialog,signal,tr){
     const b=document.createElement('button');b.type='button';b.textContent=text;
     b.onclick=()=>{fn();dirty=true};dialog.querySelector(group).append(b);return b;
   }
+  const original=new Map(),styles=new Map(),note=dialog.querySelector('small');
+  model.traverse(o=>{
+    if(o.material?.color&&o.material.name!=='Team')original.set(o.material,o.material.color.clone());
+  });
+  let choice=shop.wallet?.livery||'standard',confirming=false,pending=false;
+  const balance=document.createElement('strong');
+  dialog.querySelector('#arm-pay').append(balance);
+  const pay=button('#arm-pay','',async()=>{
+    if(pending)return;
+    const id=choice,op=!shop.ready?'read':id==='standard'||shop.wallet.owned.includes(id)?'equip':'buy';
+    if(op==='buy'&&!confirming){confirming=true;refresh();return}
+    confirming=false;pending=true;refresh();
+    const ok=await commit(op,id);
+    if(signal.aborted)return;
+    pending=false;refresh();
+    if(!ok)note.textContent=tr('تعذّر التأكيد، حدّث المحفظة','Check your wallet and retry');
+    else if(op==='buy')note.textContent=tr('تم الشراء · اضغط تجهيز لاستخدام الطقم','Purchased · Equip to use');
+  });
+  function refresh(){
+    const w=shop.wallet,price=shop.prices[choice],owned=choice==='standard'||w?.owned.includes(choice);
+    const worn=choice===(w?.livery||'standard');
+    balance.textContent='💎 '+(w?.gems??'—');
+    pay.disabled=pending||!!(shop.ready&&(worn||!owned&&!(w.gems>=price)));
+    pay.textContent=pending?'…':!shop.ready?tr('تحديث','Refresh'):worn?tr('مجهّز','Equipped'):owned?tr('تجهيز','Equip'):
+      (w.gems<price?tr('ينقصك ','Need ')+(price-w.gems):(confirming?tr('تأكيد الشراء ','Confirm '):tr('شراء ','Buy '))+price)+' 💎';
+    note.textContent=confirming?tr('اختر طقماً آخر للإلغاء','Select another set to cancel'):tr('اسحب للتدوير · اللون للمعاينة فقط','Drag to rotate · Preview team colours');
+    for(const [id,b] of styles){b.disabled=pending;b.setAttribute('aria-pressed',String(choice===id))}
+  }
+  for(const [id,[ar,en]] of Object.entries(liveries)){
+    const b=button('#arm-gear',tr(ar,en),()=>{
+      choice=id;confirming=false;
+      for(const [mat,color] of original){mat.color.copy(color);tint(mat,id)}
+      refresh();
+    });
+    b.dataset.gear=id;styles.set(id,b);
+  }
+  styles.get(choice)?.click();
+  dialog.addEventListener('wallet',refresh,{signal});
   const colors=[];
   for(const [name,en,color] of [['أحمر','Red','#df2638'],['أزرق','Blue','#1465ea'],['أخضر','Green','#159855'],['أصفر','Yellow','#ffbc0b']]){
     const b=button('#arm-tools','',()=>{
