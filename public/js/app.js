@@ -2675,7 +2675,6 @@
     screen.classList.toggle('shop-halls',key==='palace');
     $('#armory-open span').textContent=localText('الفرسان','Knights');
     $('#style-tabs [data-tab=dice] span').textContent=localText('البطاقات','Cards');
-    $('#style-tabs [data-tab=palace] span').textContent=localText('القصور','Palaces');
     $$('#style-tabs button[data-tab]').forEach(b=>{
       const on=b.dataset.tab===ST.tab;
       b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
@@ -2795,8 +2794,8 @@
     ST.from = from;
     // Pawn pieces are switched off: the store offers boards, dice and frames, so a
     // stale 'pawn' request opens the board tab instead of an empty sheet.
-    if (tab && ['board', 'dice', 'frame', 'palace'].indexOf(tab) >= 0) ST.tab = tab;
-    if (ST.tab === 'pawn') ST.tab = 'board';
+    if (tab && ['board', 'dice', 'frame'].indexOf(tab) >= 0) ST.tab = tab;
+    if (ST.tab === 'pawn' || ST.tab === 'palace') ST.tab = 'board';
     ST.choice=equipped();
     show('style');
     renderStyle();
