@@ -1,3 +1,4 @@
+import {sculpt} from "./royal-hero.js?v=8.15.1";
 import * as T from '/vendor/three.module.js';
 import {GLTFLoader} from '/vendor/GLTFLoader-187.js';
 
@@ -11,6 +12,7 @@ export async function mount(root){
  canvas.id='court-hero';
  canvas.setAttribute('aria-label','اسحب لتدوير الفارس واضغط للتحية');
  const camera=new T.OrthographicCamera(-1,1,1,-1,.01,50);
+ const animate=sculpt(hero);
  const mixer=new T.AnimationMixer(hero);
  const clips=Object.fromEntries(asset.animations.map(c=>[c.name,mixer.clipAction(c)]));
  let active=clips.Idle.play(),last=0,frame=0,drag=null;
@@ -27,29 +29,53 @@ export async function mount(root){
    active.clampWhenFinished=true;
  }
  mixer.addEventListener('finished',()=>play('Idle'));
- mixer.update(0);
+ mixer.update(0);hero.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(hero,true),size=bounds.getSize(new T.Vector3());
  const pivot=new T.Group();
  hero.position.set(-(bounds.max.x+bounds.min.x)/2,-bounds.min.y,-(bounds.max.z+bounds.min.z)/2);
- pivot.add(hero);pivot.scale.setScalar(1/size.y);pivot.rotation.y=.55;scene.add(pivot);
+ pivot.add(hero);pivot.scale.setScalar(1/size.y);pivot.scale.x*=-1.1;pivot.scale.z*=1.08;pivot.rotation.y=.77;scene.add(pivot);
  scene.add(new T.HemisphereLight(0xfff5ee,0xbda9b9,1.7));
  function sun(x,y,z,c,v){const l=new T.DirectionalLight(c,v);l.position.set(x,y,z);scene.add(l)}
- sun(3,5,4,0xffe5ba,2.7);sun(-2,2,-3,0xffab50,3.8);
+ sun(-4,5,4,0xffe5ba,2.7);sun(3,2,-3,0xffab50,3.8);
  camera.position.set(0,1.1,6);camera.lookAt(0,.5,0);
- function draw(){renderer.render(scene,camera)}
+ // Soft contact patches follow each foot, including during the rear.
+ const pad=document.createElement('canvas');pad.width=pad.height=64;
+ const ctx=pad.getContext('2d'),falloff=ctx.createRadialGradient(32,32,1,32,32,32);
+ falloff.addColorStop(0,'#160c1c');falloff.addColorStop(1,'#160c1c00');
+ ctx.fillStyle=falloff;ctx.fillRect(0,0,64,64);
+ const shadowMap=new T.CanvasTexture(pad);
+ const sole=new T.PlaneGeometry(.19,.27).rotateX(-Math.PI/2);
+ const contacts=['LeftFront','LeftHind','RightFront','RightHind'].map(name=>{
+   const foot=hero.getObjectByName(name+'Hoof');
+   const shadow=new T.Mesh(sole,new T.MeshBasicMaterial({map:shadowMap,transparent:true,depthWrite:false}));
+   scene.add(shadow);
+   return {foot,shadow};
+ });
+ function draw(){
+   hero.updateWorldMatrix(true,true);
+   for(const {foot,shadow} of contacts){
+     shadow.position.setFromMatrixPosition(foot.matrixWorld);
+     shadow.material.opacity=Math.max(0,.84-3.8*shadow.position.y);
+     shadow.position.y=.002;
+   }
+   renderer.render(scene,camera);
+ }
  function resize(){
    const w=canvas.clientWidth,h=canvas.clientHeight;
    if(!w||!h)return;
    renderer.setSize(w,h,false);
-   const range=Math.max(1.39,1.54*h/w);
-   camera.top=.5+range/2;camera.bottom=.5-range/2;
+   const range=Math.max(1.27,1.34*h/w);
+   camera.top=.465+range/2;camera.bottom=.465-range/2;
    camera.right=range*w/h/2;camera.left=-camera.right;
    camera.updateProjectionMatrix();draw();
  }
  function tick(now){
    frame=requestAnimationFrame(tick);
    if(now-last<40)return;
-   mixer.update(Math.min(.08,(now-last)/1000));last=now;draw();
+   animate.restore();mixer.update(Math.min(.08,(now-last)/1000));last=now;
+   const t=active===clips.Victory?active.time:0;
+   hero.rotation.y=t<1.92?.35*Math.sin(Math.PI*t/1.92)**2:0;
+   animate(mixer.time,active===clips.Idle,active===clips.Victory?active.time:0);draw();
  }
  function sync(){
    cancelAnimationFrame(frame);

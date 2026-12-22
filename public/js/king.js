@@ -15,7 +15,7 @@
    }));
  }
  function hud(){
-   if(!court && !failed){court=import("./court.js?v=8.15.0").then(m=>m.mount(k)).catch(e=>{failed=true;console.warn("Court fallback",e);return null})}
+   if(!court && !failed){court=import("./court.js?v=8.15.1").then(m=>m.mount(k)).catch(e=>{failed=true;console.warn("Court fallback",e);return null})}
    paint();
    let p={};
    try{p=JSON.parse(localStorage.getItem('ludo.profile'))||{}}catch{}
