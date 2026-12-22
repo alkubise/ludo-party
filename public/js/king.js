@@ -3,11 +3,11 @@
  const id=x=>document.getElementById(x), k=id('king'), sheet=id('k-sheet'), msg=id('k-msg');
  const params=new URLSearchParams(location.search);
  if(params.get('boot')==='0'||location.hash.includes('ludo-admin'))return;
- let court,failed,auth,user,guest=false,ready=false;
+ let auth,user,guest=false,ready=false;
  try{guest=localStorage.getItem('king.guest')==='1'}catch{}
  function page(name){
    k.dataset.page=name;
-   const points={load:[[36,50],[62,50],[5,61],[91,61]],login:[[1,51],[93,51]],home:[[0,36],[51,35],[72,35]]};
+   const points={load:[[36,50],[62,50],[5,61],[91,61]],login:[[1,51],[93,51]],home:[[1,23],[93,23],[47,13]]};
    id('k-fire').replaceChildren(...points[name].map(([x,y],index)=>{
      const i=document.createElement('i');
      i.style.cssText='left:'+x+'%;top:'+y+'%;animation-delay:-'+index*.17+'s';
@@ -15,7 +15,6 @@
    }));
  }
  function hud(){
-   if(!court && !failed){court=import("./court.js?v=8.15.1").then(m=>m.mount(k)).catch(e=>{failed=true;console.warn("Court fallback",e);return null})}
    paint();
    let p={};
    try{p=JSON.parse(localStorage.getItem('ludo.profile'))||{}}catch{}
@@ -39,12 +38,11 @@
    k.querySelector('#k-account p').textContent=(user?.email||'ضيف')+' · التقدم محفوظ على هذا الجهاز';
    sheet.hidden=false;
  }
- k.oncancel=e=>{e.preventDefault();sheet.hidden=true;id("k-done").click()};
+ k.oncancel=e=>{e.preventDefault();sheet.hidden=true};
  id('k-back').onclick=()=>sheet.hidden=true;
- id('k-play').onclick=()=>panel(false);
  const dyes=['#df1830','#1879ff','#21b969','#ffd028','#ae4fff','#00d6dd','#ff6515','#ff75bf'];
  const names=['الأحمر','الأزرق','الأخضر','الذهبي','البنفسجي','الفيروزي','البرتقالي','الوردي'];
- const daily=id('k-daily'),arm=id('k-armory');
+ const daily=id('k-daily');
  function collection(){
    try{return JSON.parse(localStorage.getItem('king.colors.v1'))||{count:1,selected:0}}catch{return {count:1,selected:0}}
  }
@@ -53,7 +51,7 @@
  }
  function paint(){
    const data=collection();
-   court?.then(scene=>scene?.color(dyes[data.selected]));
+   k.style.setProperty('--badge',dyes[data.selected]);
    id('k-colors').replaceChildren(...dyes.map((hex,i)=>{
      const b=document.createElement('button');
      b.style.background=hex;b.disabled=i>=data.count;
@@ -80,12 +78,6 @@
    refreshDaily();paint();
  };
  id('btn-rewards').addEventListener('click',refreshDaily);
- id('k-knight').onclick=async()=>{
-   if(!await court){id('btn-avatar-menu').click();return}
-   paint();arm.hidden=false;k.classList.add('dressing');
- };
- id('k-done').onclick=()=>{arm.hidden=true;k.classList.remove('dressing')};
- arm.querySelectorAll('[data-clip]').forEach(b=>b.onclick=()=>court.then(scene=>scene.play(b.dataset.clip)));
  id('k-friends').onclick=()=>panel(false);
  id('k-me').onclick=()=>panel(true);
  k.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{sheet.hidden=true;id(b.dataset.open).click()});
@@ -133,7 +125,7 @@
  }
  const start=performance.now();
  let done=0;
- const jobs=['gate','court','login','play','face','chest','quest','store','friends','rank','knight'].map(name=>{
+ const jobs=['gate','palace','login','chest','quest','store','friends','rank'].map(name=>{
    const img=new Image();img.src='/assets/king/'+name+'.webp';return img.decode();
  });
  jobs.push(account());

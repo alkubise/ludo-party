@@ -1,11 +1,11 @@
 body.ludo-classic :is(#boot,#fx-black){display:none!important}
 #king{margin:auto;padding:0;border:none;width:min(100vw,65dvh);height:100dvh;max-width:none;max-height:none;background:#061438;color:#fff3ce;overflow:hidden;font:800 clamp(14px,2.2dvh,23px) Arial,sans-serif;container-type:inline-size}
-#king::backdrop{background:linear-gradient(#06112a99,#020619eb),url(/assets/king/court.webp) center/cover}
+#king::backdrop{background:linear-gradient(#06112a99,#020619eb),url(/assets/king/palace.webp) center/cover}
 #king [hidden],#king section{display:none!important}
 #king[data-page=load] #k-load,#king[data-page=login] #k-login,#king[data-page=home] #k-home{display:block!important}
 #king .k-scene{position:absolute;inset:0 0 11%;background:url(/assets/king/gate.webp) center/100% 100% no-repeat}
 #king[data-page=login] .k-scene{background-image:url(/assets/king/login.webp);bottom:24%}
-#king[data-page=home] .k-scene{background-image:url(/assets/king/court.webp);bottom:1%}
+#king[data-page=home] .k-scene{background-image:url(/assets/king/palace.webp);bottom:5%}
 #king .k-scene:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 87%,#061438)}
 #king #k-load,#king #k-login{position:absolute;bottom:max(3%,env(safe-area-inset-bottom));width:88%;left:6%;text-align:center;text-shadow:0 2px 5px black}
 #king #k-load{font-size:6cqw}
@@ -26,11 +26,6 @@ body.ludo-classic :is(#boot,#fx-black){display:none!important}
 #king #k-me{display:flex;align-items:center;gap:2cqw;text-align:right}
 #king #k-me img{width:12cqw;border-radius:50%;border:1px solid gold}
 #king #k-me span{max-width:24cqw;overflow:hidden;text-overflow:ellipsis;white-space:pre-line}
-#king .k-side{position:absolute;right:1%;top:35%;width:22%}
-#king .k-side button{width:100%;margin-bottom:2dvh;clip-path:polygon(12% 0,88% 0,95% 60%,100% 70%,96% 96%,4% 96%,0 70%,5% 60%)}
-#king #k-play{position:absolute;width:89%;left:5.5%;bottom:calc(16% + env(safe-area-inset-bottom));clip-path:polygon(10% 1%,90% 1%,100% 43%,100% 60%,91% 98%,9% 98%,0 60%,0 43%)}
-#king nav{display:flex;position:absolute;bottom:0;width:100%;background:#061438;border-top:2px solid #f7bb5e;padding-bottom:env(safe-area-inset-bottom)}
-#king nav button{width:25%}
 #k-sheet{position:absolute;inset:0;background:#02071abf;display:grid;align-items:center;padding:8%;text-align:center}
 #k-sheet>div{background:#09183afc;border:2px ridge #f1c06b;border-radius:20px;padding:5%;overflow-wrap:anywhere}
 #k-fire i{position:absolute;width:6%;height:6%;background:radial-gradient(ellipse,#fffed8,#ffd02e 25%,#ff650080 50%,transparent 72%);mix-blend-mode:screen;transform-origin:bottom;animation:flare .43s ease-in-out infinite alternate}
@@ -39,15 +34,9 @@ body.ludo-classic :is(#boot,#fx-black){display:none!important}
 @keyframes spark{to{transform:translate(9px,-50px);opacity:0}}
 @media(prefers-reduced-motion:reduce){#king * ,#king *:after{animation:none!important}}
 body:has(#king[open]) :is(#screen-menu,.aaa-header-global){display:none!important}
-#king.live-court[data-page=home] .k-scene{background-image:url(/assets/king/stage.webp)}
-#king.live-court .k-scene:before{content:"";position:absolute;left:4%;width:51%;top:58%;height:6%;background:radial-gradient(ellipse,#150b21d9,transparent 70%)}
-#court-hero{position:absolute;top:-2%;height:65%;width:98%;left:-16%;touch-action:none;cursor:grab}
-#king:not(.live-court) #court-hero{visibility:hidden}
-#king.dressing :is(#k-play,nav,.k-side){display:none}
-#k-armory{position:absolute;bottom:0;width:100%;padding:3dvh 3% 5dvh;background:linear-gradient(transparent,#04102e 25%);box-sizing:border-box}
-#k-armory>div,#k-daily>div{display:flex;justify-content:space-evenly;margin:1.6dvh 0;gap:1%}
-#king #k-armory button,#k-daily button{padding:10px 3%;border:1px solid #dda651;background:#14284c;color:#fff2c6;border-radius:12px;font:bold 16px Arial}
-#king #k-armory #k-done,#k-daily button:enabled{background:linear-gradient(#ffeab0,#edaa37);color:#150f30}
+#k-colors,#k-daily>div{display:flex;justify-content:space-evenly;margin:1.6dvh 0;gap:1%}
+#king #k-colors button,#k-daily button{padding:10px 3%;border:1px solid #dda651;background:#14284c;color:#fff2c6;border-radius:12px;font:bold 16px Arial}
+#k-daily button:enabled{background:linear-gradient(#ffeab0,#edaa37);color:#150f30}
 #king #k-colors button,#k-daily span{width:10%;padding:0;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-shadow:0 1px 2px black;color:white}
 #king #k-colors button:disabled{opacity:.3}
 #king #k-colors button[aria-pressed=true]{outline:2px solid white}
@@ -79,3 +68,24 @@ body[data-screen=style] #screen-style.active{position:fixed!important;inset:0!im
 #modal-rewards .rew-card{min-height:78px!important;gap:12px!important;padding:10px!important}
 #screen-style.active #style-preview .style-board-frame{height:100%!important;width:auto!important;aspect-ratio:1;max-width:100%!important;min-height:0!important}
 #screen-style.active #style-preview svg{height:100%!important;width:100%!important}
+#king #k-badge{width:11cqw;aspect-ratio:1;display:grid;place-items:center;background:#081631;border-radius:50%;border:3px solid var(--badge,#ffd467);box-shadow:0 0 0 1px #ffd384,0 0 12px var(--badge);font:normal 7cqw Arial;overflow:hidden}
+#king #k-badge img{width:11cqw!important;height:11cqw!important}
+#king #k-actions{position:absolute;bottom:calc(12% + env(safe-area-inset-bottom));left:5%;width:90%;display:grid;grid-template-columns:1fr 1fr;gap:1.3dvh 3cqw}
+#king #k-actions button{height:8dvh;border:2px solid #ffe7a7;border-radius:4cqw;background:linear-gradient(#ffea9c,#f9b229 75%,#ec8f11);color:#281305;font-size:5.3cqw;box-shadow:inset 0 0 0 2px #ab6014,0 4px 0 #804307,0 8px 12px #0009;display:flex;align-items:center;justify-content:center;gap:2cqw}
+#king #k-actions i{font:normal 7cqw Arial}
+#king #k-actions button:nth-child(2){background:linear-gradient(#d73d51,#900e30 78%,#660c27);color:#fff6cf;box-shadow:inset 0 0 0 2px #8a142e,0 4px 0 #5b1327,0 8px 12px #0009}
+#king #k-actions button:last-child{grid-column:span 2;height:5.8dvh;border:1px solid #d7ad6b;background:#061431e8;color:#ffedc8;box-shadow:none;font-size:4.2cqw;border-radius:10cqw}
+#king nav{position:absolute;display:flex;bottom:0;left:0;width:100%;background:linear-gradient(#172445,#070e25);border-top:1px solid #d7ad6b;padding-bottom:env(safe-area-inset-bottom)}
+#king nav button{width:20%;height:10dvh;font-size:3.5cqw;display:grid;align-content:center;justify-items:center;gap:.45dvh}
+#king nav i{display:block;width:min(15cqw,7.3dvh);height:min(11cqw,5.5dvh);background:var(--art) center 3%/100% auto no-repeat;border-radius:20%;mask-image:radial-gradient(ellipse,#000 61%,transparent 79%)}
+#king nav button:first-child{--art:url(/assets/king/store.webp)}
+#king nav button:nth-child(2){--art:url(/assets/king/chest.webp)}
+#king #k-friends{--art:url(/assets/king/friends.webp)}
+#king #k-quest{--art:url(/assets/king/quest.webp)}
+#king #king-rank{--art:url(/assets/king/rank.webp)}
+#king #k-colors button{width:11%;height:auto;aspect-ratio:1;margin:0;padding:0}
+#king[data-page=home] .k-scene{top:4%;bottom:9%}
+#king[data-page=home] .k-scene:after{background:linear-gradient(#061438,transparent 9%,transparent 72%,#061438)}
+#king #k-title{position:absolute;bottom:calc(28.6% + env(safe-area-inset-bottom));width:100%;text-align:center;letter-spacing:.065em;font:900 min(8.6cqw,4.2dvh)/1.15 Georgia,serif;color:#ffe7a6;text-shadow:0 1px #9a531a,0 2px #6a3310,0 4px 7px #000}
+#king nav i{background-position:center top;background-size:130% auto;mask-image:radial-gradient(ellipse,#000 52%,transparent 75%)}
+#king nav button:nth-child(2) i,#king nav button:nth-child(4) i{background-size:110% auto}
