@@ -6,7 +6,8 @@ import Ludo from '../shared/ludo.js';
 import catalog from '../shared/catalog.js';
 
 globalThis.window={Ludo};
-globalThis.matchMedia=()=>({matches:false});
+const motion={matches:false};
+globalThis.matchMedia=()=>motion;
 const src=await readFile(new URL('../public/js/living-worlds.js',import.meta.url),'utf8');
 const three=new URL('../node_modules/three/build/three.module.js',import.meta.url);
 const code=src.replace('/vendor/three.module.js',three.href);
@@ -39,6 +40,22 @@ for(const id of catalog.THEMES.filter(id=>id!=='classic')){
     world.frame(false);scene.updateMatrixWorld();
     scene.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
   }
+  // Check generated vertices too. A bad sail or cliff can have a finite
+  // transform but still poison bounds and ray intersections with NaN.
+  const resources=new Set();
+  scene.traverse(o=>{
+    if(!o.isMesh)return;
+    if(!resources.has(o.geometry)){
+      assert.ok(o.geometry.attributes.position.array.every(Number.isFinite));
+      assert.ok(o.geometry.attributes.normal.array.every(Number.isFinite));
+    }
+    resources.add(o.geometry);resources.add(o.material);
+    if(o.isInstancedMesh){
+      assert.ok(o.instanceMatrix.array.every(Number.isFinite));
+      resources.add(o);
+    }
+  });
+  for(const obj of resources)obj.addEventListener('dispose',()=>resources.delete(obj));
   const ground=sky.children.find(o=>o.material?.isShaderMaterial);
   assert.equal(ground.material.uniforms.strike.value.z,-100);
   handler({button:0,clientX:200,clientY:400});
@@ -47,7 +64,11 @@ for(const id of catalog.THEMES.filter(id=>id!=='classic')){
   world.frame(true);assert.ok(!board.visible&&!sky.visible);
   tokens.red0.pos=Ludo.FINISH;
   world.frame(false);assert.ok(board.visible&&sky.visible);
+  motion.matches=true;world.frame(false);
+  assert.equal(ground.material.uniforms.time.value,0);
+  motion.matches=false;
   world.dispose();
+  assert.equal(resources.size,0,'all GPU allocations released on map change');
   assert.equal(handler,null);assert.equal(root.children.length,0);assert.deepEqual(scene.children,[root]);
   console.log(id,'72 cells, four orientations, input, duel and disposal passed');
 }

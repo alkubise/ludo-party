@@ -6,7 +6,7 @@
 'use strict';
 
 var VERSION = '8.17.0';
-var V = 'ludo-shell-worlds-' + VERSION;
+var V = 'ludo-shell-worlds2-' + VERSION;
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
 // The boot screen stylesheet is versioned on its own so a loading-screen
 // redesign reaches returning visitors without a full release bump.

@@ -102,12 +102,12 @@ html body #screen-style.active:is([data-collection=theme],[data-collection=dice]
 #keep-scene[data-realm]:not([data-realm=classic]) .keep-flame,
 .royal-memory #keep-scene[data-realm]:not([data-realm=classic]):after{display:none}
 #screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad{
- width:min(96vw,54dvh,460px);height:min(18.4dvh,37vw,157px);
- bottom:calc((100dvh - min(100dvh,201vw,853px))/2 + min(1.25dvh,2.5vw,11px));
+ width:min(96vw,54dvh,460px);height:min(17.65dvh,35.47vw,150px);
+ bottom:calc((100dvh - min(100dvh,201vw,853px))/2 + min(2.15dvh,4.32vw,18px));
  color:white;text-shadow:0 1px 3px black,0 0 5px #0a0a16
 }
 #screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-cards{height:min(69cqh,24cqw);gap:1.2%}
-#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) :is(.rm-score,.rm-hint){background:#0a0c1eee;border-radius:15px;padding:1px 8px;color:#ffeac6}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) :is(.rm-score,.rm-hint){border-radius:15px;color:#ffeac6}
 #screen-game .rm-pad .rm-cards span.rm-slot{display:none}
 #screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) span.rm-slot{display:block;min-height:0}
 #screen-game:not(.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic]))) .rm-cards:has(span.rm-slot){display:none}
@@ -118,3 +118,37 @@ html body #screen-style.active:is([data-collection=theme],[data-collection=dice]
 .arena #keep-scene[data-realm]:not([data-realm=classic]) #pu-bar{top:70.65%;left:50%;flex-direction:row;transform:translate(-50%,-50%)}
 .arena #keep-scene[data-realm]:not([data-realm=classic]) #pu-bar button:not(.rematch){width:min(5.9cqh,50px)}
 #keep-scene[data-realm]:not([data-realm=classic]){width:min(100vw,56.28dvh,480px);height:min(100dvh,201vw,853px)}
+/* Keep the action prompt on the same visual baseline as the six slots. */
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad {
+  --rail:linear-gradient(180deg,#201a20ed,#0b0b15f5);
+  --rim:linear-gradient(#ffe8a1,#966126 48%,#dfac53);
+}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-actions {width:100%}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) :is(.rm-hint,.rm-score){
+  align-self:center;gap:12px;padding:1px 14px;
+  border:1px solid transparent;background:var(--rail) padding-box,var(--rim) border-box;
+  box-shadow:0 2px 6px #0005
+}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-wide{
+  width:69%;margin-inline:auto;border-radius:30px;
+  min-height:min(30px,23cqh);border:1px solid #ffea9d;
+  background:linear-gradient(#ffefa4 0%,#fcc254 34%,#dc8629 85%,#ffcb68 100%);
+  box-shadow:0 0 0 2px #5d3011,inset 0 0 0 2px #ae5f23,0 3px 8px #03050db0;
+  color:#351807;text-shadow:0 1px #fff6ad
+}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-slot .rm-tile{filter:drop-shadow(0 3px 3px #07081391)}
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-slot:enabled:focus-visible{outline:2px solid #fff7a7;outline-offset:1px}
+@media (orientation:landscape) and (max-height:570px){
+  #screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad:has(.rm-wide) {
+    display:grid;grid-template-rows:22% minmax(0,1fr) 26%;align-items:center;gap:2px
+  }
+  #screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-pad:has(.rm-wide) .rm-cards{
+    height:100%;margin:0
+  }
+  #screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=classic])) .rm-actions .rm-wide {
+    min-height:0;height:22cqh;padding:0;font:700 min(10px,14cqh)/1 system-ui
+  }
+  #screen-game.keep-live #keep-scene[data-realm]:not([data-realm=classic]) > output {
+    font-size:min(10px,2.15cqh);line-height:1;white-space:nowrap
+  }
+}

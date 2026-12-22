@@ -65,6 +65,7 @@ export async function install(b) {
   art.src='/assets/bg/citadel.webp';
   await art.decode();
   if(b.disposed) return;
+  const originalDpr=b.renderer.getPixelRatio();
   const portrait=matchMedia('(orientation: portrait)');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const frame=document.createElement('div');
@@ -102,13 +103,60 @@ export async function install(b) {
 
   let world;
   const layout=[[69,71,232],[651,71,814],[651,1290,814],[69,1290,232]];
+
+  function metal(y,h){
+    const g=ctx.createLinearGradient(0,y-h/2,0,y+h/2);
+    for(const [t,c] of [[0,'#fff2a7'],[.16,'#f9ba50'],[.42,'#9b541b'],[.66,'#ffe395'],[.84,'#b26929'],[1,'#fee194']])g.addColorStop(t,c);
+    return g;
+  }
   function panel(x,y,w,h){
     ctx.save();
-    ctx.shadowColor='#100911';ctx.shadowBlur=11;ctx.shadowOffsetY=6;
     const fill=ctx.createLinearGradient(0,y-h/2,0,y+h/2);
-    fill.addColorStop(0,'#38303b');fill.addColorStop(.44,'#151521');fill.addColorStop(1,'#080916');
-    ctx.fillStyle=fill;ctx.strokeStyle='#efbc60';ctx.lineWidth=5;
-    ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,h/2);ctx.fill();ctx.stroke();ctx.restore();
+    fill.addColorStop(0,'#363342');fill.addColorStop(.52,'#14131c');fill.addColorStop(1,'#050712');
+    ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,h/2);
+    ctx.shadowColor='#070914cf';ctx.shadowBlur=14;ctx.shadowOffsetY=9;
+    ctx.fillStyle=fill;ctx.fill();ctx.shadowColor='transparent';
+    ctx.strokeStyle='#331808';ctx.lineWidth=10;ctx.stroke();
+    ctx.strokeStyle=metal(y,h);ctx.lineWidth=6;ctx.stroke();
+    ctx.beginPath();ctx.roundRect(x-w/2+7,y-h/2+7,w-14,h-14,h/2-7);
+    ctx.lineWidth=1.5;ctx.strokeStyle='#ffd28a62';ctx.stroke();ctx.restore();
+  }
+  function badge(slot,color,x,y,label,sx,sy){
+    const active=slot.classList.contains('active');
+    const counting=slot.classList.contains('counting');
+    const duration=parseFloat(slot.style.getPropertyValue('--dur'));
+    const fraction=counting&&duration>0?Math.min(1,Math.max(0,(+slot.dataset.dl-Date.now())/duration)):1;
+    panel(x+108,y,311,91);
+    ctx.save();
+    ctx.beginPath();ctx.arc(x,y,55,0,Math.PI*2);ctx.clip();
+    ctx.drawImage(art,sx-63,sy-63,126,126,x-56,y-56,112,112);ctx.restore();
+    ctx.save();
+    ctx.beginPath();ctx.arc(x,y,55,0,Math.PI*2);ctx.lineWidth=6;
+    ctx.strokeStyle=metal(y,111);ctx.stroke();
+    ctx.beginPath();ctx.arc(x,y,50,0,Math.PI*2);ctx.lineWidth=3;
+    ctx.strokeStyle=colors[color];ctx.stroke();
+    if(active){
+      ctx.save();
+      ctx.shadowColor='#ff9c14';ctx.shadowBlur=12;
+      ctx.beginPath();ctx.arc(x,y,61,-Math.PI/2,Math.PI*(2*fraction-.5));
+      ctx.strokeStyle='#fff4a3';ctx.lineWidth=5;ctx.lineCap='round';ctx.stroke();
+      ctx.restore();
+    }
+    const name=slot.querySelector('.chip-name').textContent.replace(/🤖/gu,'').trim();
+    ctx.font='bold 32px system-ui';ctx.fillStyle=active?'#fff2a6':'#fff2d9';ctx.textAlign='center';
+    ctx.fillText(name,label,y-7,166);
+    // A single progress rail and the four actual finish indicators.
+    ctx.fillStyle='#05040a';ctx.strokeStyle='#966c3a';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.roundRect(label-87,y+9,82,14,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=active?metal(y+16,11):colors[color];
+    ctx.beginPath();ctx.roundRect(label-85,y+11,78*fraction,10,5);ctx.fill();
+    slot.querySelectorAll('.chip-pips i').forEach((pip,j)=>{
+      const on=pip.classList.contains('on');
+      ctx.beginPath();ctx.arc(label+12+22*j,y+16,7.7,0,Math.PI*2);
+      ctx.fillStyle=on?metal(y+16,16):'#302a32';ctx.fill();
+      ctx.strokeStyle=on?'#ffeb94':'#8a734f';ctx.lineWidth=1.7;ctx.stroke();
+    });
+    ctx.restore();
   }
   function cards(){
     if(scene.dataset.realm!==b.theme){
@@ -130,7 +178,10 @@ export async function install(b) {
         if(y===1290){
           ctx.save();ctx.beginPath();ctx.arc(x,y,44,0,Math.PI*2);ctx.clip();
           ctx.drawImage(art,(x===406?111:831)-46,1518,92,92,x-44,y-44,88,88);ctx.restore();
-        }else ctx.fillText('⚙',x,y+22,71);
+         }else{
+          ctx.save();ctx.beginPath();ctx.arc(x,y,43,0,Math.PI*2);ctx.clip();
+          ctx.drawImage(art,427,200,86,86,x-43,y-43,86,86);ctx.restore();
+        }
       }
     }else{
       ctx.drawImage(art,0,0,W,H);
@@ -141,9 +192,8 @@ export async function install(b) {
       if(!chip) return;
       const color=chip.dataset.color;
       const [x,y,label]=(world?layout:seats)[i], [sx,sy]=seats[portraits[color]];
-      if(world)panel(x+111,y,317,108);
+      if(world)return badge(chip,color,x,y,label,sx,sy);
       ctx.save();
-      if(world){ctx.translate(x,y);ctx.scale(.84,.84);ctx.translate(-x,-y)}
       ctx.beginPath();ctx.arc(x,y,65,0,Math.PI*2);ctx.clip();
       ctx.drawImage(art,sx-66,sy-66,132,132,x-66,y-66,132,132);
       ctx.restore();
@@ -153,7 +203,7 @@ export async function install(b) {
         ctx.shadowColor='#ff8d00';ctx.shadowBlur=13;
         ctx.strokeStyle='#fff6a5';ctx.lineWidth=6;
         const frac=chip.classList.contains('counting')?Math.min(1,Math.max(.001,(+chip.dataset.dl-Date.now())/parseFloat(chip.style.getPropertyValue('--dur')))):1;
-        ctx.beginPath();ctx.arc(x,y,world?57:70,-Math.PI/2,Math.PI*(2*frac-.5));ctx.stroke();
+        ctx.beginPath();ctx.arc(x,y,70,-Math.PI/2,Math.PI*(2*frac-.5));ctx.stroke();
       }
       ctx.restore();
       ctx.font='bold 37px system-ui'; ctx.textAlign='center'; ctx.fillStyle='#ffeaca';
@@ -193,7 +243,7 @@ export async function install(b) {
   let w,h,interval,previous,shown,rotation;
   function yard(){
     side.set(1,0,0).applyAxisAngle(up,-b.root.rotation.y);
-    tilt.setFromAxisAngle(side,-.61);
+    tilt.setFromAxisAngle(side,world?-.55:-.61);
     for(const [key,t] of Object.entries(b.tokens)){
       if(!bases.has(key)){
         const disc=new T.Mesh(base,mats[t.c]);
@@ -206,13 +256,13 @@ export async function install(b) {
       if(!disc.visible) continue;
       disc.children[0].material=b._isLegal(t.c,t.i)?highlight:brass;
       disc.rotation.y=-b.root.rotation.y;
-      disc.scale.z=.54;
+      disc.scale.z=world ? .71 : .54;
       const [x,z]=window.Ludo.coord(t.c,-1,t.i);
       const p=disc.position.set(x-7.5,0,z-7.5).applyAxisAngle(up,b.root.rotation.y);
       // Quaternion -> Euler round trips can flip X/Z by pi for right-hand
       // seats. Keep the logical yaw separate from the presentation tilt.
       if(!t.turning)t.g.rotation.set(0,(p.x<0?.97:-.97)-b.root.rotation.y,0);
-      p.z+=.60;
+      p.z+=world ? .48 : .60;
       restore.push([t.g,t.g.rotation.clone(),t.g.scale.z]);
       t.g.scale.z*=1.18;
       t.g.quaternion.premultiply(tilt);
@@ -301,6 +351,8 @@ export async function install(b) {
     resize(){
       w=scene.clientWidth; h=scene.clientHeight;
       if(!w||!h)return;
+      const dpr=world&&!b.low?Math.min(window.devicePixelRatio||1,2,Math.sqrt(1080000/(w*h))):originalDpr;
+      if(b.renderer.getPixelRatio()!==dpr)b.renderer.setPixelRatio(dpr);
       b.renderer.setSize(w,h,false);
       // Long lens, with the optical axis passing through the board, above screen centre.
       const cam=b.camera, d=73, slope=.88, fy=(world?54:50)*d/slope;
@@ -366,6 +418,7 @@ export async function install(b) {
     lights.clear();
     scene.classList.remove('keep-duel');
     b.staticGroup.visible=true;b.camera.clearViewOffset();
+    if(!b.disposed)b.renderer.setPixelRatio(originalDpr);
     b.viewport.querySelector('.stage').inert=false;
     b.viewport.querySelector('.game-bar').inert=false;
     b._resize();if(!b.busy)b.layout();
