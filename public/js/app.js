@@ -1095,8 +1095,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.14.99')
-      : import('/js/board3d.js?v=8.14.99');
+      ? import('/js/board3d-battle.js?v=8.15.0')
+      : import('/js/board3d.js?v=8.15.0');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1111,13 +1111,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.14.99').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.15.0').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.14.99').then(function (m) {
+    import('/js/pawns3d.js?v=8.15.0').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -2432,6 +2432,20 @@
     stopPreview();
     var fb = $('#style-fallback'), host = $('#style-preview');
     if (!host || S.screen !== 'style') { if (fb) fb.hidden = true; return; }
+    if (ST.tab === 'frame' || ST.tab === 'dice') {
+      var tile = document.createElement('div');
+      tile.className = 'king-sample';
+      if(ST.tab==='frame'){
+        tile.style.borderColor=CAT.FRAME_COLORS[profile.style.frame]||'#f6ce7a';
+        tile.style.backgroundImage='url(/assets/king/face.webp)';
+        tile.style.borderRadius='50%';
+      }else{
+        var pair=DICE_SW[profile.style.dice]||DICE_SW.ivory;
+        tile.style.backgroundColor=pair[0];tile.style.color=pair[1];
+        tile.textContent='⚄';
+      }
+      host.replaceChildren(tile);return;
+    }
     var sk = { pawn: profile.style.pawn, finish: profile.style.finish, frame: profile.style.frame };
     var skins = { red: sk, green: sk, yellow: sk, blue: sk };
     try {
@@ -2928,7 +2942,7 @@
     $('#btn-style-back').addEventListener('click', function () { window.Sound.click(); closeStyle(); });
     $$('#style-tabs button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-tab') === ST.tab));
-      b.addEventListener('click', function () { window.Sound.click(); ST.tab = b.getAttribute('data-tab'); renderStyle(); });
+      b.addEventListener('click', function () { window.Sound.click(); ST.tab = b.getAttribute('data-tab'); renderStyle(); startPreview(); });
     });
     var styleApply = $('#btn-style-apply');
     if (styleApply) styleApply.addEventListener('click', function () { window.Sound.click(); closeStyle(); });

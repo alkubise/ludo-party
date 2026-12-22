@@ -3,7 +3,7 @@
  const id=x=>document.getElementById(x), k=id('king'), sheet=id('k-sheet'), msg=id('k-msg');
  const params=new URLSearchParams(location.search);
  if(params.get('boot')==='0'||location.hash.includes('ludo-admin'))return;
- let auth,user,guest=false,ready=false;
+ let court,failed,auth,user,guest=false,ready=false;
  try{guest=localStorage.getItem('king.guest')==='1'}catch{}
  function page(name){
    k.dataset.page=name;
@@ -15,6 +15,8 @@
    }));
  }
  function hud(){
+   if(!court && !failed){court=import("./court.js?v=8.15.0").then(m=>m.mount(k)).catch(e=>{failed=true;console.warn("Court fallback",e);return null})}
+   paint();
    let p={};
    try{p=JSON.parse(localStorage.getItem('ludo.profile'))||{}}catch{}
    k.querySelector('#k-me span').textContent=(p.name||user?.email?.split('@')[0]||'ضيف')+'\nالمستوى '+(window.Menu?.levelOf(p)||1);
@@ -27,7 +29,7 @@
      k.close();sheet.hidden=true;return;
    }
    if(!k.open)k.showModal();
-   if(ready){hud();page(user||guest?'home':'login')}
+   if(ready){page(user||guest?'home':'login');if(user||guest)hud()}
  }
  new MutationObserver(changes=>{if(changes.some(c=>c.target===document.body||c.target.classList.contains("modal")))sync()}).observe(document.body,{attributes:true,subtree:true,attributeFilter:['data-screen','hidden']});
  // Observe only game state changes, not the dialog's own visibility changes.
@@ -37,13 +39,56 @@
    k.querySelector('#k-account p').textContent=(user?.email||'ضيف')+' · التقدم محفوظ على هذا الجهاز';
    sheet.hidden=false;
  }
- k.oncancel=e=>{e.preventDefault();sheet.hidden=true};
+ k.oncancel=e=>{e.preventDefault();sheet.hidden=true;id("k-done").click()};
  id('k-back').onclick=()=>sheet.hidden=true;
  id('k-play').onclick=()=>panel(false);
+ const dyes=['#df1830','#1879ff','#21b969','#ffd028','#ae4fff','#00d6dd','#ff6515','#ff75bf'];
+ const names=['الأحمر','الأزرق','الأخضر','الذهبي','البنفسجي','الفيروزي','البرتقالي','الوردي'];
+ const daily=id('k-daily'),arm=id('k-armory');
+ function collection(){
+   try{return JSON.parse(localStorage.getItem('king.colors.v1'))||{count:1,selected:0}}catch{return {count:1,selected:0}}
+ }
+ function persist(data){
+   try{localStorage.setItem('king.colors.v1',JSON.stringify(data));return true}catch{return false}
+ }
+ function paint(){
+   const data=collection();
+   court?.then(scene=>scene?.color(dyes[data.selected]));
+   id('k-colors').replaceChildren(...dyes.map((hex,i)=>{
+     const b=document.createElement('button');
+     b.style.background=hex;b.disabled=i>=data.count;
+     b.setAttribute('aria-label',names[i]);b.setAttribute('aria-pressed',String(data.selected===i));
+     b.textContent=b.disabled?'·':i===data.selected?'✓':'';
+     b.onclick=()=>{const current=collection();if(i<current.count){current.selected=i;persist(current);paint()}};
+     return b;
+   }));
+ }
+ function refreshDaily(){
+   const data=collection(),btn=daily.querySelector('button');
+   const today=Math.floor(Date.now()/86400000);
+   daily.querySelector('div').replaceChildren(...dyes.slice(1).map((hex,i)=>{
+     const s=document.createElement('span');s.style.background=hex;s.textContent=i+1<data.count?'✓':i+1;s.style.opacity=i+1>data.count?'.46':'1';return s;
+   }));
+   btn.disabled=data.count>=dyes.length||data.day>=today;
+   btn.textContent=data.count>=dyes.length?'اكتملت المجموعة':btn.disabled?'تم الاستلام · عد غداً':'استلم اللون '+names[data.count];
+ }
+ daily.querySelector('button').onclick=()=>{
+   const data=collection(),today=Math.floor(Date.now()/86400000);
+   if(data.day>=today||data.count>=dyes.length)return refreshDaily();
+   data.selected=data.count++;data.day=today;
+   if(!persist(data)){daily.querySelector('button').textContent='تعذّر الحفظ على الجهاز';return}
+   refreshDaily();paint();
+ };
+ id('btn-rewards').addEventListener('click',refreshDaily);
+ id('k-knight').onclick=async()=>{
+   if(!await court){id('btn-avatar-menu').click();return}
+   paint();arm.hidden=false;k.classList.add('dressing');
+ };
+ id('k-done').onclick=()=>{arm.hidden=true;k.classList.remove('dressing')};
+ arm.querySelectorAll('[data-clip]').forEach(b=>b.onclick=()=>court.then(scene=>scene.play(b.dataset.clip)));
  id('k-friends').onclick=()=>panel(false);
  id('k-me').onclick=()=>panel(true);
  k.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{sheet.hidden=true;id(b.dataset.open).click()});
- id('k-knight').onclick=()=>id('btn-avatar-menu').click();
  id('k-quest').onclick=()=>{id('btn-rewards').click();id('quest-grid').scrollIntoView({block:'center'})};
  function setGuest(on){
    guest=on;

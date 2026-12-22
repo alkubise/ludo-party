@@ -39,3 +39,43 @@ body.ludo-classic :is(#boot,#fx-black){display:none!important}
 @keyframes spark{to{transform:translate(9px,-50px);opacity:0}}
 @media(prefers-reduced-motion:reduce){#king * ,#king *:after{animation:none!important}}
 body:has(#king[open]) :is(#screen-menu,.aaa-header-global){display:none!important}
+#king.live-court[data-page=home] .k-scene{background-image:url(/assets/king/stage.webp)}
+#king.live-court .k-scene:before{content:"";position:absolute;left:4%;width:51%;top:58%;height:6%;background:radial-gradient(ellipse,#150b21d9,transparent 70%)}
+#court-hero{position:absolute;top:-2%;height:65%;width:98%;left:-16%;touch-action:none;cursor:grab}
+#king:not(.live-court) #court-hero{visibility:hidden}
+#king.dressing :is(#k-play,nav,.k-side){display:none}
+#k-armory{position:absolute;bottom:0;width:100%;padding:3dvh 3% 5dvh;background:linear-gradient(transparent,#04102e 25%);box-sizing:border-box}
+#k-armory>div,#k-daily>div{display:flex;justify-content:space-evenly;margin:1.6dvh 0;gap:1%}
+#king #k-armory button,#k-daily button{padding:10px 3%;border:1px solid #dda651;background:#14284c;color:#fff2c6;border-radius:12px;font:bold 16px Arial}
+#king #k-armory #k-done,#k-daily button:enabled{background:linear-gradient(#ffeab0,#edaa37);color:#150f30}
+#king #k-colors button,#k-daily span{width:10%;padding:0;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-shadow:0 1px 2px black;color:white}
+#king #k-colors button:disabled{opacity:.3}
+#king #k-colors button[aria-pressed=true]{outline:2px solid white}
+#modal-rewards .rewards-sheet{background:linear-gradient(#19284d,#070f27)!important;border:1px solid #e0b565!important;overflow:auto!important;max-height:87dvh!important}
+#k-daily{padding:15px;background:linear-gradient(120deg,#102346,#381933);border:1px solid #be8744;border-radius:16px;text-align:center;color:#ffe7a4}
+#modal-rewards .rew-card{background:#0c1933!important;border-color:#84613c!important}
+body[data-screen=style] .aaa-header-global{display:none!important}
+body[data-screen=style] #screen-style.active{position:fixed!important;inset:0!important;margin:auto!important;height:100dvh!important;width:min(100%,650px)!important;display:flex!important;flex-direction:column!important;background:linear-gradient(#04122be6,#071431bd,#03091e),url(/assets/king/stage.webp) center/cover!important;color:#fff3ce;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 10px)!important;box-sizing:border-box;z-index:50}
+#screen-style.active .store-bar{position:static!important;display:flex!important;align-items:center;height:54px!important;background:#0b1938!important;border:1px solid #c18f50!important;border-radius:14px;gap:10px}
+#screen-style.active .store-body{display:flex!important;flex-direction:column!important;flex:1!important;min-height:0!important;gap:8px!important;padding:0!important}
+#screen-style.active #style-tabs{display:flex!important;flex-direction:row!important;position:static!important;flex:none!important;width:100%!important;height:48px!important;gap:5px!important;padding:2px!important;background:none!important;border:0!important}
+#screen-style.active #style-tabs button:not([hidden]){flex:1!important;height:42px!important;display:grid!important;place-items:center;background:#0c1937!important;border:1px solid #996d40!important;color:white!important;border-radius:12px!important}
+#screen-style.active #style-tabs button.on,#screen-style.active #btn-style-apply{background:linear-gradient(#ffebaf,#eda63b)!important;color:#181429!important}
+#screen-style.active #style-tabs img,#screen-style.active .store-price,#screen-style.active #style-preview:after,#screen-style.active #btn-style-back img{display:none!important}
+#screen-style.active #btn-style-back:before{content:'➜';color:#fee7ae;font-size:22px}
+#screen-style.active .store-main{display:grid!important;grid-template-columns:100%!important;grid-template-rows:42% 1fr 50px!important;min-height:0!important;flex:1!important;width:100%!important;gap:8px!important;padding:0!important}
+#screen-style.active .store-main>*{position:relative!important;grid-column:1!important;grid-row:auto!important;min-height:0!important;width:100%!important;height:100%!important;max-height:none!important;box-sizing:border-box;background:#051433b3!important;border-radius:16px;border:1px solid #b98a4f!important}
+#screen-style.active #style-preview{display:grid!important;place-items:center;padding:6px!important;overflow:hidden!important}
+#screen-style.active #style-options{overflow:auto!important;padding:8px!important}
+#screen-style.active .opt-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;width:100%!important}
+#screen-style.active .opt{width:100%!important;background:#132749!important;border:1px solid #556990!important;color:white!important}
+#screen-style.active .opt.on{border:2px solid #ffe591!important}
+#screen-style.active #btn-style-apply{width:100%!important;height:100%!important;border-radius:12px}
+#screen-style .king-sample{display:grid;place-items:center;background-size:cover;width:min(16dvh,38vw);aspect-ratio:1;border:5px solid #ffe6ae;border-radius:22%;font:12dvh/1 Arial;box-shadow:0 12px 20px #0009;transform:rotate(-8deg)}
+#modal-rewards .rew-body{display:flex!important;flex-flow:column!important;gap:4px;min-width:0;flex:1}
+#modal-rewards .n-bar{display:block!important;position:relative!important;inset:auto!important;width:100%!important;height:5px!important;background:#354467!important;border:0!important;border-radius:6px;overflow:hidden}
+#modal-rewards .n-bar i{display:block!important;height:100%!important;background:linear-gradient(90deg,#fb9c29,#ffe8a1)!important}
+#modal-rewards .rew-val{direction:ltr;text-align:right;color:#ffdb8b!important}
+#modal-rewards .rew-card{min-height:78px!important;gap:12px!important;padding:10px!important}
+#screen-style.active #style-preview .style-board-frame{height:100%!important;width:auto!important;aspect-ratio:1;max-width:100%!important;min-height:0!important}
+#screen-style.active #style-preview svg{height:100%!important;width:100%!important}
