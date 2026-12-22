@@ -159,3 +159,29 @@ html body #screen-style.active .store-wallet :is(.coin-pill,.gem-pill){display:f
 html body #screen-style.active .store-wallet :is(.coin-pill,.gem-pill) b{color:#fff1d4!important;font-size:15px!important}
 html body #screen-style.active #style-preview:not(:has(>img)){background:radial-gradient(ellipse,#274a76,#051027 75%)!important}
 #king #k-title{text-shadow:0 1px #965323,0 2px #562700,0 4px 10px #000,0 0 7px #1b0d05}
+
+/* Seven-day treasury */
+#modal-rewards [hidden]{display:none!important}
+#modal-rewards .rewards-sheet{display:block!important;width:min(94vw,440px)!important;padding:16px!important;border-radius:24px!important;color:#fff1cd}
+.treasury-head,.treasury-nav,.match-income{display:flex;align-items:center;justify-content:space-between}
+#modal-rewards .treasury-head h3{margin:0!important;font-size:21px!important}
+.treasury-head button,.treasury-nav button,#chest-claim{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+.treasury-head button{width:44px;height:44px;font-size:26px;border-radius:50%;background:#060f2366}
+.treasury-nav{background:#050c23aa;padding:4px;border-radius:14px;margin:10px 0}
+.treasury-nav button{flex:1;font-size:13px;font-weight:bold;min-height:40px;color:#b9c8e1}
+.treasury-nav button[aria-pressed=true]{background:linear-gradient(#425681,#243960);box-shadow:inset 0 0 0 1px #e9ba6a88;border-radius:11px;color:#ffe19b}
+#treasure{text-align:center}
+.treasury-art{background:radial-gradient(ellipse closest-side,#ffc45a66,transparent),radial-gradient(closest-side,#348aff50,transparent);position:relative}
+#chest-art{display:block;margin:auto;height:clamp(125px,25dvh,215px);width:auto;filter:drop-shadow(0 8px 8px #01061799)}
+#chest-title{display:block;font-size:17px;color:#ffe2aa;margin:8px auto}
+#chest-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:14px 0}
+#chest-week span{border:1px solid #abbdea33;background:#091730;border-radius:10px;color:#b1c2e0;font-size:11px;padding:6px 0}
+#chest-week b{display:block;direction:ltr;font-size:15px;color:#73deff}
+#chest-week .today{background:#48331e;color:#ffe2a0;border-color:#ffce68;box-shadow:0 0 12px #ffa72e44}
+#chest-claim{width:100%;min-height:52px;border-radius:15px;background:linear-gradient(#ffecad,#e8a338);box-shadow:0 4px #995815;color:#352005;font-size:17px;font-weight:900}
+#chest-claim:disabled{background:#1b3054;color:#ffdfa2;box-shadow:inset 0 0 0 1px #7390be55;cursor:default}
+#chest-note{font-size:13px;color:#b4c6e3;margin:10px 0 16px}
+.match-income{font-size:14px;border-top:1px solid #adc2ed30;padding-top:12px}
+#match-progress{accent-color:#44ccf8;width:100%;height:9px}
+#k-home .gift-ready{position:relative}
+#k-home .gift-ready:after{content:"";position:absolute;inset:3px 12% auto auto;background:#fa444d;border:2px solid #ffd080;border-radius:50%;width:9px;height:9px;box-shadow:0 0 9px #ff643f}

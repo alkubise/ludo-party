@@ -137,7 +137,7 @@
  id('k-friends').onclick=()=>panel(false);
  id('k-me').onclick=()=>panel(true);
  k.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{sheet.hidden=true;id(b.dataset.open).click()});
- id('k-quest').onclick=()=>{id('btn-rewards').click();id('quest-grid').scrollIntoView({block:'center'})};
+ id('k-quest').onclick=()=>{id('btn-rewards').click();id('treasury-tasks').click()};
  function setGuest(on){
    guest=on;
    try{localStorage.setItem('king.guest',on?'1':'0')}catch{}

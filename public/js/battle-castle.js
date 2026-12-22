@@ -1,5 +1,5 @@
 // Battle reuses Classic's renderer, animation clock, picking, yard and duel camera.
-import {Board3D as Classic} from './board3d.js?v=8.15.5';
+import {Board3D as Classic} from './board3d.js?v=8.15.6';
 import * as T from '/vendor/three.module.js';
 const V=T.Vector3;
 function cell(n) {

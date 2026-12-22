@@ -4,12 +4,24 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const prices=Object.freeze({palace:0,ice:20,cloud:35,babylon:60});
 const initial=()=>({gems:25,owned:['palace'],equipped:'palace',day:0,earned:0,revision:0});
-function change(w,op,id){
+const gifts=Object.freeze([2,3,4,5,6,7,10]);
+const matchLimit=30,dayMs=86400000;
+function calendar(w,now){
+  const day=Math.floor(now/dayMs),claimed=w.chestDay>=day;
+  return {claimed,index:claimed?w.chestIndex:((w.chestIndex??-1)+1)%gifts.length,
+    rewards:gifts,remaining:dayMs-now%dayMs,earned:w.day===day?w.earned:0,limit:matchLimit};
+}
+function change(w,op,id,now){
   if(op==='read')return null;
-  if(op==='prize'){
-    const day=Math.floor(Date.now()/86400000);
+  const day=Math.floor(now/dayMs);
+  if(op==='daily'){
+    const gift=calendar(w,now);
+    if(gift.claimed)return 'CLAIMED';
+    w.chestDay=day;w.chestIndex=gift.index;
+    w.gems+=gifts[gift.index];
+  }else if(op==='prize'){
     if(day!==w.day){w.day=day;w.earned=0}
-    const reward=Math.min(id,30-w.earned);
+    const reward=Math.min(id,matchLimit-w.earned);
     if(reward<=0)return 'LIMIT';
     w.earned+=reward;w.gems+=reward;
   }else{
@@ -25,7 +37,7 @@ function change(w,op,id){
   }
   w.revision++;return null;
 }
-function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data','palaces')){
+function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data','palaces'),clock=Date.now){
   const queue=new Map();
   function account(token){
     if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))return null;
@@ -38,13 +50,13 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       let w;
       try{w=JSON.parse(await fs.readFile(file,'utf8'))}
       catch(e){if(e.code!=='ENOENT')throw e;w=initial()}
-      const error=change(w,op,id);
+      const now=clock(),error=change(w,op,id,now);
       if(!error&&op!=='read'){
         await fs.mkdir(dir,{recursive:true,mode:0o700});
         await fs.writeFile(file+'.tmp',JSON.stringify(w),{mode:0o600});
         await fs.rename(file+'.tmp',file);
       }
-      return {ok:!error,error,wallet:w,prices};
+      return {ok:!error,error,wallet:w,prices,daily:calendar(w,now)};
     }).catch(()=>({ok:false,error:'SAVE'}));
     queue.set(key,action);
     return action.finally(()=>{if(queue.get(key)===action)queue.delete(key)});
@@ -71,7 +83,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     socket.on('shop:action',async(d,cb)=>{
       if(typeof cb!=='function')return;
       if(limited(socket,'shop',60))return cb({ok:false,error:'RATE'});
-      if(!['read','equip','buy'].includes(d?.op))return cb({ok:false,error:'ACTION'});
+      if(!['read','equip','buy','daily'].includes(d?.op))return cb({ok:false,error:'ACTION'});
       const result=await run(key,d.op,d.id);
       if(result.ok&&d.op!=='read')socket.to('wallet:'+key).emit('shop:wallet',result);
       cb(result);

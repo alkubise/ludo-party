@@ -1104,8 +1104,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.15.5')
-      : import('/js/board3d.js?v=8.15.5');
+      ? import('/js/board3d-battle.js?v=8.15.6')
+      : import('/js/board3d.js?v=8.15.6');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1120,13 +1120,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.15.5').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.15.6').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.15.5').then(function (m) {
+    import('/js/pawns3d.js?v=8.15.6').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -2380,10 +2380,86 @@
   const shopUI={wallet:null,prices:{},busy:false,ready:false};
   const selectionKey=()=>ST.tab==='board'?'theme':ST.tab;
   const equipped=()=>ST.tab==='palace'?shopUI.wallet?.equipped||'palace':profile.style[selectionKey()];
+  const treasure=$('#modal-rewards'),claim=$('#chest-claim');
+  const sections=[...treasure.querySelectorAll('[data-panel]')];
+  const rewardLink=$('#k-home [data-open=btn-rewards]');
+  let gift,resetAt,collecting=false,chestTimer,claimError='';
+  function panel(active){
+    sections.forEach(button=>{
+      const selected=button===active;
+      button.setAttribute('aria-pressed',String(selected));
+      $('#'+button.dataset.panel).hidden=!selected;
+    });
+    $('.rewards-sheet').scrollTop=0;
+  }
+  sections.forEach(button=>button.onclick=()=>{panel(button);updateClock()});
+  function updateClock(){
+    clearTimeout(chestTimer);
+    if(!gift||!shopUI.ready||!socket.connected)return;
+    const left=Math.ceil((resetAt-performance.now())/1000);
+    if(left<=0){
+      gift=null;drawChest();walletRead();return;
+    }
+    const show=gift.claimed&&!treasure.hidden&&!$('#treasure').hidden;
+    if(show){
+      const time=[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':');
+      claim.textContent=localText('الصندوق التالي ','Next chest ')+'⁦'+time+'⁩';
+    }
+    chestTimer=setTimeout(updateClock,show?1000:left*1000);
+  }
+  function drawChest(){
+    const ready=shopUI.ready&&gift&&socket.connected;
+    rewardLink.classList.toggle('gift-ready',!!ready&&!gift.claimed);
+    claim.disabled=collecting||!socket.connected||!!(ready&&gift.claimed);
+    claim.textContent=collecting?'…':localText('تحديث المحفظة','Refresh wallet');
+    $('#chest-note').textContent=claimError;
+    if(!ready){
+      $('#chest-title').textContent=localText('بانتظار الاتصال','Waiting for connection');
+      clearTimeout(chestTimer);return;
+    }
+    const {claimed,index,rewards,earned,limit}=gift;
+    $('#chest-art').src=palaceArt(claimed?'open':'closed');
+    $('#chest-title').textContent=localText('اليوم ','Day ')+(index+1)+' · '+localText('رصيدك ','Balance ')+shopUI.wallet.gems+' 💎';
+    $('#chest-week').replaceChildren(...rewards.map((value,i)=>{
+      const item=document.createElement('span'),num=document.createElement('b');
+      item.className=i===index?'today':'';
+      item.textContent=i<index||i===index&&claimed?'✓':localText('يوم ','Day ')+(i+1);
+      num.textContent='+'+value;item.append(num);return item;
+    }));
+    if(!claimed&&!collecting)claim.textContent=localText('افتح الصندوق','Open chest')+'  ·  '+rewards[index]+' 💎';
+    if(!claimError)$('#chest-note').textContent=claimed?localText('استلمت '+rewards[index]+' 💎 اليوم','Collected '+rewards[index]+' 💎 today'):localText('إذا فاتك يوم، تكمل من نفس المكان','Miss a day? Your progress stays.');
+    $('.match-income span').textContent=localText('جواهر مباريات اليوم','Today’s match gems');
+    $('.match-income b').textContent=earned+' / '+limit;
+    $('#match-progress').max=limit;$('#match-progress').value=earned;
+    $('#match-progress').setAttribute('aria-label',$('.match-income span').textContent);
+    updateClock();
+  }
+  $('#btn-rewards').addEventListener('click',()=>{
+    sections[0].textContent=localText('الكنز اليومي','Daily chest');
+    sections[1].textContent=localText('المهام','Quests');
+    sections[2].textContent=localText('الإنجازات','Achievements');
+    panel(sections[0]);claimError='';drawChest();
+    if(socket.connected)walletRead();
+  });
+  claim.onclick=async()=>{
+    if(collecting||claim.disabled)return;
+    collecting=true;claimError='';drawChest();
+    try{
+      const op=gift&&shopUI.ready?'daily':'read';
+      const res=await request('shop:action',{op},{noLoader:true});
+      if(res.wallet)acceptWallet(res);
+      if(res.ok&&op==='daily'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        $('#chest-art').animate([{transform:'scale(.78)',filter:'brightness(2)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:560});
+      if(!res.ok&&res.error!=='CLAIMED')claimError=localText('تعذّر التأكيد، حاول مجدداً','Could not confirm. Try again.');
+    }finally{collecting=false;drawChest()}
+  };
   function acceptWallet(res){
     if(!res.wallet||res.wallet.revision<(shopUI.wallet?.revision||0))return;
     const w=shopUI.wallet=res.wallet;
     shopUI.prices=res.prices;shopUI.ready=true;
+    gift=res.daily;
+    if(gift)resetAt=performance.now()+gift.remaining;
+    drawChest();
     window.PalaceWallet.balance=w.gems;
     if ($('#hudGems')) $('#hudGems').textContent=w.gems;
     $('#k-gems').textContent='💎 '+w.gems;
@@ -2397,7 +2473,7 @@
   }
   socket.on('shop:wallet',acceptWallet);
   socket.on('connect',walletRead);
-  socket.on('disconnect',()=>{shopUI.ready=false;if(S.screen==='style')renderStyle()});
+  socket.on('disconnect',()=>{shopUI.ready=false;drawChest();if(S.screen==='style')renderStyle()});
   function refreshOffer(){
     const apply=$('#btn-style-apply'),note=$('#store-notice'),id=ST.choice;
     const isHall=ST.tab==='palace',owned=shopUI.wallet?.owned.includes(id),price=shopUI.prices[id];
