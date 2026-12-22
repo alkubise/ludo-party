@@ -2895,7 +2895,7 @@ export class Board3D {
     p.shadow = shadow;
     p.g.position.y = BASE_Y;
     p.g.rotation.x = 0;
-    import('/js/red-knight.js?v=8.15.2').then(m => m.attach(this, p, DUEL_POSE))
+    import('/js/red-knight.js?v=8.15.3').then(m => m.attach(this, p, DUEL_POSE))
       .catch(() => { /* Keep the procedural knight when offline. */ });
     return p;
   }
