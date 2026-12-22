@@ -14,33 +14,23 @@ for(const duration of durations){
  assert.equal(send('reveal').ok,false);
  assert(!('deck' in m.view('red',all)));
  time+=duration-1;
- assert.equal(send('target',{target:6}).error,'MEMORIZING');time++;
- assert.equal(send('discard',{target:1}).ok,false);
- assert.equal(send('card',{target:6,slot:deck.indexOf(6)}).ok,false);
- const request={...m.view('red',all),requestId:'a',target:6};
- assert.equal(m.request('blue','target',request,all).ok,false);
- assert(send('target',{target:6}).ok);
- assert.equal(m.request('red','target',request,all).ok,false);
- const miss=send('card',{target:6,slot:deck.indexOf(4)});
- assert.deepEqual(miss,{ok:true,outcome:'failure'});
- assert.equal(m.view('red',all).used.length,0);
- m.begin('red');
- for(const n of deck){
-   if(n===deck[5])assert(send('discard',{target:n},none).ok);
-   else{
-     assert(send('target',{target:n}).ok);
-     const choice={...m.view('red',all),target:n,slot:deck.indexOf(n),requestId:'move'+n};
-     assert.equal(m.request('red','card',choice,all).value,n);
-     assert(!m.request('red','card',choice,all).ok);
-   }
-   assert.deepEqual(m.view('red',all).spent,Object.fromEntries(deck.slice(0,deck.indexOf(n)+1).entries()));
-   assert.deepEqual(m.view('blue',all).spent,{});
-   if(n!==deck[5]){m.begin('red');assert(!send('target',{target:n}).ok)}
+ assert.equal(send('card',{slot:0}).error,'MEMORIZING');time++;
+ assert(!send('discard',{target:1}).ok);
+ assert(!send('target',{target:6}).ok);
+ for(const slot of [-1,6,1.5,null,'0'])assert(!send('card',{slot}).ok);
+ for(let slot=0;slot<6;slot++){
+   const choice={...m.view('red'),slot,target:99,value:99,requestId:'move'+slot};
+   const legal=slot===5?none:all;
+   assert.deepEqual(m.request('red','card',choice,legal),{ok:true,outcome:slot===5?'pass':'success',value:deck[slot]});
+   assert(!m.request('red','card',choice,legal).ok);
+   assert.deepEqual(m.view('red').spent,Object.fromEntries(deck.slice(0,slot+1).entries()));
+   assert.deepEqual(m.view('blue').spent,{});
+   if(slot<5){m.begin('red');assert.equal(send('card',{slot}).error,'SLOT')}
  }
  assert.equal(m.view('red',all).cycleId,1);m.begin('red');
  assert.deepEqual(m.view('red',all).spent,{});
  assert.equal(m.view('red',all).cycleId,2);
- assert.equal(m.view('red',all).stats.incorrect,1);
+ assert.equal(m.view('red',all).stats.blocked,1);
 }
 for(const battle of [false,true]){
  const colors=['red','green','yellow','blue'],r={memoryMs:1500,colors,players:{},settings:{},phase:'playing',turn:'red',dice:null};
@@ -56,7 +46,7 @@ for(const battle of [false,true]){
 }
 const g=B.newGame(['red','green']);g.memory=true;
 assert(B.rollDice(g,'red',6).ok);assert(B.movePiece(g,'red',0).ok);assert.equal(B.currentColor(g),'green');
-console.log('Royal Memory engine, privacy, clock boundaries, failed picks, replay, discard, renewal and bots passed');
+console.log('Royal Memory engine, privacy, clock boundaries, direct picks, replay, discard, renewal and bots passed');
 {
  const m=new RoyalMemory(['red'],{now:()=>time,duration:1500});
  for(let turn=0;turn<12;turn++){
@@ -64,7 +54,7 @@ console.log('Royal Memory engine, privacy, clock boundaries, failed picks, repla
    const send=(op,extra={})=>m.request('red',op,{...m.view('red',all),requestId:String(++id),...extra},all);
    if(turn%6===0){send('reveal');time+=1500}
    const target=turn%6+1;
-   send('target',{target});
+
    assert.equal(send('card',{target,slot:m.players.get('red').deck.indexOf(target)}).outcome,'success');
    m.recordMove('red',LudoLast(),LudoLast()+1,0);
    m.recordMove('red',1,2,1);

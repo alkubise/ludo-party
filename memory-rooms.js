@@ -24,7 +24,7 @@ function legal(r,c,n){
   return r.game?B.legalPieces({...r.game,dice:n},c):L.legalMoves(r.players[c].tokens,n);
 }
 function view(r,c){
-  return {...r.memory.view(c,n=>legal(r,c,n).length),code:r.code,battle:!!r.game,local:!!r.local,
+  return {...r.memory.view(c),code:r.code,battle:!!r.game,local:!!r.local,
     seconds:r.deadline?Math.max(0,(r.deadline-Date.now())/1000):null};
 }
 function notify(io,r){

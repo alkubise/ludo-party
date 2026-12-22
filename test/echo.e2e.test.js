@@ -107,7 +107,7 @@ async function main() {
     await sleep(60);
     const seedHash = host.state.echo.seedHash;
     assert.strictEqual(seedHash, E.seedHash(E.dayKey(), { room: created.code, key: 'daily', stamp: E.dayKey(), stream: 'daily' }), 'hash was committed before the first roll');
-    if (host.state && host.state.phase === 'playing') await host.onState(host.state); // first turn may already be ours
+    // onState was registered before game:start. A manual replay here can submit a second roll before the first broadcast arrives.
     const started = await req(host.s, 'echo:metrics', {});
     assert(started.ok && started.metrics.daily.starts >= 1, 'daily starts are counted');
     await finished;

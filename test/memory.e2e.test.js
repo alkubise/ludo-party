@@ -42,26 +42,25 @@ async function play(battle){
  await sleep(1550);
  const current=await sync(restored);
  assert(current.turn);
- assert(!(await send(clients[1],current,'target',{target:6})).ok);
+ assert(!(await send(clients[1],current,'card',{slot:0})).ok);
  assert(!(await send(restored,current,'discard',{target:1})).ok);
- const choose=await send(restored,current,'target',{target:6});
- assert(choose.ok,JSON.stringify(choose));
- const hit=await send(restored,choose.state,'card',{target:6,slot:deck.indexOf(6)});
+ assert(!(await send(restored,current,'target',{target:6})).ok);
+ const hit=await send(restored,current,'card',{slot:deck.indexOf(6)});
  assert.equal(hit.value,6);
  assert.deepEqual((await sync(restored)).spent,{[deck.indexOf(6)]:6});
- assert(!(await send(restored,choose.state,'card',{target:6,slot:deck.indexOf(6)})).ok);
+ assert(!(await send(restored,current,'card',{target:6,slot:deck.indexOf(6)})).ok);
  const move=battle?'battle:move-piece':'game:move';
  assert(!(await call(restored,move,{token:0,piece:0})).ok);
  assert((await call(restored,move,{...current,token:0,piece:0})).ok);
  assert(!(await sync(restored)).turn);
  const next=clients.find(s=>s.memory?.turn);
  assert(next);
- const second=await send(next,await sync(next),'target',{target:6});
- const fail=await send(next,second.state,'card',{target:6,slot:shown[clients.indexOf(next)].deck.indexOf(1)});
- assert.deepEqual(fail,{ok:true,outcome:'failure'});
- const after=await sync(next);assert.deepEqual(after.spent,{});assert.equal(after.used.length,0);assert(!after.turn);assert.equal(after.stats.incorrect,1);
+ const slot=shown[clients.indexOf(next)].deck.indexOf(1);
+ const pass=await send(next,await sync(next),'card',{slot,target:6,value:6});
+ assert.deepEqual(pass,{ok:true,outcome:'pass',value:1});
+ const after=await sync(next);assert.deepEqual(after.spent,{[slot]:1});assert(!after.turn);assert.equal(after.stats.blocked,1);
  clients.forEach(s=>s.disconnect());
- console.log('Memory 4 seats, private reveal, rejoin, move, six, stale inputs and miss:',battle?'Battle':'Classic');
+ console.log('Memory 4 seats, private reveal, rejoin, move, six, stale inputs and forced pass:',battle?'Battle':'Classic');
 }
 (async()=>{
  const server=net.createServer();server.listen(0,'127.0.0.1');await once(server,'listening');port=server.address().port;server.close();

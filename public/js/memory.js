@@ -32,14 +32,14 @@
   }
   function controls(host,socket,battle,practice){
     const hint=el('div','rm-hint'),message=el('span',''),clock=el('b',''),bar=el('progress','');
-    const cards=el('div','rm-cards'),targets=el('div','rm-targets'),summary=el('div','rm-score');
+    const cards=el('div','rm-cards'),actions=el('div','rm-actions'),summary=el('div','rm-score');
     const feedback=el('div','rm-answer');feedback.setAttribute('role','status');
-    hint.append(message,clock);host.append(hint,bar,cards,targets,summary,feedback);
+    hint.append(message,clock);host.append(hint,bar,cards,actions,summary,feedback);
     let state=null,visible=null,until=0,end=0,lock=false,epoch=0,hideTimer,noticeTimer,playing=false;
     function erase(){
       if(visible)visible.fill(null);
       visible=null;clearTimeout(hideTimer);
-      cards.replaceChildren();targets.replaceChildren();
+      cards.replaceChildren();actions.replaceChildren();
     }
     function reset(){
       epoch++;lock=false;erase();state=null;playing=false;host.hidden=true;
@@ -67,38 +67,30 @@
       const usable=s.turn&&!shown&&!init&&s.phase!=='MEMORIZING';
       const waiting=!s.turn&&!shown&&!init;
       host.classList.toggle('rm-small',waiting&&!practice);
-      cards.replaceChildren();targets.replaceChildren();
-      const stats=s.stats,acc=stats.total?Math.round(stats.correct*100/stats.total):0;
-      summary.textContent=tr('دورة ','Cycle ')+s.cycleId+' · '+s.used.length+'/6 · ✓ '+stats.correct+' · ✗ '+stats.incorrect+' · '+acc+'%';
+      cards.replaceChildren();actions.replaceChildren();
+      const stats=s.stats;
+      summary.textContent=tr('دورة ','Cycle ')+s.cycleId+' · '+s.used.length+'/6';
       if(practice&&stats.total)summary.textContent+=' · '+(stats.ms/stats.total/1000).toFixed(1)+'s';
       message.textContent=shown?tr('احفظ مواقع الأرقام','Remember the positions'):init?tr('ست بطاقات · مشاهدة واحدة','Six cards · one look'):
         waiting?tr('بطاقاتك','Your cards'):
         s.phase==='MEMORIZING'?tr('انتهى العرض','Reveal closed'):
-        s.discard?tr('لا حركة متاحة · اختر رقماً للتخلص منه','No moves · discard a number'):
-        s.selected?tr('أين البطاقة ','Find card ')+s.selected+'؟':tr('حدّد عدد الخطوات أولاً','Choose your target first');
+        tr('اختر بطاقة','Pick a card');
       if(s.used.length===6)message.textContent=tr('اكتملت الدورة','Cycle complete');
       if(practice&&s.used.length===6){
         message.textContent=tr('اكتمل التدريب','Practice complete');
-        const best=Math.max(acc,read('rm.best.'+s.duration,0));save('rm.best.'+s.duration,best);
-        summary.textContent+=tr(' · أفضل دقة ',' · Best ')+best+'%';
-        targets.append(btn(tr('تدرّب مجدداً','Try again'),()=>send('start'),'rm-wide'));
+        actions.append(btn(tr('تدرّب مجدداً','Try again'),()=>send('start'),'rm-wide'));
       }
       if(init){
-        targets.append(btn(tr('ابدأ الحفظ','Memorize')+' · '+s.duration/1000+'s',()=>send('reveal'),'rm-wide'));
+        actions.append(btn(tr('ابدأ الحفظ','Memorize')+' · '+s.duration/1000+'s',()=>send('reveal'),'rm-wide'));
       }else{
         for(let i=0;i<6;i++){
-          const used=s.used.includes(i),b=btn('',()=>send('card',{slot:i,target:s.selected}),'rm-slot');
+          const used=s.used.includes(i),b=btn('',()=>send('card',{slot:i}),'rm-slot');
           const face=card(skin());b.append(face);
           if(shown){face.firstChild.textContent=visible[i];face.classList.add('front')}
           if(used){face.firstChild.textContent=s.spent[i];face.classList.add('front','spent')}
-          b.disabled=used||!usable||!s.selected;
+          b.disabled=used||!usable;
           b.setAttribute('aria-label',used?s.spent[i]+tr(' · مستخدمة',' · used'):shown?String(visible[i]):tr('الموقع ','Slot ')+(i+1));
           cards.append(b);
-        }
-        if(usable)for(let n=1;n<=6;n++){
-          const b=btn(n,()=>send(s.discard?'discard':'target',{target:n}));
-          b.disabled=!!s.selected||!(s.discard?s.available:s.choices).includes(n);
-          b.setAttribute('aria-pressed',String(s.selected===n));targets.append(b);
         }
       }
       host.inert=lock;updateClock();
@@ -133,8 +125,7 @@
           },res.duration);
         }
         if(res.state)ingest(res.state);
-        if(res.outcome)notice(res.outcome==='failure'?tr('اختيار خاطئ · بلا حركة','Miss · no move'):
-          res.outcome==='discard'?tr('تم التخلص من البطاقة','Discarded'):tr('اختيار صحيح','Correct')+' · '+res.value,res.outcome==='failure');
+        if(res.outcome)notice(res.value+(res.outcome==='pass'?tr(' · لا حركة',' · No move'):''),false);
         if(!res.ok)notice(tr('تغيّرت الحالة، راجع دورك','Check current turn'),true);
       }catch{
         if(ticket===epoch){notice(tr('تعذّر الاتصال','Connection lost'),true);if(op!=='sync')setTimeout(()=>{if(ticket===epoch)send('sync')},300)}
@@ -170,7 +161,7 @@
       select.value=duration();select.onchange=()=>{save('rm.seconds',Number(select.value));practice.reset()};
       select.setAttribute('aria-label',tr('مدة الحفظ','Reveal duration'));
       dialog.append(el('h2','',tr('الذاكرة الملكية','Royal Memory')),
-        el('p','',tr('احفظ مواقع الأرقام ثم اختر الرقم وموقعه. المدة تسري على التدريب والغرف التي تنشئها.','Remember positions, then pick a number and its slot. Duration applies to training and rooms you host.')),
+        el('p','',tr('احفظ مواقع الأرقام ثم المس بطاقة لكشفها واستخدامها. المدة تسري على التدريب والغرف التي تنشئها.','Remember the positions, then tap a card to use it. Duration applies to training and rooms you host.')),
         el('p','rm-career'),select,btn(tr('تدريب جديد','New practice'),practice.start),pad,btn(tr('رجوع','Back'),()=>dialog.close()));
       pad.hidden=true;dialog.onclose=practice.reset;document.body.append(dialog);
     }
@@ -182,7 +173,7 @@
     const labels={master:tr('سيد الذاكرة','Memory Master'),cycle:tr('دورة كاملة','Perfect Cycle'),
       genius:tr('عبقري ملكي','Royal Genius'),capture:tr('أسر استراتيجي','Strategic Capture'),
       escape:tr('هروب ملكي','Royal Escape'),streak:tr('سلسلة الذاكرة','Memory Streak')};
-    field.textContent=[tr('أفضل تقييم للذاكرة ','Best memory score ')+(w.memoryBest||0)+'/1000',
+    field.textContent=[tr('أفضل تقييم للعب بالبطاقات ','Best card play score ')+(w.memoryBest||0)+'/1000',
       ...(w.memoryBadges||[]).map(k=>labels[k])].join(' · ');
   }
   window.RoyalMemory={profile,install,duration,styles,card};

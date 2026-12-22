@@ -1016,7 +1016,7 @@ io.on('connection', (socket) => {
     const legal=()=>true;
     const result=['start','sync'].includes(d?.op)?{ok:true}:practice.request('solo',d?.op,d,legal);
     if(result.outcome&&practice.players.get('solo').consumedCards.length<6)practice.begin('solo');
-    cb({...result,state:practice.view('solo',legal)});
+    cb({...result,state:practice.view('solo')});
   });
 
   socket.on('memory:action',(d,callback)=>{
@@ -1709,7 +1709,7 @@ io.on('connection', (socket) => {
     const ctx = battleRequire(battleCtx(socket), cb);
     if (!ctx) return;
     ctx.r.autoColor = null;
-    if(ctx.r.memory&&(ctx.r.memory.active!==ctx.color||ctx.r.memory.players.get(ctx.color).selectedTarget))
+    if(ctx.r.memory&&ctx.r.memory.active!==ctx.color)
       return cb({ok:false,error:'BAD_PHASE'});
     const res = B.usePowerup(ctx.r.game, ctx.color, d && d.kind, d || {}, d && d.opId);
     if (!res.ok) return cb({ ok: false, error: res.error });
