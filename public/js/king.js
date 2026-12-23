@@ -141,7 +141,47 @@
  id('btn-rewards').addEventListener('click',refreshDaily);
  id('pr-edit').onclick=()=>PlayerCard.edit();
  id('k-friends').onclick=()=>PlayerCard.list(()=>panel(false));
- id('k-me').onclick=()=>panel(true);
+ id('k-me').onclick=id('realm-account').onclick=()=>panel(true);
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ let realm,loading,opening=false;
+ function updateRealm(){
+   const key=profileData().style?.theme||'classic';
+   k.dataset.realm=key;
+   if(!loading)loading=import('./portal.js?v=8.17.4').then(m=>{
+     realm=m.create(id('realm-stage'));
+     if(k.open&&k.dataset.page==='home')realm.show(k.dataset.realm);
+   }).catch(()=>k.classList.add('realm-flat'));
+   realm?.show(key);
+ }
+ const observer=new MutationObserver(()=>{
+   if(k.open&&k.dataset.page==='home')updateRealm();
+   else realm?.sleep();
+ });
+ observer.observe(k,{attributes:true,attributeFilter:['open','data-page']});
+ for(const [i,skin] of RoyalMemory.backs.entries()){
+   const button=document.createElement('button');
+   button.style.setProperty('--n',i-2.5);
+   button.setAttribute('aria-label',RoyalMemory.styles[skin][0]);
+   button.append(RoyalMemory.card(skin));
+   button.onclick=()=>{
+     if(!motion.matches)button.animate([{rotate:'y 0deg'},{rotate:'y 360deg'}],{duration:680,easing:'ease-out'});
+     realm?.spark(i);
+   };
+   id('realm-hand').append(button);
+ }
+ function travel(next){
+   if(opening)return;
+   opening=true;k.classList.add('entering');realm?.open();
+   setTimeout(()=>{
+     if(k.open&&sheet.hidden&&k.dataset.page==='home')next();
+     opening=false;k.classList.remove('entering');
+   },motion.matches?0:540);
+ }
+ id('realm-play').onclick=()=>travel(()=>panel(false));
+ const storeButton=k.querySelector('#k-home [data-open=btn-themes]');
+ const goStore=storeButton.onclick;
+ storeButton.onclick=()=>travel(goStore);
+
  k.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{sheet.hidden=true;id(b.dataset.open).click()});
  id('k-quest').onclick=()=>{id('btn-rewards').click();id('treasury-tasks').click()};
  function setGuest(on){

@@ -410,9 +410,9 @@
   function loadGLBoardCls() {
     if (GLBoardCls) return Promise.resolve(GLBoardCls);
     if (boardLoading) return boardLoading;
-    boardLoading = ensureDep('/js/palette.js?v=8.17.2', function(){ return !!window.LudoPalette; })
-      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.2', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.17.2'); })
+    boardLoading = ensureDep('/js/palette.js?v=8.17.4', function(){ return !!window.LudoPalette; })
+      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.4', function(){ return !!window.BoardAdapter; }); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.17.4'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -468,7 +468,7 @@
       }
       host.replaceChildren();
       host.classList.remove('gl-board');
-      if (!window.Board) return loadScript('/js/board.js?v=8.17.2').then(ok=>ok?createSvgBoard(host,skins):null);
+      if (!window.Board) return loadScript('/js/board.js?v=8.17.4').then(ok=>ok?createSvgBoard(host,skins):null);
       return createSvgBoard(host, skins);
     });
   }

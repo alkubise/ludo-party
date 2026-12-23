@@ -165,7 +165,7 @@
       const dialog=el('dialog','rm-training'),select=el('select',''),pad=el('section','rm-pad');
       const practice=controls(pad,socket,false,true);
       const open=btn(tr('تدريب الذاكرة','Memory training'),'','rm-practice');
-      open.onclick=()=>dialog.showModal();document.getElementById('k-home').append(open);
+      open.onclick=()=>dialog.showModal();document.getElementById('pr-options').append(open);
       for(const [ms,ar,en] of [[5000,'مبتدئ','Beginner'],[4000,'متوسط','Intermediate'],[3000,'متقدم','Advanced'],[2000,'محترف','Expert'],[1500,'أسطوري','Legend'],[8000,'وقت إضافي','Extra time'],[12000,'وقت ممتد','Extended']]){
         select.add(new Option(tr(ar,en)+' · '+ms/1000+'s',ms));
       }
