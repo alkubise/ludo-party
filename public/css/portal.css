@@ -32,3 +32,47 @@
  #king #k-sheet:not([hidden])>div{animation:showGate .32s ease-out}
  @keyframes showGate{from{opacity:0;transform:translateY(20px) scale(.95)}}
 }
+#king #k-home:before{background:linear-gradient(#03163488,transparent 20%,transparent 64%,#00133396)}
+#king #k-home .k-hud,#king #k-home nav{background:linear-gradient(100deg,#001b3c,#011029,#002148);border-block:2px ridge #ffcf78}
+#king[data-page=home] #k-home #k-title{top:calc(9.4% + env(safe-area-inset-top));left:26%;width:48%;height:13%;background:url(/assets/gate/title.webp) center/contain no-repeat;color:transparent;text-shadow:none;filter:none;mix-blend-mode:screen;pointer-events:none;mask-image:radial-gradient(ellipse,#000 58%,transparent 76%)}
+#king #realm-side{top:calc(12% + env(safe-area-inset-top))}
+#king #realm-side button{width:19cqw;background:linear-gradient(transparent 45%,#021332 50%);border:0;border-bottom:2px solid #ecb55d;border-radius:10px;padding:0 0 .45vh}
+#king #realm-side i{width:min(18cqw,9dvh);height:min(14cqw,7dvh)}
+#king #realm-hand{top:55.5%;width:min(91%,48dvh);left:50%;translate:-50% 0}
+#king #realm-hand button{width:18.4%;margin:0 -1.05%;transition:translate .25s,filter .25s}
+#king #realm-hand button:focus-visible,#king #realm-hand button:hover{translate:0 -10%;filter:drop-shadow(0 0 6px #ffe098);z-index:1}
+#king #realm-play{left:11%;width:78%;bottom:calc(13% + env(safe-area-inset-bottom));height:14%;background:url(/assets/gate/play.webp) center/100% 100% no-repeat;border:none;box-shadow:none;border-radius:0;clip-path:polygon(1% 50%,10% 16%,43% 15%,50% 1%,57% 15%,90% 16%,99% 50%,90% 86%,57% 86%,50% 99%,43% 86%,10% 86%);overflow:hidden}
+#king #realm-play span{opacity:0}
+#king #realm-play:before{content:none}
+#king #realm-play:after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 43%,#fff7 50%,transparent 57%);transform:translateX(-110%)}
+#king #k-home nav button i{background:var(--symbol) center/contain no-repeat;mask:none;mix-blend-mode:lighten}
+#king #k-home nav button{--symbol:url(/assets/gate/store.webp)}
+#king #k-home nav #k-friends{--symbol:url(/assets/gate/friends.webp)}
+#king #k-home nav #king-rank{--symbol:url(/assets/gate/rank.webp)}
+#king #k-home nav #realm-account{--symbol:url(/assets/gate/me.webp)}
+@media(prefers-reduced-motion:no-preference){
+ #king #realm-play:after{animation:goldSweep 5s infinite}
+ @keyframes goldSweep{30%,100%{transform:translateX(110%)}}
+ #king.entering #realm-hand{translate:-50% 25px}
+}
+#king #realm-stage{inset:0 -1.5%;background:url(/assets/gate/castle.webp) center/100% 100%;transform-origin:50% 42%;pointer-events:none}
+#king #realm-stage canvas{position:absolute;inset:0}
+.gate-leaves{position:absolute;left:44%;top:37.4%;width:12%;height:8.6%;background:radial-gradient(#fffece,#ffb32b,#8b3400);border-radius:50% 50% 0 0/38% 38% 0 0;overflow:hidden;display:flex;direction:ltr;perspective:180px}
+.gate-leaves i{width:50%;height:100%;background:url(/assets/gate/castle.webp) 46.809% 40.919%/1666.667% 1162.79%;transform-origin:left}
+.gate-leaves i+i{background-position-x:53.191%;transform-origin:right}
+@media(prefers-reduced-motion:no-preference){
+ #king #realm-stage{translate:var(--pan,0) 0;transition:translate .6s,scale .65s}
+ #king.entering #realm-stage{scale:1.6;translate:0}
+ .gate-leaves i{transition:transform .48s}
+ #king.entering .gate-leaves i{transform:rotateY(88deg)}
+ #king.entering .gate-leaves i+i{transform:rotateY(-88deg)}
+}
+#king #k-home .k-hud{font-size:min(3.7cqw,1.8dvh);line-height:1.35;padding-block:calc(env(safe-area-inset-top) + .45dvh) .45dvh}
+#king[data-page=home] #k-home #k-title{top:calc(8.4% + env(safe-area-inset-top));height:11.7%;mix-blend-mode:normal;mask-image:linear-gradient(transparent,#000 7%,#000 90%,transparent),linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
+#king #realm-side{top:calc(10% + env(safe-area-inset-top))}
+#king #k-home{top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom)}
+#king #k-home .k-hud{padding-top:.45dvh}
+#king[data-page=home] #k-home #k-title{top:8.4%}
+#king #realm-side{top:10%}
+#king #realm-play{bottom:13%}
+#king #k-home nav{padding-bottom:0}
