@@ -7,8 +7,8 @@ function configure(r,d){
   if(!r.colors&&d?.mode==='echo'&&process.env.ROYAL_MEMORY!=='1')return;
   if(process.env.ROYAL_MEMORY==='1'||d?.memoryMs){
     r.memoryMs=2000;
-    if(r.settings)r.settings.timer=10;
-    else r.timer=10;
+    if(r.settings)r.settings.timer=5;
+    else r.timer=5;
   }
 }
 function begin(r,battle=false){

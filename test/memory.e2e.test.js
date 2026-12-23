@@ -33,8 +33,8 @@ async function play(battle){
  const shown=await Promise.all(clients.map(async s=>send(s,await sync(s),'reveal')));
  for(const r of shown)assert.equal(new Set(r.deck).size,6);
  for(const r of shown)assert.equal(r.duration,2000);
- assert.equal(battle?host.room.timer:host.room.settings.timer,10);
- assert(shown[0].state.seconds>11.8&&shown[0].state.seconds<=12);
+ assert.equal(battle?host.room.timer:host.room.settings.timer,5);
+ assert(shown[0].state.seconds>6.8&&shown[0].state.seconds<=7);
  const deck=shown[0].deck;
  assert.equal((await call(host,battle?'battle:roll-dice':'game:roll')).error,'MEMORY_REQUIRED');
  assert(!(await send(host,await sync(host),'target',{target:6})).ok);
@@ -50,7 +50,7 @@ async function play(battle){
  assert(!(await send(restored,current,'target',{target:6})).ok);
  const hit=await send(restored,current,'card',{slot:deck.indexOf(6)});
  assert.equal(hit.value,6);
- const left=(await sync(restored)).seconds;assert(left>0&&left<10);
+ const left=(await sync(restored)).seconds;assert(left>0&&left<5);
  assert.deepEqual((await sync(restored)).spent,{[deck.indexOf(6)]:6});
  assert(!(await send(restored,current,'card',{target:6,slot:deck.indexOf(6)})).ok);
  const move=battle?'battle:move-piece':'game:move';

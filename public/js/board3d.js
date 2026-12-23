@@ -724,7 +724,7 @@ export class Board3D {
     this._setupEnv();
     this.turnRing = this._turnRing();
     if (this.viewport.id === "screen-game") {
-      import("/js/citadel.js?v=8.17.6").then(m => m.install(this)).catch(() => { /* Original table remains playable offline. */ });
+      import("/js/citadel.js?v=8.17.7").then(m => m.install(this)).catch(() => { /* Original table remains playable offline. */ });
     }
     this.die = this._die();
     this._resize();
@@ -2597,7 +2597,7 @@ export class Board3D {
     p.shadow = shadow;
     p.g.position.y = BASE_Y;
     p.g.rotation.x = 0;
-    import('/js/red-knight.js?v=8.17.6').then(m => m.attach(this, p, DUEL_POSE))
+    import('/js/red-knight.js?v=8.17.7').then(m => m.attach(this, p, DUEL_POSE))
       .catch(() => { /* Keep the procedural knight when offline. */ });
     return p;
   }

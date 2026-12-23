@@ -37,7 +37,7 @@ const T = {
   botMove: FAST ? 20 : 1300,
   lobbyDrop: FAST ? 400 : 25000  // seat kept this long after a lobby disconnect
 };
-const TIMERS = [0, 10, 15, 30, 45];
+const TIMERS = [0, 5, 10, 15, 30, 45];
 const DEFAULT_TIMER = FAST ? 0 : 30;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const EMOJIS = C.EMOJIS;
