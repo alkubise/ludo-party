@@ -147,7 +147,7 @@
  function updateRealm(){
    const key=profileData().style?.theme||'classic';
    k.dataset.realm=key;
-   if(!loading)loading=import('./portal.js?v=8.17.5').then(m=>{
+   if(!loading)loading=import('./portal.js?v=8.17.6').then(m=>{
      realm=m.create(id('realm-stage'));
      if(k.open&&k.dataset.page==='home')realm.show(k.dataset.realm);
    }).catch(()=>k.classList.add('realm-flat'));

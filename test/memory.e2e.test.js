@@ -20,7 +20,7 @@ async function connect(){
 const call=(s,e,d={})=>s.timeout(4000).emitWithAck(e,d);
 async function play(battle){
  const clients=await Promise.all([connect(),connect(),connect(),connect()]);
- const host=clients[0],enter=await call(host,battle?'battle:create-room':'room:create',{name:'Host',color:'red',memoryMs:1500});
+ const host=clients[0],enter=await call(host,battle?'battle:create-room':'room:create',{name:'Host',color:'red',memoryMs:5000});
  assert(enter.ok);
  for(const s of clients.slice(1)){
    const join=await call(s,battle?'battle:join-room':'room:join',{name:'Friend',code:enter.code});
@@ -32,6 +32,9 @@ async function play(battle){
  const send=(s,state,op,data={})=>call(s,'memory:action',{...state,battle,op,requestId:'test'+(++seq),...data});
  const shown=await Promise.all(clients.map(async s=>send(s,await sync(s),'reveal')));
  for(const r of shown)assert.equal(new Set(r.deck).size,6);
+ for(const r of shown)assert.equal(r.duration,2000);
+ assert.equal(battle?host.room.timer:host.room.settings.timer,10);
+ assert(shown[0].state.seconds>11.8&&shown[0].state.seconds<=12);
  const deck=shown[0].deck;
  assert.equal((await call(host,battle?'battle:roll-dice':'game:roll')).error,'MEMORY_REQUIRED');
  assert(!(await send(host,await sync(host),'target',{target:6})).ok);
@@ -39,7 +42,7 @@ async function play(battle){
  const restored=clients[0]=await connect();
  assert((await call(restored,battle?'battle:rejoin':'room:rejoin',enter)).ok);
  assert.equal((await send(restored,await sync(restored),'reveal')).error,'ALREADY_SHOWN');
- await sleep(1550);
+ await sleep(2050);
  const current=await sync(restored);
  assert(current.turn);
  assert(!(await send(clients[1],current,'card',{slot:0})).ok);
@@ -47,6 +50,7 @@ async function play(battle){
  assert(!(await send(restored,current,'target',{target:6})).ok);
  const hit=await send(restored,current,'card',{slot:deck.indexOf(6)});
  assert.equal(hit.value,6);
+ const left=(await sync(restored)).seconds;assert(left>0&&left<10);
  assert.deepEqual((await sync(restored)).spent,{[deck.indexOf(6)]:6});
  assert(!(await send(restored,current,'card',{target:6,slot:deck.indexOf(6)})).ok);
  const move=battle?'battle:move-piece':'game:move';

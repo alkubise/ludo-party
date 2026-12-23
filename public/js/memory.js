@@ -19,7 +19,8 @@
     try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
   }
   function save(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
-  const duration=()=>read('rm.seconds',5000);
+  const duration=()=>2000;
+  const practiceDuration=()=>read('rm.seconds',2000);
   const skin=()=>read('ludo.profile',{}).style?.dice||'ivory';
   function card(id){
     id=back(id);
@@ -124,7 +125,7 @@
       const {turnId,cycleId,playerId,matchId,stateVersion}=state||{};
       try{
         const res=await socket.timeout(6000).emitWithAck(practice?'memory:practice':'memory:action',
-          {op,battle,duration:duration(),turnId,cycleId,playerId,matchId,stateVersion,requestId:Date.now()+'-'+(++sequence),...data});
+          {op,battle,duration:practice?practiceDuration():duration(),turnId,cycleId,playerId,matchId,stateVersion,requestId:Date.now()+'-'+(++sequence),...data});
         if(ticket!==epoch)return;
         if(res.deck){
           visible=res.deck;
@@ -169,7 +170,7 @@
       for(const [ms,ar,en] of [[5000,'مبتدئ','Beginner'],[4000,'متوسط','Intermediate'],[3000,'متقدم','Advanced'],[2000,'محترف','Expert'],[1500,'أسطوري','Legend'],[8000,'وقت إضافي','Extra time'],[12000,'وقت ممتد','Extended']]){
         select.add(new Option(tr(ar,en)+' · '+ms/1000+'s',ms));
       }
-      select.value=duration();select.onchange=()=>{save('rm.seconds',Number(select.value));practice.reset()};
+      select.value=practiceDuration();select.onchange=()=>{save('rm.seconds',Number(select.value));practice.reset()};
       select.setAttribute('aria-label',tr('مدة الحفظ','Reveal duration'));
       dialog.append(el('h2','',tr('الذاكرة الملكية','Royal Memory')),
         el('p','',tr('احفظ مواقع الأرقام ثم المس بطاقة لكشفها واستخدامها. المدة تسري على التدريب والغرف التي تنشئها.','Remember the positions, then tap a card to use it. Duration applies to training and rooms you host.')),

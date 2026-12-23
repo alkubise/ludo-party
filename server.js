@@ -37,7 +37,7 @@ const T = {
   botMove: FAST ? 20 : 1300,
   lobbyDrop: FAST ? 400 : 25000  // seat kept this long after a lobby disconnect
 };
-const TIMERS = [0, 15, 30, 45];
+const TIMERS = [0, 10, 15, 30, 45];
 const DEFAULT_TIMER = FAST ? 0 : 30;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const EMOJIS = C.EMOJIS;
@@ -785,9 +785,7 @@ function autoStep(r) {
 // Keeps the game moving: plays for bots / disconnected / idle players and runs the turn timer.
 function schedule(r) {
   if (r.phase !== 'playing' || r.timerKind === 'pass') return;
-  // Pass & play: the device changes hands between turns, so there is no turn
-  // timer and no auto-play — every seat is a person holding the same phone.
-  if (r.local) return;
+  if (r.local && !r.memory) return;
   M.prepare(r);
   const p = r.players[r.turn];
   if (!p) return;
@@ -804,10 +802,20 @@ function schedule(r) {
       if (r.phase === 'playing' && q && automated(q)) autoStep(r);
     });
   } else if (r.settings.timer > 0) {
-    const ms = r.settings.timer * UNIT+(r.memory&&r.dice===null?M.view(r,r.turn).remaining:0);
+    let ms = r.settings.timer * UNIT;
+    if(r.memory){
+      // Share the deadline across card choice, movement and reconnection.
+      const m=r.memory, now=Date.now();
+      if(m.clockTurn!==m.turnId){
+        m.clockTurn=m.turnId;
+        m.clockEnd=now+r.settings.timer*1000+m.view(r.turn).remaining;
+      }
+      ms=Math.max(0,m.clockEnd-now);
+    }
     setTimer(r, 'turn', ms, () => {
       const q = r.players[r.turn];
       if (r.phase !== 'playing' || !q || automated(q)) return;
+      if(r.local)return autoStep(r);
       q.strikes++;
       if (q.strikes >= 2) { q.auto = true; notice(r, 'autopilot', q); }
       autoStep(r);
@@ -998,6 +1006,21 @@ function applyBattleMemory(r,color,result){
   }
   broadcastBattle(r);
 }
+// Resolve expired card and move phases without waiting for the idle sweep.
+function armMemoryClock(r){
+  clearTimeout(r.memoryClock);
+  if(!r.memory||!r.deadline||r.game.winner)return;
+  const color=B.currentColor(r.game);
+  if(r.players[color]?.isBot)return;
+  r.memoryClock=setTimeout(()=>{
+    if(battleRooms.get(r.code)!==r||r.game.winner||r.botRunning)return;
+    if(Date.now()<r.deadline)return armMemoryClock(r);
+    if(r.game.turnPhase==='roll')return applyBattleMemory(r,color,M.auto(r,color));
+    const piece=r.game.turnPhase==="move"?B.botChooseMove(r.game,color,"normal"):null;
+    if(piece==null||!B.movePiece(r.game,color,piece).ok)B.endTurn(r.game,color);
+    broadcastBattle(r);
+  },Math.max(0,r.deadline-Date.now()));
+}
 function broadcastBattle(r) {
   M.prepare(r);
   if(r.game&&!r.game.matchId)r.game.matchId=crypto.randomUUID();
@@ -1006,12 +1029,13 @@ function broadcastBattle(r) {
   r.version = (r.version || 0) + 1;
   r.lastActive = Date.now();
   if(r.timer&&r.game&&!r.game.winner){
-    const phase=r.memory?r.memory.turnId+'-'+r.game.turnPhase:r.game.round+'-'+B.currentColor(r.game);
+    const phase=r.memory?r.memory.matchId+'-'+r.memory.turnId:r.game.round+'-'+B.currentColor(r.game);
     if(r.clockPhase!==phase){
       r.clockPhase=phase;
       r.deadline=Date.now()+r.timer*1000+(r.memory?M.view(r,B.currentColor(r.game)).remaining:0);
     }
   }else r.deadline=0;
+  armMemoryClock(r);
   // Auto-play ends as soon as the turn passes to another colour.
   if (r.autoColor && r.game && B.currentColor(r.game) !== r.autoColor) r.autoColor = null;
   io.to('battle:' + r.code).emit('battle:state', battlePublicState(r));M.notify(io,r);
@@ -1069,12 +1093,13 @@ io.on('connection', (socket) => {
     if(!r.memory.players.has(color))return cb({ok:false,error:'NO_SEAT'});
     const snapshot=()=>M.view(r,color);
     if(d.op==='sync')return cb({ok:true,state:snapshot()});
+    if(color===turn && r.deadline && Date.now()>=r.deadline)return cb({ok:false,error:'TIMEOUT'});
     const result=r.memory.request(color,d.op,d,n=>M.legal(r,color,n).length);
     if(!result.ok)return cb({...result,state:snapshot()});
     if(!result.outcome){
       if(d.op==='reveal'&&color===turn){
-        if(r.game&&r.timer)r.deadline=Date.now()+r.memory.duration+r.timer*1000;
-        if(!r.game){clearTimer(r);schedule(r)}
+        if(r.game&&r.timer){r.deadline=Date.now()+r.memory.duration+r.timer*1000;armMemoryClock(r)}
+        if(!r.game){r.memory.clockTurn=null;clearTimer(r);schedule(r)}
       }
       return cb({...result,state:snapshot()});
     }
@@ -1102,10 +1127,9 @@ io.on('connection', (socket) => {
     const r = newRoom();
     M.configure(r,d);
     if (seats) {
-      // Hotseat room: the device owns every seat, so the match starts at once and
-      // there is no lobby, no turn timer and nobody to wait for.
+      // Hotseat skips the lobby.
       r.local = true;
-      r.settings.timer = 0;
+      if (!r.memoryMs) r.settings.timer = 0;
       rooms.set(r.code, r);
       const host = addPlayer(r, socket,
         { name: seats[0].name, avatar: seats[0].avatar, skin: C.cleanSkin(null), clientId: null }, L.COLORS[0]);
@@ -1408,6 +1432,7 @@ io.on('connection', (socket) => {
     if (!p) return cb({ ok: false, error: 'BAD_STATE' });
     if (r.phase !== 'playing') return cb({ ok: false, error: 'BAD_STATE' });
     if (r.turn !== p.color) return cb({ ok: false, error: 'NOT_YOUR_TURN' });
+    if(r.memory&&r.deadline&&Date.now()>=r.deadline)return cb({ok:false,error:'TIMEOUT'});
     if(!M.stamp(r,d))return cb({ok:false,error:'STALE'});
     const ti = d && d.token;
     if (r.dice === null || !Number.isInteger(ti) || !r.legal.includes(ti)) {
@@ -1585,7 +1610,7 @@ io.on('connection', (socket) => {
       r.colors.push(c);
     }else if(L.COLORS.includes(d?.remove)&&(r.players[d.remove]?.isBot||r.players[d.remove]?.connected===false)){
       delete r.players[d.remove];r.colors=r.colors.filter(c=>c!==d.remove);
-    }else if([0,15,30,45].includes(d?.timer))r.timer=d.timer;
+    }else if(TIMERS.includes(d?.timer))r.timer=d.timer;
     else return cb({ok:false,error:'BAD_INPUT'});
     cb({ok:true});broadcastBattle(r);
   });
@@ -1705,6 +1730,7 @@ io.on('connection', (socket) => {
   function battleRequire(ctx, cb) {
     if (!ctx) { if (cb) cb({ ok: false, error: 'NOT_IN_ROOM' }); return null; }
     if (!ctx.r.started || !ctx.r.game) { if (cb) cb({ ok: false, error: 'NOT_STARTED' }); return null; }
+    if(ctx.r.memory&&ctx.r.deadline&&Date.now()>=ctx.r.deadline)return cb({ok:false,error:'TIMEOUT'});
     if(ctx.r.local)ctx.color=B.currentColor(ctx.r.game);
     if (B.currentColor(ctx.r.game) !== ctx.color) { if (cb) cb({ ok: false, error: 'NOT_YOUR_TURN' }); return null; }
     return ctx;
@@ -1876,6 +1902,7 @@ const battleWatch = setInterval(() => {
       return;
     }
     // Present but idle: play for the seat so one person cannot stall the table.
+    if(r.memory&&r.timer)return;
     if (r.timer ? now>=r.deadline : (r.timer==null && idle > BATTLE_IDLE_MS)) {
       r.autoColor = color;
       scheduleBotIfNeeded(r);
