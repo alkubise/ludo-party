@@ -220,7 +220,10 @@
     // Build proxy players for Ludo moveToken
     const players = {};
     state.players.forEach(function (c) { players[c] = { tokens: state.pieces[c].slice(), left: false }; });
-    const res = L.moveToken(players, color, pieceIndex, state.dice);
+    const {steps,boost,trap}=stride(state,color,pieceIndex);
+    const res = L.moveToken(players, color, pieceIndex, steps);
+    if(trap)state.war.traps.splice(state.war.traps.indexOf(trap),1);
+    if(state.war)state.war.dash=null;
     // sync back
     state.players.forEach(function (c) { state.pieces[c] = players[c].tokens.slice(); });
 
@@ -277,12 +280,13 @@
     }
     if(to>L.LAST_TRACK)delete state.shields[color][pieceIndex];
 
+    if(state.war&&res.captured.length)state.war.energy[color]=Math.min(5,state.war.energy[color]+1);
     const rolled = state.dice;
     const won = checkWinner(state);
 
     const extraRoll = !won && ((!state.memory && rolled === 6) || res.captured.length > 0 || res.finished);
     state.lastMove = { color: color, piece: pieceIndex, from: res.from, to: state.pieces[color][pieceIndex], captured: res.captured, picked: picked, bomb: bombHit };
-    state.event={type:'move',...state.lastMove,landed:to,held,bombBlocked,pickups};
+    state.event={type:'move',boost,trapped:!!trap,...state.lastMove,landed:to,held,bombBlocked,pickups};
     state.dice = null;
     if (won) {
       state.turnPhase = 'end';
@@ -400,6 +404,13 @@
     const n = state.players.length;
     const prevIndex = state.turnIndex;
     state.turnIndex = (state.turnIndex + 1) % n;
+    if(state.war){
+      const next=currentColor(state),w=state.war;
+      w.dash=null;
+      w.traps=w.traps.filter(t=>t.owner!==next);
+      state.shields[next]={};
+      w.energy[next]=Math.min(5,w.energy[next]+(state.round===1&&state.turnIndex!==0?0:1));
+    }
     const wrapped = state.turnIndex <= prevIndex;
     if (wrapped) {
       state.round += 1;
@@ -718,12 +729,83 @@
     return cell.type==='random'?POWER_KINDS[Math.floor(Math.random()*POWER_KINDS.length)]:cell.type;
   }
 
+  const costs=Object.freeze({bow:2,shield:2,trap:1,dash:2});
+  function equipWar(g){
+    g.war={energy:{},traps:[],dash:null};
+    g.powerCells={};g.resourceCells={};g.crateCells={};
+    for(const c of g.players){
+      g.war.energy[c]=2;
+      g.inventory[c]=Object.keys(costs);
+    }
+  }
+  function field(g,c,i){
+    const p=g.pieces[c][i];
+    return p>=0&&p<=L.LAST_TRACK?L.trackIndex(c,p):null;
+  }
+  function warChoices(g,c,kind){
+    const out=[],w=g.war;
+    if(!Object.hasOwn(costs,kind)||g.winner||currentColor(g)!==c||g.turnPhase!=='roll'||g.turnActionUsed||w.energy[c]<costs[kind])return out;
+    const occupied=new Set();
+    for(const team of g.players)g.pieces[team].forEach((_,j)=>occupied.add(field(g,team,j)));
+    g.pieces[c].forEach((pos,piece)=>{
+      const src=field(g,c,piece);
+      if(src===null)return;
+      if(kind==='shield'&&!g.shields[c][piece])out.push({kind,piece});
+      if(kind==='dash'&&pos+3<=L.FINISH)out.push({kind,piece});
+      if(kind==='bow')for(const targetColor of g.players){
+        if(c===targetColor)continue;
+        g.pieces[targetColor].forEach((p,targetPiece)=>{
+          const node=field(g,targetColor,targetPiece);
+          if(node===null||L.SAFE.has(node)||p<3)return;
+          const distance=(node-src+L.TRACK_LEN)%L.TRACK_LEN;
+          if(distance<1||distance>6||occupied.has(L.trackIndex(targetColor,p-3)))return;
+          out.push({kind,piece,targetColor,targetPiece});
+        });
+      }
+      if(kind==='trap')for(let d=1;d<=4&&pos+d<=L.LAST_TRACK;d++){
+        const node=L.trackIndex(c,pos+d);
+        if(!L.SAFE.has(node)&&!occupied.has(node)&&!w.traps.some(t=>t.node===node))out.push({kind,piece,node});
+      }
+    });
+    return out;
+  }
+  function warAction(g,c,kind,target,id){
+    const t=warChoices(g,c,kind).find(o=>Object.keys(o).every(k=>k==='kind'||o[k]===target?.[k]));
+    if(!t)return {ok:false,error:'BAD_TARGET'};
+    const w=g.war;
+    if(kind==='bow'){
+      const {targetColor:v,targetPiece:i}=t;
+      if(g.shields[v][i]){delete g.shields[v][i];t.blocked=true}
+      else {g.pieces[v][i]-=3;t.to=g.pieces[v][i]}
+    }
+    if(kind==='shield')g.shields[c][t.piece]=true;
+    if(kind==='trap')w.traps.push({owner:c,node:t.node});
+    if(kind==='dash')w.dash=t.piece;
+    w.energy[c]-=costs[kind];
+    g.event={...t,type:'power',color:c};
+    g.turnActionUsed=true;markOp(g,id);bump(g);
+    return {ok:true,state:g,action:g.event};
+  }
+  function stride(g,c,i){
+    const w=g.war,from=g.pieces[c][i];
+    let steps=g.dice,boost=false,trap=null;
+    if(w&&from>=0){
+      if(w.dash===i&&from+steps+2<=L.FINISH){steps+=2;boost=true}
+      for(let d=1;d<=steps&&from+d<=L.LAST_TRACK;d++){
+        trap=w.traps.find(t=>t.owner!==c&&t.node===L.trackIndex(c,from+d));
+        if(trap){steps=d;break}
+      }
+    }
+    return {steps,boost,trap};
+  }
+
   function usePowerup(state, color, kind, target, opId) {
     if (isOpProcessed(state, opId)) return { ok: true, duplicate: true, state: state };
     if (color !== currentColor(state)) return { ok: false, error: 'NOT_YOUR_TURN', state: state };
     if (state.winner) return { ok: false, error: 'GAME_OVER', state: state };
     if (state.turnPhase === 'end') return { ok: false, error: 'BAD_PHASE', state: state };
     if (state.turnActionUsed) return { ok: false, error: 'ACTION_USED', state: state };
+    if(state.war)return warAction(state,color,kind,target,opId);
     const idx = state.inventory[color].indexOf(kind);
     if (idx < 0) return { ok: false, error: 'NO_POWERUP', state: state };
     if (state.lastPowerup && state.lastPowerup[color] === kind) return { ok: false, error: 'COOLDOWN', state: state };
@@ -827,6 +909,7 @@
   // Nearest free cell in front of a piece, used by the bot to place a bomb.
   // Human highlights and bot choices use the same validation as socket requests.
   function powerChoices(state,color,kind) {
+    if(state.war)return warChoices(state,color,kind);
     const choices=[];
     if(state.winner||state.turnActionUsed||currentColor(state)!==color||!state.inventory[color].includes(kind))return choices;
     function offer(target){
@@ -851,6 +934,15 @@
   }
 
   function botChoosePowerup(state,color,difficulty){
+    if(state.war){
+      const order=difficulty==='easy'?['shield','trap','bow','dash']:['bow','dash','shield','trap'];
+      for(const k of order){
+        const choices=warChoices(state,color,k);
+        if(k==='dash'&&difficulty==='hard'&&state.war.energy[color]<4)continue;
+        if(choices.length)return choices[0];
+      }
+      return null;
+    }
     for(const kind of state.inventory[color]){
       const options=powerChoices(state,color,kind);
       if(options.length)return options[difficulty==='hard'&&kind==='bomb'?Math.min(2,options.length-1):0];
@@ -873,7 +965,7 @@
     RESOURCES: RESOURCES,
     STARTING_RESOURCES: STARTING_RESOURCES,
     MAX_HEALTH: MAX_HEALTH,
-    powerChoices, POWER_KINDS,
+    powerChoices, POWER_KINDS, equipWar, costs, stride,
     POWER_CELLS: POWER_CELLS,
     MYSTERY_CELLS: MYSTERY_CELLS,
     POWER_RESPAWN_ROUNDS: POWER_RESPAWN_ROUNDS,

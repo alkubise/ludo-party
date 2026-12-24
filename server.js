@@ -1782,6 +1782,7 @@ io.on('connection', (socket) => {
     const ctx = battleRequire(battleCtx(socket), cb);
     if (!ctx) return;
     ctx.r.autoColor = null;
+    if(ctx.r.memory&&!M.stamp(ctx.r,d))return cb({ok:false,error:'STALE'});
     if(ctx.r.memory&&ctx.r.memory.active!==ctx.color)
       return cb({ok:false,error:'BAD_PHASE'});
     const res = B.usePowerup(ctx.r.game, ctx.color, d && d.kind, d || {}, d && d.opId);

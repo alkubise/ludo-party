@@ -15,7 +15,7 @@ function begin(r,battle=false){
   if(!r.memoryMs)return;
   const colors=battle?r.colors:Object.keys(r.players).filter(c=>r.players[c]&&!r.players[c].left);
   r.memory=new RoyalMemory(colors,{duration:r.memoryMs,levels:Object.fromEntries(colors.map(c=>[c,r.players[c].difficulty||r.settings?.botLevel]))});
-  if(battle)r.game.memory=true;
+  if(battle){r.game.memory=true;B.equipWar(r.game)}
 }
 function prepare(r){
   if(!r.memory)return;

@@ -410,9 +410,9 @@
   function loadGLBoardCls() {
     if (GLBoardCls) return Promise.resolve(GLBoardCls);
     if (boardLoading) return boardLoading;
-    boardLoading = ensureDep('/js/palette.js?v=8.17.7', function(){ return !!window.LudoPalette; })
-      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.7', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.17.7'); })
+    boardLoading = ensureDep('/js/palette.js?v=8.17.8', function(){ return !!window.LudoPalette; })
+      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.8', function(){ return !!window.BoardAdapter; }); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.17.8'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -447,7 +447,21 @@
         el.setAttribute('pointer-events','none');el.textContent=icon;svg.appendChild(el);
       };
       for(const [node,cell] of Object.entries(g.powerCells))if(cell.available)marker(node,'🎁');
+      for(const trap of g.war?.traps||[])marker(trap.node,'⚠');
+      for(const c of g.players)for(const i of Object.keys(g.shields[c])){
+        const p=g.pieces[c][i];if(p>=0&&p<=Ludo.LAST_TRACK)marker(Ludo.trackIndex(c,p),'🛡');
+      }
       for(const bomb of g.bombs)marker(bomb.node,'💣');
+    };
+    b.aim=options=>{
+      svg.querySelectorAll('.war-target').forEach(n=>n.remove());
+      if(options.length)b.clearLegal?.();
+      for(const o of options){
+        const node=o.node??Ludo.trackIndex(o.color,lastState.game.pieces[o.color][o.index]);
+        const [x,y]=Ludo.TRACK[node],el=document.createElementNS(svg.namespaceURI,'circle');
+        for(const [k,v] of Object.entries({class:'war-target',cx:x*10+5,cy:y*10+5,r:5,stroke:'#ffd854',fill:'#ffbb0040'}))el.setAttribute(k,v);
+        el.onclick=e=>{e.stopPropagation();o.action()};svg.append(el);
+      }
     };
     board = wireBoard(b);
     return board;
@@ -468,7 +482,7 @@
       }
       host.replaceChildren();
       host.classList.remove('gl-board');
-      if (!window.Board) return loadScript('/js/board.js?v=8.17.7').then(ok=>ok?createSvgBoard(host,skins):null);
+      if (!window.Board) return loadScript('/js/board.js?v=8.17.8').then(ok=>ok?createSvgBoard(host,skins):null);
       return createSvgBoard(host, skins);
     });
   }
@@ -520,7 +534,11 @@
   }
 
   // ---------- Power-up bar ----------
+  const glyph=path=>'<svg width="27" height="27" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>';
   const PU = {
+    bow:{ar:'القوس',en:'Bow',icon:glyph('M4 6Q28 4 26 28L4 6M4 28L28 4M21 5L28 4L27 11M4 24L4 28L8 28')},
+    trap:{ar:'الفخ',en:'Trap',icon:glyph('M4 27L8 9L12 27M11 27L16 3L21 27M20 27L24 9L28 27M3 22H29')},
+    dash:{ar:'اندفاع',en:'Charge',icon:glyph('M4 9H12M2 16H15M4 23H12M14 5L25 16L14 27M22 7L30 16L22 25')},
     bomb:{icon:'💣',ar:'قنبلة',en:'Bomb'},
     lightning:{icon:'⚡',ar:'برق',en:'Lightning'},
     shield: { icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>', ar: 'درع', en: 'Shield' },
@@ -531,7 +549,7 @@
     teleport: { icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/><circle cx="5" cy="12" r="2"/></svg>', ar: 'انتقال', en: 'Teleport' }
   };
   const RARITY = { shield: 'common', freeze: 'common', magnet: 'rare', swap: 'rare', steal: 'epic', teleport: 'epic' };
-  let puTarget = null;
+  let puTarget = null, planned=null;
   let puSwapFrom = null;
   let puHint = '';
 
@@ -570,7 +588,7 @@
     // Apply instantly: drop targeting UI right away, server state follows.
     resetPowerupTarget();
     if (lastState) render(lastState);
-    const data = Object.assign({ kind: kind, opId: 'pu-' + Date.now() }, extra || {});
+    const data = Object.assign({ ...memory.stamp(),kind: kind, opId: 'pu-' + Date.now() }, extra || {});
     socket.emit('battle:use-powerup', data, function (r) {
       if (!r || !r.ok) toast(powerupError(r && r.error));
       if (lastState) render(lastState);
@@ -578,7 +596,10 @@
   }
 
   const help={
-    shield:['يحمي فارساً من ضربة أو قنبلة واحدة','Block one capture or bomb'],
+    shield:['صدّ سهم أو أسر حتى دورك التالي','Block one arrow or capture'],
+    bow:['أرجع خصماً ٣ خطوات ضمن مدى ٦','Push a rival back 3 within range 6'],
+    trap:['أوقف أول خصم يمر هنا حتى دورك التالي','Stop the first rival crossing before your turn'],
+    dash:['خطوتان إضافيتان لهذا الفارس إن اتسع المسار','Move this rider two extra steps if they fit'],
     freeze:['يجمّد فارس الخصم لدور واحد','Freeze one enemy for one turn'],
     lightning:['يكسر درع فارس الخصم','Break a rival shield'],
     bomb:['اختر بلاطة غير آمنة أمامك لوضع فخ','Trap an unprotected tile ahead'],
@@ -591,6 +612,13 @@
     if(pending)return;
     if(puTarget===kind){resetPowerupTarget();render(lastState);return;}
     const g=lastState.game;
+    if(g.war&&g.players[g.turnIndex]!==myColor){
+      planned=planned===kind?null:kind;
+      render(lastState);
+      return toast(planned?bi('جاهز لدورك','Queued')+' · '+bi(...help[kind]):bi('أُلغي','Cancelled'));
+    }
+    if(g.war&&g.turnPhase!=='roll')return toast(bi('استخدم القدرة قبل البطاقة','Use before card'));
+    if(g.war&&g.war.energy[myColor]<Battle.costs[kind])return toast(bi('الطاقة غير كافية','Not enough energy'));
     if(g.players[g.turnIndex]!==myColor||g.turnActionUsed)return toast(bi('انتظر دورك التالي','Wait for your turn'));
     const options=Battle.powerChoices(g,myColor,kind);
     if(g.lastPowerup?.[myColor]===kind)return toast(bi('هذه القدرة تستريح لدور واحد','This power rests for one turn'));
@@ -614,7 +642,7 @@
         if(first){puSwapFrom=index;setPowerupHint(bi('اختر الخصم','Pick a rival'));render(lastState);}
         else usePowerup(puTarget,choice);
       };
-      shown.set(key,{color,index,node:choice.node,action});
+      shown.set(key,{color,index,node:choice.node,action,archer:puTarget==='bow'?myColor+choice.piece:null});
     }
     if(board?.aim)board.aim([...shown.values()]);
     else for(const [key,target] of shown){
@@ -633,13 +661,29 @@
       }
       return;
     }
+    if(g.war){
+      if(planned&&g.players[g.turnIndex]===myColor){
+        if(Battle.powerChoices(g,myColor,planned).length){
+          puTarget=planned;setPowerupHint(bi(...help[planned]));
+        }
+        planned=null;
+      }
+      const power=document.createElement('span');
+      power.className='war-energy';
+      power.textContent='⚡ '+g.war.energy[myColor]+'/5';
+      bar.append(power);
+    }
     const inventory=g.inventory[myColor]||[];
-    for(let i=0;i<3;i++){
+    for(let i=0;i<(g.war?4:3);i++){
       const kind=inventory[i],b=document.createElement('button');
       b.type='button';bar.appendChild(b);
       if(!kind){b.disabled=true;b.textContent='◇';b.setAttribute('aria-label',bi('فارغة','Empty'));continue;}
       b.innerHTML=PU[kind].icon;b.title=puLabel(kind);b.setAttribute('aria-label',b.title);
-      b.setAttribute('aria-pressed',String(kind===puTarget));
+      if(g.war){
+        b.dataset.skill=kind;b.dataset.cost=Battle.costs[kind];
+        b.title+=' · '+b.dataset.cost+' ⚡ · '+bi(...help[kind]);b.setAttribute('aria-label',b.title);
+      }
+      b.setAttribute('aria-pressed',String(kind===puTarget||kind===planned));
       b.className=RARITY[kind]||'epic';
       if(g.players[g.turnIndex]===myColor&&!g.turnActionUsed&&Battle.powerChoices(g,myColor,kind).length)b.classList.add('ready');
       let timer,held=false;
