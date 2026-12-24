@@ -3124,6 +3124,10 @@
     $("#king-rank").addEventListener("click", function () { openLeague("weekly"); });
     $("#hall-join").onclick = function () { $("#btn-join").click(); };
     $("#hall-bot").onclick = function () { $("#btn-addbot").click(); };
+    window.CrownixMatchmaking?.install(socket,{
+      mode:'classic',button:$('#mode-online'),profile:()=>({name:currentName(),avatar:profile.avatar,color:profile.color,skin:mySkin(),clientId:clientPrefs.id}),
+      enter:afterEnterRoom,notice:msg=>toast(msg)
+    });
     var modeQuick = $('#mode-quick');
     if (modeQuick) modeQuick.addEventListener('click', function (e) { quickPlay(e.currentTarget); });
     $$('#league-tabs button').forEach(function (b) {

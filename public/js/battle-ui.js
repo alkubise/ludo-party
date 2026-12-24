@@ -697,7 +697,7 @@
     };
     panel.append(title,styles,grid,save,back);refresh();panel.showModal();
   }
-  const kitButtons=['btn-create-go','btn-join-go'].map(id=>{
+  const kitButtons=['ab-online','btn-join-go'].map(id=>{
     const b=document.createElement('button');b.className='kit-open';
     $(id).before(b);b.onclick=()=>editKit(b);return b;
   });
@@ -973,6 +973,10 @@
   $('btn-g-sound').onclick=()=>{sound=!sound;window.Sound?.setSfx(sound);toast(sound?'🔊':'🔇');};
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&puTarget){resetPowerupTarget();render(lastState);}});
 
+  window.CrownixMatchmaking?.install(socket,{
+    mode:'battle',button:$('ab-online'),profile:()=>profile($('ab-name').value,createColor),
+    enter,notice:msg=>toast(msg)
+  });
   // initial screen
   $('btn-lobby-chat').onclick=$('btn-g-chat').onclick;
   setInterval(()=>{
