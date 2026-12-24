@@ -86,7 +86,7 @@ export async function install(b) {
   const roll=control(466,1495,252,'dice');
   roll.className='keep-roll';
   const chat=control(111,1564,108,'btn-g-chat');
-  const reactions=control(831,1564,108,'btn-emoji');
+  const reactions=$('btn-emoji')?control(831,1564,108,'btn-emoji'):null;
   const seatsUI=Array.from({length:4},()=>{
     const btn=element(scene,'button');
     btn.type='button';btn.className='pc-hit';btn.hidden=true;
@@ -199,13 +199,15 @@ export async function install(b) {
       api.resize();
       settings.style.top=pct(world?71:243,H);
       chat.style.left=pct(world?406:111,W);
-      reactions.style.left=pct(world?535:831,W);
-      chat.style.top=reactions.style.top=pct(world?1290:1564,H);
+      if(reactions)reactions.style.left=pct(world?535:831,W);
+      if(reactions)reactions.style.top=pct(world?1290:1564,H);
+      chat.style.top=pct(world?1290:1564,H);
       b.dirty=true;
     }
     ctx.clearRect(0,0,W,H);
     if(world){
       for(const [x,y] of [[470,71],[406,1290],[535,1290]]){
+        if(!reactions&&x===535)continue;
         panel(x,y,94,94);
         ctx.fillStyle='#ffd37a';ctx.textAlign='center';ctx.font='bold 65px system-ui';
         if(y===1290){
@@ -218,6 +220,10 @@ export async function install(b) {
       }
     }else{
       ctx.drawImage(art,0,0,W,H);
+      if(!reactions){
+        // Cover the baked-in shortcut with adjacent border texture.
+        ctx.drawImage(art,758,1498,130,8,766,1499,130,130);
+      }
       lanes(ctx,art,b.k);
     }
     document.querySelectorAll('#pods .pod').forEach((slot,i)=>{
