@@ -610,6 +610,26 @@
     const legal = legalPieces(state, color);
     if (!legal || legal.length === 0) return null;
     if (difficulty === 'easy') return legal[Math.floor(Math.random() * legal.length)];
+    if(state.war){
+      // Resolve each legal move on a copy so walls, dash and shields use live rules.
+      let score=-Infinity, choice=legal[0];
+      for(const i of legal){
+        const trial=clone({...state,opLog:[]});
+        if(!movePiece(trial,color,i).ok)continue;
+        const e=trial.event, node=field(trial,color,i);
+        let value=e.to-e.from+e.to/16+e.captured.length*45+e.held.length*4;
+        if(e.to===L.FINISH)value+=150;
+        if(e.to===e.from)value-=30;
+        if(e.from===-1)value+=6;
+        if(difficulty==='hard'){
+          if(node===null||L.SAFE.has(node))value+=7;
+          else if(!trial.shields[color][i])value-=exposure(trial,color,node)*2;
+          for(const v of e.captured)value+=v.from/3;
+        }
+        if(value>score){score=value;choice=i}
+      }
+      return choice;
+    }
     // prefer piece closest to finish
     let best = legal[0], bestPos = -999;
     for (const i of legal) {
@@ -956,12 +976,44 @@
     return choices;
   }
 
+  // Visible opponents within six forward steps, excluding routes into home.
+  function exposure(g,c,node){
+    let risk=0;
+    for(const team of g.players)if(team!==c)g.pieces[team].forEach((pos,j)=>{
+      const src=field(g,team,j);
+      if(src===null)return;
+      const d=(node-src+L.TRACK_LEN)%L.TRACK_LEN;
+      if(d>0&&d<=6&&pos+d<=L.LAST_TRACK)risk+=7-d;
+    });
+    return risk;
+  }
+  function tacticalPower(g,c,difficulty){
+    let best=null, high=0;
+    for(const kind of g.inventory[c])for(const t of warChoices(g,c,kind)){
+      let score=0;
+      if(t.targetColor){
+        const v=t.targetColor,i=t.targetPiece;
+        const protectedPiece=g.shields[v][i];
+        score=(kind==='sword'?70:35)+g.pieces[v][i]/2;
+        if(protectedPiece)score=kind==='fire'?65:8;
+      }else if(kind==='shield'){
+        const node=field(g,c,t.piece);
+        if(!L.SAFE.has(node)&&exposure(g,c,node))score=12+g.pieces[c][t.piece]/3;
+      }else if(kind==='wall'||kind==='trap'){
+        score=exposure(g,c,t.node)*3;
+      }else if(kind==='dash'&&(difficulty!=='hard'||g.war.energy[c]>=4)){
+        score=5+g.pieces[c][t.piece]/12;
+      }
+      if(score>high){best=t;high=score}
+    }
+    return best;
+  }
   function botChoosePowerup(state,color,difficulty){
     if(state.war){
-      const order=difficulty==='easy'?['shield','trap','bow','dash']:['sword','fire','bow','dash','wall','shield','trap'];
+      if(difficulty!=='easy')return tacticalPower(state,color,difficulty);
+      const order=['shield','trap','bow','dash'];
       for(const k of order){
         const choices=warChoices(state,color,k);
-        if(k==='dash'&&difficulty==='hard'&&state.war.energy[color]<4)continue;
         if(choices.length)return choices[0];
       }
       return null;

@@ -103,3 +103,27 @@ for(const start of [15,16]){
  assert.equal(g.war.traps.length,0);
 }
 console.log('Loadouts, melee, fire, walls and horn passed');
+{
+ const g=setup(['fire','sword','dash']);g.war.energy.red=4;
+ g.pieces.blue=[15,18,-1,-1];g.shields.blue[0]=true;
+ const before=JSON.stringify(g);
+ assert.equal(B.botChoosePowerup(g,'red','hard').kind,'fire');
+ assert.equal(JSON.stringify(g),before);
+ delete g.shields.blue[0];
+ assert.equal(B.botChoosePowerup(g,'red','hard').kind,'sword');
+}
+{
+ const g=setup(['wall','shield','bow']);g.pieces.blue[0]=-1;
+ assert.equal(B.botChoosePowerup(g,'red','normal'),null);
+ g.pieces.blue[0]=16;g.inventory.red=['wall'];
+ assert.equal(B.botChoosePowerup(g,'red','normal').node,4);
+}
+{
+ const g=setup();g.pieces.red[1]=30;B.rollDice(g,'red',5);
+ const before=JSON.stringify(g);
+ assert.equal(B.botChooseMove(g,'red','hard'),0);
+ assert.equal(JSON.stringify(g),before);
+ g.war.traps.push({node:2,kind:'wall',owner:'blue'});
+ assert.equal(B.botChooseMove(g,'red','normal'),1);
+}
+console.log('Battle tactical targeting and movement passed');

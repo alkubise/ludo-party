@@ -1,4 +1,4 @@
-import {createWorld} from './living-worlds.js?v=8.17.10';
+import {createWorld} from './living-worlds.js?v=8.17.11';
 import * as T from '/vendor/three.module.js';
 
 const W = 941, H = 1672;
