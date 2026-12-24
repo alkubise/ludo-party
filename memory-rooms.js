@@ -7,8 +7,8 @@ function configure(r,d){
   if(!r.colors&&d?.mode==='echo'&&process.env.ROYAL_MEMORY!=='1')return;
   if(process.env.ROYAL_MEMORY==='1'||d?.memoryMs){
     r.memoryMs=2000;
-    if(r.settings)r.settings.timer=5;
-    else r.timer=5;
+    if(r.settings)r.settings.timer=10;
+    else r.timer=10;
   }
 }
 function begin(r,battle=false){
@@ -28,7 +28,7 @@ function legal(r,c,n){
 }
 function view(r,c){
   return {...r.memory.view(c),code:r.code,battle:!!r.game,local:!!r.local,
-    clockCap:r.game&&r.timer?r.timer:null,seconds:r.deadline?Math.max(0,(r.deadline-Date.now())/1000):null};
+    scene:!!r.scene,clockCap:r.game?r.timer:r.settings.timer,seconds:r.deadline?Math.max(0,(r.deadline-Date.now())/1000):null};
 }
 function notify(io,r){
   if(!r.memory||r.game?.winner||!r.game&&r.phase!=='playing')return;
