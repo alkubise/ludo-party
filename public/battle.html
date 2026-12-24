@@ -19,7 +19,9 @@
 <!-- One board module, one URL. The pawn-only WebGL layer (pawns3d.js) is not
      preloaded: the 3D table draws its own knights, so that layer loads only for
      the no-WebGL fallback. -->
-<link rel="modulepreload" href="/js/battle-castle.js?v=8.17.11">
+<link rel="modulepreload" href="/js/battle-castle.js?v=8.17.11&amp;arena=3">
+<link rel="modulepreload" href="/js/citadel.js?v=8.17.11&amp;arena=3">
+<link rel="preload" as="image" href="/assets/bg/citadel.webp">
 <link rel="modulepreload" href="/vendor/three.module.js">
 
 <link rel="stylesheet" href="/css/style.css?v=8.17.11">
@@ -481,5 +483,5 @@
 <script src="/js/wallet.js?v=8.17.11"></script>
 <script src="/js/progress.js?v=8.17.11"></script>
 <script src="/js/memory.js?v=8.17.11"></script>
-<script src="/js/battle-ui.js?v=8.17.11&amp;arena=2"></script>
+<script src="/js/battle-ui.js?v=8.17.11&amp;arena=3"></script>
 </body>
