@@ -12,10 +12,10 @@ export async function mount(dialog,signal,tr,shop,commit){
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
   const canvas=renderer.domElement,scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.01,100);
   const mixer=new T.AnimationMixer(model),pivot=new T.Group();
-  let riderKit;
+  let riderKit,arms;
   let frame,observer,angle=.77,zoom=1,active,dirty=true;
   signal.addEventListener('abort',()=>{
-    riderKit?.dispose();
+    arms?.dispose();riderKit?.dispose();
     cancelAnimationFrame(frame);observer?.disconnect();mixer.stopAllAction();mixer.uncacheRoot(model);
     scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.skeleton?.dispose()});
     renderer.dispose();renderer.forceContextLoss();canvas.remove();
@@ -54,7 +54,12 @@ export async function mount(dialog,signal,tr,shop,commit){
   const rider=shop.royalCatalog?.find(x=>x.id==='dragon-rider'&&x.assetReady);
   const riding=()=>shop.royalInventory?.equipped?.rider==='dragon-rider';
   const wornId=()=>shop.royalInventory?.equipped?.horse||shop.wallet?.livery||'standard';
-  const owns=id=>id==='dragon-horse'||id==='dragon-rider'?shop.royalInventory?.owned.some(x=>x.id===id):id==='standard'||shop.wallet?.owned.includes(id);
+  const royal=id=>shop.royalCatalog?.find(x=>x.id===id&&x.assetReady);
+  const wornPart=id=>royal(id)&&id!=='dragon-horse'&&shop.royalInventory?.equipped?.[royal(id).category]===id;
+  function previewArms(id){
+    arms?.show(id==='dragon-sword'||wornPart('dragon-sword'),id==='dragon-armor'||wornPart('dragon-armor'));
+  }
+  const owns=id=>royal(id)?shop.royalInventory?.owned.some(x=>x.id===id):id==='standard'||shop.wallet?.owned.includes(id);
   let choice=wornId(),confirming=false,pending=false;
   if(choice==='dragon-horse')choice='standard';
   let mountChoice=choice;
@@ -62,23 +67,23 @@ export async function mount(dialog,signal,tr,shop,commit){
   dialog.querySelector('#arm-pay').append(balance);
   const pay=button('#arm-pay','',async()=>{
     if(pending)return;
-    const id=choice,op=!shop.ready?'read':id==='dragon-rider'&&riding()?'unequip':owns(id)?'equip':'buy';
+    const id=choice,op=!shop.ready?'read':wornPart(id)?'unequip':owns(id)?'equip':'buy';
     if(op==='buy'&&!confirming){confirming=true;refresh();return}
     confirming=false;pending=true;refresh();
-    const royal=id==='dragon-horse'||id==='dragon-rider';
-    const ok=await commit(royal&&op!=='read'?'royal-'+op:op,op==='unequip'?'rider':id);
-    if(ok&&op==='unequip'){riderKit?.toggle(false);choice=mountChoice;dirty=true}
+    const product=royal(id);
+    const ok=await commit(product&&op!=='read'?'royal-'+op:op,op==='unequip'?product.category:id);
+    if(ok&&op==='unequip'){riderKit?.toggle(riding());previewArms();choice=mountChoice;dirty=true}
     if(signal.aborted)return;
     pending=false;refresh();
     if(!ok)note.textContent=tr('تعذّر التأكيد، حدّث المحفظة','Check your wallet and retry');
     else if(op==='buy')note.textContent=tr('تم الشراء · اضغط تجهيز لاستخدام الطقم','Purchased · Equip to use');
   });
   function refresh(){
-    const w=shop.wallet,price=choice==='dragon-rider'?rider.price:choice==='dragon-horse'?dragon.price:shop.prices[choice],owned=owns(choice);
-    const worn=choice===wornId(),remove=choice==='dragon-rider'&&riding();
+    const w=shop.wallet,price=royal(choice)?.price??shop.prices[choice],owned=owns(choice);
+    const worn=choice===wornId(),remove=wornPart(choice);
     balance.textContent='💎 '+(w?.gems??'—');
     pay.disabled=pending||!!(shop.ready&&(worn||!owned&&!(w.gems>=price)));
-    pay.textContent=pending?'…':!shop.ready?tr('تحديث','Refresh'):remove?tr('إزالة طقم الفارس','Remove rider outfit'):worn?tr('مجهّز','Equipped'):owned?tr('تجهيز','Equip'):
+    pay.textContent=pending?'…':!shop.ready?tr('تحديث','Refresh'):remove?tr('إزالة المقتنى','Unequip'):worn?tr('مجهّز','Equipped'):owned?tr('تجهيز','Equip'):
       (w.gems<price?tr('ينقصك ','Need ')+(price-w.gems):(confirming?tr('تأكيد الشراء ','Confirm '):tr('شراء ','Buy '))+price)+' 💎';
     note.textContent=confirming?tr('اختر طقماً آخر للإلغاء','Select another set to cancel'):tr('اسحب للتدوير · اللون للمعاينة فقط','Drag to rotate · Preview team colours');
     for(const [id,b] of styles){b.disabled=pending;b.setAttribute('aria-pressed',String(choice===id))}
@@ -86,7 +91,7 @@ export async function mount(dialog,signal,tr,shop,commit){
   let showArmor;
   for(const [id,[ar,en]] of Object.entries(liveries)){
     const b=button('#arm-gear',tr(ar,en),()=>{
-      choice=mountChoice=id;confirming=false;showArmor?.(false);riderKit?.toggle(riding());
+      choice=mountChoice=id;confirming=false;showArmor?.(false);previewArms();riderKit?.toggle(riding());
       for(const [mat,color] of original){mat.color.copy(color);tint(mat,id)}
       refresh();
     });
@@ -106,7 +111,7 @@ export async function mount(dialog,signal,tr,shop,commit){
           model.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
           return;
         }
-        choice=mountChoice=id;confirming=false;showArmor(true);riderKit?.toggle(riding());
+        choice=mountChoice=id;confirming=false;showArmor(true);previewArms();riderKit?.toggle(riding());
         for(const [mat,color] of original){
           mat.color.copy(color);
           if(mat.name==='Coat'||mat.name==='Mane')mat.color.setHex(mat.name==='Coat'?0x382737:0x191521);
@@ -132,7 +137,7 @@ export async function mount(dialog,signal,tr,shop,commit){
         if(signal.aborted)return;
         riderKit??=await dragonRider(model);
         if(signal.aborted){riderKit.dispose();return}
-        riderKit.toggle(true);choice=rider.id;
+        riderKit.toggle(true);previewArms();choice=rider.id;
         pending=false;dirty=true;refresh();
       }catch{
         pending=false;
@@ -144,7 +149,32 @@ export async function mount(dialog,signal,tr,shop,commit){
     if(riding())await selectRider();
     if(signal.aborted)return;
   }
-  dialog.querySelector('#arm-gear').style.flexWrap='wrap';
+  async function selectArms(id){
+    if(pending)return;
+    pending=true;confirming=false;refresh();
+    try{
+      const {dragonArms}=await import('./dragon-arms.js');
+      if(signal.aborted)return;
+      arms??=await dragonArms(model);
+      if(signal.aborted){arms.dispose();return}
+      if(id){choice=id;riderKit?.toggle(riding())}
+      previewArms(id);
+      pending=false;dirty=true;refresh();
+    }catch{
+      pending=false;
+      if(!signal.aborted){refresh();note.textContent=tr('تعذّر تحميل السلاح','Weapon unavailable')}
+    }
+  }
+  for(const [id,ar,en] of [['dragon-sword','سيف التنين','Dragon Sword'],['dragon-armor','الترس الملكي','Royal Shield']]){
+    if(!royal(id))continue;
+    const b=button('#arm-gear',tr(ar,en),()=>selectArms(id));
+    b.dataset.gear=id;styles.set(id,b);
+  }
+  if(wornPart('dragon-sword')||wornPart('dragon-armor'))await selectArms();
+  if(signal.aborted)return;
+  const gearBar=dialog.querySelector('#arm-gear');
+  gearBar.style.flexWrap='wrap';
+  gearBar.style.maxHeight='16dvh';gearBar.style.overflowY='auto';
   dialog.addEventListener('wallet',refresh,{signal});
   const colors=[];
   for(const [name,en,color] of [['أحمر','Red','#df2638'],['أزرق','Blue','#1465ea'],['أخضر','Green','#159855'],['أصفر','Yellow','#ffbc0b']]){

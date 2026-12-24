@@ -76,6 +76,19 @@ export async function attach(owner, pawn, poses) {
     }
   }
 
+  let arms;
+  const gear=owner.skins?.[pawn.c];
+  if(gear?.dragonSword||gear?.dragonShield){
+    try{
+      const {dragonArms}=await import('./dragon-arms.js');
+      arms=await dragonArms(model);
+      arms.show(gear.dragonSword,gear.dragonShield);
+    }catch{ /* A failed cosmetic load must not prevent play. */ }
+    if(owner.disposed||owner.tokens[pawn.c+pawn.i]!==pawn||pawn.royal){
+      arms?.dispose();riderKit?.dispose();
+      materials.forEach(m=>m.dispose());skeletons.forEach(s=>s.dispose());return;
+    }
+  }
   // Sample clips at the game's existing tween progress. No extra RAF or timer.
   function sample(name, fraction) {
     const action = actions.get(name);
@@ -137,6 +150,7 @@ export async function attach(owner, pawn, poses) {
     },
     tip: () => sword.localToWorld(new THREE.Vector3(0, 1.083, 0)),
     dispose() {
+      arms?.dispose();
       riderKit?.dispose();
       model.removeFromParent();
       mixer.stopAllAction();

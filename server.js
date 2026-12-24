@@ -452,10 +452,12 @@ function cardChanged(socket){
 function visibleSkin(p){
   const data=io.sockets.sockets.get(p.sid||p.socketId)?.data;
   const skin={...p.skin};
-  delete skin.dragonRider;
+  delete skin.dragonRider;delete skin.dragonSword;delete skin.dragonShield;
   if(!p.bot&&!p.isBot){
     if(data?.livery&&data.livery!=='standard')skin.livery=data.livery;
     if(data?.dragonRider)skin.dragonRider=true;
+    if(data?.dragonSword)skin.dragonSword=true;
+    if(data?.dragonShield)skin.dragonShield=true;
   }
   return skin;
 }

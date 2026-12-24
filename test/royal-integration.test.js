@@ -98,7 +98,7 @@ test('store charges once, restores the selected back and preserves original styl
   const run=(op,id)=>createShop(dir).run(key,op,id);
   await fs.writeFile(file,JSON.stringify({revision:0,gold:750,gems:200,owned:['palace','ice'],equipped:'ice'}));
   assert.equal((await run('royal-equip','dragon-card')).error,'LOCKED');
-  assert.equal((await run('royal-buy','dragon-sword')).error,'ITEM');
+  assert.equal((await run('royal-buy','dragon-board')).error,'ITEM');
   const shop=createShop(dir);
   const pair=await Promise.all([1,2].map(()=>shop.run(key,'royal-buy','dragon-card')));
   assert.deepEqual(pair.map(x=>x.error),[null,'OWNED']);
@@ -191,4 +191,36 @@ test('dragon rider and horse remain independent across purchase, reconnect and r
   assert.ok((await call('royal-equip')).ok);
   assert.ok((await call('equip','standard')).ok);
   assert.equal(socket.data.dragonRider,true);
+});
+
+test('verified sword and shield slots change independently of rider and mount',async t=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'arms-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  const token='8'.repeat(64),shop=createShop(dir),key=shop.account(token);
+  await fs.writeFile(path.join(dir,key+'.json'),JSON.stringify({revision:0,gems:700,owned:['palace']}));
+  let handle;
+  const socket={data:{},handshake:{auth:{wallet:token}},join(){},on(k,h){handle=h},to:()=>({emit(){}})};
+  socket.nsp={adapter:{rooms:new Map([['wallet:'+key,['s']]])},sockets:new Map([['s',socket]])};
+  shop.bind(socket,()=>false,()=>{});
+  const call=(op,id)=>new Promise(resolve=>handle({op,id},resolve));
+  for(const id of ['dragon-sword','dragon-armor','dragon-rider','dragon-horse']){
+    assert.equal((await call('royal-equip',id)).error,'LOCKED');
+    assert.ok((await call('royal-buy',id)).ok);
+    assert.ok((await call('royal-equip',id)).ok);
+  }
+  const r=await createShop(dir).run(key,'read');
+  assert.equal(r.wallet.gems,0);
+  assert.deepEqual(r.royalInventory.equipped,{weapon:'dragon-sword',armor:'dragon-armor',rider:'dragon-rider',horse:'dragon-horse'});
+  assert.deepEqual((await call('history')).rows.map(x=>x.delta),[-100,-220,-200,-180]);
+  assert.equal(socket.data.dragonSword,true);
+  assert.equal(socket.data.dragonShield,true);
+  await call('royal-unequip','weapon');
+  assert.equal(socket.data.dragonSword,false);
+  assert.equal(socket.data.dragonShield,true);
+  await call('royal-equip','dragon-sword');
+  await call('royal-unequip','armor');
+  assert.equal(socket.data.dragonSword,true);
+  assert.equal(socket.data.dragonShield,false);
+  assert.equal(socket.data.dragonRider,true);
+  assert.equal(socket.data.livery,'dragon-horse');
 });
