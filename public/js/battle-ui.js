@@ -154,13 +154,13 @@
         if(b.play)await b.play(st.game,st.scene);
         else {b.update(st.game.pieces,true);b.markCells(st.game);}
         if(st.local)pass(st);
-        if(st.scene&&myColor===st.game.players[st.game.turnIndex])
+        if(st.scene&&(st.local||myColor===st.game.players[st.game.turnIndex]||myColor===st.host&&st.players.find(p=>p.color===st.game.players[st.game.turnIndex])?.bot))
           socket.emit('battle:scene-done',{id:st.scene.id});
       }
     }).catch(err=>{console.error(err);if(board?.settle&&st.game)board.settle(st.game);})
     .finally(()=>{
       pending--;
-      if(!pending&&lastState&&me){$('pu-bar').inert=false;render(lastState);}
+      if(!pending&&lastState&&me){$('pu-bar').inert=!!lastState.scene;render(lastState);}
     });
   });
 
@@ -369,7 +369,7 @@
 
   function rollIfMine() {
     var st = lastState;
-    if (st?.memoryMs||pending||puTarget||!st || !st.game || !myColor) return;
+    if (st?.memoryMs||pending||lastState?.scene||puTarget||!st || !st.game || !myColor) return;
     var g = st.game;
     if (g.players[g.turnIndex] !== myColor) return;
     if (g.turnPhase !== 'roll') return;
@@ -383,7 +383,7 @@
     if (!st || !st.game) return;
     var g = st.game;
     if (g.winner) return;
-    if (pending||puTarget)return;
+    if (pending||lastState?.scene||puTarget)return;
     if (color !== myColor) return;
     if (g.players[g.turnIndex] !== myColor) return;
     if (g.turnPhase !== 'move') return;
@@ -524,7 +524,7 @@
   }
   function updateBoard(st){
     const g=st.game,b=board;
-    if(!b||pending)return;
+    if(!b||pending||st.scene)return;
     drawSeats(st);
     b.setTurn?.(g.players[g.turnIndex]);
     if(puTarget)return;
@@ -606,6 +606,7 @@
   }
 
   function usePowerup(kind, extra) {
+    if(pending||lastState?.scene)return;
     // Apply instantly: drop targeting UI right away, server state follows.
     resetPowerupTarget();
     if (lastState) render(lastState);
@@ -707,7 +708,7 @@
   }
   updateKit();
   function tapPowerup(kind){
-    if(pending)return;
+    if(pending||lastState?.scene)return;
     if(kind==='horn'&&puTarget===kind)return usePowerup(kind,{});
     if(puTarget===kind){resetPowerupTarget();render(lastState);return;}
     const g=lastState.game;
@@ -742,7 +743,7 @@
       const key=choice.node!=null?'n'+choice.node:color+index;
       if(shown.has(key))continue;
       const action=()=>{
-        if(pending||!puTarget)return;
+        if(pending||lastState?.scene||!puTarget)return;
         if(first){puSwapFrom=index;setPowerupHint(bi('اختر الخصم','Pick a rival'));render(lastState);}
         else usePowerup(puTarget,choice);
       };
@@ -846,7 +847,7 @@
       }
       $('lobby-code').textContent=me.code;
       $('bot-controls').hidden=myColor!==st.host||st.players.length>=4;
-      $('room-clock').value=st.timer;$('room-clock').disabled=myColor!==st.host;
+      $('room-clock').value=st.timer;$('room-clock').disabled=!!st.memoryMs||myColor!==st.host;
       playerAvatar=byColor[myColor]?.avatar??playerAvatar;$('seat-avatar').value=playerAvatar;
       renderLobbyColors(byColor);
 
@@ -904,7 +905,7 @@
     updateBoard(st);
 
     const isMyTurn = (g.players[g.turnIndex] === myColor);
-    const canRoll = !pending && !puTarget && isMyTurn && g.turnPhase === 'roll' && !g.winner;
+    const canRoll = !pending && !st.scene && !puTarget && isMyTurn && g.turnPhase === 'roll' && !g.winner;
     if (diceBtn) { diceBtn.disabled = !canRoll; diceBtn.classList.toggle('mine', canRoll); }
     if (classicRoll) { classicRoll.disabled = !canRoll; classicRoll.classList.toggle('pulse', canRoll); }
     if(g.winner&&statusEl){
@@ -975,6 +976,7 @@
   // initial screen
   $('btn-lobby-chat').onclick=$('btn-g-chat').onclick;
   setInterval(()=>{
+    if(lastState?.scene){$('status').textContent=bi('انتظر انتهاء الحركة القتالية…','Waiting for combat…');return;}
     if(!lastState?.deadline||!lastState.game||lastState.game.winner)return;
     const el=$('status'),left=Math.min(lastState.timer,Math.max(0,Math.ceil((lastState.deadline-Date.now())/1000)));
     const text=el.textContent.split(' ⏱')[0]+' ⏱ '+left;
