@@ -64,6 +64,23 @@ async function play(battle){
  const pass=await send(next,await sync(next),'card',{slot,target:6,value:6});
  assert.deepEqual(pass,{ok:true,outcome:'pass',value:1});
  const after=await sync(next);assert.deepEqual(after.spent,{[slot]:1});assert(!after.turn);assert.equal(after.stats.blocked,1);
+ if(battle){
+   for(let i=0;i<2;i++){
+     const actor=clients[(await Promise.all(clients.map(sync))).findIndex(s=>s.turn)];
+     const slot=shown[clients.indexOf(actor)].deck.indexOf(2);
+     assert.equal((await send(actor,await sync(actor),'card',{slot})).outcome,'pass');
+   }
+   const stamp=await sync(restored);
+   assert(stamp.turn);
+   const skill={kind:'shield',piece:0,opId:'guard-1'};
+   const use=data=>call(restored,'battle:use-powerup',data);
+   assert.equal((await use({...current,...skill})).error,'STALE');
+   assert.equal((await use({...stamp,...skill})).ok,true);
+   assert.equal((await use({...stamp,...skill})).ok,true);
+   assert.equal((await use({...stamp,...skill,opId:'guard-2'})).error,'ACTION_USED');
+   assert.equal(restored.room.game.war.energy[stamp.playerId],1);
+   assert(restored.room.game.shields[stamp.playerId][0]);
+ }
  clients.forEach(s=>s.disconnect());
  console.log('Memory 4 seats, private reveal, rejoin, move, six, stale inputs and forced pass:',battle?'Battle':'Classic');
 }
