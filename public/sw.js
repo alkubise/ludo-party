@@ -6,7 +6,7 @@
 'use strict';
 
 var VERSION = '8.17.11';
-var V = 'ludo-shell-throne-' + VERSION;
+var V = 'ludo-shell-throne-clock2-' + VERSION;
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
 // The boot screen stylesheet is versioned on its own so a loading-screen
 // redesign reaches returning visitors without a full release bump.
@@ -24,8 +24,8 @@ var SHELL = [
   '/js/citadel.js' + A,'/js/living-worlds.js' + A,'/assets/bg/citadel.webp',
   '/assets/gate/castle.webp','/assets/gate/title.webp','/assets/gate/play.webp','/assets/gate/rank.webp','/assets/gate/me.webp','/assets/gate/friends.webp','/assets/gate/store.webp',
   '/css/portal.css'+A,'/js/portal.js'+A,'/js/king.js'+A,
-  '/js/memory.js?v=8.17.11','/css/memory.css?v=8.17.11',
-  '/js/player-card.js' + A, '/js/wallet.js' + A, '/js/progress.js' + A, '/js/app.js' + A, '/js/menu.js' + A,
+  '/js/memory.js?v=8.17.11&clock=2','/css/memory.css?v=8.17.11',
+  '/js/player-card.js' + A, '/js/wallet.js' + A, '/js/progress.js' + A, '/js/app.js' + A + '&clock=2', '/js/menu.js' + A,
   '/vendor/three.module.js', '/vendor/three.core.js',
   '/socket.io/socket.io.js',
   // CC0 sound files (~300KB total). Music is not precached: it loads only
