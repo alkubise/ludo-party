@@ -424,7 +424,7 @@
     if (boardLoading) return boardLoading;
     boardLoading = ensureDep('/js/palette.js?v=8.17.11', function(){ return !!window.LudoPalette; })
       .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.11', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.17.11'); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.17.11&hp=1'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -463,6 +463,10 @@
       for(const c of g.players)for(const i of Object.keys(g.shields[c])){
         const p=g.pieces[c][i];if(p>=0&&p<=Ludo.LAST_TRACK)marker(Ludo.trackIndex(c,p),'🛡');
       }
+      for(const c of g.players)g.war?.hp?.[c]?.forEach((hp,i)=>{
+        const pos=g.pieces[c][i];
+        if(hp===50&&pos>=0&&pos<=Ludo.LAST_TRACK)marker(Ludo.trackIndex(c,pos),'💛');
+      });
       for(const bomb of g.bombs)marker(bomb.node,'💣');
     };
     b.aim=options=>{
@@ -549,7 +553,8 @@
   const glyph=path=>'<svg width="27" height="27" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>';
   const PU = {
     sword:{ar:'السيف',en:'Sword',icon:glyph('M7 21L21 4L29 3L28 11L11 25ZM4 17L15 28M9 23L3 29M14 18L24 8')},
-    fire:{ar:'السهم الناري',en:'Fire arrow',icon:glyph('M5 28L24 9M18 9L25 8L24 15M9 20Q3 11 16 3L15 9L27 3Q34 23 15 24')},
+    spear:{ar:'الرمح',en:'Spear',icon:glyph('M4 28L22 10M17 10L29 3L22 15ZM13 15L17 19')},
+    heal:{ar:'العلاج',en:'Heal',icon:glyph('M12 4H20V12H28V20H20V28H12V20H4V12H12Z')},
     wall:{ar:'الحاجز',en:'Barricade',icon:glyph('M6 29V6L9 3L12 6V29M20 29V6L23 3L26 6V29M3 11H29V15H3ZM3 20H29V24H3Z')},
     horn:{ar:'بوق الحرب',en:'War horn',icon:glyph('M4 7Q5 26 22 9L29 20Q7 34 4 7ZM19 11L25 22M22 8L30 20')},
     bow:{ar:'القوس',en:'Bow',icon:glyph('M4 6Q28 4 26 28L4 6M4 28L28 4M21 5L28 4L27 11M4 24L4 28L8 28')},
@@ -613,12 +618,13 @@
 
   const help={
     sword:['أسر خصم ملاصق أمامك أو خلفك','Capture an adjacent rival'],
-    fire:['اكسر الدرع وأرجع الخصم خطوتين ضمن مدى ٦','Break shield and push back 2 within 6'],
+    spear:['رمح قاتل ضمن ٦ خانات، يصدّه الدرع','100 damage within 6 • blocked by shield'],
+    heal:['استعد ٥٠ صحة لفارس مصاب','Restore 50 HP to a wounded rider'],
     wall:['أوقف الخصوم قبل الحاجز حتى دورك المقبل','Stop rivals before this tile until your turn'],
     horn:['اترك دورك واستعد طاقتين','Pass your turn to regain 2 energy'],
-    shield:['صدّ سهم أو أسر حتى دورك التالي','Block one arrow or capture'],
-    bow:['أرجع خصماً ٣ خطوات ضمن مدى ٦','Push a rival back 3 within range 6'],
-    trap:['أوقف أول خصم يمر هنا حتى دورك التالي','Stop the first rival crossing before your turn'],
+    shield:['صدّ سهماً أو رمحاً أو ضربة أو أسراً','Block one projectile, strike or capture'],
+    bow:['٥٠ ضرراً ضمن ٦ خانات دون إرجاع','50 damage within 6 • no pushback'],
+    trap:['أوقف أول خصم وألحق ٥٠ ضرراً عبر الدرع','Stop and deal 50 damage through shields'],
     dash:['خطوتان إضافيتان لهذا الفارس إن اتسع المسار','Move this rider two extra steps if they fit'],
     freeze:['يجمّد فارس الخصم لدور واحد','Freeze one enemy for one turn'],
     lightning:['يكسر درع فارس الخصم','Break a rival shield'],
@@ -645,7 +651,7 @@
     const presets=[
       [bi('هجومي','Offensive'),['bow','sword','dash']],
       [bi('دفاعي','Defensive'),['shield','trap','wall']],
-      [bi('استراتيجي','Strategic'),['fire','trap','horn']],
+      [bi('استراتيجي','Strategic'),['spear','trap','horn']],
       [bi('متوازن','Balanced'),['bow','shield','trap']]
     ];
     const styles=document.createElement('select');
@@ -741,7 +747,7 @@
         else usePowerup(puTarget,choice);
       };
       shown.set(key,{color,index,node:choice.node,action,
-        guarded:!!choice.targetColor&&!!g.shields?.[color]?.[index],skill:puTarget,archer:['bow','fire','sword'].includes(puTarget)?myColor+choice.piece:null});
+        guarded:!!choice.targetColor&&!!g.shields?.[color]?.[index],skill:puTarget,archer:['bow','spear','sword'].includes(puTarget)?myColor+choice.piece:null});
     }
     if(g.war&&shown.size){
       const count=bi('الأهداف المتاحة','Legal targets')+' '+shown.size;
@@ -945,7 +951,6 @@
     if(!chat.open)toast(row.textContent);
   });
   $('btn-g-chat').onclick=()=>{chat.showModal();input.focus();};
-  $('btn-emoji').onclick=()=>{chat.showModal();chat.querySelector('.faces button').focus();};
   const guide=document.createElement('dialog');guide.id='arena-guide';
   document.body.appendChild(guide);
   $('btn-g-settings').onclick=()=>{
