@@ -60,7 +60,7 @@
     function updateClock(){
       if(!state||host.hidden)return;
       const ms=(visible?until:end)-performance.now();
-      clock.textContent=visible?Math.max(0,ms/1000).toFixed(1)+'s':end?Math.max(0,Math.ceil(ms/1000))+'s':'';
+      clock.textContent=visible?Math.max(0,ms/1000).toFixed(1)+'s':end?Math.max(0,Math.min(state.clockCap||Infinity,Math.ceil(ms/1000)))+'s':'';
       bar.hidden=!visible;
       if(visible)bar.value=Math.max(0,ms/state.duration);
     }

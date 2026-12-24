@@ -78,7 +78,7 @@ body:not([data-screen=game]) #screen-game .rm-pad,.rm-pad[hidden],.rm-pad [hidde
 #keep-frame:has(#keep-scene:not([data-realm=""])){background:radial-gradient(ellipse,#492032,#0b0714 72%)}
 .rm-tile:not(.front){background:url(/assets/realms/seals.webp) var(--back-x) 50% / 689.6% 104% no-repeat;border-radius:10%;aspect-ratio:.7}
 .rm-tile:not(.front)>*,.rm-tile:not(.front):before,.rm-tile:not(.front):after{display:none!important}
-#screen-style .realm-art{display:block;position:relative;aspect-ratio:336/418;background-image:url(/assets/realms/boards.webp?v=8.17.9);background-size:600% 100%;background-repeat:no-repeat;clip-path:polygon(8% 0,92% 0,100% 13%,100% 90%,94% 100%,6% 100%,0 90%,0 13%)}
+#screen-style .realm-art{display:block;position:relative;aspect-ratio:336/418;background-image:url(/assets/realms/boards.webp?v=8.17.10);background-size:600% 100%;background-repeat:no-repeat;clip-path:polygon(8% 0,92% 0,100% 13%,100% 90%,94% 100%,6% 100%,0 90%,0 13%)}
 #style-preview .realm-art{height:91%;max-width:98%;z-index:2}
 #screen-style.active[data-collection=theme] .opt-grid .opt .realm-art{height:57%;max-width:96%;flex:none}
 #screen-style.active:is([data-collection=theme],[data-collection=dice]) .opt-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;direction:ltr}
@@ -221,3 +221,11 @@ body.arena .hall button.kit-open{font-size:14px!important;color:#ffde91!importan
 .arena #pu-bar [data-skill=fire]{--enamel:#e15213}
 .arena #pu-bar [data-skill=wall]{--enamel:#916330}
 .arena #pu-bar [data-skill=horn]{--enamel:#6743ac}
+.arena #pu-bar .war-energy i{display:flex;gap:2px;margin:2px 3px 0}
+.arena #pu-bar .war-energy b{flex:1;height:3px;border-radius:2px;background:#57402e}
+.arena #pu-bar .war-energy b.lit{background:linear-gradient(#fff8bb,#ffa21b);box-shadow:0 0 5px #ffa01d}
+.arena #pu-bar [data-skill]:enabled svg{filter:drop-shadow(0 1px 1px #301401) drop-shadow(0 0 3px #ffc96966)}
+@media(prefers-reduced-motion:no-preference){
+.arena #pu-bar .war-energy.charged{animation:warCharge .4s ease-out}
+@keyframes warCharge{from{box-shadow:0 0 14px #ffb737,inset 0 0 8px #ffc352}}
+}

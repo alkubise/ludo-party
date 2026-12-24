@@ -82,6 +82,20 @@ async function play(battle){
    assert.equal((await use({...stamp,...skill,opId:'guard-2'})).error,'ACTION_USED');
    assert.equal(restored.room.game.war.energy[stamp.playerId],1);
    assert(restored.room.game.shields[stamp.playerId][0]);
+   const scene=restored.room.scene,deadline=restored.room.deadline;
+   assert(scene&&scene.until>Date.now());
+   clients[1].emit('battle:scene-done',scene);
+   restored.emit('battle:scene-done',{id:'stale'});
+   await sleep(150);
+   assert((await sync(restored)).seconds>5);
+   const clock=once(restored,'battle:clock');
+   restored.emit('battle:scene-done',scene);
+   const [msg]=await clock;
+   assert(msg.deadline<deadline);
+   assert(msg.deadline>Date.now()+4300);
+   restored.emit('battle:scene-done',scene);
+   const seconds=(await sync(restored)).seconds;
+   assert(seconds>4.3&&seconds<=5);
  }
  clients.forEach(s=>s.disconnect());
  console.log('Memory 4 seats, private reveal, rejoin, move, six, stale inputs and forced pass:',battle?'Battle':'Classic');

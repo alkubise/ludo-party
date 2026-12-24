@@ -118,7 +118,13 @@
   socket.on('disconnect', () => { log('disconnected'); });
   // Show authoritative actions in order. Never let a later bot roll interrupt a duel.
   let stream=Promise.resolve(), pending=0;
+  socket.on('battle:clock',msg=>{
+    if(lastState?.code!==msg.code||lastState.scene?.id!==msg.id)return;
+    lastState.deadline=msg.deadline;lastState.scene=null;
+    if(!pending)drawSeats(lastState);
+  });
   socket.on('battle:state',st=>{
+    if(Number.isFinite(st.scene?.remaining))st.scene.until=Date.now()+st.scene.remaining;
     pending++;
     stream=stream.then(async()=>{
       if(!me||st.code!==me.code)return;
@@ -144,9 +150,11 @@
         $('dice').disabled=true;
         $('btn-roll').disabled=true;
         $('pu-bar').inert=true;
-        if(b.play)await b.play(st.game);
+        if(b.play)await b.play(st.game,st.scene);
         else {b.update(st.game.pieces,true);b.markCells(st.game);}
         if(st.local)pass(st);
+        if(st.scene&&myColor===st.game.players[st.game.turnIndex])
+          socket.emit('battle:scene-done',{id:st.scene.id});
       }
     }).catch(err=>{console.error(err);if(board?.settle&&st.game)board.settle(st.game);})
     .finally(()=>{
@@ -413,9 +421,9 @@
   function loadGLBoardCls() {
     if (GLBoardCls) return Promise.resolve(GLBoardCls);
     if (boardLoading) return boardLoading;
-    boardLoading = ensureDep('/js/palette.js?v=8.17.9', function(){ return !!window.LudoPalette; })
-      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.9', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.17.9'); })
+    boardLoading = ensureDep('/js/palette.js?v=8.17.10', function(){ return !!window.LudoPalette; })
+      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.10', function(){ return !!window.BoardAdapter; }); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.17.10'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -485,7 +493,7 @@
       }
       host.replaceChildren();
       host.classList.remove('gl-board');
-      if (!window.Board) return loadScript('/js/board.js?v=8.17.9').then(ok=>ok?createSvgBoard(host,skins):null);
+      if (!window.Board) return loadScript('/js/board.js?v=8.17.10').then(ok=>ok?createSvgBoard(host,skins):null);
       return createSvgBoard(host, skins);
     });
   }
@@ -745,6 +753,13 @@
       const power=document.createElement('span');
       power.className='war-energy';
       power.textContent='⚡ '+g.war.energy[myColor]+'/5';
+      const level=String(g.war.energy[myColor]);
+      if(bar.dataset.energy!==level)power.classList.add('charged');
+      bar.dataset.energy=level;
+      const meter=document.createElement('i');
+      meter.setAttribute('aria-hidden','true');
+      for(let j=0;j<5;j++)meter.appendChild(document.createElement('b')).classList.toggle('lit',j<Number(level));
+      power.append(meter);
       bar.append(power);
     }
     const inventory=g.inventory[myColor]||[];
@@ -932,7 +947,7 @@
   $('btn-lobby-chat').onclick=$('btn-g-chat').onclick;
   setInterval(()=>{
     if(!lastState?.deadline||!lastState.game||lastState.game.winner)return;
-    const el=$('status'),left=Math.max(0,Math.ceil((lastState.deadline-Date.now())/1000));
+    const el=$('status'),left=Math.min(lastState.timer,Math.max(0,Math.ceil((lastState.deadline-Date.now())/1000)));
     const text=el.textContent.split(' ⏱')[0]+' ⏱ '+left;
     if(el.textContent!==text)el.textContent=text;
   },500);

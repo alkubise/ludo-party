@@ -1,5 +1,5 @@
 // Battle reuses Classic's renderer, animation clock, picking, yard and duel camera.
-import {Board3D as Classic} from './board3d.js?v=8.17.9';
+import {Board3D as Classic} from './board3d.js?v=8.17.10';
 import * as T from '/vendor/three.module.js';
 const V=T.Vector3;
 function cell(n) {
@@ -69,6 +69,7 @@ export class Board3D extends Classic {
     this.onStep=(mv,step)=>{
       if(this.travel?.boost&&!this._reduce){
         const p=this.tokens[mv.c+mv.i].g.position.clone();
+        this.flights.push(this.burst(p,'dust'));
         const dust=ring(this.effects,p,0xffcb57,.26);
         this.flights.push(this._tween(205,t=>{dust.scale.setScalar(1+t);dust.material.transparent=true;dust.material.opacity=1-t}));
       }
@@ -83,13 +84,15 @@ export class Board3D extends Classic {
       if(opt.node==null&&!t)continue;
       const pt=opt.node==null?t.g.position.clone():cell(opt.node);
       pt.y=.17;
-      ring(this.targets,pt,0xffde65,opt.node==null?.62:.41);
+      const tint=opt.archer?0xff7944:0xffde65;
+      ring(this.targets,pt,tint,opt.node==null?.62:.41);
+      ring(this.targets,pt,0xfff4ab,opt.node==null?.72:.49);
       if(opt.node==null)pt.y=.82;
       if(opt.archer&&this.tokens[opt.archer]){
         const a=this.tokens[opt.archer].g.position.clone();a.y=1.15;
         for(let j=1;j<10;j++){
           const p=a.clone().lerp(pt,j/10);p.y+=.5*Math.sin(Math.PI*j/10);
-          mesh(this.targets,new T.SphereGeometry(.055,6,5),0xffce53,p);
+          mesh(this.targets,new T.SphereGeometry(.072,8,6),tint,p);
         }
       }
       this.hitTargets.push({point:pt,action:opt.action});
@@ -170,6 +173,68 @@ export class Board3D extends Classic {
       orb.rotation.y=p*9;orb.scale.setScalar(1-p*p);
     }).then(()=>{orb.removeFromParent();orb.geometry.dispose();orb.material.dispose();}));
   }
+  // All shots use board-local coordinates so rotated seats share the same framing.
+  shot(a,b,focus,progress){
+    const from=a.g.position,to=b.g.position;
+    const axis=to.clone().sub(from).setY(0);
+    const span=Math.max(.01,axis.length());
+    axis.normalize();
+    const side=new V(axis.z,0,-axis.x);
+    const center=from.clone().lerp(to,.5);center.y=1;
+    const follow=focus.clone();follow.y=Math.max(.85,follow.y);
+    const u=Math.sin(Math.PI*progress);
+    center.lerp(follow,.78*u);
+    const distance=Math.max(3.2,(span*(1-.74*u)+2.25)/(.65*Math.min(1.5,this.cine.aspect)));
+    const eye=center.clone().addScaledVector(side,distance).addScaledVector(axis,(progress-.5)*1.3);
+    eye.y+=distance*(.34+.3*(1-u));
+    this._cineSet(this.root.localToWorld(eye),this.root.localToWorld(center));
+  }
+  async combatShot(e,a,b,action){
+    if(this._reduce||this.disposed||!a||!b)return;
+    this.duelPair=[a,b];this.items.visible=false;
+    const old=this.activeCamera,scale=a.g.scale.clone(),other=b.g.scale.clone();
+    const yaw=b.g.rotation.y;
+    try{
+      a.g.scale.setScalar(1);b.g.scale.setScalar(1);
+      const d=a.g.position.clone().sub(b.g.position);
+      b.g.rotation.y=Math.atan2(d.x,d.z);
+      this.shot(a,b,a.g.position,0);
+      await action();
+      if(this.disposed)return;
+      const center=a.g.position.clone().lerp(b.g.position,.5);
+      const eye=center.clone();eye.y+=10;eye.z+=4;
+      await this._cineTo(this.root.localToWorld(eye),this.root.localToWorld(center),220);
+    }finally{
+      b.g.rotation.y=yaw;b.royal?.finish();
+      a.g.scale.copy(scale);b.g.scale.copy(other);
+      this.activeCamera=old;this.duelPair=null;this.items.visible=true;
+      this._shk.amp=0;this.dirty=true;
+    }
+  }
+  burst(point,kind){
+    if(this._reduce||this.disposed)return Promise.resolve();
+    const debris=kind==='wood',dust=kind==='dust',smoke=kind==='smoke';
+    const count=this.low?6:dust||smoke?9:19;
+    const pieces=Array.from({length:count},(_,i)=>{
+      const geo=debris?new T.BoxGeometry(.08,.39,.065):dust||smoke?new T.IcosahedronGeometry(.11):new T.OctahedronGeometry(.045);
+      const color=debris?i%2?0xc87937:0x6d3215:dust?0xe2bd91:smoke?0x5d4b48:i%3?0xffb138:0xfff9ca;
+      const m=mesh(this.effects,geo,color,point,.91);
+      if(!debris&&!dust&&!smoke)m.material.blending=T.AdditiveBlending;
+      return m;
+    });
+    return this._tween(dust?340:smoke?470:390,p=>{
+      pieces.forEach((m,i)=>{
+        const a=i*2.4,r=p*(.5+i%5*.25);
+        m.position.copy(point);
+        m.position.x+=r*Math.cos(a);m.position.z+=r*Math.sin(a);
+        m.position.y+=smoke?p*1.6:dust?p*.46:p*(2.4+i%5*.42)-3.2*p*p;
+        m.rotation.set(p*(i+3),a,p*6);
+        if(smoke||dust)m.scale.setScalar(.5+p*2);
+        else if(!debris)m.scale.y=3;
+        m.material.opacity=(1-p)*(smoke?.44:dust?.57:1);
+      });this.dirty=true;
+    },p=>p);
+  }
   async slash(e,own,enemy){
     if(this._reduce||this.disposed)return;
     const a=own.g.position.clone(),b=enemy.g.position.clone();
@@ -178,13 +243,21 @@ export class Board3D extends Classic {
     const trail=mesh(this.effects,new T.TorusGeometry(.7,.033,5,20,1.9),0xffe29a,a.clone(),.92);
     trail.position.y=1.03;
     try{
-      await this._tween(480,t=>{
+      let impact=false;
+      await this._tween(850,(_,time)=>{
+        const t=time<.4?time*1.25:time<.65?.5+(time-.4)*.36:.59+(time-.65)*.41/.35;
+        const contact=a.clone().lerp(b,.65);contact.y=1.18;
+        this.shot(own,enemy,contact,time);
+        if(!impact&&t>=.5){
+          impact=true;this._shake(.078,180);
+          this.flights.push(this.burst(contact,'sparks'));
+        }
         own.g.rotation.y=yaw+delta*Math.min(1,t*5);
         own.g.position.lerpVectors(a,b,.26*Math.sin(Math.PI*t));
         own.royal?.strike(t,1);
         const q=Math.max(0,(t-.36)/.64);
         if(e.blocked)enemy.royal?.block(Math.sin(Math.PI*t),true);
-        else if(q)enemy.royal?.recoil(q,true);
+        else if(q)enemy.royal?.fall(q);
         trail.rotation.set(-1.2,0,target+3*t);
         trail.material.opacity=Math.sin(Math.PI*t)**2;
       });
@@ -216,7 +289,8 @@ export class Board3D extends Classic {
     const flames=e.kind==='fire'?Array.from({length:11},(_,i)=>
       mesh(arrow,new T.OctahedronGeometry(.13),i%2?0xff5a11:0xffd430,new V(0,.55-i*.08,0),.9)):[];
     const up=new V(0,1,0);
-    await this._tween(450,p=>{
+    await this._tween(990,(_,time)=>{
+      const p=time<.45?time*.8:time<.77?.36+(time-.45)*1.65:.888+(time-.77)*.112/.23;
       const t=Math.max(0,(p-.36)/.64),pull=t?0:p;
       const draw=Math.min(1,p/.36);
       owner.g.rotation.y=angle+Math.atan2(Math.sin(offset),Math.cos(offset))*draw;
@@ -226,7 +300,9 @@ export class Board3D extends Classic {
         const arm=owner.g.getObjectByName('SwordArm'),elbow=owner.g.getObjectByName('Elbow');
         if(arm&&elbow){arm.rotation.x-=.7*draw;elbow.rotation.x-=pull*1.6}
       }
-      bow.visible=t<.6;
+      bow.visible=t<.82;
+      const guard=owner.g.getObjectByName('GuardArm');
+      if(guard)guard.rotation.x-=.55*draw;
       cord.forEach((line,i)=>{
         const v=new V(0,i?.6:-.6,pull);
         line.position.set(0,v.y/2,-pull/2);
@@ -240,9 +316,13 @@ export class Board3D extends Classic {
       arrow.position.y+=2*t*(1-t);
       const tangent=hit.clone().sub(origin);tangent.y+=2-4*t;
       arrow.quaternion.setFromUnitVectors(up,tangent.normalize());
+      this.shot(owner,enemy,arrow.position,time*.82);
       if(e.blocked)enemy.royal?.block(t,false);
     });
     bow.visible=arrow.visible=false;
+    this._shake(e.kind==='fire'?.09:.045,170);
+    this.flights.push(this.burst(hit,'sparks'));
+    if(e.kind==='fire')this.flights.push(this.burst(hit,'smoke'));
     } finally {
       if(sword)sword.visible=visible;
       owner.g.rotation.y=angle;
@@ -256,6 +336,8 @@ export class Board3D extends Classic {
       const i=Math.min(count-1,Math.floor(t*count));
       enemy.g.position.lerpVectors(path[i],path[i+1],t*count-i);
       enemy.g.position.y=dest.y+.16*Math.sin(t*Math.PI*3);
+      enemy.royal?.recoil(t,false);
+      this.shot(owner,enemy,enemy.g.position,.82+.18*t);
     });
   }
   async effect(kind,start,end=start,actor=null){
@@ -299,12 +381,18 @@ export class Board3D extends Classic {
     for(const t of Object.values(this.tokens))t.pos=g.pieces[t.c][t.i];
     this.layout();this.marks(g);
   }
-  async play(g){
+  _advance(t){
+    if(this.sceneEnd&&performance.now()>=this.sceneEnd)
+      for(const a of this.anims)a.acc=a.dur;
+    super._advance(t);
+  }
+  async play(g,scene){
+    const expired=scene&&scene.until<Date.now()-100;
     if(this.disposed||this.version===g.version)return;
     const e=g.event, prev=this.game;
     this.game=g;this.version=g.version;
     this.aim([]);
-    if(!prev||!e||prev.version+1!==g.version||this._building){
+    if(expired||!prev||!e||prev.version+1!==g.version||this._building){
       this.tokenGroup.visible=false;
       this.update(g.pieces,true);
       while(this._building&&!this.disposed)await new Promise(requestAnimationFrame);
@@ -312,6 +400,7 @@ export class Board3D extends Classic {
       this.tokenGroup.visible=true;
       this.setDice(g.memory?null:g.dice);this.marks(g);return;
     }
+    this.sceneEnd=scene?performance.now()+Math.max(0,scene.until-Date.now()-60):0;
     this.busy++;
     try {
       if(e.type==='roll'&&!g.memory){
@@ -324,6 +413,12 @@ export class Board3D extends Classic {
         if(mv.from!==mv.to)await this._walk(mv,BoardAdapter.path(mv.c,mv.from,mv.to),this.epoch);
         if(this.disposed)return;
         await Promise.all(this.flights.splice(0));
+        const broken=(prev.war?.traps||[]).filter(t=>t.kind==='wall'&&!g.war.traps.some(n=>n.node===t.node));
+        if(broken.length){
+          this.marks(g);
+          for(const t of broken)this.flights.push(this.burst(cell(t.node),'wood'));
+          await Promise.all(this.flights.splice(0));
+        }
         const blocked=e.held[0];
         if(e.trapped&&!this._reduce){
           const y=token.g.position.y;
@@ -351,8 +446,8 @@ export class Board3D extends Classic {
         if(e.kind==='magnet')this.collect(e.node,e.reward,e.color);
         if(e.kind==='steal')this.notice?.(e.reward,e.color);
         if(e.kind==='bomb')ring(this.effects,dest,0xff5544,.38);
-        if(e.kind==='sword')await this.slash(e,own,enemy);
-        else if(e.kind==='bow'||e.kind==='fire')await this.shoot(e,from,dest,enemy);
+        if(e.kind==='sword')await this.combatShot(e,own,enemy,()=>this.slash(e,own,enemy));
+        else if(e.kind==='bow'||e.kind==='fire')await this.combatShot(e,own,enemy,()=>this.shoot(e,from,dest,enemy));
         else if(e.kind==='steal'||e.kind==='magnet')await this.effect(e.kind,dest,from);
         else if(e.kind==='swap')await Promise.all([this.effect('swap',from,dest,own),this.effect('swap',dest,from,enemy)]);
         else await this.effect(e.kind,from,dest,own);
@@ -362,7 +457,7 @@ export class Board3D extends Classic {
         if(!g.frozen[c][i])await this.effect('freeze',this.tokens[c+i].g.position.clone());
       }
     } finally {
-      this.busy--;this.travel=null;this.items.visible=true;
+      this.sceneEnd=0;this.busy--;this.travel=null;this.items.visible=true;
       if(!this.disposed){clear(this.effects);this.settle(g);}
     }
   }

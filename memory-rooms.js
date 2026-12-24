@@ -28,7 +28,7 @@ function legal(r,c,n){
 }
 function view(r,c){
   return {...r.memory.view(c),code:r.code,battle:!!r.game,local:!!r.local,
-    seconds:r.deadline?Math.max(0,(r.deadline-Date.now())/1000):null};
+    clockCap:r.game&&r.timer?r.timer:null,seconds:r.deadline?Math.max(0,(r.deadline-Date.now())/1000):null};
 }
 function notify(io,r){
   if(!r.memory||r.game?.winner||!r.game&&r.phase!=='playing')return;

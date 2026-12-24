@@ -912,7 +912,7 @@ function battlePublicState(r) {
     const p = r.players[c];
     return p ? { color: c, name: p.name, avatar: p.avatar, card:p.card, skin: visibleSkin(p), bot: !!p.isBot, difficulty:p.difficulty, ready: p.ready, connected: p.connected } : null;
   });
-  return { memoryMs:r.memoryMs,code: r.code, mode: 'battle', local:!!r.local,timer:r.timer||0,deadline:r.deadline||0,players: players, started: r.started, host: r.host, game: r.game ? B.clone(r.game) : null, version: r.version };
+  return { scene:r.scene?{...r.scene,remaining:Math.max(0,r.scene.until-Date.now())}:null,memoryMs:r.memoryMs,code: r.code, mode: 'battle', local:!!r.local,timer:r.timer||0,deadline:r.deadline||0,players: players, started: r.started, host: r.host, game: r.game ? B.clone(r.game) : null, version: r.version };
 }
 function hasBots(r) { return !!(r && r.colors && r.colors.some(function (c) { return r.players[c] && r.players[c].isBot; })); }
 // If the host leaves, a connected human takes the room so a rematch stays possible.
@@ -1021,6 +1021,21 @@ function armMemoryClock(r){
     broadcastBattle(r);
   },Math.max(0,r.deadline-Date.now()));
 }
+// Only the active seat can shorten this bounded playback allowance.
+function reserveScene(r){
+  const g=r.game, id=g.matchId+':'+g.version;
+  if(id===r.sceneVersion)return;
+  r.sceneVersion=id;
+  const e=g.event, now=Date.now();
+  if(r.scene&&r.scene.until<=now)r.scene=null;
+  const duration=e?.type==='move'?(e.captured.length?6500:3000):
+    e?.type==='power'?(e.kind==='fire'||e.kind==='bow'?2300:1600):0;
+  if(!duration)return;
+  const old=Math.max(0,(r.scene?.until||0)-now);
+  const room=Math.min(7500,old+duration);
+  r.deadline+=room-old;
+  r.scene={id,until:now+room};
+}
 function broadcastBattle(r) {
   M.prepare(r);
   if(r.game&&!r.game.matchId)r.game.matchId=crypto.randomUUID();
@@ -1031,10 +1046,11 @@ function broadcastBattle(r) {
   if(r.timer&&r.game&&!r.game.winner){
     const phase=r.memory?r.memory.matchId+'-'+r.memory.turnId:r.game.round+'-'+B.currentColor(r.game);
     if(r.clockPhase!==phase){
-      r.clockPhase=phase;
+      r.clockPhase=phase;r.scene=null;
       r.deadline=Date.now()+r.timer*1000+(r.memory?M.view(r,B.currentColor(r.game)).remaining:0);
     }
-  }else r.deadline=0;
+    if(r.memory)reserveScene(r);
+  }else {r.deadline=0;r.scene=null}
   armMemoryClock(r);
   // Auto-play ends as soon as the turn passes to another colour.
   if (r.autoColor && r.game && B.currentColor(r.game) !== r.autoColor) r.autoColor = null;
@@ -1098,7 +1114,7 @@ io.on('connection', (socket) => {
     if(!result.ok)return cb({...result,state:snapshot()});
     if(!result.outcome){
       if(d.op==='reveal'&&color===turn){
-        if(r.game&&r.timer){r.deadline=Date.now()+r.memory.duration+r.timer*1000;armMemoryClock(r)}
+        if(r.game&&r.timer){r.scene=null;r.deadline=Date.now()+r.memory.duration+r.timer*1000;armMemoryClock(r)}
         if(!r.game){r.memory.clockTurn=null;clearTimer(r);schedule(r)}
       }
       return cb({...result,state:snapshot()});
@@ -1779,6 +1795,19 @@ io.on('connection', (socket) => {
     cb({ ok: true });
   });
 
+  socket.on('battle:scene-done',d=>{
+    const ctx=battleCtx(socket),r=ctx?.r;
+    if(!r?.memory||!r.game||!r.scene||d?.id!==r.scene.id)return;
+    const color=B.currentColor(r.game);
+    if(!r.local&&ctx.color!==color)return;
+    const unused=Math.max(0,r.scene.until-Date.now());
+    r.scene=null;
+    if(!unused)return;
+    r.deadline-=unused;
+    armMemoryClock(r);
+    io.to('battle:'+r.code).emit('battle:clock',{code:r.code,id:d.id,deadline:r.deadline});
+    M.notify(io,r);
+  });
   socket.on('battle:use-powerup', (d, cb) => {
     cb = ack(cb);
     const ctx = battleRequire(battleCtx(socket), cb);
