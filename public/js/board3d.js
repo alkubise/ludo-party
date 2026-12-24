@@ -1899,7 +1899,14 @@ export class Board3D {
       const c = this.staticGroup.children.pop();
       this._kill(c);
     }
-    const th = this.themeOf(this.theme);
+    const palette=window.RoyalPass?.palette('board');
+    const th = {...this.themeOf(this.theme)};
+    if(palette){
+      th.frame=th.felt=parseInt(palette[0].slice(1),16);
+      th.edge=parseInt(palette[1].slice(1),16);
+      th.tile=new THREE.Color(palette[0]).lerp(new THREE.Color(0xffffff),.25).getHex();
+      th.tileDark=th.frame;
+    }
     const surf = SURF[th.surf] || SURF.lacquer;
     const L = window.Ludo;
     const add = (mesh) => { this.staticGroup.add(mesh); return mesh; };

@@ -48,7 +48,7 @@ async function send(url,options){
    assert.equal((await second('read')).wallet.equipped,'ice');
    const claims=await Promise.all([first('daily'),second('daily')]);
    assert.equal(claims.filter(r=>r.ok).length,1);
-   assert.equal((await second('read')).wallet.gems,7);
+   assert.equal((await second('read')).wallet.gems,5);
    assert.equal((await connect('other')('read')).wallet.gems,25);
    const created=await first('profile',{previous:'',name:'ليث',pixels:Buffer.alloc(49152,128)});
    assert(created.ok);

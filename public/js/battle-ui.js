@@ -39,8 +39,9 @@
   function T(k) { return (window.I18N && window.I18N.t) ? window.I18N.t(k) : k; }
   function EN() { return !!(window.I18N && window.I18N.lang === 'en'); }
   function bi(ar, en) { return EN() ? en : ar; }
-  socket.on('shop:wallet',({award})=>{
-    if(award)toast(award.gold?'+'+award.gold+' 🪙 · +'+award.xp+' XP':bi('بلغت حد مكافآت اليوم','Daily reward limit reached'));
+  socket.on('shop:wallet',res=>{
+    window.RoyalPass?.sync(res);const {award}=res;
+    if(award)toast((award.gold||award.xp)?'+'+award.gold+' 🪙 · +'+award.xp+' XP':bi('بلغت حد مكافآت اليوم','Daily reward limit reached'));
   });
   function toast(msg) {
     const box = $('toasts');
@@ -194,6 +195,7 @@
     field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();PlayerCard.edit()}};
   }
   PlayerCard.bind(socket,{battle:true,avatars:AVATARS,apply:res=>{
+    window.RoyalPass?.sync(res);
     const identity=res.wallet.identity;
     if(!identity)return;
     playerName=identity.name;

@@ -6,7 +6,7 @@
 'use strict';
 
 var VERSION = '8.17.11';
-var V = 'ludo-shell-throne-clock2-online1-audio1-ambient2-steel1-' + VERSION;
+var V = 'ludo-shell-throne-pass1-clock2-online1-audio1-ambient2-steel1-' + VERSION;
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
 // The boot screen stylesheet is versioned on its own so a loading-screen
 // redesign reaches returning visitors without a full release bump.
@@ -25,7 +25,7 @@ var SHELL = [
   '/assets/gate/castle.webp','/assets/gate/title.webp','/assets/gate/play.webp','/assets/gate/rank.webp','/assets/gate/me.webp','/assets/gate/friends.webp','/assets/gate/store.webp',
   '/css/portal.css'+A,'/js/portal.js'+A,'/js/king.js'+A,
   '/js/matchmaking.js?v=8.17.11&online=1','/css/matchmaking.css?v=8.17.11&online=1','/js/memory.js?v=8.17.11&clock=2&audio=1','/css/memory.css?v=8.17.11',
-  '/js/player-card.js' + A, '/js/wallet.js' + A, '/js/progress.js' + A, '/js/app.js' + A + '&clock=2&online=1&audio=1&ambient=2', '/js/menu.js' + A,
+  '/js/player-card.js' + A, '/js/wallet.js' + A, '/js/progress.js' + A, '/js/royal-pass.js','/css/royal-pass.css','/js/app.js' + A + '&pass=1&clock=2&online=1&audio=1&ambient=2', '/js/menu.js' + A,
   '/vendor/three.module.js', '/vendor/three.core.js',
   '/socket.io/socket.io.js',
   // Compressed Foley banks and optional instrumental score.

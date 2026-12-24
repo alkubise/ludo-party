@@ -1,4 +1,5 @@
 'use strict';
+const pass=require('./royal-pass');
 const cards=require('./player-card');
 const missions=require('./missions');
 const fs=require('node:fs/promises');
@@ -7,15 +8,15 @@ const crypto=require('node:crypto');
 const gear=Object.freeze({standard:0,snow:15,obsidian:30,sun:45});
 const prices=Object.freeze({...gear,palace:0,ice:20,cloud:35,babylon:60});
 const initial=()=>({gems:25,owned:['palace'],equipped:'palace',day:0,earned:0,revision:0});
-const gifts=Object.freeze([2,3,4,5,6,7,10]);
-const matchLimit=30,dayMs=86400000;
+const gifts=Object.freeze(Array(7).fill(20));
+const matchLimit=150,dayMs=86400000;
 function calendar(w,now){
   const day=Math.floor(now/dayMs),claimed=w.chestDay>=day;
   return {claimed,index:claimed?w.chestIndex:((w.chestIndex??-1)+1)%gifts.length,
-    rewards:gifts,remaining:dayMs-now%dayMs,earned:w.day===day?w.earned:0,limit:matchLimit};
+    rewards:gifts,remaining:dayMs-now%dayMs,earned:w.goldDay===day?w.earned:0,limit:matchLimit};
 }
 const developerDigest='c5ca429a8ce410205a71c20dfd204d6a5f866ef799500963da541bc4b877a493';
-const ranks=[[150,100],[100,70],[60,40],[30,20]];
+const ranks=[[30,100],[20,70],[10,40],[5,20]];
 function change(w,op,id,now){
   if(op==='read')return null;
   const day=Math.floor(now/dayMs);
@@ -34,7 +35,13 @@ function change(w,op,id,now){
     const gift=calendar(w,now);
     if(gift.claimed)return 'CLAIMED';
     w.chestDay=day;w.chestIndex=gift.index;
-    w.gems+=gifts[gift.index];
+    w.gold=(w.gold||0)+gifts[gift.index];
+  }else if(op==='purchase'||op==='wear'){
+    const error=pass.action(w,day,op,id);
+    if(error)return error;
+  }else if(op==='verifiedOrder'){
+    const error=pass.fulfill(w,id);
+    if(error)return error;
   }else if(op==='mission'){
     const error=missions.claim(w,day,id);
     if(error)return error;
@@ -49,13 +56,14 @@ function change(w,op,id,now){
     const [gold,xp]=ranks[id.place-1];
     if(w.rewardDay!==day){w.rewardDay=day;w.rewardCount=0}
     const eligible=w.rewardCount<12;
-    w.lastAward={place:id.place,gold:eligible?gold:0,xp:eligible?xp:0};
+    if(day!==w.goldDay){w.goldDay=day;w.earned=0}
+    const amount=Math.min(gold,matchLimit-w.earned);
+    w.lastAward={place:id.place,gold:amount,xp:eligible?xp:0};
+    w.earned+=amount;
+    if(eligible)pass.advance(w,day,25,id.together?[10,6,3,1][id.place-1]:0);
     w.gold=(w.gold||0)+w.lastAward.gold;
     w.xp=(w.xp||0)+w.lastAward.xp;
     w.rewardCount++;
-    if(day!==w.day){w.day=day;w.earned=0}
-    const reward=Math.min(id.wins?5:2,matchLimit-w.earned);
-    w.earned+=reward;w.gems+=reward;
   }else{
     if(typeof id!=='string'||!Object.hasOwn(prices,id))return 'ITEM';
     if(id==='standard'&&op==='buy')return 'OWNED';
@@ -79,6 +87,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
   }
   function run(key,op,id){
     const remote=cloud&&typeof key==='string'&&key.startsWith('user:');
+    if(op==='verifiedOrder'&&!remote)return Promise.resolve({ok:false,error:'SESSION'});
     if(!remote&&(!key||!/^[a-f0-9]{64}$/.test(key)))return Promise.resolve({ok:false,error:'SESSION'});
     const file=path.join(dir,key+'.json');
     const action=(queue.get(key)||Promise.resolve()).then(async()=>{
@@ -99,7 +108,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       }
       function apply(w){
         const now=clock(),error=change(w,op,id,now);
-        return {ok:!error,error,wallet:w,award:op==='prize'?w.lastAward:undefined,prices,daily:calendar(w,now),goals:missions.list(w,Math.floor(now/dayMs)),cloud:!!remote};
+        return {ok:!error,error,wallet:w,award:op==='prize'?w.lastAward:undefined,prices,season:pass.view(w,Math.floor(now/dayMs)),daily:calendar(w,now),goals:missions.list(w,Math.floor(now/dayMs)),cloud:!!remote};
       }
       if(remote)return cloud.transact(key.slice(5),apply);
       async function loadFile(){
@@ -133,7 +142,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       const key=socket?.data.shopKey;
       if(!key||paid.has(key))continue;
       paid.add(key);
-      run(key,'prize',{memory:memory?.metrics(p.color),place:position+1,games:1,wins:Number(p.color===winner),together:Number(participants.size>1),
+      run(key,'prize',{memory:memory?.metrics(p.color),playable:memory?.players?.get(p.color)?.stats?.playable||0,place:position+1,games:1,wins:Number(p.color===winner),together:Number(participants.size>1),
         captures:match.captures?.[p.color]??p.stats?.captures??0,powers:match.missionPowers?.[p.color]||0}).then(result=>{
         if(result.ok){publish(socket,key,result);io.to('wallet:'+key).emit('shop:wallet',result)}
       });
@@ -145,7 +154,8 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     socket.data.profileRevision=w.revision;
     const card=cards.view(w);
     socket.data.card=card;
-    socket.data.livery=w.livery||'standard';
+    const horse=pass.ownedItem(w,w.outfit?.horse),rider=pass.ownedItem(w,w.outfit?.rider);
+    socket.data.livery=horse||rider?{base:w.livery||'standard',horse:horse?.colors,rider:rider?.colors}:w.livery||'standard';
     socket.data.photo=w.identity?.photo;
     if(card)listeners.get(socket)?.(socket);
   }
@@ -203,7 +213,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     socket.on('shop:action',async(d,cb)=>{
       if(typeof cb!=='function')return;
       if(limited(socket,'shop',60))return cb({ok:false,error:'RATE'});
-      if(!['read','profile','equip','buy','daily','mission','developer'].includes(d?.op))return cb({ok:false,error:'ACTION'});
+      if(!['read','profile','equip','buy','daily','mission','developer','purchase','wear'].includes(d?.op))return cb({ok:false,error:'ACTION'});
       if(d.op==='profile'&&limited(socket,'profileSave',10))return cb({ok:false,error:'RATE'});
       if(d.op==='developer'&&limited(socket,'developerGrant',6))return cb({ok:false,error:'RATE'});
       if(!ready)ready=resolveWallet().catch(()=>null);
@@ -212,7 +222,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       const result=await run(key,d.op,d.id);
       if(result.ok&&d.op==='read')refresh(socket,result.wallet);
       if(result.ok&&d.op==='profile')publish(socket,key,result);
-      if(result.ok&&d.op==='equip'&&Object.hasOwn(gear,d.id))publish(socket,key,result);
+      if(result.ok&&(d.op==='wear'||d.op==='equip'&&Object.hasOwn(gear,d.id)))publish(socket,key,result);
       if(result.ok&&d.op!=='read')socket.to('wallet:'+key).emit('shop:wallet',result);
       cb(result);
     });

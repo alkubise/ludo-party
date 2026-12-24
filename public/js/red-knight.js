@@ -19,7 +19,9 @@ export async function attach(owner, pawn, poses) {
   const gltf = await load();
   if (owner.disposed || owner.tokens[pawn.c + pawn.i] !== pawn || pawn.royal) return;
 
-  const livery=owner.skins?.[pawn.c]?.livery;
+  const outfit=owner.skins?.[pawn.c]?.livery;
+  const livery=outfit?.base||outfit;
+  const custom={Coat:outfit?.horse?.[0],Mane:outfit?.horse?.[1],Steel:outfit?.rider?.[0],Gold:outfit?.rider?.[1]};
   const model = clone(gltf.scene);
   const sword = model.getObjectByName('Sword');
   const mixer = new THREE.AnimationMixer(model);
@@ -38,7 +40,11 @@ export async function attach(owner, pawn, poses) {
     skeletons.add(o.skeleton);
     o.castShadow = pawn.cast ?? true;
     o.receiveShadow = true;
-    if(typeof liveries[livery]?.[2]?.[o.material.name]==='number'){
+    if(Object.hasOwn(custom,o.material.name)&&custom[o.material.name]){
+      o.material=o.material.clone();
+      o.material.color.set(custom[o.material.name]);
+      materials.add(o.material);
+    }else if(typeof liveries[livery]?.[2]?.[o.material.name]==='number'){
       o.material=o.material.clone();
       tint(o.material,livery);
       materials.add(o.material);

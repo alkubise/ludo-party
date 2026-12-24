@@ -2503,16 +2503,16 @@
     }
     const {claimed,index,rewards,earned,limit}=gift;
     $('#chest-art').src=palaceArt(claimed?'open':'closed');
-    $('#chest-title').textContent=localText('اليوم ','Day ')+(index+1)+' · '+localText('رصيدك ','Balance ')+shopUI.wallet.gems+' 💎';
+    $('#chest-title').textContent=localText('اليوم ','Day ')+(index+1)+' · '+localText('رصيدك ','Balance ')+(shopUI.wallet.gold||0)+' 🪙';
     $('#chest-week').replaceChildren(...rewards.map((value,i)=>{
       const item=document.createElement('span'),num=document.createElement('b');
       item.className=i===index?'today':'';
       item.textContent=i<index||i===index&&claimed?'✓':localText('يوم ','Day ')+(i+1);
       num.textContent='+'+value;item.append(num);return item;
     }));
-    if(!claimed&&!collecting)claim.textContent=localText('افتح الصندوق','Open chest')+'  ·  '+rewards[index]+' 💎';
-    if(!claimError)$('#chest-note').textContent=claimed?localText('استلمت '+rewards[index]+' 💎 اليوم','Collected '+rewards[index]+' 💎 today'):localText('إذا فاتك يوم، تكمل من نفس المكان','Miss a day? Your progress stays.');
-    $('.match-income span').textContent=localText('جواهر مباريات اليوم','Today’s match gems');
+    if(!claimed&&!collecting)claim.textContent=localText('افتح الصندوق','Open chest')+'  ·  '+rewards[index]+' 🪙';
+    if(!claimError)$('#chest-note').textContent=claimed?localText('استلمت '+rewards[index]+' 🪙 اليوم','Collected '+rewards[index]+' 🪙 today'):localText('إذا فاتك يوم، تكمل من نفس المكان','Miss a day? Your progress stays.');
+    $('.match-income span').textContent=localText('ذهب مباريات اليوم','Today’s match gold');
     $('.match-income b').textContent=earned+' / '+limit;
     $('#match-progress').max=limit;$('#match-progress').value=earned;
     $('#match-progress').setAttribute('aria-label',$('.match-income span').textContent);
@@ -2537,7 +2537,13 @@
       if(!res.ok&&res.error!=='CLAIMED')claimError=localText('تعذّر التأكيد، حاول مجدداً','Could not confirm. Try again.');
     }finally{collecting=false;drawChest()}
   };
+  window.RoyalPass?.bind(async(op,id)=>{
+    const res=await request('shop:action',{op,id},{noLoader:true});
+    if(res.wallet)acceptWallet(res);
+    return res;
+  });
   const goalLabels={
+    all:['أكمل المهام اليومية الثلاث','Finish all three daily tasks'],memory:['اختيارات ذاكرة قابلة للحركة','Playable memory picks'],
     daily:['تحديات اليوم','Daily challenges'],weekly:['تحديات الأسبوع','Weekly challenges'],career:['إنجازات دائمة','Lifetime achievements'],
     games:['إكمال المباريات','Complete matches'],captures:['أسر الفرسان','Capture riders'],wins:['الفوز بالمباريات','Win matches'],
     powers:['استخدام قدرات البتل','Use Battle powers'],together:['العب مع لاعب آخر','Play with another player'],streak:['انتصارات متتالية','Consecutive wins']
@@ -2556,7 +2562,7 @@
         label.textContent=localText(...goalLabels[goal.metric])+' · ⁦'+goal.count+'/'+goal.target+'⁩';
         const eligible=goal.count>=goal.target&&!goal.claimed;
         button.disabled=!eligible;
-        button.textContent=goal.claimed?localText('✓ استلمت','✓ Claimed'):(eligible?localText('استلم ','Claim '):'')+goal.gems+' 💎';
+        button.textContent=goal.claimed?localText('✓ استلمت','✓ Claimed'):(eligible?localText('استلم ','Claim '):'')+(goal.gems?goal.gems+' 💎 · ':goal.gold?goal.gold+' 🪙 · ':'')+goal.xp+' XP';
         button.onclick=async()=>{
           if(claimingGoal)return;
           claimingGoal=true;button.disabled=true;button.textContent='…';
@@ -2573,6 +2579,7 @@
   function acceptWallet(res){
     if(!res.wallet||res.wallet.revision<(shopUI.wallet?.revision||0))return;
     const w=shopUI.wallet=res.wallet;
+    window.RoyalPass?.sync(res);
     if(w.identity&&profile.name!==w.identity.name){
       profile.name=w.identity.name;
       save('ludo.profile',profile);
@@ -2591,7 +2598,7 @@
     window.dispatchEvent(new Event('party-wallet'));
     if(res.award){
       const award=res.award;
-      const label=award.gold?'+'+award.gold+' 🪙 · +'+award.xp+' XP':localText('بلغت حد مكافآت اليوم','Daily reward limit reached');
+      const label=(award.gold||award.xp)?'+'+award.gold+' 🪙 · +'+award.xp+' XP':localText('بلغت حد مكافآت اليوم','Daily reward limit reached');
       if(S.room?.winner&&!S.room.local){
         S.room.onlineAward=label;
         const chip=$('#res-prize .online-award');

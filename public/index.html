@@ -56,6 +56,8 @@
 <link rel="stylesheet" href="/css/memory.css?v=8.17.11">
 <link rel="stylesheet" href="/css/portal.css?v=8.17.11">
 <link rel="stylesheet" href="/css/matchmaking.css?v=8.17.11&amp;online=1">
+<link rel="stylesheet" href="/css/royal-pass.css">
+<script src="/js/royal-pass.js"></script>
 </head>
 <body data-screen="menu" class="ludo-classic">
 <dialog id="king" dir="rtl" aria-label="Royal Memory" data-page="load">
@@ -77,7 +79,7 @@
   <div id="k-title" dir="ltr">ROYAL MEMORY</div>
   <div id="realm-stage" aria-hidden="true"></div>
   <div id="realm-hand" aria-label="بطاقات المملكة"></div>
-  <aside id="realm-side"><button data-open="btn-rewards"><i></i>المكافآت</button><button id="k-quest"><i></i>المهام</button></aside>
+  <aside id="realm-side"><button class="rp-open" type="button">♛ البتل باس</button><button data-open="btn-rewards"><i></i>المكافآت</button><button id="k-quest"><i></i>المهام</button></aside>
   <button id="realm-play"><span>العب الآن</span></button>
   <nav aria-label="القائمة">
    <button data-open="btn-themes"><i></i>المتجر</button>
@@ -635,7 +637,7 @@ EOF  <!-- GAME -->
   <!-- MODALS -->
   <dialog id="armory" aria-labelledby="arm-title"><header><b id="arm-title"></b><button aria-label="Close" type="button">×</button></header><div id="arm-stage"></div><div id="arm-tools"></div><div id="arm-clips"></div><div id="arm-gear"></div><div id="arm-pay"></div><small></small></dialog>
   <div class="modal" id="modal-rewards" hidden><div class="sheet rewards-sheet">
-    <div class="treasury-head"><h3 data-i18n="rewards">المكافآت</h3><button data-close data-i18n-aria="close" aria-label="إغلاق">×</button></div>
+    <button type="button" class="rp-open">♛ البتل باس · متجر الموسم</button><div class="treasury-head"><h3 data-i18n="rewards">المكافآت</h3><button data-close data-i18n-aria="close" aria-label="إغلاق">×</button></div>
     <div class="treasury-nav"><button data-panel="treasure">الكنز اليومي</button><button data-panel="missions" id="treasury-tasks">المهام</button><button data-panel="honours">الإنجازات</button></div>
     <div id="treasure">
       <div class="treasury-art"><img id="chest-art" alt="" width="480" height="480"></div>
@@ -839,7 +841,7 @@ EOF  <!-- GAME -->
 <script defer src="/royal-ui/core/royal-theme.js?v=8.17.11"></script>
 <script defer src="/royal-ui/core/royal-layout.js?v=8.17.11"></script>
 <script defer src="/js/matchmaking.js?v=8.17.11&amp;online=1"></script>
-<script defer src="/js/app.js?v=8.17.11&amp;clock=2&amp;online=1&amp;audio=1&amp;ambient=2"></script>
+<script defer src="/js/app.js?v=8.17.11&amp;pass=1&amp;clock=2&amp;online=1&amp;audio=1&amp;ambient=2"></script>
 <script defer src="/js/menu.js?v=8.17.11"></script>
 </body>
 </html>
