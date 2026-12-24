@@ -724,7 +724,14 @@ export class Board3D {
     this._setupEnv();
     this.turnRing = this._turnRing();
     if (this.viewport.id === "screen-game") {
-      import("/js/citadel.js?v=8.17.11").then(m => m.install(this)).catch(() => { /* Original table remains playable offline. */ });
+      const arena = document.body.dataset.screen === 'arena';
+      const castleModule = arena ? '/js/citadel.js?v=8.17.11&arena=2' : '/js/citadel.js?v=8.17.11';
+      import(castleModule).then(m => m.install(this)).catch(error => {
+        if (arena && !this.disposed) {
+          console.warn('Battle castle initialization failed', error);
+          this.tableFallback?.();
+        }
+      });
     }
     this.die = this._die();
     this._resize();
