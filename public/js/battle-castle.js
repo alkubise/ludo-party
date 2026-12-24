@@ -2,6 +2,33 @@
 import {Board3D as Classic} from './board3d.js?v=8.17.11';
 import * as T from '/vendor/three.module.js';
 const V=T.Vector3;
+const unit=x=>Math.min(1,Math.max(0,x));
+const smooth=x=>unit(x)**2*(3-2*unit(x));
+
+// A skinned blade is part of the body mesh. Scale its joint only during archery.
+function stow(joint){
+  if(!joint)return ()=>{};
+  const scale=joint.scale.clone();
+  joint.scale.setScalar(.001);
+  return ()=>joint.scale.copy(scale);
+}
+function socket(root,joint,offset){
+  return root.worldToLocal(joint.localToWorld(offset));
+}
+// Sample first so recoil never integrates over the device's frame count.
+function impactPose(pawn,t,blocked,heavy){
+  const rig=pawn.royal;
+  if(!rig)return;
+  const pulse=Math.sin(Math.PI*t);
+  if(blocked)rig.block(1-smooth(t),false);
+  else rig.pose('Hit',.67*smooth(t));
+  rig.locked=true;
+  rig.recoil(t,false);
+  const mount=pawn.g.getObjectByName('Mount');
+  if(mount)mount.rotation.x-=(heavy?.19:.085)*pulse;
+  const guard=pawn.g.getObjectByName('Shield');
+  if(blocked&&guard)guard.rotation.y+=.23*Math.sin(4*Math.PI*t)*(1-t);
+}
 function cell(n) {
   const [x,z]=window.Ludo.TRACK[n];
   return new V(x-7,.12,z-7);
@@ -246,18 +273,26 @@ export class Board3D extends Classic {
       let impact=false;
       await this._tween(850,(_,time)=>{
         const t=time<.4?time*1.25:time<.65?.5+(time-.4)*.36:.59+(time-.65)*.41/.35;
-        const contact=a.clone().lerp(b,.65);contact.y=1.18;
+        const wind=smooth(time/.4),release=smooth((time-.4)/.6);
+        const force=wind*(1-release);
+        own.g.rotation.y=yaw+delta*smooth(time/.26);
+        const distance=a.distanceTo(b);
+        own.g.position.lerpVectors(a,b,force*Math.max(0,1-.91/Math.max(distance,.01)));
+        if(time<=.4)own.royal?.strike(wind,1);
+        else own.royal?.recover(release,1);
+        if(e.blocked){
+          if(time<=.4)enemy.royal?.block(wind,false);
+          else impactPose(enemy,release,true,false);
+        }else if(time>.4)enemy.royal?.fall(release);
+        const joint=enemy.g.getObjectByName(e.blocked?'Shield':'Knight');
+        const contact=joint?socket(this.root,joint,new V(0,e.blocked?.016:.32,.15)):b.clone().setY(1);
+        own.royal?.aim(this.root.localToWorld(contact.clone()),smooth((time-.18)/.22)*(1-smooth(release*3)));
+        if(own.royal)trail.position.copy(this.root.worldToLocal(own.royal.edge(.61)));
         this.shot(own,enemy,contact,time);
         if(!impact&&t>=.5){
           impact=true;this._shake(.078,180);
           this.flights.push(this.burst(contact,'sparks'));
         }
-        own.g.rotation.y=yaw+delta*Math.min(1,t*5);
-        own.g.position.lerpVectors(a,b,.26*Math.sin(Math.PI*t));
-        own.royal?.strike(t,1);
-        const q=Math.max(0,(t-.36)/.64);
-        if(e.blocked)enemy.royal?.block(Math.sin(Math.PI*t),true);
-        else if(q)enemy.royal?.fall(q);
         trail.rotation.set(-1.2,0,target+3*t);
         trail.material.opacity=Math.sin(Math.PI*t)**2;
       });
@@ -271,8 +306,9 @@ export class Board3D extends Classic {
     const dir=dest.clone().sub(from).setY(0).normalize();
     const owner=this.tokens[e.color+e.piece],rig=owner.royal;
     const angle=owner.g.rotation.y,offset=Math.atan2(dir.x,dir.z)-angle;
-    const sword=owner.g.getObjectByName('Sword'),visible=sword?.visible;
-    if(sword)sword.visible=false;
+    const hand=owner.g.getObjectByName('Shield');
+    const restoreSword=stow(owner.g.getObjectByName('Sword'));
+    const restoreShield=stow(hand);
     try {
     const origin=from.clone().addScaledVector(dir,.4);origin.y=1.15;
     const hit=dest.clone();hit.y=.92;
@@ -282,6 +318,9 @@ export class Board3D extends Classic {
     bow.quaternion.setFromUnitVectors(new V(0,0,1),dir);
     const curve=new T.QuadraticBezierCurve3(new V(0,-.6,0),new V(0,0,.62),new V(0,.6,0));
     mesh(bow,new T.TubeGeometry(curve,14,.042,6),0xd28839,new V(),1,true);
+    // Brass collars and a leather grip on the curved stave.
+    mesh(bow,new T.CylinderGeometry(.056,.056,.24,8),0x502516,new V(0,0,.31),1,true);
+    for(const y of [-.13,.13])mesh(bow,new T.CylinderGeometry(.061,.061,.04,8),0xffc04a,new V(0,y,.295),1,true);
     const cord=[-1,1].map(()=>mesh(bow,new T.CylinderGeometry(.012,.012,1,5),0xffefae,new V()));
     mesh(arrow,new T.CylinderGeometry(.035,.035,.83,7),0xffcd7a,new V());
     mesh(arrow,new T.ConeGeometry(.11,.26,5),0xffffff,new V(0,.51,0));
@@ -291,7 +330,7 @@ export class Board3D extends Classic {
     const up=new V(0,1,0);
     await this._tween(990,(_,time)=>{
       const p=time<.45?time*.8:time<.77?.36+(time-.45)*1.65:.888+(time-.77)*.112/.23;
-      const t=Math.max(0,(p-.36)/.64),pull=t?0:p;
+      const t=unit((p-.36)/.64),pull=.36*smooth(p/.36)*(1-smooth(t/.09));
       const draw=Math.min(1,p/.36);
       owner.g.rotation.y=angle+Math.atan2(Math.sin(offset),Math.cos(offset))*draw;
       if(rig){
@@ -303,6 +342,13 @@ export class Board3D extends Classic {
       bow.visible=t<.82;
       const guard=owner.g.getObjectByName('GuardArm');
       if(guard)guard.rotation.x-=.55*draw;
+      if(hand){
+        bow.position.copy(socket(this.root,hand,new V())).addScaledVector(dir,-.31);
+        origin.copy(bow.position);
+      }
+      if(e.blocked)enemy.royal?.block(smooth(t*1.4),false);
+      const mark=enemy.g.getObjectByName(e.blocked?'Shield':'Knight');
+      if(mark)hit.copy(socket(this.root,mark,new V(0,e.blocked?.016:.34,.15)));
       cord.forEach((line,i)=>{
         const v=new V(0,i?.6:-.6,pull);
         line.position.set(0,v.y/2,-pull/2);
@@ -312,35 +358,38 @@ export class Board3D extends Classic {
         f.scale.setScalar((1-i*.07)*(1+.28*Math.sin(i+42*p)));
         f.position.x=.08*Math.sin(i+34*p);
       });
-      arrow.position.lerpVectors(origin,hit,t).addScaledVector(dir,-pull);
-      arrow.position.y+=2*t*(1-t);
+      // Keep the nock on the string, then fly the tip to the impact socket.
       const tangent=hit.clone().sub(origin);tangent.y+=2-4*t;
+      tangent.normalize().lerp(dir,1-smooth(t/.13)).normalize();
+      arrow.position.lerpVectors(origin,hit,t).addScaledVector(dir,-pull)
+        .addScaledVector(tangent,.44-1.08*t);
+      arrow.position.y+=2*t*(1-t);
       arrow.quaternion.setFromUnitVectors(up,tangent.normalize());
       this.shot(owner,enemy,arrow.position,time*.82);
-      if(e.blocked)enemy.royal?.block(t,false);
+
     });
     bow.visible=arrow.visible=false;
     this._shake(e.kind==='fire'?.09:.045,170);
     this.flights.push(this.burst(hit,'sparks'));
     if(e.kind==='fire')this.flights.push(this.burst(hit,'smoke'));
     } finally {
-      if(sword)sword.visible=visible;
+      restoreSword();restoreShield();
       owner.g.rotation.y=angle;
       if(owner.royal===rig)rig?.finish();
     }
     if(this.disposed)return;
-    if(e.blocked)return this.effect('shield',dest,dest,enemy);
+    if(e.blocked)return this.effect('shield',dest,dest,enemy,true);
     const count=e.kind==='fire'?2:3;
     const path=[dest,...Array.from({length:count},(_,i)=>cell(Ludo.trackIndex(e.targetColor,e.to+count-1-i)))];
     await this._tween(300,t=>{
       const i=Math.min(count-1,Math.floor(t*count));
       enemy.g.position.lerpVectors(path[i],path[i+1],t*count-i);
       enemy.g.position.y=dest.y+.16*Math.sin(t*Math.PI*3);
-      enemy.royal?.recoil(t,false);
+      impactPose(enemy,t,false,e.kind==='fire');
       this.shot(owner,enemy,enemy.g.position,.82+.18*t);
     });
   }
-  async effect(kind,start,end=start,actor=null){
+  async effect(kind,start,end=start,actor=null,absorbed=false){
     if(this._reduce||this.disposed)return;
     const group=new T.Group();this.effects.add(group);
     const color=({wall:0xffb157,horn:0xffcf47,trap:0xff9034,dash:0xffcf51,shield:0x57ffff,freeze:0xa6edff,steal:0xff65cf,bomb:0xff650e,lightning:0xffea8a,magnet:0x74ffff})[kind]||0xc078ff;
@@ -354,7 +403,8 @@ export class Board3D extends Classic {
     const rig=actor?.royal;
     const blade=kind==='lightning'&&rig?mesh(group,new T.OctahedronGeometry(.2),0xfafcff,start):null;
     await this._tween(580,p=>{
-      if(kind==='shield'&&rig)rig.block(Math.sin(Math.PI*p),false);
+      if(absorbed)impactPose(actor,p,true,false);
+      else if(kind==='shield'&&rig)rig.block(Math.sin(Math.PI*p),false);
       if(blade){
         rig.pose('Attack',p);
         blade.position.copy(this.root.worldToLocal(rig.tip()));
@@ -423,7 +473,10 @@ export class Board3D extends Classic {
         if(e.trapped&&!this._reduce){
           const y=token.g.position.y;
           await this._tween(310,t=>{
-            if(token.royal)token.royal.rear(t);
+            if(token.royal){
+              token.royal.rear(t);
+              token.royal.recoil(t,false);
+            }
             else token.g.position.y=y+.28*Math.sin(Math.PI*t);
           });
           token.royal?.finish();
