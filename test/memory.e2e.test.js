@@ -154,9 +154,64 @@ async function classicCapture(){
  red.disconnect();green.disconnect();
  console.log('Classic capture locks the server and restarts the full 10-second turn');
 }
+async function publicMatchmaking(){
+ const list=await Promise.all(Array.from({length:6},()=>connect()));
+ const [a,b,c,d,e,f]=list;
+ const find=(s,mode,count)=>call(s,'match:find',{name:'Online',color:'red',mode,count,kit:['spear','shield','horn']});
+ const found=s=>once(s,'match:found').then(x=>x[0]);
+ let aFound=found(a),bFound=found(b);
+ assert((await find(a,'classic',2)).ok);
+ assert((await find(a,'classic',2)).ok); // duplicate request cannot create another seat
+ assert((await find(b,'classic',2)).ok);
+ const [one,two]=await Promise.all([aFound,bFound]);
+ assert.equal(one.code,two.code);assert.notEqual(one.color,two.color);
+ assert.equal(one.humans,2);assert.equal(one.bots,0);
+ await sleep(80);
+ assert.equal(a.room.publicMatch,true);assert.equal(a.room.phase,'playing');
+ assert.equal(a.room.settings.timer,10);assert.equal(a.room.memoryMs,2000);
+ assert.equal(a.room.players.filter(Boolean).length,2);
+ assert.equal((await find(a,'battle',2)).error,'MATCH_ACTIVE');
+ // Classic fills remaining seats only after the queue's timeout.
+ const start=Date.now();let fallback=found(c);
+ assert((await find(c,'classic',4)).ok);
+ const mixed=await fallback;assert(Date.now()-start>=550);
+ assert.equal(mixed.humans,1);assert.equal(mixed.bots,3);
+ await sleep(80);assert.equal(c.room.players.filter(p=>p?.bot).length,3);
+ // Battle remains queued beyond Classic timeout and accepts only a real peer.
+ let battleFound=false;d.once('match:found',()=>{battleFound=true});
+ assert((await find(d,'battle',2)).ok);
+ assert((await find(e,'battle',4)).ok); // separate size
+ await sleep(850);assert.equal(battleFound,false);assert(!d.room);
+ assert((await call(e,'match:cancel')).ok);
+ const p1=found(d),p2=found(f);
+ assert((await find(f,'battle',2)).ok);
+ const [x,y]=await Promise.all([p1,p2]);assert.equal(x.code,y.code);
+ assert.equal(x.humans,2);assert.equal(x.bots,0);
+ await sleep(80);
+ assert.equal(d.room.publicMatch,true);assert(d.room.started);
+ assert(d.room.players.every(p=>!p.bot));assert.equal(d.room.timer,10);
+ assert.deepEqual(d.room.game.inventory[x.color],['spear','shield','horn']);
+ // Rejoin via the same authenticated room protocol.
+ d.disconnect();const restored=await connect();
+ assert((await call(restored,'battle:rejoin',x)).ok);
+ // No room or match created for cancelled/disconnected queue seats.
+ assert(!e.room);let accidental=false;e.once('match:found',()=>accidental=true);
+ assert((await find(e,'classic',4)).ok);assert((await call(e,'match:cancel')).ok);
+ const g=await connect();assert((await find(g,'classic',4)).ok);g.disconnect();
+ await sleep(800);assert.equal(accidental,false);assert(!e.room);
+ // Full four-human Battle (same preferred color must not collide).
+ const group=await Promise.all(Array.from({length:4},()=>connect()));
+ const results=group.map(found);
+ for(const s of group)assert((await find(s,'battle',4)).ok);
+ const ready=await Promise.all(results);
+ assert.equal(new Set(ready.map(r=>r.code)).size,1);assert.equal(new Set(ready.map(r=>r.color)).size,4);
+ assert(ready.every(r=>r.humans===4&&r.bots===0));
+ [...list,restored,...group].forEach(s=>s.disconnect());
+ console.log('Public matchmaking: separate modes/sizes, real players, Classic bot fallback, Battle no bots, cancel, reconnect and 4-human table');
+}
 (async()=>{
  const server=net.createServer();server.listen(0,'127.0.0.1');await once(server,'listening');port=server.address().port;server.close();
  child=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:String(port),LUDO_FAST:'1'},stdio:['ignore','pipe','inherit']});
  await once(child.stdout,'data');
- await play(false);await play(true);await classicCapture();
+ await play(false);await play(true);await classicCapture();await publicMatchmaking();
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{sockets.forEach(s=>s.disconnect());child?.kill()});
