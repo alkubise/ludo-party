@@ -424,7 +424,7 @@
     if (boardLoading) return boardLoading;
     boardLoading = ensureDep('/js/palette.js?v=8.17.11', function(){ return !!window.LudoPalette; })
       .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.11', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.17.11&arena=3'); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.17.11&arena=3&audio=1'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -970,7 +970,13 @@
   };
   document.addEventListener('pointerdown',()=>window.Sound?.unlock(),{once:true});
   let sound=true;
-  $('btn-g-sound').onclick=()=>{sound=!sound;window.Sound?.setSfx(sound);toast(sound?'🔊':'🔇');};
+  try{sound=JSON.parse(localStorage.getItem('ludo.prefs')||'{}').sfx!==false;}catch{}
+  window.Sound?.setSfx(sound);
+  $('btn-g-sound').onclick=()=>{
+    sound=!sound;window.Sound?.setSfx(sound);
+    try{const prefs=Object.assign({lang:'ar',sfx:true,music:false,autoMove:true,rotate:true,feed:true},JSON.parse(localStorage.getItem('ludo.prefs')||'{}'));prefs.sfx=sound;localStorage.setItem('ludo.prefs',JSON.stringify(prefs));}catch{}
+    toast(sound?'🔊':'🔇');
+  };
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&puTarget){resetPowerupTarget();render(lastState);}});
 
   window.CrownixMatchmaking?.install(socket,{
