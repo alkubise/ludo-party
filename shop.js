@@ -3,6 +3,8 @@ const cards=require('./player-card');
 const missions=require('./missions');
 const economy=require('./royal-economy');
 const royalMissions=require('./royal-missions');
+const royalCatalog=require('./royal-catalog');
+const royalInventory=require('./royal-inventory');
 const royalRewards=process.env.CROWNIX_ROYAL_REWARDS==='1';
 const fs=require('node:fs/promises');
 const path=require('node:path');
@@ -39,6 +41,12 @@ function change(w,op,id,now){
     w.chestDay=day;w.chestIndex=gift.index;
     if(royalRewards)w.gold=(w.gold||0)+gifts[gift.index];
     else w.gems+=gifts[gift.index];
+  }else if(op==='royal-buy'||op==='royal-equip'||op==='royal-unequip'){
+    if(!royalRewards)return 'ACTION';
+    if(typeof id!=='string')return 'ITEM';
+    const items=royalInventory.catalog(royalCatalog.list());
+    const error=op==='royal-buy'?royalCatalog.buy(w,id,now):op==='royal-equip'?royalInventory.equip(w,items,id):royalInventory.unequip(w,id);
+    if(error)return error;
   }else if(op==='mission'){
     const error=royalRewards?royalMissions.claim(w,now,id):missions.claim(w,day,id);
     if(error)return error;
@@ -107,7 +115,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       }
       function apply(w){
         const now=clock(),error=change(w,op,id,now);
-        return {ok:!error,error,wallet:w,award:op==='prize'?w.lastAward:undefined,prices,daily:calendar(w,now),goals:royalRewards?royalMissions.list(w,now):missions.list(w,Math.floor(now/dayMs)),cloud:!!remote};
+        return {ok:!error,error,wallet:w,award:op==='prize'?w.lastAward:undefined,prices,daily:calendar(w,now),goals:royalRewards?royalMissions.list(w,now):missions.list(w,Math.floor(now/dayMs)),cloud:!!remote,...(royalRewards?{royalCatalog:royalCatalog.list(),royalInventory:royalInventory.view(w)}:{})};
       }
       if(remote)return cloud.transact(key.slice(5),apply);
       async function loadFile(){
@@ -211,7 +219,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     socket.on('shop:action',async(d,cb)=>{
       if(typeof cb!=='function')return;
       if(limited(socket,'shop',60))return cb({ok:false,error:'RATE'});
-      if(!['read','profile','equip','buy','daily','mission','developer'].includes(d?.op))return cb({ok:false,error:'ACTION'});
+      if(!['read','profile','equip','buy','daily','mission','developer','royal-buy','royal-equip','royal-unequip'].includes(d?.op))return cb({ok:false,error:'ACTION'});
       if(d.op==='profile'&&limited(socket,'profileSave',10))return cb({ok:false,error:'RATE'});
       if(d.op==='developer'&&limited(socket,'developerGrant',6))return cb({ok:false,error:'RATE'});
       if(!ready)ready=resolveWallet().catch(()=>null);
