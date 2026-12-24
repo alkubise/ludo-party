@@ -1,5 +1,5 @@
 // Battle reuses Classic's renderer, animation clock, picking, yard and duel camera.
-import {Board3D as Classic} from './board3d.js?v=8.17.8';
+import {Board3D as Classic} from './board3d.js?v=8.17.9';
 import * as T from '/vendor/three.module.js';
 const V=T.Vector3;
 function cell(n) {
@@ -108,6 +108,17 @@ export class Board3D extends Classic {
     }
     for(const trap of g.war?.traps||[]){
       const p=cell(trap.node);
+      if(trap.kind==='wall'){
+        const wall=new T.Group();group.add(wall);wall.position.copy(p);
+        const along=cell((trap.node+1)%52).sub(p);
+        wall.rotation.y=Math.atan2(along.x,along.z);
+        for(let i=-2;i<=2;i++){
+          mesh(wall,new T.BoxGeometry(.16,.62,.14),0x904620,new V(i*.18,.31,0),1,true);
+          mesh(wall,new T.ConeGeometry(.12,.24,4),0xf9c37a,new V(i*.18,.74,0),1,true);
+        }
+        for(const y of [.15,.5])mesh(wall,new T.BoxGeometry(1,.09,.2),0x43414c,new V(0,y,0),1,true);
+        continue;
+      }
       ring(group,p,0xfa6c36,.42);
       for(const x of [-.23,0,.23]){
         const post=mesh(group,new T.ConeGeometry(.115,.54,5),0xd9dbe5,p.clone().add(new V(x,.26,0)),1,true);
@@ -159,6 +170,29 @@ export class Board3D extends Classic {
       orb.rotation.y=p*9;orb.scale.setScalar(1-p*p);
     }).then(()=>{orb.removeFromParent();orb.geometry.dispose();orb.material.dispose();}));
   }
+  async slash(e,own,enemy){
+    if(this._reduce||this.disposed)return;
+    const a=own.g.position.clone(),b=enemy.g.position.clone();
+    const yaw=own.g.rotation.y,target=Math.atan2(b.x-a.x,b.z-a.z);
+    const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
+    const trail=mesh(this.effects,new T.TorusGeometry(.7,.033,5,20,1.9),0xffe29a,a.clone(),.92);
+    trail.position.y=1.03;
+    try{
+      await this._tween(480,t=>{
+        own.g.rotation.y=yaw+delta*Math.min(1,t*5);
+        own.g.position.lerpVectors(a,b,.26*Math.sin(Math.PI*t));
+        own.royal?.strike(t,1);
+        const q=Math.max(0,(t-.36)/.64);
+        if(e.blocked)enemy.royal?.block(Math.sin(Math.PI*t),true);
+        else if(q)enemy.royal?.recoil(q,true);
+        trail.rotation.set(-1.2,0,target+3*t);
+        trail.material.opacity=Math.sin(Math.PI*t)**2;
+      });
+    }finally{
+      own.g.rotation.y=yaw;own.g.position.copy(a);
+      own.royal?.finish();enemy.royal?.finish();
+    }
+  }
   async shoot(e,from,dest,enemy){
     if(this._reduce||this.disposed)return;
     const dir=dest.clone().sub(from).setY(0).normalize();
@@ -179,6 +213,8 @@ export class Board3D extends Classic {
     mesh(arrow,new T.CylinderGeometry(.035,.035,.83,7),0xffcd7a,new V());
     mesh(arrow,new T.ConeGeometry(.11,.26,5),0xffffff,new V(0,.51,0));
     mesh(arrow,new T.BoxGeometry(.19,.22,.045),0xe33a23,new V(0,-.33,0));
+    const flames=e.kind==='fire'?Array.from({length:11},(_,i)=>
+      mesh(arrow,new T.OctahedronGeometry(.13),i%2?0xff5a11:0xffd430,new V(0,.55-i*.08,0),.9)):[];
     const up=new V(0,1,0);
     await this._tween(450,p=>{
       const t=Math.max(0,(p-.36)/.64),pull=t?0:p;
@@ -196,6 +232,10 @@ export class Board3D extends Classic {
         line.position.set(0,v.y/2,-pull/2);
         line.scale.y=v.length();line.quaternion.setFromUnitVectors(up,v.normalize());
       });
+      flames.forEach((f,i)=>{
+        f.scale.setScalar((1-i*.07)*(1+.28*Math.sin(i+42*p)));
+        f.position.x=.08*Math.sin(i+34*p);
+      });
       arrow.position.lerpVectors(origin,hit,t).addScaledVector(dir,-pull);
       arrow.position.y+=2*t*(1-t);
       const tangent=hit.clone().sub(origin);tangent.y+=2-4*t;
@@ -210,17 +250,18 @@ export class Board3D extends Classic {
     }
     if(this.disposed)return;
     if(e.blocked)return this.effect('shield',dest,dest,enemy);
-    const path=[dest,...[2,1,0].map(d=>cell(Ludo.trackIndex(e.targetColor,e.to+d)))];
+    const count=e.kind==='fire'?2:3;
+    const path=[dest,...Array.from({length:count},(_,i)=>cell(Ludo.trackIndex(e.targetColor,e.to+count-1-i)))];
     await this._tween(300,t=>{
-      const i=Math.min(2,Math.floor(t*3));
-      enemy.g.position.lerpVectors(path[i],path[i+1],t*3-i);
+      const i=Math.min(count-1,Math.floor(t*count));
+      enemy.g.position.lerpVectors(path[i],path[i+1],t*count-i);
       enemy.g.position.y=dest.y+.16*Math.sin(t*Math.PI*3);
     });
   }
   async effect(kind,start,end=start,actor=null){
     if(this._reduce||this.disposed)return;
     const group=new T.Group();this.effects.add(group);
-    const color=({trap:0xff9034,dash:0xffcf51,shield:0x57ffff,freeze:0xa6edff,steal:0xff65cf,bomb:0xff650e,lightning:0xffea8a,magnet:0x74ffff})[kind]||0xc078ff;
+    const color=({wall:0xffb157,horn:0xffcf47,trap:0xff9034,dash:0xffcf51,shield:0x57ffff,freeze:0xa6edff,steal:0xff65cf,bomb:0xff650e,lightning:0xffea8a,magnet:0x74ffff})[kind]||0xc078ff;
     const circles=[start,end].map(p=>ring(group,p.clone().add(new V(0,.18,0)),color));
     if(kind==='lightning'){
       const points=Array.from({length:13},(_,i)=>end.clone().add(new V(i%2?.27:-.09,i*.44,0)));
@@ -280,7 +321,7 @@ export class Board3D extends Classic {
         this.travel=e;
         const mv={c:e.color,i:e.piece,from:e.from,to:e.landed};
         const token=this.tokens[mv.c+mv.i];
-        await this._walk(mv,BoardAdapter.path(mv.c,mv.from,mv.to),this.epoch);
+        if(mv.from!==mv.to)await this._walk(mv,BoardAdapter.path(mv.c,mv.from,mv.to),this.epoch);
         if(this.disposed)return;
         await Promise.all(this.flights.splice(0));
         const blocked=e.held[0];
@@ -305,12 +346,13 @@ export class Board3D extends Classic {
 
       }else if(e.type==='power'){
         const own=this.tokens[e.color+e.piece], enemy=this.tokens[e.targetColor+e.targetPiece];
-        const from=own?.g.position.clone()||enemy.g.position.clone();
+        const from=own?.g.position.clone()||enemy?.g.position.clone()||new V(0,.45,0);
         const dest=e.node!=null?cell(e.node):e.kind==='teleport'?cell(Ludo.trackIndex(e.color,e.to)):enemy?.g.position.clone()||from;
         if(e.kind==='magnet')this.collect(e.node,e.reward,e.color);
         if(e.kind==='steal')this.notice?.(e.reward,e.color);
         if(e.kind==='bomb')ring(this.effects,dest,0xff5544,.38);
-        if(e.kind==='bow')await this.shoot(e,from,dest,enemy);
+        if(e.kind==='sword')await this.slash(e,own,enemy);
+        else if(e.kind==='bow'||e.kind==='fire')await this.shoot(e,from,dest,enemy);
         else if(e.kind==='steal'||e.kind==='magnet')await this.effect(e.kind,dest,from);
         else if(e.kind==='swap')await Promise.all([this.effect('swap',from,dest,own),this.effect('swap',dest,from,enemy)]);
         else await this.effect(e.kind,from,dest,own);

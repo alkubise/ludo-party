@@ -1574,7 +1574,7 @@ io.on('connection', (socket) => {
     leaveBattleCurrent(socket);
     const colors=L.COLORS.slice(0,seats.length),pid=genBattlePid();
     const r={code:genBattleCode(),local:true,players:{},colors,host:colors[0],started:true,game:B.newGame(colors),version:0};
-    colors.forEach((color,i)=>r.players[color]={...seats[i],pid: i?genBattlePid():pid,color,connected:true,ready:true,socketId:socket.id});
+    colors.forEach((color,i)=>r.players[color]={...seats[i],kit:B.loadout(d.seats[i]?.kit||d.kit),pid: i?genBattlePid():pid,color,connected:true,ready:true,socketId:socket.id});
     M.configure(r,d);M.begin(r,true);
     battleRooms.set(r.code,r);
     Object.assign(socket.data,{battleCode:r.code,battleColor:r.host,battlePid:pid});
@@ -1625,6 +1625,7 @@ io.on('connection', (socket) => {
     const color = (prof.color && L.COLORS.includes(prof.color)) ? prof.color : L.COLORS[0];
     const pid = genBattlePid();
     r.players[color] = { name: prof.name, avatar: prof.avatar, skin: prof.skin, color: color, pid: pid, socketId: socket.id, connected: true, ready: false };
+    r.players[color].kit=B.loadout(d.kit);
     attachCard(r.players[color],socket);
     r.colors.push(color); r.host = color;
     M.configure(r,d);if(r.game)M.begin(r,true);
@@ -1651,6 +1652,7 @@ io.on('connection', (socket) => {
     if (!color) return cb({ ok: false, error: 'ROOM_FULL' });
     const pid = genBattlePid();
     r.players[color] = { name: prof.name, avatar: prof.avatar, skin: prof.skin, color: color, pid: pid, socketId: socket.id, connected: true, ready: false };
+    r.players[color].kit=B.loadout(d.kit);
     attachCard(r.players[color],socket);
     r.colors.push(color);
     socket.data.battleCode = r.code; socket.data.battleColor = color; socket.data.battlePid = pid;
@@ -1788,6 +1790,8 @@ io.on('connection', (socket) => {
     const res = B.usePowerup(ctx.r.game, ctx.color, d && d.kind, d || {}, d && d.opId);
     if (!res.ok) return cb({ ok: false, error: res.error });
     if(!res.duplicate){
+      if(res.action?.kind==='sword'&&!res.action.blocked)
+        ctx.r.memory?.recordMove(ctx.color,-1,-1,1);
       const counts=ctx.r.game.missionPowers??={};
       counts[ctx.color]=(counts[ctx.color]||0)+1;
     }
@@ -1833,6 +1837,7 @@ io.on('connection', (socket) => {
     const orderedColors = [hostColor].concat(colors.filter((c) => c !== hostColor).slice(0, total - 1));
     const pid = genBattlePid();
     r.players[hostColor] = { name: prof.name, avatar: prof.avatar, skin: prof.skin, color: hostColor, pid: pid, socketId: socket.id, connected: true, ready: true, isBot: false };
+    r.players[hostColor].kit=B.loadout(d.kit);
     attachCard(r.players[hostColor],socket);
     r.colors.push(hostColor); r.host = hostColor;
     socket.data.battleCode = r.code; socket.data.battleColor = hostColor; socket.data.battlePid = pid;

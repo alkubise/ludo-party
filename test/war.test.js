@@ -1,8 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict');
 const B=require('../shared/battle');
-function setup(){
- const g=B.newGame(['red','blue']);g.memory=true;B.equipWar(g);
+function setup(kit){
+ const g=B.newGame(['red','blue']);g.memory=true;B.equipWar(g,{red:{kit}});
  g.pieces.red[0]=1;g.pieces.blue[0]=19;
  return g;
 }
@@ -36,7 +36,7 @@ const target={piece:0,targetColor:'blue',targetPiece:0};
  assert.equal(g.event.trapped,true);
 }
 {
- const g=setup();assert(fire(g,'dash',{piece:0}).ok);
+ const g=setup(['dash','shield','bow']);assert(fire(g,'dash',{piece:0}).ok);
  B.rollDice(g,'red',3);assert(B.movePiece(g,'red',0).ok);
  assert.equal(g.pieces.red[0],6);assert.equal(g.pieces.blue[0],-1);
  assert.equal(g.war.energy.red,1);assert.equal(g.war.dash,null);
@@ -52,7 +52,7 @@ const target={piece:0,targetColor:'blue',targetPiece:0};
  }
 }
 {
- const g=setup();g.pieces.red[0]=50;
+ const g=setup(['dash','shield','bow']);g.pieces.red[0]=50;
  assert(fire(g,'dash',{piece:0}).ok);
  B.rollDice(g,'red',6);assert(B.movePiece(g,'red',0).ok);
  assert.equal(g.pieces.red[0],56);
@@ -65,3 +65,41 @@ const target={piece:0,targetColor:'blue',targetPiece:0};
  assert.equal(g.war.traps.length,0);
 }
 console.log('War skills, energy, target validation, expiry and bot choices passed');
+const offensive=['sword','fire','horn'];
+assert.deepEqual(B.loadout(['bow','bow','wall']),['bow','shield','trap']);
+assert.deepEqual(B.loadout(['fire','wall','fake']),['bow','shield','trap']);
+{
+ const g=setup(offensive);g.war.energy.red=3;
+ assert(!fire(g,'shield',{piece:0}).ok);
+ assert(!fire(g,'sword',target).ok);
+ g.pieces.blue[0]=15;
+ assert(fire(g,'sword',target).ok);
+ assert.equal(g.pieces.blue[0],-1);
+ assert.equal(g.captures.red,1);assert.equal(g.war.energy.red,1);
+}
+{
+ const g=setup(offensive);g.war.energy.red=3;g.pieces.blue[0]=15;g.shields.blue[0]=true;
+ assert(fire(g,'sword',target).action.blocked);assert.equal(g.pieces.blue[0],15);
+ assert(!g.shields.blue[0]);assert.equal(g.war.energy.red,0);
+}
+{
+ const g=setup(offensive);g.war.energy.red=3;g.shields.blue[0]=true;
+ assert(fire(g,'fire',target).ok);
+ assert(!g.shields.blue[0]);assert.equal(g.pieces.blue[0],17);
+ assert.equal(g.war.energy.red,0);
+}
+{
+ const g=setup(offensive);
+ assert(fire(g,'horn',{},'h').ok);assert.equal(B.currentColor(g),'blue');
+ assert.equal(g.war.energy.red,4);
+ B.advanceTurn(g);assert.equal(g.war.energy.red,5);
+ assert(!fire(g,'horn',{}).ok);
+}
+for(const start of [15,16]){
+ const g=setup(['wall','dash','horn']);g.pieces.blue[0]=start;
+ assert(fire(g,'wall',{piece:0,node:4}).ok);
+ B.advanceTurn(g);B.rollDice(g,'blue',4);
+ assert(B.movePiece(g,'blue',0).ok);assert.equal(g.pieces.blue[0],16);
+ assert.equal(g.war.traps.length,0);
+}
+console.log('Loadouts, melee, fire, walls and horn passed');

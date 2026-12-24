@@ -221,8 +221,9 @@
     const players = {};
     state.players.forEach(function (c) { players[c] = { tokens: state.pieces[c].slice(), left: false }; });
     const {steps,boost,trap}=stride(state,color,pieceIndex);
-    const res = L.moveToken(players, color, pieceIndex, steps);
-    if(trap)state.war.traps.splice(state.war.traps.indexOf(trap),1);
+    const origin=state.pieces[color][pieceIndex];
+    const res = steps===0?{from:origin,to:origin,captured:[],finished:false}:L.moveToken(players, color, pieceIndex, steps);
+    if(trap&&trap.kind!=='wall')state.war.traps.splice(state.war.traps.indexOf(trap),1);
     if(state.war)state.war.dash=null;
     // sync back
     state.players.forEach(function (c) { state.pieces[c] = players[c].tokens.slice(); });
@@ -729,13 +730,19 @@
     return cell.type==='random'?POWER_KINDS[Math.floor(Math.random()*POWER_KINDS.length)]:cell.type;
   }
 
-  const costs=Object.freeze({bow:2,shield:2,trap:1,dash:2});
-  function equipWar(g){
+  const costs=Object.freeze({bow:2,shield:2,trap:1,dash:2,sword:3,fire:3,wall:2,horn:0});
+  function loadout(input){
+    return Array.isArray(input)&&input.length===3&&new Set(input).size===3&&
+      input.every(k=>typeof k==='string'&&Object.hasOwn(costs,k))?input.slice():['bow','shield','trap'];
+  }
+  function equipWar(g,seats={}){
     g.war={energy:{},traps:[],dash:null};
     g.powerCells={};g.resourceCells={};g.crateCells={};
     for(const c of g.players){
       g.war.energy[c]=2;
-      g.inventory[c]=Object.keys(costs);
+      const seat=seats[c];
+      const bots={easy:['trap','shield','dash'],normal:['bow','wall','shield'],hard:['sword','fire','dash']};
+      g.inventory[c]=loadout(seat?.isBot?bots[seat.difficulty]:seat?.kit);
     }
   }
   function field(g,c,i){
@@ -744,7 +751,8 @@
   }
   function warChoices(g,c,kind){
     const out=[],w=g.war;
-    if(!Object.hasOwn(costs,kind)||g.winner||currentColor(g)!==c||g.turnPhase!=='roll'||g.turnActionUsed||w.energy[c]<costs[kind])return out;
+    if(!g.inventory[c]?.includes(kind)||!Object.hasOwn(costs,kind)||g.winner||currentColor(g)!==c||g.turnPhase!=='roll'||g.turnActionUsed||w.energy[c]<costs[kind])return out;
+    if(kind==='horn')return w.energy[c]<5?[{kind}]:[];
     const occupied=new Set();
     for(const team of g.players)g.pieces[team].forEach((_,j)=>occupied.add(field(g,team,j)));
     g.pieces[c].forEach((pos,piece)=>{
@@ -752,17 +760,20 @@
       if(src===null)return;
       if(kind==='shield'&&!g.shields[c][piece])out.push({kind,piece});
       if(kind==='dash'&&pos+3<=L.FINISH)out.push({kind,piece});
-      if(kind==='bow')for(const targetColor of g.players){
+      if(['bow','fire','sword'].includes(kind))for(const targetColor of g.players){
         if(c===targetColor)continue;
         g.pieces[targetColor].forEach((p,targetPiece)=>{
           const node=field(g,targetColor,targetPiece);
-          if(node===null||L.SAFE.has(node)||p<3)return;
+          if(node===null||L.SAFE.has(node))return;
+          const back=kind==='fire'?2:3;
           const distance=(node-src+L.TRACK_LEN)%L.TRACK_LEN;
-          if(distance<1||distance>6||occupied.has(L.trackIndex(targetColor,p-3)))return;
+          if(kind==='sword'){
+            if(distance!==1&&distance!==L.TRACK_LEN-1)return;
+          }else if(distance<1||distance>6||p<back||occupied.has(L.trackIndex(targetColor,p-back)))return;
           out.push({kind,piece,targetColor,targetPiece});
         });
       }
-      if(kind==='trap')for(let d=1;d<=4&&pos+d<=L.LAST_TRACK;d++){
+      if(kind==='trap'||kind==='wall')for(let d=1;d<=4&&pos+d<=L.LAST_TRACK;d++){
         const node=L.trackIndex(c,pos+d);
         if(!L.SAFE.has(node)&&!occupied.has(node)&&!w.traps.some(t=>t.node===node))out.push({kind,piece,node});
       }
@@ -773,17 +784,29 @@
     const t=warChoices(g,c,kind).find(o=>Object.keys(o).every(k=>k==='kind'||o[k]===target?.[k]));
     if(!t)return {ok:false,error:'BAD_TARGET'};
     const w=g.war;
-    if(kind==='bow'){
+    if(['bow','fire','sword'].includes(kind)){
       const {targetColor:v,targetPiece:i}=t;
-      if(g.shields[v][i]){delete g.shields[v][i];t.blocked=true}
-      else {g.pieces[v][i]-=3;t.to=g.pieces[v][i]}
+      if(g.shields[v][i]){
+        delete g.shields[v][i];
+        t.blocked=kind!=='fire';
+      }
+      if(!t.blocked){
+        t.from=g.pieces[v][i];
+        t.to=kind==='sword'?-1:t.from-(kind==='fire'?2:3);
+        g.pieces[v][i]=t.to;
+        if(kind==='sword')g.captures[c]=(g.captures[c]||0)+1;
+      }
     }
     if(kind==='shield')g.shields[c][t.piece]=true;
-    if(kind==='trap')w.traps.push({owner:c,node:t.node});
+    if(kind==='trap'||kind==='wall')w.traps.push({owner:c,node:t.node,kind});
     if(kind==='dash')w.dash=t.piece;
     w.energy[c]-=costs[kind];
+    if(kind==='sword'&&!t.blocked)w.energy[c]++;
+    if(kind==='horn')w.energy[c]=Math.min(5,w.energy[c]+2);
     g.event={...t,type:'power',color:c};
-    g.turnActionUsed=true;markOp(g,id);bump(g);
+    g.turnActionUsed=true;
+    if(kind==='horn')advanceTurn(g);
+    markOp(g,id);bump(g);
     return {ok:true,state:g,action:g.event};
   }
   function stride(g,c,i){
@@ -793,7 +816,7 @@
       if(w.dash===i&&from+steps+2<=L.FINISH){steps+=2;boost=true}
       for(let d=1;d<=steps&&from+d<=L.LAST_TRACK;d++){
         trap=w.traps.find(t=>t.owner!==c&&t.node===L.trackIndex(c,from+d));
-        if(trap){steps=d;break}
+        if(trap){steps=trap.kind==='wall'?d-1:d;break}
       }
     }
     return {steps,boost,trap};
@@ -935,7 +958,7 @@
 
   function botChoosePowerup(state,color,difficulty){
     if(state.war){
-      const order=difficulty==='easy'?['shield','trap','bow','dash']:['bow','dash','shield','trap'];
+      const order=difficulty==='easy'?['shield','trap','bow','dash']:['sword','fire','bow','dash','wall','shield','trap'];
       for(const k of order){
         const choices=warChoices(state,color,k);
         if(k==='dash'&&difficulty==='hard'&&state.war.energy[color]<4)continue;
@@ -965,7 +988,7 @@
     RESOURCES: RESOURCES,
     STARTING_RESOURCES: STARTING_RESOURCES,
     MAX_HEALTH: MAX_HEALTH,
-    powerChoices, POWER_KINDS, equipWar, costs, stride,
+    powerChoices, POWER_KINDS, equipWar, loadout, costs, stride,
     POWER_CELLS: POWER_CELLS,
     MYSTERY_CELLS: MYSTERY_CELLS,
     POWER_RESPAWN_ROUNDS: POWER_RESPAWN_ROUNDS,

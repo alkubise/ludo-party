@@ -175,7 +175,7 @@
   populateColors('join-colors', joinColor, (c) => { joinColor = c; });
 
   function profile(name, color) {
-    return { memoryMs:RoyalMemory.duration(),name: name || playerName, avatar: playerAvatar, color: color || null, skin:SAVED.style };
+    return { kit,memoryMs:RoyalMemory.duration(),name: name || playerName, avatar: playerAvatar, color: color || null, skin:SAVED.style };
   }
 
   $('ab-name').value=playerName;
@@ -220,11 +220,14 @@
       name.style.borderColor=colorHex(COLORS[i]);name.setAttribute('aria-label','لاعب '+(i+1));
       const av=document.createElement('select');av.setAttribute('aria-label','الصورة');
       AVATARS.forEach((a,k)=>av.add(new Option(a,k)));av.value=i||playerAvatar;
-      row.append(name,av);box.append(row);
+      const equip=document.createElement('button');equip.textContent='⚔';
+      equip.setAttribute('aria-label',bi('تجهيز اللاعب ','Equip player ')+(i+1));
+      row.kit=kit.slice();equip.onclick=()=>editKit(equip,row);
+      row.append(name,equip,av);box.append(row);
     }
   }
   $('local-count').onchange=localSeats;
-  $('local-start').onclick=()=>socket.emit('battle:local',{memoryMs:RoyalMemory.duration(),mode:'local',seats:$$('#local-seats .rows').map(row=>({name:row.firstChild.value,avatar:+row.lastChild.value}))},enter);
+  $('local-start').onclick=()=>socket.emit('battle:local',{memoryMs:RoyalMemory.duration(),mode:'local',seats:$$('#local-seats .rows').map(row=>({kit:row.kit,name:row.firstChild.value,avatar:+row.lastChild.value}))},enter);
   function configure(data){socket.emit('battle:configure',data,r=>{if(!r?.ok)failure(r);});}
   $('room-clock').onchange=()=>configure({timer:+$('room-clock').value});
   // join
@@ -410,9 +413,9 @@
   function loadGLBoardCls() {
     if (GLBoardCls) return Promise.resolve(GLBoardCls);
     if (boardLoading) return boardLoading;
-    boardLoading = ensureDep('/js/palette.js?v=8.17.8', function(){ return !!window.LudoPalette; })
-      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.8', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.17.8'); })
+    boardLoading = ensureDep('/js/palette.js?v=8.17.9', function(){ return !!window.LudoPalette; })
+      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.9', function(){ return !!window.BoardAdapter; }); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.17.9'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -447,7 +450,7 @@
         el.setAttribute('pointer-events','none');el.textContent=icon;svg.appendChild(el);
       };
       for(const [node,cell] of Object.entries(g.powerCells))if(cell.available)marker(node,'🎁');
-      for(const trap of g.war?.traps||[])marker(trap.node,'⚠');
+      for(const trap of g.war?.traps||[])marker(trap.node,trap.kind==='wall'?'▥':'⚠');
       for(const c of g.players)for(const i of Object.keys(g.shields[c])){
         const p=g.pieces[c][i];if(p>=0&&p<=Ludo.LAST_TRACK)marker(Ludo.trackIndex(c,p),'🛡');
       }
@@ -482,7 +485,7 @@
       }
       host.replaceChildren();
       host.classList.remove('gl-board');
-      if (!window.Board) return loadScript('/js/board.js?v=8.17.8').then(ok=>ok?createSvgBoard(host,skins):null);
+      if (!window.Board) return loadScript('/js/board.js?v=8.17.9').then(ok=>ok?createSvgBoard(host,skins):null);
       return createSvgBoard(host, skins);
     });
   }
@@ -536,6 +539,10 @@
   // ---------- Power-up bar ----------
   const glyph=path=>'<svg width="27" height="27" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>';
   const PU = {
+    sword:{ar:'السيف',en:'Sword',icon:glyph('M7 21L21 4L29 3L28 11L11 25ZM4 17L15 28M9 23L3 29M14 18L24 8')},
+    fire:{ar:'السهم الناري',en:'Fire arrow',icon:glyph('M5 28L24 9M18 9L25 8L24 15M9 20Q3 11 16 3L15 9L27 3Q34 23 15 24')},
+    wall:{ar:'الحاجز',en:'Barricade',icon:glyph('M6 29V6L9 3L12 6V29M20 29V6L23 3L26 6V29M3 11H29V15H3ZM3 20H29V24H3Z')},
+    horn:{ar:'بوق الحرب',en:'War horn',icon:glyph('M4 7Q5 26 22 9L29 20Q7 34 4 7ZM19 11L25 22M22 8L30 20')},
     bow:{ar:'القوس',en:'Bow',icon:glyph('M4 6Q28 4 26 28L4 6M4 28L28 4M21 5L28 4L27 11M4 24L4 28L8 28')},
     trap:{ar:'الفخ',en:'Trap',icon:glyph('M4 27L8 9L12 27M11 27L16 3L21 27M20 27L24 9L28 27M3 22H29')},
     dash:{ar:'اندفاع',en:'Charge',icon:glyph('M4 9H12M2 16H15M4 23H12M14 5L25 16L14 27M22 7L30 16L22 25')},
@@ -596,6 +603,10 @@
   }
 
   const help={
+    sword:['أسر خصم ملاصق أمامك أو خلفك','Capture an adjacent rival'],
+    fire:['اكسر الدرع وأرجع الخصم خطوتين ضمن مدى ٦','Break shield and push back 2 within 6'],
+    wall:['أوقف الخصوم قبل الحاجز حتى دورك المقبل','Stop rivals before this tile until your turn'],
+    horn:['اترك دورك واستعد طاقتين','Pass your turn to regain 2 energy'],
     shield:['صدّ سهم أو أسر حتى دورك التالي','Block one arrow or capture'],
     bow:['أرجع خصماً ٣ خطوات ضمن مدى ٦','Push a rival back 3 within range 6'],
     trap:['أوقف أول خصم يمر هنا حتى دورك التالي','Stop the first rival crossing before your turn'],
@@ -608,11 +619,69 @@
     steal:['اسرق قدرة من خصم قريب أمامك','Take a power from a nearby rival ahead'],
     teleport:['ينقلك إلى أقرب بلاطة آمنة أمامك ضمن المدى','Jump to the next safe tile in range']
   };
+  let kit;
+  try{kit=Battle.loadout(JSON.parse(localStorage.getItem('battle.kit')))}catch{kit=Battle.loadout()}
+  const kitDialog=document.createElement('dialog');
+  kitDialog.id='war-kit';kitDialog.dir=EN()?'ltr':'rtl';
+  document.body.append(kitDialog);
+  function editKit(button,seat){
+    const draft=(seat?.kit||kit).slice();
+    const panel=kitDialog;
+    panel.replaceChildren();
+    const title=document.createElement('h2'),grid=document.createElement('div');
+    const save=document.createElement('button'),back=document.createElement('button');
+    title.textContent=bi('تجهيز الفرسان','Knight loadout');
+    grid.className='kit-grid';save.className='kit-save';back.className='kit-back';
+    back.textContent=bi('إلغاء','Cancel');back.onclick=()=>panel.close();
+    function refresh(){
+      for(const b of grid.children)b.setAttribute('aria-pressed',String(draft.includes(b.dataset.kind)));
+      save.disabled=draft.length!==3;
+      save.textContent=bi('اعتماد القدرات','Equip')+'  '+draft.length+'/3';
+    }
+    for(const [kind,cost] of Object.entries(Battle.costs)){
+      const b=document.createElement('button');b.dataset.kind=kind;
+      b.innerHTML=PU[kind].icon;
+      const name=document.createElement('b'),desc=document.createElement('small');
+      name.textContent=puLabel(kind)+'  ⚡'+cost;
+      desc.textContent=bi(...help[kind]);b.append(name,desc);
+      b.onclick=()=>{
+        const i=draft.indexOf(kind);
+        if(i>=0)draft.splice(i,1);
+        else if(draft.length<3)draft.push(kind);
+        else {save.textContent=bi('ألغِ اختيار قدرة أولاً','Deselect a skill first');return}
+        refresh();
+      };
+      grid.append(b);
+    }
+    save.onclick=()=>{
+      if(draft.length!==3)return;
+      if(seat){seat.kit=draft;button.title=draft.map(puLabel).join(' · ')}
+      else {
+        kit=draft;
+        try{localStorage.setItem('battle.kit',JSON.stringify(kit))}catch{}
+        updateKit();
+      }
+      panel.close();
+    };
+    panel.append(title,grid,save,back);refresh();panel.showModal();
+  }
+  const kitButtons=['btn-create-go','btn-join-go'].map(id=>{
+    const b=document.createElement('button');b.className='kit-open';
+    $(id).before(b);b.onclick=()=>editKit(b);return b;
+  });
+  function updateKit(){
+    for(const b of kitButtons){
+      b.textContent=bi('تجهيز','Equip')+'  ·  '+kit.map(puLabel).join('  ·  ');
+    }
+  }
+  updateKit();
   function tapPowerup(kind){
     if(pending)return;
+    if(kind==='horn'&&puTarget===kind)return usePowerup(kind,{});
     if(puTarget===kind){resetPowerupTarget();render(lastState);return;}
     const g=lastState.game;
     if(g.war&&g.players[g.turnIndex]!==myColor){
+      if(kind==='horn')return toast(bi(...help.horn));
       planned=planned===kind?null:kind;
       render(lastState);
       return toast(planned?bi('جاهز لدورك','Queued')+' · '+bi(...help[kind]):bi('أُلغي','Cancelled'));
@@ -623,11 +692,16 @@
     const options=Battle.powerChoices(g,myColor,kind);
     if(g.lastPowerup?.[myColor]===kind)return toast(bi('هذه القدرة تستريح لدور واحد','This power rests for one turn'));
     if(!options.length)return toast(bi('لا يوجد هدف متاح','No eligible target')+' · '+bi(...help[kind]));
+    if(kind==='horn'){
+      puTarget=kind;setPowerupHint(bi('اضغط البوق مجدداً لترك الدور +٢','Tap again to pass +2'));
+      render(lastState);toast(puHint);return;
+    }
     puTarget=kind;puSwapFrom=null;
     setPowerupHint(bi(...help[kind]));
     render(lastState);
   }
   function aim(g,bar){
+    if(puTarget==='horn'){board?.aim?.([]);return}
     const choices=Battle.powerChoices(g,myColor,puTarget);
     const shown=new Map();
     for(const choice of choices){
@@ -642,7 +716,7 @@
         if(first){puSwapFrom=index;setPowerupHint(bi('اختر الخصم','Pick a rival'));render(lastState);}
         else usePowerup(puTarget,choice);
       };
-      shown.set(key,{color,index,node:choice.node,action,archer:puTarget==='bow'?myColor+choice.piece:null});
+      shown.set(key,{color,index,node:choice.node,action,archer:['bow','fire','sword'].includes(puTarget)?myColor+choice.piece:null});
     }
     if(board?.aim)board.aim([...shown.values()]);
     else for(const [key,target] of shown){
@@ -663,7 +737,7 @@
     }
     if(g.war){
       if(planned&&g.players[g.turnIndex]===myColor){
-        if(Battle.powerChoices(g,myColor,planned).length){
+        if(planned!=='horn'&&Battle.powerChoices(g,myColor,planned).length){
           puTarget=planned;setPowerupHint(bi(...help[planned]));
         }
         planned=null;
@@ -674,7 +748,7 @@
       bar.append(power);
     }
     const inventory=g.inventory[myColor]||[];
-    for(let i=0;i<(g.war?4:3);i++){
+    for(let i=0;i<3;i++){
       const kind=inventory[i],b=document.createElement('button');
       b.type='button';bar.appendChild(b);
       if(!kind){b.disabled=true;b.textContent='◇';b.setAttribute('aria-label',bi('فارغة','Empty'));continue;}
@@ -840,9 +914,10 @@
     const close=document.createElement('button');close.textContent='×';close.onclick=()=>guide.close();guide.appendChild(close);
     const title=document.createElement('h3');title.textContent=bi('قدرات البتل','Battle powers');guide.append(title);
     const intro=document.createElement('p');
-    intro.textContent=bi('مرّ على الصناديق لجمع القدرات. استخدم قدرة واحدة في دورك، واضغطها مرة أخرى لإلغاء الاختيار.','Cross chests to collect powers. Use one per turn. Tap the selected power again to cancel.');
+    intro.textContent=lastState?.game?.war?bi('قدرة واحدة قبل البطاقة. اضغط القدرة ثم الهدف المضيء. تحصل على طاقة عند كل دور عادي بعد الأول وعند الأسر.','One skill before the card. Tap a skill then its highlighted target. Gain energy on regular turns after the first and on capture.'):bi('مرّ على الصناديق لجمع القدرات. استخدم قدرة واحدة في دورك، واضغطها مرة أخرى لإلغاء الاختيار.','Cross chests to collect powers. Use one per turn. Tap the selected power again to cancel.');
     guide.append(intro);
     for(const [kind,desc] of Object.entries(help)){
+      if(lastState?.game?.war&&!Object.hasOwn(Battle.costs,kind))continue;
       const row=document.createElement('p'),name=document.createElement('b');
       name.innerHTML=PU[kind].icon;name.append(' '+puLabel(kind));row.append(name,' · '+bi(...desc));guide.append(row);
     }
