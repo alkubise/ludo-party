@@ -12,7 +12,7 @@
   var buffers = Object.create(null), decoding = Object.create(null), bank = Object.create(null);
   var active = new Set(), last = Object.create(null), loadPromise = null;
   var loadedPacks=new Set(),nextFetchAt=0;
-  var packs = ['ui','combat'].map(function(p){return BASE+'realistic/'+p+'.json?v='+ (p==='combat'?2:1);});
+  var packs = ['ui','combat'].map(function(p){return BASE+'realistic/'+p+'.json?v='+ (p==='combat'?3:1);});
 
   function fetchBanks() {
     if (!loadPromise && Date.now()>=nextFetchAt) loadPromise = Promise.all(packs.filter(function(path){return !loadedPacks.has(path);}).map(function(path){
@@ -82,6 +82,9 @@
   }
   function vary(){return .96+Math.random()*.08;}
   let hoofIndex=0;
+  function steel(kind,gain,rate){
+    sample(kind+'-'+(1+Math.floor(Math.random()*4)),gain,rate);
+  }
   var S={
     click:function(){sample('click',.52,vary(),75);},
     card:function(){sample('card',.65,vary());},
@@ -91,11 +94,12 @@
     step:function(){sample('step',.42,vary());},
     hoof:function(){sample(['hoof','hoof2','hoof3','hoof4'][hoofIndex++%4],.60,.88*vary(),85);},
     gallop:function(){sample('gallop',.49,1.22*vary(),850);},
-    draw:function(){sample('draw',.55,vary());},
-    swing:function(){sample('swing',.62,vary());},
-    clash:function(){sample('clash',.78,vary());},
+    shieldRaise:function(){sample('draw',.55,vary());},
+    draw:function(){steel('strike',.55,1.25);},
+    swing:function(){steel('strike',.75,1);},
+    clash:function(){steel('clash',.9,.96+Math.random()*.1);},
     block:function(){sample('block',.78,vary());},
-    strike:function(){sample('strike',.75,vary());},
+    strike:function(){steel('strike',1,1);},
     fall:function(){sample('fall',.7,vary());},
     capture:function(){sample('strike',.68,.9);},
     thud:function(n){sample('impact',.68/(1+(n||0)*.16),.94);},
