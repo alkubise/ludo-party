@@ -127,3 +127,19 @@ console.log('Loadouts, melee, fire, walls and horn passed');
  assert.equal(B.botChooseMove(g,'red','normal'),1);
 }
 console.log('Battle tactical targeting and movement passed');
+{
+ const g=setup(['bow','shield','trap']);
+ g.shields.blue[0]=true;
+ assert.notEqual(B.botChoosePowerup(g,'red','normal')?.kind,'bow');
+ g.inventory.red=['fire','bow','shield'];g.war.energy.red=3;
+ assert.equal(B.botChoosePowerup(g,'red','hard').kind,'fire');
+ delete g.shields.blue[0];
+ assert.equal(B.botChoosePowerup(g,'red','hard').kind,'bow');
+}
+{
+ const g=setup(['bow','shield','trap']);
+ g.pieces.red=[4,7,-1,-1];g.pieces.blue=[16,-1,-1,-1];
+ const choice=B.botChoosePowerup(g,'red','normal');
+ assert.equal(choice.kind,'shield');
+ assert.equal(choice.piece,0);
+}

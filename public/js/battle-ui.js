@@ -137,6 +137,7 @@
       // A resumed mobile tab can receive a backlog. Play the latest actions only.
       if(pending>4&&st.game&&!st.game.winner)return;
       if(!myColor)myColor=me.color;
+      if(!st.game||st.game.winner||st.game.matchId!==lastState?.game?.matchId)planned=null;
       resetPowerupTarget();
       lastState=st;
       if(st.game){
@@ -641,7 +642,23 @@
     title.textContent=bi('تجهيز الفرسان','Knight loadout');
     grid.className='kit-grid';save.className='kit-save';back.className='kit-back';
     back.textContent=bi('إلغاء','Cancel');back.onclick=()=>panel.close();
+    const presets=[
+      [bi('هجومي','Offensive'),['bow','sword','dash']],
+      [bi('دفاعي','Defensive'),['shield','trap','wall']],
+      [bi('استراتيجي','Strategic'),['fire','trap','horn']],
+      [bi('متوازن','Balanced'),['bow','shield','trap']]
+    ];
+    const styles=document.createElement('select');
+    styles.setAttribute('aria-label',bi('أسلوب اللعب','Play style'));
+    styles.style.cssText='background:#211830;color:#ffe5a0;border:1px solid #a17c42;border-radius:8px;padding:6px 12px;font:inherit;max-width:100%';
+    styles.add(new Option(bi('تخصيص','Custom'),''));styles.options[0].disabled=true;
+    presets.forEach(([label],i)=>styles.add(new Option(label,String(i))));
+    styles.onchange=()=>{
+      draft.splice(0,draft.length,...presets[styles.selectedIndex-1][1]);
+      refresh();
+    };
     function refresh(){
+      styles.selectedIndex=1+presets.findIndex(([,skills])=>skills.every(k=>draft.includes(k)));
       for(const b of grid.children)b.setAttribute('aria-pressed',String(draft.includes(b.dataset.kind)));
       save.disabled=draft.length!==3;
       save.textContent=bi('اعتماد القدرات','Equip')+'  '+draft.length+'/3';
@@ -671,7 +688,7 @@
       }
       panel.close();
     };
-    panel.append(title,grid,save,back);refresh();panel.showModal();
+    panel.append(title,styles,grid,save,back);refresh();panel.showModal();
   }
   const kitButtons=['btn-create-go','btn-join-go'].map(id=>{
     const b=document.createElement('button');b.className='kit-open';
@@ -689,7 +706,6 @@
     if(puTarget===kind){resetPowerupTarget();render(lastState);return;}
     const g=lastState.game;
     if(g.war&&g.players[g.turnIndex]!==myColor){
-      if(kind==='horn')return toast(bi(...help.horn));
       planned=planned===kind?null:kind;
       render(lastState);
       return toast(planned?bi('جاهز لدورك','Queued')+' · '+bi(...help[kind]):bi('أُلغي','Cancelled'));
@@ -724,7 +740,12 @@
         if(first){puSwapFrom=index;setPowerupHint(bi('اختر الخصم','Pick a rival'));render(lastState);}
         else usePowerup(puTarget,choice);
       };
-      shown.set(key,{color,index,node:choice.node,action,archer:['bow','fire','sword'].includes(puTarget)?myColor+choice.piece:null});
+      shown.set(key,{color,index,node:choice.node,action,
+        guarded:!!choice.targetColor&&!!g.shields?.[color]?.[index],skill:puTarget,archer:['bow','fire','sword'].includes(puTarget)?myColor+choice.piece:null});
+    }
+    if(g.war&&shown.size){
+      const count=bi('الأهداف المتاحة','Legal targets')+' '+shown.size;
+      setPowerupHint(count+' · '+bi(...help[puTarget]));
     }
     if(board?.aim)board.aim([...shown.values()]);
     else for(const [key,target] of shown){
@@ -745,8 +766,11 @@
     }
     if(g.war){
       if(planned&&g.players[g.turnIndex]===myColor){
-        if(planned!=='horn'&&Battle.powerChoices(g,myColor,planned).length){
-          puTarget=planned;setPowerupHint(bi(...help[planned]));
+        if(Battle.powerChoices(g,myColor,planned).length){
+          puTarget=planned;
+          setPowerupHint(planned==='horn'?bi('اضغط البوق لتأكيد ترك الدور +٢','Tap horn to confirm pass +2'):bi(...help[planned]));
+        }else{
+          toast(bi('تعذّر تجهيز القدرة لهذا الدور','Queued skill unavailable this turn'));
         }
         planned=null;
       }
