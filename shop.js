@@ -2,6 +2,7 @@
 const cards=require('./player-card');
 const missions=require('./missions');
 const economy=require('./royal-economy');
+const royalMissions=require('./royal-missions');
 const royalRewards=process.env.CROWNIX_ROYAL_REWARDS==='1';
 const fs=require('node:fs/promises');
 const path=require('node:path');
@@ -39,10 +40,11 @@ function change(w,op,id,now){
     if(royalRewards)w.gold=(w.gold||0)+gifts[gift.index];
     else w.gems+=gifts[gift.index];
   }else if(op==='mission'){
-    const error=missions.claim(w,day,id);
+    const error=royalRewards?royalMissions.claim(w,now,id):missions.claim(w,day,id);
     if(error)return error;
   }else if(op==='prize'){
     missions.record(w,day,id);
+    if(royalRewards)royalMissions.record(w,now,{games:id.games,wins:id.wins});
     w.onlineGames=(w.onlineGames||0)+1;
     w.onlineWins=(w.onlineWins||0)+Number(!!id.wins);
     if(id.memory){
@@ -105,7 +107,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       }
       function apply(w){
         const now=clock(),error=change(w,op,id,now);
-        return {ok:!error,error,wallet:w,award:op==='prize'?w.lastAward:undefined,prices,daily:calendar(w,now),goals:missions.list(w,Math.floor(now/dayMs)),cloud:!!remote};
+        return {ok:!error,error,wallet:w,award:op==='prize'?w.lastAward:undefined,prices,daily:calendar(w,now),goals:royalRewards?royalMissions.list(w,now):missions.list(w,Math.floor(now/dayMs)),cloud:!!remote};
       }
       if(remote)return cloud.transact(key.slice(5),apply);
       async function loadFile(){
