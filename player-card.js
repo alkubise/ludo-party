@@ -53,7 +53,9 @@ function view(w){
   const i=w.identity;
   if(!i)return;
   const games=w.onlineGames||0;
-  return {id:i.id,name:i.name,photoId:i.photoId,level:1+Math.floor(games/3),
+  const frame=w.royalInventory?.equipped?.frame;
+  const visible=['dragon-frame','royal-gold-frame'].includes(frame)&&w.royalInventory.owned?.some(x=>x.id===frame&&x.category==='frame');
+  return {...(visible?{royalFrame:frame}:{}),id:i.id,name:i.name,photoId:i.photoId,level:1+Math.floor(games/3),
     games,wins:w.onlineWins||0,badges:w.memoryBadges||[]};
 }
 module.exports={edit,view,publicId,cleanName};

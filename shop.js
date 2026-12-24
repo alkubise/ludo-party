@@ -309,7 +309,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       }
       const result=await run(key,d.op,d.id);
       if(result.ok&&d.op==='read')refresh(socket,result.wallet);
-      if(result.ok&&d.op==='profile')publish(socket,key,result);
+      if(result.ok&&['profile','royal-equip','royal-unequip'].includes(d.op))publish(socket,key,result);
       if(result.ok&&d.op==='equip'&&Object.hasOwn(gear,d.id))publish(socket,key,result);
       if(result.ok&&d.op!=='read')socket.to('wallet:'+key).emit('shop:wallet',result);
       cb(result);

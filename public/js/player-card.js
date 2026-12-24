@@ -20,6 +20,8 @@
   const emoji=p=>avatars[p?.avatar]||'♞';
   const ask=(event,d)=>socket.connected?socket.timeout(9000).emitWithAck(event,d).catch(()=>({ok:false})) : Promise.resolve({ok:false});
   function avatar(node,p){
+    if(p?.card?.royalFrame)node.dataset.royalFrame=p.card.royalFrame;
+    else delete node.dataset.royalFrame;
     delete node.dataset.portrait;
     node.textContent=emoji(p);
     const key=p?.card?.photoId;

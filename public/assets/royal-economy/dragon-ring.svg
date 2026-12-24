@@ -1,0 +1,29 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="metal" x2=".38" y2="1"><stop stop-color="#fff9cf"/><stop offset=".18" stop-color="#d5943d"/><stop offset=".36" stop-color="#784118"/><stop offset=".6" stop-color="#ffe49c"/><stop offset=".8" stop-color="#a76821"/><stop offset="1" stop-color="#fff1ab"/></linearGradient>
+<radialGradient id="stone" cx=".32" cy=".25" r=".78"><stop stop-color="white"/><stop offset=".24" stop-color="#fb203c"/><stop offset="1" stop-color="#290d21"/></radialGradient>
+<g id="leaf" stroke="#532810" fill="url(#metal)" stroke-width="1.3"><path d="M128 22Q117 23 109 12Q120 12 128 16Q136 12 147 12Q139 23 128 22Z"/><path d="M128 9L133 16 128 23 123 16Z" fill="url(#stone)"/></g>
+<g id="horn" fill="url(#metal)" stroke="#321928" stroke-width="1.5"><path d="M127 24Q86 25 60 1Q62 15 79 22L65 20Q78 33 98 29L92 36 117 28Z"/><path fill="#252431" d="M75 12Q88 22 115 22L96 26Z"/><path d="M92 21L109 23 104 26Z" fill="#ff2946"/></g></defs>
+<circle cx="128" cy="128" r="111" fill="none" stroke="#371521" stroke-width="22"/>
+<circle cx="128" cy="128" r="111" fill="none" stroke="url(#metal)" stroke-width="19"/>
+<circle cx="128" cy="128" r="111" fill="none" stroke="#22232e" stroke-width="12"/>
+<circle cx="128" cy="128" r="103" fill="none" stroke="#ffefac" stroke-width="2" stroke-dasharray="2 4"/>
+<use xlink:href="#leaf" transform="rotate(0 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(20 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(40 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(60 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(80 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(100 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(120 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(140 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(160 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(180 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(200 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(220 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(240 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(260 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(280 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(300 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(320 128 128)"/>
+<use xlink:href="#leaf" transform="rotate(340 128 128)"/>
+<use xlink:href="#horn"/><use xlink:href="#horn" transform="translate(256) scale(-1 1)"/><path d="M128 5L139 17 128 31 117 17Z" fill="url(#stone)" stroke="#ffdb87" stroke-width="3"/></svg>

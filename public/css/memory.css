@@ -231,3 +231,7 @@ body.arena .hall button.kit-open{font-size:14px!important;color:#ffde91!importan
 }
 .rm-tile:not(.front)[data-royal="dragon-card"]{background:#321521 url(/assets/royal-economy/dragon-card.svg) center/100% 100% no-repeat}
 .rm-tile:not(.front)[data-royal="royal-crimson-card"]{background:#510d22 url(/assets/royal-economy/royal-crimson-card.svg) center/100% 100% no-repeat}
+[data-royal-frame="dragon-frame"]{--royal-ring:url(/assets/royal-economy/dragon-ring.svg)}
+[data-royal-frame="royal-gold-frame"]{--royal-ring:url(/assets/royal-economy/royal-gold-frame.svg)}
+[data-royal-frame]{position:relative;isolation:isolate}
+[data-royal-frame]::after{content:"";display:block;position:absolute;inset:0;z-index:4;pointer-events:none;background:var(--royal-ring) center/contain no-repeat;transform:none;border:0;border-radius:0}

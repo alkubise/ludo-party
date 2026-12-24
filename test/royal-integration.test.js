@@ -114,3 +114,32 @@ test('store charges once, restores the selected back and preserves original styl
   assert.equal(r.wallet.gems,110);
   assert.deepEqual(JSON.parse(await fs.readFile(file)).royalLedger.map(x=>x.delta),[-90,-750]);
 });
+
+test('frame ownership, private inventory and online player card sync',async t=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'frames-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  const token='e'.repeat(64),shop=createShop(dir),key=shop.account(token);
+  await fs.writeFile(path.join(dir,key+'.json'),JSON.stringify({revision:1,gems:210,gold:1200,identity:{name:'Knight',id:'player1'},owned:['palace']}));
+  let handle;
+  const socket={data:{},handshake:{auth:{wallet:token}},join(){},on(k,h){handle=h},to:()=>({emit(){}})};
+  socket.nsp={adapter:{rooms:new Map([['wallet:'+key,['s']]])},sockets:new Map([['s',socket]])};
+  shop.bind(socket,()=>false,()=>{});
+  const call=(op,id)=>new Promise(resolve=>handle({op,id},resolve));
+  assert.equal((await call('royal-equip','dragon-frame')).error,'LOCKED');
+  for(const id of ['dragon-card','dragon-frame','royal-gold-frame']){
+    assert.ok((await call('royal-buy',id)).ok);
+    assert.ok((await call('royal-equip',id)).ok);
+    if(id!=='dragon-card')assert.equal(socket.data.card.royalFrame,id);
+  }
+  const r=await createShop(dir).run(key,'read');
+  assert.deepEqual(r.royalInventory.equipped,{'memory-card':'dragon-card',frame:'royal-gold-frame'});
+  assert.equal(r.wallet.gold,0);
+  assert.equal(r.wallet.gems,0);
+  assert.equal(socket.data.card.royalInventory,undefined);
+  assert.equal(socket.data.card.gems,undefined);
+  assert.ok((await call('royal-unequip','frame')).ok);
+  assert.equal(socket.data.card.royalFrame,undefined);
+  assert.equal((await call('read')).royalInventory.equipped['memory-card'],'dragon-card');
+  const fake={identity:{name:'Test'},royalInventory:{equipped:{frame:'dragon-frame'},owned:[]}};
+  assert.equal(require('../player-card').view(fake).royalFrame,undefined);
+});
