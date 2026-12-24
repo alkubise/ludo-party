@@ -236,6 +236,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     socket.data.card=card;
     const inv=w.royalInventory;
     const dragon=royalRewards&&inv?.equipped?.horse==='dragon-horse'&&inv.owned.some(x=>x.id==='dragon-horse'&&x.category==='horse');
+    socket.data.dragonRider=!!(royalRewards&&inv?.equipped?.rider==='dragon-rider'&&inv.owned.some(x=>x.id==='dragon-rider'&&x.category==='rider'));
     socket.data.livery=dragon?'dragon-horse':w.livery||'standard';
     socket.data.photo=w.identity?.photo;
     if(card)listeners.get(socket)?.(socket);

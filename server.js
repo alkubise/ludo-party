@@ -450,8 +450,14 @@ function cardChanged(socket){
   }
 }
 function visibleSkin(p){
-  const livery=io.sockets.sockets.get(p.sid||p.socketId)?.data.livery;
-  return livery&&livery!=='standard'&&!p.bot&&!p.isBot?{...p.skin,livery}:p.skin;
+  const data=io.sockets.sockets.get(p.sid||p.socketId)?.data;
+  const skin={...p.skin};
+  delete skin.dragonRider;
+  if(!p.bot&&!p.isBot){
+    if(data?.livery&&data.livery!=='standard')skin.livery=data.livery;
+    if(data?.dragonRider)skin.dragonRider=true;
+  }
+  return skin;
 }
 function publicState(r) {
   return {

@@ -12,8 +12,10 @@ export async function mount(dialog,signal,tr,shop,commit){
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
   const canvas=renderer.domElement,scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.01,100);
   const mixer=new T.AnimationMixer(model),pivot=new T.Group();
+  let riderKit;
   let frame,observer,angle=.77,zoom=1,active,dirty=true;
   signal.addEventListener('abort',()=>{
+    riderKit?.dispose();
     cancelAnimationFrame(frame);observer?.disconnect();mixer.stopAllAction();mixer.uncacheRoot(model);
     scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.skeleton?.dispose()});
     renderer.dispose();renderer.forceContextLoss();canvas.remove();
@@ -49,29 +51,34 @@ export async function mount(dialog,signal,tr,shop,commit){
     if(o.material?.color&&o.material.name!=='Team')original.set(o.material,o.material.color.clone());
   });
   const dragon=shop.royalCatalog?.find(x=>x.id==='dragon-horse'&&x.assetReady);
+  const rider=shop.royalCatalog?.find(x=>x.id==='dragon-rider'&&x.assetReady);
+  const riding=()=>shop.royalInventory?.equipped?.rider==='dragon-rider';
   const wornId=()=>shop.royalInventory?.equipped?.horse||shop.wallet?.livery||'standard';
-  const owns=id=>id==='dragon-horse'?shop.royalInventory?.owned.some(x=>x.id===id):id==='standard'||shop.wallet?.owned.includes(id);
+  const owns=id=>id==='dragon-horse'||id==='dragon-rider'?shop.royalInventory?.owned.some(x=>x.id===id):id==='standard'||shop.wallet?.owned.includes(id);
   let choice=wornId(),confirming=false,pending=false;
   if(choice==='dragon-horse')choice='standard';
+  let mountChoice=choice;
   const balance=document.createElement('strong');
   dialog.querySelector('#arm-pay').append(balance);
   const pay=button('#arm-pay','',async()=>{
     if(pending)return;
-    const id=choice,op=!shop.ready?'read':owns(id)?'equip':'buy';
+    const id=choice,op=!shop.ready?'read':id==='dragon-rider'&&riding()?'unequip':owns(id)?'equip':'buy';
     if(op==='buy'&&!confirming){confirming=true;refresh();return}
     confirming=false;pending=true;refresh();
-    const ok=await commit(id==='dragon-horse'&&op!=='read'?'royal-'+op:op,id);
+    const royal=id==='dragon-horse'||id==='dragon-rider';
+    const ok=await commit(royal&&op!=='read'?'royal-'+op:op,op==='unequip'?'rider':id);
+    if(ok&&op==='unequip'){riderKit?.toggle(false);choice=mountChoice;dirty=true}
     if(signal.aborted)return;
     pending=false;refresh();
     if(!ok)note.textContent=tr('تعذّر التأكيد، حدّث المحفظة','Check your wallet and retry');
     else if(op==='buy')note.textContent=tr('تم الشراء · اضغط تجهيز لاستخدام الطقم','Purchased · Equip to use');
   });
   function refresh(){
-    const w=shop.wallet,price=choice==='dragon-horse'?dragon.price:shop.prices[choice],owned=owns(choice);
-    const worn=choice===wornId();
+    const w=shop.wallet,price=choice==='dragon-rider'?rider.price:choice==='dragon-horse'?dragon.price:shop.prices[choice],owned=owns(choice);
+    const worn=choice===wornId(),remove=choice==='dragon-rider'&&riding();
     balance.textContent='💎 '+(w?.gems??'—');
     pay.disabled=pending||!!(shop.ready&&(worn||!owned&&!(w.gems>=price)));
-    pay.textContent=pending?'…':!shop.ready?tr('تحديث','Refresh'):worn?tr('مجهّز','Equipped'):owned?tr('تجهيز','Equip'):
+    pay.textContent=pending?'…':!shop.ready?tr('تحديث','Refresh'):remove?tr('إزالة طقم الفارس','Remove rider outfit'):worn?tr('مجهّز','Equipped'):owned?tr('تجهيز','Equip'):
       (w.gems<price?tr('ينقصك ','Need ')+(price-w.gems):(confirming?tr('تأكيد الشراء ','Confirm '):tr('شراء ','Buy '))+price)+' 💎';
     note.textContent=confirming?tr('اختر طقماً آخر للإلغاء','Select another set to cancel'):tr('اسحب للتدوير · اللون للمعاينة فقط','Drag to rotate · Preview team colours');
     for(const [id,b] of styles){b.disabled=pending;b.setAttribute('aria-pressed',String(choice===id))}
@@ -79,7 +86,7 @@ export async function mount(dialog,signal,tr,shop,commit){
   let showArmor;
   for(const [id,[ar,en]] of Object.entries(liveries)){
     const b=button('#arm-gear',tr(ar,en),()=>{
-      choice=id;confirming=false;showArmor?.(false);
+      choice=mountChoice=id;confirming=false;showArmor?.(false);riderKit?.toggle(riding());
       for(const [mat,color] of original){mat.color.copy(color);tint(mat,id)}
       refresh();
     });
@@ -88,7 +95,7 @@ export async function mount(dialog,signal,tr,shop,commit){
   styles.get(choice)?.click();
   if(dragon){
     const id=dragon.id;
-    const b=button('#arm-gear',tr('حصان التنين','Dragon Horse'),async()=>{
+    const selectHorse=async()=>{
       if(pending)return;
       pending=true;refresh();
       try{
@@ -99,7 +106,7 @@ export async function mount(dialog,signal,tr,shop,commit){
           model.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
           return;
         }
-        choice=id;confirming=false;showArmor(true);
+        choice=mountChoice=id;confirming=false;showArmor(true);riderKit?.toggle(riding());
         for(const [mat,color] of original){
           mat.color.copy(color);
           if(mat.name==='Coat'||mat.name==='Mane')mat.color.setHex(mat.name==='Coat'?0x382737:0x191521);
@@ -110,10 +117,34 @@ export async function mount(dialog,signal,tr,shop,commit){
         return;
       }
       pending=false;dirty=true;refresh();
-    });
+    };
+    const b=button('#arm-gear',tr('حصان التنين','Dragon Horse'),selectHorse);
     b.dataset.gear=id;styles.set(id,b);
-    if(wornId()===id)b.click();
+    if(wornId()===id)await selectHorse();
+    if(signal.aborted)return;
   }
+  if(rider){
+    const selectRider=async()=>{
+      if(pending)return;
+      pending=true;confirming=false;refresh();
+      try{
+        const {dragonRider}=await import('./dragon-rider.js');
+        if(signal.aborted)return;
+        riderKit??=await dragonRider(model);
+        if(signal.aborted){riderKit.dispose();return}
+        riderKit.toggle(true);choice=rider.id;
+        pending=false;dirty=true;refresh();
+      }catch{
+        pending=false;
+        if(!signal.aborted){refresh();note.textContent=tr('تعذّر تحميل الفارس','Rider unavailable')}
+      }
+    };
+    const b=button('#arm-gear',tr('فارس التنين','Dragon Knight'),selectRider);
+    b.dataset.gear=rider.id;styles.set(rider.id,b);
+    if(riding())await selectRider();
+    if(signal.aborted)return;
+  }
+  dialog.querySelector('#arm-gear').style.flexWrap='wrap';
   dialog.addEventListener('wallet',refresh,{signal});
   const colors=[];
   for(const [name,en,color] of [['أحمر','Red','#df2638'],['أزرق','Blue','#1465ea'],['أخضر','Green','#159855'],['أصفر','Yellow','#ffbc0b']]){
