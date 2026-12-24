@@ -2502,17 +2502,18 @@
       clearTimeout(chestTimer);return;
     }
     const {claimed,index,rewards,earned,limit}=gift;
+    const currency=gift.currency==='gold'?' 🪙':' 💎';
     $('#chest-art').src=palaceArt(claimed?'open':'closed');
-    $('#chest-title').textContent=localText('اليوم ','Day ')+(index+1)+' · '+localText('رصيدك ','Balance ')+shopUI.wallet.gems+' 💎';
+    $('#chest-title').textContent=localText('اليوم ','Day ')+(index+1)+' · '+localText('رصيدك ','Balance ')+(gift.currency==='gold'?(shopUI.wallet.gold||0):shopUI.wallet.gems)+currency;
     $('#chest-week').replaceChildren(...rewards.map((value,i)=>{
       const item=document.createElement('span'),num=document.createElement('b');
       item.className=i===index?'today':'';
       item.textContent=i<index||i===index&&claimed?'✓':localText('يوم ','Day ')+(i+1);
       num.textContent='+'+value;item.append(num);return item;
     }));
-    if(!claimed&&!collecting)claim.textContent=localText('افتح الصندوق','Open chest')+'  ·  '+rewards[index]+' 💎';
-    if(!claimError)$('#chest-note').textContent=claimed?localText('استلمت '+rewards[index]+' 💎 اليوم','Collected '+rewards[index]+' 💎 today'):localText('إذا فاتك يوم، تكمل من نفس المكان','Miss a day? Your progress stays.');
-    $('.match-income span').textContent=localText('جواهر مباريات اليوم','Today’s match gems');
+    if(!claimed&&!collecting)claim.textContent=localText('افتح الصندوق','Open chest')+'  ·  '+rewards[index]+currency;
+    if(!claimError)$('#chest-note').textContent=claimed?localText('استلمت '+rewards[index]+currency+' اليوم','Collected '+rewards[index]+currency+' today'):localText('إذا فاتك يوم، تكمل من نفس المكان','Miss a day? Your progress stays.');
+    $('.match-income span').textContent=gift.currency==='gold'?localText('ذهب مباريات اليوم','Today’s match gold'):localText('جواهر مباريات اليوم','Today’s match gems');
     $('.match-income b').textContent=earned+' / '+limit;
     $('#match-progress').max=limit;$('#match-progress').value=earned;
     $('#match-progress').setAttribute('aria-label',$('.match-income span').textContent);
@@ -2539,7 +2540,7 @@
   };
   const goalLabels={
     daily:['تحديات اليوم','Daily challenges'],weekly:['تحديات الأسبوع','Weekly challenges'],career:['إنجازات دائمة','Lifetime achievements'],
-    games:['إكمال المباريات','Complete matches'],captures:['أسر الفرسان','Capture riders'],wins:['الفوز بالمباريات','Win matches'],
+    memory:['حركات الذاكرة الصحيحة','Correct memory moves'],complete:['إكمال المهمات اليومية','Complete daily challenges'],games:['إكمال المباريات','Complete matches'],captures:['أسر الفرسان','Capture riders'],wins:['الفوز بالمباريات','Win matches'],
     powers:['استخدام قدرات البتل','Use Battle powers'],together:['العب مع لاعب آخر','Play with another player'],streak:['انتصارات متتالية','Consecutive wins']
   };
   let claimingGoal=false;
@@ -2553,10 +2554,10 @@
       for(const goal of goals.filter(g=>g.period===period)){
         const row=document.createElement('div'),label=document.createElement('span'),button=document.createElement('button');
         row.className='royal-goal';
-        label.textContent=localText(...goalLabels[goal.metric])+' · ⁦'+goal.count+'/'+goal.target+'⁩';
+        label.textContent=localText(...(goalLabels[goal.metric]||[goal.metric,goal.metric]))+' · ⁦'+goal.count+'/'+goal.target+'⁩';
         const eligible=goal.count>=goal.target&&!goal.claimed;
         button.disabled=!eligible;
-        button.textContent=goal.claimed?localText('✓ استلمت','✓ Claimed'):(eligible?localText('استلم ','Claim '):'')+goal.gems+' 💎';
+        button.textContent=goal.claimed?localText('✓ استلمت','✓ Claimed'):(eligible?localText('استلم ','Claim '):'')+(goal.reward??goal.gems)+(goal.currency==='gold'?' 🪙':' 💎');
         button.onclick=async()=>{
           if(claimingGoal)return;
           claimingGoal=true;button.disabled=true;button.textContent='…';
