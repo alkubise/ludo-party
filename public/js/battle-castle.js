@@ -207,47 +207,101 @@ export class Board3D extends Classic {
     }).then(()=>{orb.removeFromParent();orb.geometry.dispose();orb.material.dispose();}));
   }
   // All shots use board-local coordinates so rotated seats share the same framing.
+  // Keep the castle plate, lights, pawns and scenery in one projection.
+  // The portrait renderer switches to a separate stage for the duel camera.
+  frameMap(point,weight,span=1){
+    const view=this.mapView;
+    if(!view||this.disposed||this._reduce)return;
+    const {camera,root}=this;
+    const world=root.localToWorld(point.clone());
+    const k=smooth(weight);
+    if(this.castle?.active){
+      const scene=this.canvas.parentElement;
+      if(!scene||scene.id!=='keep-scene')return;
+      if(!view.layer){
+        view.layer=scene;
+        view.original=scene.style.transform;
+        const base=getComputedStyle(scene).transform;
+        view.base=base==='none'?'':base;
+      }
+      camera.updateMatrixWorld();
+      const ndc=world.project(camera);
+      const bound=v=>Math.max(-.94,Math.min(.94,v));
+      const z=k*Math.min(.83,5/Math.max(1,span));
+      // Clamp panning to the enlarged plate, including corner tiles.
+      scene.style.transform=view.base+' translate('+(-50*z*bound(ndc.x))+'%,'+
+        (50*z*bound(ndc.y))+'%) scale('+(1+z)+')';
+      return;
+    }
+    // Landscape uses the actual table with a traveling perspective camera.
+    const lens=view.lens;
+    const distance=Math.max(6,(span+2.2)/Math.min(1,camera.aspect)*1.48);
+    const offset=camera.position.clone().sub(root.getWorldPosition(new V()));
+    offset.y=Math.max(offset.y,offset.length()*.72);
+    const shot=view.shot;
+    if(shot?.ranged){
+      // Ease from the board angle toward the firing shoulder without crossing the ground.
+      offset.normalize().lerp(shot.shoulder,.64*smooth(shot.progress/.25));
+    }
+    offset.normalize().multiplyScalar(distance);
+    lens.position.copy(world).add(offset);
+    lens.lookAt(world);
+    lens.position.lerp(camera.position,1-k);
+    lens.quaternion.slerp(camera.quaternion,1-k);
+    lens.aspect=camera.aspect;lens.fov=camera.fov+(39-camera.fov)*k;
+    lens.updateProjectionMatrix();
+    this.activeCamera=lens;
+  }
+  async followMap(focus,action,span=1){
+    if(this._reduce||this.disposed||this.mapView)return action();
+    const view=this.mapView={lens:this.camera.clone(false),old:this.activeCamera};
+    try{
+      await this._tween(245,(_,p)=>this.frameMap(focus(),p,span));
+      if(this.disposed)return;
+      view.track=()=>this.frameMap(focus(),1,span);
+      await action();
+      view.track=null;
+      if(!this.disposed)await this._tween(260,(_,p)=>this.frameMap(focus(),1-p,span));
+    }finally{
+      if(view.layer)view.layer.style.transform=view.original;
+      this.activeCamera=view.old;this.mapView=null;this.dirty=true;
+    }
+  }
   shot(a,b,focus,progress){
-    const from=a.g.position,to=b.g.position;
-    const axis=to.clone().sub(from).setY(0);
-    const span=Math.max(.01,axis.length());
-    axis.normalize();
-    const side=new V(axis.z,0,-axis.x);
-    const center=from.clone().lerp(to,.5);center.y=1;
-    const follow=focus.clone();follow.y=Math.max(.85,follow.y);
-    const u=Math.sin(Math.PI*progress);
-    center.lerp(follow,.78*u);
-    const distance=Math.max(3.2,(span*(1-.74*u)+2.25)/(.65*Math.min(1.5,this.cine.aspect)));
-    const eye=center.clone().addScaledVector(side,distance).addScaledVector(axis,(progress-.5)*1.3);
-    eye.y+=distance*(.34+.3*(1-u));
-    this._cineSet(this.root.localToWorld(eye),this.root.localToWorld(center));
+    const shot=this.mapView?.shot;
+    if(!shot)return;
+    if(shot.ranged){
+      // Ease into the projectile and stay with the victim through knockback.
+      shot.progress=progress;
+      shot.center.copy(shot.start).lerp(focus,smooth((progress-.28)/.34));
+      shot.center.y=.62;
+    }
   }
   async combatShot(e,a,b,action){
     if(this._reduce||this.disposed||!a||!b)return;
-    this.duelPair=[a,b];this.items.visible=false;
-    const old=this.activeCamera,scale=a.g.scale.clone(),other=b.g.scale.clone();
-    const yaw=b.g.rotation.y;
+    const from=a.g.position.clone(),to=b.g.position.clone();
+    const ranged=e.kind==='bow'||e.kind==='fire';
+    const start=from.clone().lerp(to,ranged?.18:.5).setY(.62);
+    const center=start.clone(),yaw=b.g.rotation.y;
     try{
-      a.g.scale.setScalar(1);b.g.scale.setScalar(1);
-      const d=a.g.position.clone().sub(b.g.position);
-      b.g.rotation.y=Math.atan2(d.x,d.z);
-      this.shot(a,b,a.g.position,0);
-      await action();
-      if(this.disposed)return;
-      const center=a.g.position.clone().lerp(b.g.position,.5);
-      const eye=center.clone();eye.y+=10;eye.z+=4;
-      await this._cineTo(this.root.localToWorld(eye),this.root.localToWorld(center),220);
+      await this.followMap(()=>center,async()=>{
+        const shoulder=from.clone().sub(to).setY(0).normalize().applyAxisAngle(new V(0,1,0),.32);
+        shoulder.setY(.85).normalize().applyQuaternion(this.root.getWorldQuaternion(new T.Quaternion()));
+        this.mapView.shot={ranged,start,center,shoulder,progress:0};
+        b.g.rotation.y=Math.atan2(from.x-to.x,from.z-to.z);
+        await action();
+      },ranged?Math.min(3,from.distanceTo(to)):from.distanceTo(to));
     }finally{
       b.g.rotation.y=yaw;b.royal?.finish();
-      a.g.scale.copy(scale);b.g.scale.copy(other);
-      this.activeCamera=old;this.duelPair=null;this.items.visible=true;
-      this._shk.amp=0;this.dirty=true;
+      this._shk.amp=0;
     }
   }
   burst(point,kind){
     if(this._reduce||this.disposed)return Promise.resolve();
     const debris=kind==='wood',dust=kind==='dust',smoke=kind==='smoke';
     const count=this.low?6:dust||smoke?9:19;
+    const flash=kind==='sparks'&&!this.low?new T.PointLight(0xffb45e,0,2.1):null;
+    if(flash){flash.position.copy(point);flash.position.y+=.22;this.effects.add(flash);}
     const pieces=Array.from({length:count},(_,i)=>{
       const geo=debris?new T.BoxGeometry(.08,.39,.065):dust||smoke?new T.IcosahedronGeometry(.11):new T.OctahedronGeometry(.045);
       const color=debris?i%2?0xc87937:0x6d3215:dust?0xe2bd91:smoke?0x5d4b48:i%3?0xffb138:0xfff9ca;
@@ -256,6 +310,7 @@ export class Board3D extends Classic {
       return m;
     });
     return this._tween(dust?340:smoke?470:390,p=>{
+      if(flash)flash.intensity=2.6*(1-unit(p*3))**2;
       pieces.forEach((m,i)=>{
         const a=i*2.4,r=p*(.5+i%5*.25);
         m.position.copy(point);
@@ -283,26 +338,33 @@ export class Board3D extends Classic {
         const force=wind*(1-release);
         own.g.rotation.y=yaw+delta*smooth(time/.26);
         const distance=a.distanceTo(b);
-        own.g.position.lerpVectors(a,b,force*Math.max(0,1-.91/Math.max(distance,.01)));
+        own.g.position.lerpVectors(a,b,force*Math.min(.105,Math.max(0,1-.88/Math.max(distance,.01))));
         if(time<=.4)own.royal?.strike(wind,1);
         else own.royal?.recover(release,1);
         if(e.blocked){
           if(time<=.4)enemy.royal?.block(wind,false);
           else impactPose(enemy,release,true,false);
-        }else if(time>.4)enemy.royal?.fall(release);
+        }else if(time>.4){
+          // A seated stagger keeps the rider over the saddle until settlement.
+          impactPose(enemy,release,false,true);
+          const knight=enemy.g.getObjectByName('Knight');
+          if(knight)knight.rotation.x+=.45*release;
+        }
         const joint=enemy.g.getObjectByName(e.blocked?'Shield':'Knight');
         const contact=joint?socket(this.root,joint,new V(0,e.blocked?.016:.32,.15)):b.clone().setY(1);
         own.royal?.aim(this.root.localToWorld(contact.clone()),smooth((time-.18)/.22)*(1-smooth(release*3)));
         if(own.royal)trail.position.copy(this.root.worldToLocal(own.royal.edge(.61)));
         this.shot(own,enemy,contact,time);
         if(!impact&&t>=.5){
-          impact=true;this._shake(.078,180);
+          impact=true;this._shake(.038,135);
+          this.flights.push(this.burst(own.g.position.clone(),'dust'));
           this.flights.push(this.burst(contact,'sparks'));
         }
         trail.rotation.set(-1.2,0,target+3*t);
         trail.material.opacity=Math.sin(Math.PI*t)**2;
       });
     }finally{
+      trail.visible=false;
       own.g.rotation.y=yaw;own.g.position.copy(a);
       own.royal?.finish();enemy.royal?.finish();
     }
@@ -334,6 +396,7 @@ export class Board3D extends Classic {
     const flames=e.kind==='fire'?Array.from({length:11},(_,i)=>
       mesh(arrow,new T.OctahedronGeometry(.13),i%2?0xff5a11:0xffd430,new V(0,.55-i*.08,0),.9)):[];
     const up=new V(0,1,0);
+    let launched=false;
     await this._tween(990,(_,time)=>{
       const p=time<.45?time*.8:time<.77?.36+(time-.45)*1.65:.888+(time-.77)*.112/.23;
       const t=unit((p-.36)/.64),pull=.36*smooth(p/.36)*(1-smooth(t/.09));
@@ -350,7 +413,8 @@ export class Board3D extends Classic {
       if(guard)guard.rotation.x-=.55*draw;
       if(hand){
         bow.position.copy(socket(this.root,hand,new V())).addScaledVector(dir,-.31);
-        origin.copy(bow.position);
+        if(!launched)origin.copy(bow.position);
+        launched=t>0;
       }
       if(e.blocked)enemy.royal?.block(smooth(t*1.4),false);
       const mark=enemy.g.getObjectByName(e.blocked?'Shield':'Knight');
@@ -441,6 +505,7 @@ export class Board3D extends Classic {
     if(this.sceneEnd&&performance.now()>=this.sceneEnd)
       for(const a of this.anims)a.acc=a.dur;
     super._advance(t);
+    this.mapView?.track?.();
   }
   async play(g,scene){
     const expired=scene&&scene.until<Date.now()-100;
@@ -466,7 +531,29 @@ export class Board3D extends Classic {
         this.travel=e;
         const mv={c:e.color,i:e.piece,from:e.from,to:e.landed};
         const token=this.tokens[mv.c+mv.i];
-        if(mv.from!==mv.to)await this._walk(mv,BoardAdapter.path(mv.c,mv.from,mv.to),this.epoch);
+        const path=mv.from===mv.to?[]:BoardAdapter.path(mv.c,mv.from,mv.to).slice();
+        const held=e.held[0],victim=e.captured[0]||held;
+        const rival=victim&&this.tokens[victim.color+victim.token];
+        const clash=rival&&token&&path.length&&!e.bomb&&!this._reduce;
+        // Reserve the landing step until after contact. Never stage a duel
+        // off the path or displace a defender from its own square.
+        const approach=clash?path.slice(0,-1):path;
+        if(approach.length){
+          const walk=()=>this._walk({...mv,to:approach.at(-1)},approach,this.epoch);
+          if(e.boost&&token)await this.followMap(()=>token.g.position,walk,3);
+          else await walk();
+        }
+        if(clash&&!this.disposed){
+          const strike={kind:'sword',blocked:!e.captured.length};
+          await this.combatShot(strike,token,rival,()=>this.slash(strike,token,rival));
+          if(this.disposed)return;
+          for(const cap of e.captured){
+            const lost=this.tokens[cap.color+cap.token];
+            if(lost){lost.pos=-1;const xy=BoardAdapter.coord(cap.color,-1,cap.token);
+              this._placeAt(lost,xy[0],xy[1],0);}
+          }
+          await this._walk({...mv,from:approach.at(-1)??mv.from},path.slice(-1),this.epoch);
+        }
         if(this.disposed)return;
         await Promise.all(this.flights.splice(0));
         const broken=(prev.war?.traps||[]).filter(t=>t.kind==='wall'&&!g.war.traps.some(n=>n.node===t.node));
@@ -478,26 +565,21 @@ export class Board3D extends Classic {
         const blocked=e.held[0];
         if(e.trapped&&!this._reduce){
           const y=token.g.position.y;
-          await this._tween(310,t=>{
+          await this.followMap(()=>token.g.position,()=>this._tween(430,t=>{
             if(token.royal){
               token.royal.rear(t);
               token.royal.recoil(t,false);
             }
             else token.g.position.y=y+.28*Math.sin(Math.PI*t);
-          });
+          }));
           token.royal?.finish();
         }
         if(e.bomb||e.bombBlocked||blocked){
           const defender=blocked?this.tokens[blocked.color+blocked.token]:token;
           const impact=token.g.position.clone();
-          if(blocked)token.g.position.x-=.62;
+
           await this.effect(e.bomb?'bomb':'shield',impact,impact,defender);
         }
-        if(e.captured.length&&!e.bomb){
-          this.items.visible=false;
-          await this._duel(mv,e.captured.map(v=>({c:v.color,i:v.token,from:v.from})),this.epoch);
-        }
-
       }else if(e.type==='power'){
         const own=this.tokens[e.color+e.piece], enemy=this.tokens[e.targetColor+e.targetPiece];
         const from=own?.g.position.clone()||enemy?.g.position.clone()||new V(0,.45,0);
@@ -507,6 +589,9 @@ export class Board3D extends Classic {
         if(e.kind==='bomb')ring(this.effects,dest,0xff5544,.38);
         if(e.kind==='sword')await this.combatShot(e,own,enemy,()=>this.slash(e,own,enemy));
         else if(e.kind==='bow'||e.kind==='fire')await this.combatShot(e,own,enemy,()=>this.shoot(e,from,dest,enemy));
+        else if(['trap','wall','shield'].includes(e.kind)){
+          await this.followMap(()=>dest,()=>this.effect(e.kind,from,dest,own),2);
+        }
         else if(e.kind==='steal'||e.kind==='magnet')await this.effect(e.kind,dest,from);
         else if(e.kind==='swap')await Promise.all([this.effect('swap',from,dest,own),this.effect('swap',dest,from,enemy)]);
         else await this.effect(e.kind,from,dest,own);
@@ -521,6 +606,7 @@ export class Board3D extends Classic {
     }
   }
   dispose(){
+    if(this.mapView?.layer)this.mapView.layer.style.transform=this.mapView.original;
     clearTimeout(this.loadTimer);
     if(this.tableFallback)this.portrait.removeEventListener('change',this.tableFallback);
     this.canvas.removeEventListener('click',this._arenaClick);
