@@ -73,6 +73,11 @@
 #screen-style .store-apply:disabled{opacity:.55}
 @media(hover:hover){#screen-style .store-items button:hover,#screen-style .store-rail button:hover{filter:brightness(1.12)}}
 @media(prefers-reduced-motion:reduce){#screen-style .store-items button,#screen-style .store-rail button{transition:none}}
+
+#screen-style .market-product{position:relative;min-width:0;border:1px solid #806947;background:linear-gradient(155deg,#292b32,#11151d);box-shadow:inset 0 1px #ffffff12,0 4px 10px #0005}
+#screen-style .market-product.on{border-color:#f0cd86;box-shadow:inset 0 0 18px #d9b77522,0 0 12px #d9b77533}
+#screen-style .market-edition{display:block;font-size:10px;line-height:1.3;color:#cbb28b;white-space:normal;text-align:center}
+#screen-style .market-ownership{display:block;color:#a8d7bd;font-size:11px;line-height:1.4}
 </style>
 </head>
 <body data-screen="menu" class="ludo-classic">
@@ -857,7 +862,7 @@ EOF  <!-- GAME -->
 <script defer src="/royal-ui/core/royal-theme.js?v=8.17.11"></script>
 <script defer src="/royal-ui/core/royal-layout.js?v=8.17.11"></script>
 <script defer src="/js/matchmaking.js?v=8.17.11&amp;online=1"></script>
-<script defer src="/js/app.js?v=8.17.11&amp;clock=2&amp;online=1&amp;audio=1&amp;ambient=2"></script>
+<script defer src="/js/app.js?v=8.17.11-market2&amp;clock=2&amp;online=1&amp;audio=1&amp;ambient=2"></script>
 <script defer src="/js/menu.js?v=8.17.11"></script>
 </body>
 </html>
