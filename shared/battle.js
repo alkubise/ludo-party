@@ -995,10 +995,15 @@
         const v=t.targetColor,i=t.targetPiece;
         const protectedPiece=g.shields[v][i];
         score=(kind==='sword'?70:35)+g.pieces[v][i]/2;
-        if(protectedPiece)score=kind==='fire'?65:8;
+        // A single action cannot break a guard and follow up this turn.
+        if(protectedPiece)score=kind==='fire'?65+g.pieces[v][i]/16:0;
+        else if(kind==='bow')score+=4; // longer push for less energy
       }else if(kind==='shield'){
         const node=field(g,c,t.piece);
-        if(!L.SAFE.has(node)&&exposure(g,c,node))score=12+g.pieces[c][t.piece]/3;
+        const danger=exposure(g,c,node);
+        if(!L.SAFE.has(node)&&danger){
+          score=12+g.pieces[c][t.piece]/3+Math.min(24,danger*3);
+        }
       }else if(kind==='wall'||kind==='trap'){
         score=exposure(g,c,t.node)*3;
       }else if(kind==='dash'&&(difficulty!=='hard'||g.war.energy[c]>=4)){
