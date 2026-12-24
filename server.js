@@ -1029,7 +1029,7 @@ function reserveScene(r){
   const e=g.event, now=Date.now();
   if(r.scene&&r.scene.until<=now)r.scene=null;
   const duration=e?.type==='move'?(e.captured.length?6500:3000):
-    e?.type==='power'?(e.kind==='fire'||e.kind==='bow'?2300:1600):0;
+    e?.type==='power'?(e.kind==='spear'||e.kind==='bow'?2300:1600):0;
   if(!duration)return;
   const old=Math.max(0,(r.scene?.until||0)-now);
   const room=Math.min(7500,old+duration);
