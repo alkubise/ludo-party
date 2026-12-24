@@ -113,7 +113,10 @@ function change(w,op,id,now){
       w.gems-=prices[id];w.owned.push(id);
     }else if(op==='equip'){
       if(id!=='standard'&&!w.owned.includes(id))return 'LOCKED';
-      if(Object.hasOwn(gear,id))w.livery=id;
+      if(Object.hasOwn(gear,id)){
+        w.livery=id;
+        if(w.royalInventory?.equipped)delete w.royalInventory.equipped.horse;
+      }
       else w.equipped=id;
     }else return 'ACTION';
   }
@@ -231,7 +234,9 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     socket.data.profileRevision=w.revision;
     const card=cards.view(w);
     socket.data.card=card;
-    socket.data.livery=w.livery||'standard';
+    const inv=w.royalInventory;
+    const dragon=royalRewards&&inv?.equipped?.horse==='dragon-horse'&&inv.owned.some(x=>x.id==='dragon-horse'&&x.category==='horse');
+    socket.data.livery=dragon?'dragon-horse':w.livery||'standard';
     socket.data.photo=w.identity?.photo;
     if(card)listeners.get(socket)?.(socket);
   }

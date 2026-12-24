@@ -98,7 +98,7 @@ test('store charges once, restores the selected back and preserves original styl
   const run=(op,id)=>createShop(dir).run(key,op,id);
   await fs.writeFile(file,JSON.stringify({revision:0,gold:750,gems:200,owned:['palace','ice'],equipped:'ice'}));
   assert.equal((await run('royal-equip','dragon-card')).error,'LOCKED');
-  assert.equal((await run('royal-buy','dragon-horse')).error,'ITEM');
+  assert.equal((await run('royal-buy','dragon-rider')).error,'ITEM');
   const shop=createShop(dir);
   const pair=await Promise.all([1,2].map(()=>shop.run(key,'royal-buy','dragon-card')));
   assert.deepEqual(pair.map(x=>x.error),[null,'OWNED']);
@@ -142,4 +142,25 @@ test('frame ownership, private inventory and online player card sync',async t=>{
   assert.equal((await call('read')).royalInventory.equipped['memory-card'],'dragon-card');
   const fake={identity:{name:'Test'},royalInventory:{equipped:{frame:'dragon-frame'},owned:[]}};
   assert.equal(require('../player-card').view(fake).royalFrame,undefined);
+});
+
+test('dragon horse purchase and gear switch update the public livery without losing ownership',async t=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'dragon-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  const token='f'.repeat(64),shop=createShop(dir),key=shop.account(token);
+  await fs.writeFile(path.join(dir,key+'.json'),JSON.stringify({revision:0,gems:100,owned:['palace']}));
+  let handle;
+  const socket={data:{},handshake:{auth:{wallet:token}},join(){},on(k,h){handle=h},to:()=>({emit(){}})};
+  socket.nsp={adapter:{rooms:new Map([['wallet:'+key,['s']]])},sockets:new Map([['s',socket]])};
+  shop.bind(socket,()=>false,()=>{});
+  const call=(op,id='dragon-horse')=>new Promise(resolve=>handle({op,id},resolve));
+  assert.equal((await call('royal-equip')).error,'LOCKED');
+  assert.equal((await call('royal-buy')).wallet.gems,0);
+  assert.ok((await call('royal-equip')).ok);
+  assert.equal(socket.data.livery,'dragon-horse');
+  assert.equal((await createShop(dir).run(key,'read')).royalInventory.equipped.horse,'dragon-horse');
+  assert.ok((await call('equip','standard')).ok);
+  assert.equal(socket.data.livery,'standard');
+  assert.ok((await call('royal-equip')).ok);
+  assert.equal(socket.data.livery,'dragon-horse');
 });

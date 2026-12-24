@@ -48,23 +48,27 @@ export async function mount(dialog,signal,tr,shop,commit){
   model.traverse(o=>{
     if(o.material?.color&&o.material.name!=='Team')original.set(o.material,o.material.color.clone());
   });
-  let choice=shop.wallet?.livery||'standard',confirming=false,pending=false;
+  const dragon=shop.royalCatalog?.find(x=>x.id==='dragon-horse'&&x.assetReady);
+  const wornId=()=>shop.royalInventory?.equipped?.horse||shop.wallet?.livery||'standard';
+  const owns=id=>id==='dragon-horse'?shop.royalInventory?.owned.some(x=>x.id===id):id==='standard'||shop.wallet?.owned.includes(id);
+  let choice=wornId(),confirming=false,pending=false;
+  if(choice==='dragon-horse')choice='standard';
   const balance=document.createElement('strong');
   dialog.querySelector('#arm-pay').append(balance);
   const pay=button('#arm-pay','',async()=>{
     if(pending)return;
-    const id=choice,op=!shop.ready?'read':id==='standard'||shop.wallet.owned.includes(id)?'equip':'buy';
+    const id=choice,op=!shop.ready?'read':owns(id)?'equip':'buy';
     if(op==='buy'&&!confirming){confirming=true;refresh();return}
     confirming=false;pending=true;refresh();
-    const ok=await commit(op,id);
+    const ok=await commit(id==='dragon-horse'&&op!=='read'?'royal-'+op:op,id);
     if(signal.aborted)return;
     pending=false;refresh();
     if(!ok)note.textContent=tr('تعذّر التأكيد، حدّث المحفظة','Check your wallet and retry');
     else if(op==='buy')note.textContent=tr('تم الشراء · اضغط تجهيز لاستخدام الطقم','Purchased · Equip to use');
   });
   function refresh(){
-    const w=shop.wallet,price=shop.prices[choice],owned=choice==='standard'||w?.owned.includes(choice);
-    const worn=choice===(w?.livery||'standard');
+    const w=shop.wallet,price=choice==='dragon-horse'?dragon.price:shop.prices[choice],owned=owns(choice);
+    const worn=choice===wornId();
     balance.textContent='💎 '+(w?.gems??'—');
     pay.disabled=pending||!!(shop.ready&&(worn||!owned&&!(w.gems>=price)));
     pay.textContent=pending?'…':!shop.ready?tr('تحديث','Refresh'):worn?tr('مجهّز','Equipped'):owned?tr('تجهيز','Equip'):
@@ -72,15 +76,44 @@ export async function mount(dialog,signal,tr,shop,commit){
     note.textContent=confirming?tr('اختر طقماً آخر للإلغاء','Select another set to cancel'):tr('اسحب للتدوير · اللون للمعاينة فقط','Drag to rotate · Preview team colours');
     for(const [id,b] of styles){b.disabled=pending;b.setAttribute('aria-pressed',String(choice===id))}
   }
+  let showArmor;
   for(const [id,[ar,en]] of Object.entries(liveries)){
     const b=button('#arm-gear',tr(ar,en),()=>{
-      choice=id;confirming=false;
+      choice=id;confirming=false;showArmor?.(false);
       for(const [mat,color] of original){mat.color.copy(color);tint(mat,id)}
       refresh();
     });
     b.dataset.gear=id;styles.set(id,b);
   }
   styles.get(choice)?.click();
+  if(dragon){
+    const id=dragon.id;
+    const b=button('#arm-gear',tr('حصان التنين','Dragon Horse'),async()=>{
+      if(pending)return;
+      pending=true;refresh();
+      try{
+        const {dragonArmor}=await import('./dragon-horse.js');
+        if(signal.aborted)return;
+        showArmor??=await dragonArmor(model,true);
+        if(signal.aborted){
+          model.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+          return;
+        }
+        choice=id;confirming=false;showArmor(true);
+        for(const [mat,color] of original){
+          mat.color.copy(color);
+          if(mat.name==='Coat'||mat.name==='Mane')mat.color.setHex(mat.name==='Coat'?0x382737:0x191521);
+        }
+      }catch{
+        pending=false;
+        if(!signal.aborted){refresh();note.textContent=tr('تعذّر تحميل درع التنين','Dragon armour unavailable')}
+        return;
+      }
+      pending=false;dirty=true;refresh();
+    });
+    b.dataset.gear=id;styles.set(id,b);
+    if(wornId()===id)b.click();
+  }
   dialog.addEventListener('wallet',refresh,{signal});
   const colors=[];
   for(const [name,en,color] of [['أحمر','Red','#df2638'],['أزرق','Blue','#1465ea'],['أخضر','Green','#159855'],['أصفر','Yellow','#ffbc0b']]){

@@ -21,6 +21,13 @@ export async function attach(owner, pawn, poses) {
 
   const livery=owner.skins?.[pawn.c]?.livery;
   const model = clone(gltf.scene);
+  if(livery==='dragon-horse'){
+    try{
+      const {dragonArmor}=await import('./dragon-horse.js');
+      await dragonArmor(model);
+    }catch{ /* Keep the original mount available during a network failure. */ }
+    if(owner.disposed||owner.tokens[pawn.c+pawn.i]!==pawn||pawn.royal)return;
+  }
   const sword = model.getObjectByName('Sword');
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map(gltf.animations.map(clip => [clip.name, mixer.clipAction(clip)]));
@@ -41,6 +48,11 @@ export async function attach(owner, pawn, poses) {
     if(typeof liveries[livery]?.[2]?.[o.material.name]==='number'){
       o.material=o.material.clone();
       tint(o.material,livery);
+      materials.add(o.material);
+    }
+    if(livery==='dragon-horse'&&['Coat','Mane'].includes(o.material.name)){
+      o.material=o.material.clone();
+      o.material.color.setHex(o.material.name==='Coat'?0x382737:0x191521);
       materials.add(o.material);
     }
     if (o.material.name === 'Team' && coat?.color) {
