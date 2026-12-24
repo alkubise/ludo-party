@@ -2604,7 +2604,7 @@ export class Board3D {
     p.shadow = shadow;
     p.g.position.y = BASE_Y;
     p.g.rotation.x = 0;
-    import('/js/red-knight.js?v=8.17.11').then(m => m.attach(this, p, DUEL_POSE))
+    import('/js/red-knight.js?v=8.17.11&ride=2').then(m => m.attach(this, p, DUEL_POSE))
       .catch(() => { /* Keep the procedural knight when offline. */ });
     return p;
   }
@@ -3292,6 +3292,40 @@ export class Board3D {
 
   /* Dust from the hooves that are actually planted: the two back legs lift the
      most powder, so two live leg positions are sampled per call. */
+  _hoofTrail(point,yaw,power=1){
+    if(this.disposed||this._reduce||!this.fxGroup)return;
+    if(!this._powder){
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+      const c=canvas.getContext('2d');
+      for(let j=0;j<95;j++){
+        const a=Math.random()*Math.PI*2,r=Math.random()**.7*43;
+        const x=64+Math.cos(a)*r,y=64+Math.sin(a)*r;
+        const g=c.createRadialGradient(x,y,0,x,y,8+Math.random()*13);
+        g.addColorStop(0,'rgba(255,255,255,.38)');g.addColorStop(1,'rgba(255,255,255,0)');
+        c.fillStyle=g;c.fillRect(x-22,y-22,44,44);
+      }
+      this._powder=new THREE.CanvasTexture(canvas);
+      this._plumes=new Set();
+    }
+    const at=this.fxGroup.worldToLocal(point.clone());
+    const dx=Math.sin(yaw),dz=Math.cos(yaw);
+    for(let i=0;i<(this.low?2:4)&&this._plumes.size<(this.low?12:32);i++){
+      const mat=new THREE.SpriteMaterial({map:this._powder,color:i%2?0xe4bf8d:0xc39966,transparent:true,depthWrite:false,rotation:Math.random()*6});
+      const puff=new THREE.Sprite(mat);puff.raycast=()=>{};puff.renderOrder=3;
+      const side=(Math.random()-.5)*.42,back=(.22+Math.random()*.48)*power;
+      const rise=.12+Math.random()*.21, size=(.34+Math.random()*.35)*power;
+      puff.position.set(at.x,Math.max(BASE_Y,at.y)+.025,at.z);
+      const origin=puff.position.clone();puff.scale.setScalar(.06);mat.opacity=0;
+      this.fxGroup.add(puff);this._plumes.add(puff);
+      this._tween(400+Math.random()*210,p=>{
+        const d=1-(1-p)**2;
+        puff.position.set(origin.x+(side*dz-back*dx)*d,origin.y+rise*d,origin.z-(side*dx+back*dz)*d);
+        puff.scale.setScalar(.09+size*d);mat.rotation+=.009;
+        mat.opacity=.52*Math.min(1,p*9)*(1-p)**1.6;
+      },x=>x).then(()=>{puff.removeFromParent();mat.dispose();this._plumes.delete(puff);});
+    }
+  }
+
   _hoofDust(t, power) {
     const c = this._cav(t);
     if (!c || !c.legs) return;
@@ -3860,6 +3894,8 @@ export class Board3D {
   }
 
   dispose() {
+    this._plumes?.forEach(p=>{p.removeFromParent();p.material.dispose();});
+    this._powder?.dispose();
     this.castle?.dispose();
     this.disposed = true;
     Object.values(this.tokens).forEach(t => t.royal?.dispose());
