@@ -55,6 +55,7 @@
 <link rel="stylesheet" href="/css/hall.css?v=8.17.11">
 <link rel="stylesheet" href="/css/memory.css?v=8.17.11">
 <link rel="stylesheet" href="/css/portal.css?v=8.17.11">
+<link rel="stylesheet" href="/css/matchmaking.css?v=8.17.11&amp;online=1">
 </head>
 <body data-screen="menu" class="ludo-classic">
 <dialog id="king" dir="rtl" aria-label="Royal Memory" data-page="load">
@@ -339,6 +340,11 @@
       <div class="mm-body">
         <div class="mm-cards">
           <button id="hall-join" type="button" data-i18n="joinTitle">الانضمام برمز الغرفة</button>
+          <button class="mm-card" id="mode-online" type="button">
+            <span class="mm-ic" aria-hidden="true">🌐</span>
+            <span class="mm-txt"><b>أونلاين · Online</b><span>منافسة مباشرة</span></span>
+            <span class="mm-arrow" aria-hidden="true">‹</span>
+          </button>
           <button class="mm-card mm-card--quick" id="mode-quick" type="button">
             <span class="mm-ic" aria-hidden="true"><img src="/assets/icons/with/high_voltage.svg" alt="" draggable="false"></span>
             <span class="mm-txt"><b data-i18n="modeQuick"></b><span data-i18n="modeQuickSub"></span></span>
@@ -832,7 +838,8 @@ EOF  <!-- GAME -->
 <script defer src="/royal-ui/core/royal-ui.js?v=8.17.11"></script>
 <script defer src="/royal-ui/core/royal-theme.js?v=8.17.11"></script>
 <script defer src="/royal-ui/core/royal-layout.js?v=8.17.11"></script>
-<script defer src="/js/app.js?v=8.17.11&amp;clock=2"></script>
+<script defer src="/js/matchmaking.js?v=8.17.11&amp;online=1"></script>
+<script defer src="/js/app.js?v=8.17.11&amp;clock=2&amp;online=1"></script>
 <script defer src="/js/menu.js?v=8.17.11"></script>
 </body>
 </html>
