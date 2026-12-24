@@ -452,11 +452,13 @@ function cardChanged(socket){
 function visibleSkin(p){
   const data=io.sockets.sockets.get(p.sid||p.socketId)?.data;
   const skin={...p.skin};
-  delete skin.dragonRider;delete skin.dragonSword;delete skin.dragonShield;
+  delete skin.dragonRider;delete skin.dragonSword;delete skin.dragonShield;delete skin.dragonEntrance;delete skin.dragonVictory;
   if(!p.bot&&!p.isBot){
     if(data?.livery&&data.livery!=='standard')skin.livery=data.livery;
     if(data?.dragonRider)skin.dragonRider=true;
     if(data?.dragonSword)skin.dragonSword=true;
+    if(data?.dragonEntrance)skin.dragonEntrance=true;
+    if(data?.dragonVictory)skin.dragonVictory=true;
     if(data?.dragonShield)skin.dragonShield=true;
   }
   return skin;
@@ -464,6 +466,7 @@ function visibleSkin(p){
 function publicState(r) {
   return {
     publicMatch:!!r.publicMatch,scene:r.scene||null,memoryMs:r.memoryMs,code: r.code, local: !!r.local, phase: r.phase, host: r.host, turn: r.turn, dice: r.dice,
+    presentationId:r.presentationId,opening:Date.now()-r.presentationStart<3500,
     rollId: r.rollId, legal: r.legal, winner: r.winner, action: r.action,
     settings: r.settings, turnMs: r.settings.timer * UNIT, deadline: r.deadline, now: Date.now(),
     echo: {
@@ -588,6 +591,7 @@ function startGame(r) {
   });
   const order = active(r);
   r.phase = 'playing';
+  r.presentationId=crypto.randomUUID();r.presentationStart=Date.now();
   M.begin(r);
   r.turn = r.memory?order[0]:order[r.mode === 'echo' ? E.rng(r.seed, 'order').int(order.length) : crypto.randomInt(order.length)];
   r.dice = null; r.legal = []; r.sixes = 0; r.winner = null; r.rollId = 0; r.timerKey = null;
@@ -936,7 +940,7 @@ function battlePublicState(r) {
     const p = r.players[c];
     return p ? { color: c, name: p.name, avatar: p.avatar, card:p.card, skin: visibleSkin(p), bot: !!p.isBot, difficulty:p.difficulty, ready: p.ready, connected: p.connected } : null;
   });
-  return { publicMatch:!!r.publicMatch,scene:r.scene?{...r.scene,remaining:Math.max(0,r.scene.until-Date.now())}:null,memoryMs:r.memoryMs,code: r.code, mode: 'battle', local:!!r.local,timer:r.timer||0,deadline:r.deadline||0,players: players, started: r.started, host: r.host, game: r.game ? B.clone(r.game) : null, version: r.version };
+  return {presentationId:r.presentationId,opening:Date.now()-r.presentationStart<3500, publicMatch:!!r.publicMatch,scene:r.scene?{...r.scene,remaining:Math.max(0,r.scene.until-Date.now())}:null,memoryMs:r.memoryMs,code: r.code, mode: 'battle', local:!!r.local,timer:r.timer||0,deadline:r.deadline||0,players: players, started: r.started, host: r.host, game: r.game ? B.clone(r.game) : null, version: r.version };
 }
 function hasBots(r) { return !!(r && r.colors && r.colors.some(function (c) { return r.players[c] && r.players[c].isBot; })); }
 // If the host leaves, a connected human takes the room so a rematch stays possible.
@@ -1069,6 +1073,7 @@ function reserveScene(r){
 function broadcastBattle(r) {
   M.prepare(r);
   if(r.game&&!r.game.matchId)r.game.matchId=crypto.randomUUID();
+  if(r.game&&r.presentationId!==r.game.matchId){r.presentationId=r.game.matchId;r.presentationStart=Date.now()}
   if(!r.local&&r.game?.winner)shop.reward(io,r.game,Object.values(r.players),r.game.winner,r.memory);
   battlePickHost(r);
   r.version = (r.version || 0) + 1;

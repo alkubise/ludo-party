@@ -200,5 +200,27 @@
     field.textContent=[tr('أفضل تقييم للعب بالبطاقات ','Best card play score ')+(w.memoryBest||0)+'/1000',
       ...(w.memoryBadges||[]).map(k=>labels[k])].join(' · ');
   }
-  window.RoyalMemory={boardSkin:()=>boardSkin,inventory,profile,install,duration,styles,card,backs,back};
+  let cue=null;
+  const seen=new Set();
+  function present(st,kind){
+    const match=st.presentationId,winner=st.game?.winner||st.winner;
+    if(cue?.match!==match)cue=null;
+    if(!match||st.local||document.hidden||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return 0;
+    const victory=kind==='victory';
+    if(victory?!winner:(!st.opening||winner||st.scene))return 0;
+    const actor=st.players.find(p=>p&&!p.bot&&!p.left&&(victory?p.color===winner&&p.skin?.dragonVictory:p.skin?.dragonEntrance));
+    if(!actor)return 0;
+    const key='crownix.fx.'+kind;
+    if(seen.has(match+kind))return 0;
+    try{
+      if(sessionStorage.getItem(key)===match)return 0;
+      sessionStorage.setItem(key,match);
+    }catch{}
+    seen.add(match+kind);
+    if(seen.size>32)seen.delete(seen.values().next().value);
+    const duration= victory?1550:1800;
+    cue={match,kind,color:actor.color,start:performance.now(),duration};
+    return duration;
+  }
+  window.RoyalMemory={present,cue:()=>cue,boardSkin:()=>boardSkin,inventory,profile,install,duration,styles,card,backs,back};
 })();

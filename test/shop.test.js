@@ -1,4 +1,6 @@
 'use strict';
+// Keep regression coverage for installations explicitly using the legacy economy.
+process.env.CROWNIX_ROYAL_REWARDS='0';
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const {createShop}=require('../shop');

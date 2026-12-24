@@ -98,7 +98,7 @@ test('store charges once, restores the selected back and preserves original styl
   const run=(op,id)=>createShop(dir).run(key,op,id);
   await fs.writeFile(file,JSON.stringify({revision:0,gold:750,gems:200,owned:['palace','ice'],equipped:'ice'}));
   assert.equal((await run('royal-equip','dragon-card')).error,'LOCKED');
-  assert.equal((await run('royal-buy','dragon-victory')).error,'ITEM');
+  assert.equal((await run('royal-buy','dragon-profile')).error,'ITEM');
   const shop=createShop(dir);
   const pair=await Promise.all([1,2].map(()=>shop.run(key,'royal-buy','dragon-card')));
   assert.deepEqual(pair.map(x=>x.error),[null,'OWNED']);

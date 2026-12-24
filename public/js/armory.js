@@ -12,10 +12,10 @@ export async function mount(dialog,signal,tr,shop,commit){
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
   const canvas=renderer.domElement,scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.01,100);
   const mixer=new T.AnimationMixer(model),pivot=new T.Group();
-  let riderKit,arms;
+  let riderKit,arms,flightPreview,flightStart;
   let frame,observer,angle=.77,zoom=1,active,dirty=true;
   signal.addEventListener('abort',()=>{
-    arms?.dispose();riderKit?.dispose();
+    flightPreview?.dispose();arms?.dispose();riderKit?.dispose();
     cancelAnimationFrame(frame);observer?.disconnect();mixer.stopAllAction();mixer.uncacheRoot(model);
     scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.skeleton?.dispose()});
     renderer.dispose();renderer.forceContextLoss();canvas.remove();
@@ -172,6 +172,21 @@ export async function mount(dialog,signal,tr,shop,commit){
   }
   if(wornPart('dragon-sword')||wornPart('dragon-armor'))await selectArms();
   if(signal.aborted)return;
+  for(const [id,ar,en] of [['dragon-entrance','دخول التنين','Dragon Entrance'],['dragon-victory','انتصار التنين','Dragon Victory']]){
+    if(!royal(id))continue;
+    const b=button('#arm-gear',tr(ar,en),async()=>{
+      if(pending)return;
+      pending=true;confirming=false;refresh();
+      try{
+        const {flight}=await import('./dragon-effects.js?v=8.17.12');
+        if(signal.aborted)return;
+        flightPreview?.dispose();previewArms();riderKit?.toggle(riding());
+        flightPreview=flight(scene,royal(id).category,'red',true);
+        flightStart=performance.now();choice=id;dirty=true;
+      }finally{pending=false;if(!signal.aborted)refresh()}
+    });
+    b.dataset.gear=id;styles.set(id,b);
+  }
   const gearBar=dialog.querySelector('#arm-gear');
   gearBar.style.flexWrap='wrap';
   gearBar.style.maxHeight='16dvh';gearBar.style.overflowY='auto';
@@ -205,6 +220,13 @@ export async function mount(dialog,signal,tr,shop,commit){
   let previous=0;
   function draw(time){
     frame=requestAnimationFrame(draw);
+    if(flightPreview){
+      const t=(time-flightStart)/2000;
+      if(t>=1||!['dragon-entrance','dragon-victory'].includes(choice)){
+        flightPreview.dispose();flightPreview=null;
+      }else flightPreview.frame(reduced?.5:Math.max(0,t));
+      dirty=true;
+    }
     if(active.paused&&!dirty)return;
     pivot.rotation.y=angle;mixer.update(Math.min(.06,(time-previous)/1000));previous=time;
     renderer.render(scene,camera);dirty=false;

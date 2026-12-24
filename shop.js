@@ -8,9 +8,9 @@ const royalCatalog=require('./royal-catalog');
 const royalInventory=require('./royal-inventory');
 const royalSeason=require('./royal-season');
 const royalPayments=require('./royal-payments');
-const seasonStart=Date.parse(process.env.CROWNIX_SEASON_START||'');
+const seasonStart=Date.parse(process.env.CROWNIX_SEASON_START??'2026-12-25T00:00:00+03:00');
 const season=Number.isSafeInteger(seasonStart)&&seasonStart>=0?{id:'dragon-kingdom',start:seasonStart}:null;
-const royalRewards=process.env.CROWNIX_ROYAL_REWARDS==='1';
+const royalRewards=(process.env.CROWNIX_ROYAL_REWARDS??'1')==='1';
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const crypto=require('node:crypto');
@@ -236,7 +236,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     socket.data.card=card;
     const inv=w.royalInventory;
     const dragon=royalRewards&&inv?.equipped?.horse==='dragon-horse'&&inv.owned.some(x=>x.id==='dragon-horse'&&x.category==='horse');
-    for(const [slot,id,flag] of [['weapon','dragon-sword','dragonSword'],['armor','dragon-armor','dragonShield']]){
+    for(const [slot,id,flag] of [['weapon','dragon-sword','dragonSword'],['armor','dragon-armor','dragonShield'],['entrance','dragon-entrance','dragonEntrance'],['victory','dragon-victory','dragonVictory']]){
       socket.data[flag]=!!(royalRewards&&inv?.equipped?.[slot]===id&&inv.owned.some(x=>x.id===id&&x.category===slot));
     }
     socket.data.dragonRider=!!(royalRewards&&inv?.equipped?.rider==='dragon-rider'&&inv.owned.some(x=>x.id==='dragon-rider'&&x.category==='rider'));

@@ -816,6 +816,7 @@
     }
     var enter = S.screen !== 'game';
     if (enter) enterGame(st);
+    RoyalMemory.present?.(st,'entrance');
     // A capture is being played on the table: the fight finishes before the
     // turn can change hands or the die can move again.
     if (!enter && boardBusy()) {
@@ -1112,8 +1113,8 @@
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.17.11')
-      : import('/js/board3d.js?v=8.17.11&ride=2');
+      ? import('/js/board3d-battle.js?v=8.17.12')
+      : import('/js/board3d.js?v=8.17.12&ride=2');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1128,13 +1129,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.17.11').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.17.12').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.17.11').then(function (m) {
+    import('/js/pawns3d.js?v=8.17.12').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -1583,7 +1584,9 @@
     (function wait() {
       if (!S.room || S.room.phase !== 'ended' || S.screen !== 'game') return;
       if (S.board && S.board.busy) return setTimeout(wait, 200);
-      setTimeout(function () { if (S.room && S.room.phase === 'ended' && S.screen === 'game') showResult(S.room); }, 500);
+      if(S.room.presentationId!==st.presentationId)return;
+      const duration=S.board?.castle?.active?RoyalMemory.present?.(st,'victory'):0;
+      setTimeout(function () { if (S.room && S.room.presentationId===st.presentationId && S.room.phase === 'ended' && S.screen === 'game') showResult(S.room); }, duration||500);
     })();
     void st;
   }
@@ -2955,7 +2958,7 @@
     stage.textContent=localText('جارٍ تجهيز الفارس…','Loading knight…');
     armory.showModal();
     try{
-      const module=await import('./armory.js?v=8.17.11');
+      const module=await import('./armory.js?v=8.17.12');
       await module.mount(armory,session.signal,localText,shopUI,async(op,id)=>{
         const res=await request('shop:action',{op,id},{noLoader:true});
         if(res.wallet)acceptWallet(res);

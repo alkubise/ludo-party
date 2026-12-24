@@ -1,4 +1,4 @@
-import {createWorld} from './living-worlds.js?v=8.17.11&dragon=1';
+import {createWorld} from './living-worlds.js?v=8.17.12&dragon=1';
 import * as T from '/vendor/three.module.js';
 
 const W = 941, H = 1672;
@@ -401,6 +401,20 @@ export async function install(b) {
       for(const obj of hidden)obj.visible=true;
     }
   }
+  let effect,activeCue;
+  function stopFlight(){activeCue=null;effect?.dispose();effect=null}
+  function updateFlight(cine){
+    const cue=window.RoyalMemory?.cue?.();
+    const elapsed=cue?(performance.now()-cue.start)/cue.duration:1;
+    if(cine||elapsed>=1||reduced.matches){if(activeCue)stopFlight();return}
+    if(activeCue!==cue){
+      stopFlight();activeCue=cue;
+      import('./dragon-effects.js?v=8.17.12').then(({flight})=>{
+        if(activeCue===cue&&api.active&&!b.disposed)effect=flight(b.scene,cue.kind,cue.color);
+      }).catch(()=>{});
+    }
+    effect?.frame(elapsed);
+  }
   const api=b.castle={
     active:false, refresh:toggle,
     resize(){
@@ -424,7 +438,7 @@ export async function install(b) {
       b.staticGroup.visible=false;
       scene.classList.toggle('keep-duel',cine);
       if(b.turnRing)b.turnRing.visible=false;
-      world?.frame(cine);
+      world?.frame(cine);updateFlight(cine);
       if(cine)return duel(cam);
       const r=b.renderer;
       try {
@@ -462,7 +476,7 @@ export async function install(b) {
   }
   function unmount(){
     if(!api.active)return;
-    api.active=false; clearInterval(interval);
+    stopFlight();api.active=false; clearInterval(interval);
     world?.dispose();world=null;delete scene.dataset.realm;
     window.removeEventListener("portrait-ready",cards);
     window.removeEventListener("royal-board-change",cards);
