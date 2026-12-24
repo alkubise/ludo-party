@@ -60,7 +60,7 @@
     function updateClock(){
       if(!state||host.hidden)return;
       const ms=(visible?until:end)-performance.now();
-      clock.textContent=visible?Math.max(0,ms/1000).toFixed(1)+'s':end?Math.max(0,Math.min(state.clockCap||Infinity,Math.ceil(ms/1000)))+'s':'';
+      clock.textContent=state.scene?'':visible?Math.max(0,ms/1000).toFixed(1)+'s':end?Math.max(0,Math.min(state.clockCap||Infinity,Math.ceil(ms/1000)))+'s':'';
       bar.hidden=!visible;
       if(visible)bar.value=Math.max(0,ms/state.duration);
     }
@@ -69,7 +69,7 @@
       const s=state;if(!s)return;
       host.hidden=false;
       const init=s.phase==='INITIALIZE',shown=!!visible;
-      const usable=s.turn&&!shown&&!init&&s.phase!=='MEMORIZING';
+      const usable=!s.scene&&s.turn&&!shown&&!init&&s.phase!=='MEMORIZING';
       const waiting=!s.turn&&!shown&&!init;
       host.classList.toggle('rm-small',waiting&&!practice);
       cards.replaceChildren();actions.replaceChildren();
@@ -105,7 +105,8 @@
           cards.append(b);
         }
       }
-      host.inert=lock;updateClock();
+      if(s.scene)message.textContent=tr('انتظر انتهاء القتال','Wait for combat to finish');
+      host.inert=lock||!!s.scene;updateClock();
     }
     function ingest(next){
       if(!next)return;
@@ -119,7 +120,7 @@
       draw();
     }
     async function send(op,data={}){
-      if(lock||!socket.connected)return;
+      if(lock||!socket.connected||state?.scene&&op!=='sync')return;
       const ticket=epoch;
       lock=true;host.inert=true;
       const {turnId,cycleId,playerId,matchId,stateVersion}=state||{};
@@ -141,7 +142,7 @@
         if(!res.ok)notice(tr('تغيّرت الحالة، راجع دورك','Check current turn'),true);
       }catch{
         if(ticket===epoch){notice(tr('تعذّر الاتصال','Connection lost'),true);if(op!=='sync')setTimeout(()=>{if(ticket===epoch)send('sync')},300)}
-      }finally{if(ticket===epoch){lock=false;host.inert=false}}
+      }finally{if(ticket===epoch){lock=false;host.inert=!!state?.scene}}
     }
     if(!practice){
       socket.on('memory:sync',s=>{if(s.battle===battle&&playing===s.code)ingest(s)});
