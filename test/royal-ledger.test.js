@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {prepare}=require('../royal-ledger');
+const w={gold:100,gems:100};
+const op={id:'match-1',reason:'match',amount:30,now:100};
+const r=prepare(w,op);
+assert.equal(r.ok,true);assert.equal(r.wallet.gold,130);
+assert.deepEqual(r.entry,{id:'match-1',reason:'match',currency:'gold',delta:30,before:100,after:130,createdAt:100});
+assert.equal(w.gold,100);
+assert.equal(prepare(r.wallet,op).error,'CLAIMED');
+assert.equal(prepare(w,{...op,amount:31}).error,'AMOUNT');
+assert.equal(prepare(w,{...op,amount:-1}).error,'AMOUNT');
+assert.equal(prepare(w,{...op,amount:1.5}).error,'AMOUNT');
+assert.equal(prepare(w,{...op,reason:'transfer'}).error,'INPUT');
+assert.equal(prepare(w,{...op,reason:'store-gems',amount:101}).error,'FUNDS');
+assert.equal(prepare(w,{...op,reason:'store-gems',amount:100}).wallet.gems,0);
+assert.equal(prepare({gold:Number.MAX_SAFE_INTEGER},op).error,'BALANCE');
+console.log('Royal ledger tests passed');
