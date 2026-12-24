@@ -888,7 +888,7 @@
       var on = +b.getAttribute('data-t') === s.timer;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
-      b.disabled = !iAmHost;
+      b.disabled = !iAmHost || !!st.memoryMs;
     });
     [['#rs-cap', s.bonusCapture], ['#rs-home', s.bonusHome], ['#rs-chat', s.chat !== false]].forEach(function (x) { var sw = $(x[0]); sw.setAttribute('aria-checked', String(x[1])); sw.disabled = !iAmHost; });
     $$('#seg-bot button').forEach(function (b) {
@@ -1494,7 +1494,11 @@
     if (!st || !board || S.screen !== 'game' || !S.me) return;
     var acting = actColor(st);
     var playing = st.phase === 'playing', mine = playing && st.turn === acting;
-    var busy = boardBusy() || gateOpen();
+    var busy = boardBusy() || gateOpen() || !!st.scene;
+    if(st.scene && S.chips)Object.values(S.chips).forEach(chip=>{chip.classList.remove('counting','urgent');chip.removeAttribute('data-dl')});
+    if(st.scene && S.lastState?.scene?.id===st.scene.id && !boardBusy() && (st.local||st.turn===S.me.color||st.host===S.me.color&&playerOf(st,st.turn)?.bot) && S.sceneAck!==st.scene.id){
+      S.sceneAck=st.scene.id;socket.emit("game:scene-done",{id:st.scene.id});
+    }
     var canRoll = mine && st.dice === null && !S.rolling && !S.diceAnim && !busy && socket.connected;
     var btn = $('#btn-roll');
     btn.disabled = !canRoll;
@@ -1518,6 +1522,7 @@
     var tp = playing ? playerOf(st, st.turn) : null, name = tp ? decoratedText(nameOf(st, tp)) : '', msg;
     var a = st.action || {};
     if (!playing) msg = T('gameEnded');
+    else if(st.scene)msg=localText('جارٍ القتال…','Combat in progress…');
     else if (S.diceAnim) msg = T('rolling');
     else if (st.dice === null) {
       if (a.bonus && a.color === st.turn && mine) msg = st.memoryMs?localText('دور إضافي','Extra turn'):T('sixBonus');
@@ -1546,7 +1551,7 @@
   }
   function pick(color, i) {
     var acting = actColor(S.room);
-    if (!S.me || !acting || color !== acting || S.moving || boardBusy() || gateOpen()) return;
+    if (!S.me || !acting || color !== acting || S.moving || S.room?.scene || boardBusy() || gateOpen()) return;
     S.moving = true;
     clearTimeout(S.autoPick);
     S.board.clearLegal();
