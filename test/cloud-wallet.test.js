@@ -37,7 +37,7 @@ async function send(url,options){
    function connect(accessToken,wallet='a'.repeat(64)){
      let handle;
      server().bind({data:{},handshake:{auth:{accessToken,wallet}},join(){},on:(k,h)=>{handle=h},to:()=>({emit(){}})},()=>false);
-     return (op,id)=>new Promise(resolve=>handle({op,id},resolve));
+     return (op,id,before)=>new Promise(resolve=>handle({op,id,before},resolve));
    }
    await connect(undefined)('buy','ice');
    assert.equal((await connect('invalid')('daily')).error,'SESSION');
@@ -50,6 +50,16 @@ async function send(url,options){
    assert.equal(claims.filter(r=>r.ok).length,1);
    assert.equal((await second('read')).wallet.gems,7);
    assert.equal((await connect('other')('read')).wallet.gems,25);
+   const history=await second('history');
+   assert.deepEqual(history.rows.map(x=>x.delta),[2,-20]);
+   assert.equal(history.rows[1].item,'ice');
+   assert.equal(history.rows[0].after,7);
+   assert.equal(history.rows[0].id,undefined);
+   assert.equal(history.wallet,undefined);
+   assert.deepEqual((await connect('other')('history',user)).rows,[]);
+   assert.equal((await first('history',null,-1)).error,'CURSOR');
+   assert.equal((await first('history',null,1)).rows.length,1);
+   assert.equal((await connect('invalid')('history')).error,'SESSION');
    const created=await first('profile',{previous:'',name:'ليث',pixels:Buffer.alloc(49152,128)});
    assert(created.ok);
    assert.equal((await second('read')).wallet.identity.photo,created.wallet.identity.photo);

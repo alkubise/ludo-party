@@ -128,6 +128,7 @@ function settle(w,op,id,now){
     if(!result.ok)return result.error;
     if(result.entry.currency!==currency||result.entry.after!==draft[currency])return 'BALANCE';
     history=result.wallet;
+    if(op==='buy'||op==='royal-buy')result.entry.item=id;
     draft.royalLedger=history.royalLedger;
   }
   Object.assign(w,draft);
@@ -267,12 +268,24 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     socket.on('shop:action',async(d,cb)=>{
       if(typeof cb!=='function')return;
       if(limited(socket,'shop',60))return cb({ok:false,error:'RATE'});
-      if(!['read','profile','equip','buy','daily','mission','developer','royal-buy','royal-equip','royal-unequip','royal-season-claim'].includes(d?.op))return cb({ok:false,error:'ACTION'});
+      if(!['history','read','profile','equip','buy','daily','mission','developer','royal-buy','royal-equip','royal-unequip','royal-season-claim'].includes(d?.op))return cb({ok:false,error:'ACTION'});
       if(d.op==='profile'&&limited(socket,'profileSave',10))return cb({ok:false,error:'RATE'});
       if(d.op==='developer'&&limited(socket,'developerGrant',6))return cb({ok:false,error:'RATE'});
       if(!ready)ready=resolveWallet().catch(()=>null);
       const key=await ready;
       if(!key)ready=null;
+      if(d.op==='history'){
+        // Cursor is an exclusive index in this authenticated wallet only.
+        const r=await run(key,'read',undefined,true);
+        if(!r.ok)return cb({ok:false,error:r.error});
+        const w=r.wallet,entries=w.royalLedger??[];
+        const end=d.before??entries.length;
+        if(!Number.isSafeInteger(end)||end<0||end>entries.length)return cb({ok:false,error:'CURSOR'});
+        const start=Math.max(0,end-20);
+        const rows=entries.slice(start,end).reverse().map(({reason,currency,delta,after,createdAt,item})=>
+          ({reason,currency,delta,after,createdAt,item}));
+        return cb({ok:true,rows,next:start||null,revision:w.revision,gold:w.gold??0,gems:w.gems});
+      }
       const result=await run(key,d.op,d.id);
       if(result.ok&&d.op==='read')refresh(socket,result.wallet);
       if(result.ok&&d.op==='profile')publish(socket,key,result);

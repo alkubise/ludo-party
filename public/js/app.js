@@ -2618,9 +2618,77 @@
       }
     }
   }
+  const walletLog=(()=>{
+    const el=(tag,label='',css='')=>{
+      const n=document.createElement(tag);
+      n.textContent=label;n.style.cssText=css;return n;
+    };
+    const button=(label,fn)=>{
+      const b=el('button',label,'background:linear-gradient(#623a30,#391a22);border:1px solid #be9459;color:#ffe7b3;font:700 14px system-ui;padding:9px 14px;border-radius:12px;cursor:pointer');
+      b.type='button';b.onclick=fn;return b;
+    };
+    const names={
+      'daily-login':['الدخول اليومي','Daily login'],'classic-login':['الدخول اليومي','Daily login'],
+      'daily-mission':['مهمة يومية','Daily mission'],'weekly-mission':['مهمة أسبوعية','Weekly mission'],
+      'classic-mission':['مهمة','Mission'],match:['مباراة','Match'],
+      'classic-match-gold':['ذهب المباراة','Match gold'],'classic-match-gems':['جواهر المباراة','Match gems'],
+      'season-gold':['ذهب الموسم','Season gold'],'season-gems':['جواهر الموسم','Season gems'],
+      'store-gold':['شراء','Purchase'],'store-gems':['شراء','Purchase'],developer:['منحة','Grant']
+    };
+    const dialog=el('dialog','','width:min(92vw,440px);max-height:84dvh;box-sizing:border-box;padding:16px;border-radius:20px;border:1px solid #c3995d;background:linear-gradient(145deg,#481727,#171222 55%);color:#ffe7bc;font:15px/1.6 system-ui;box-shadow:0 15px 80px #000b;overflow:auto;overscroll-behavior:contain');
+    const head=el('div','','display:flex;align-items:center;justify-content:space-between;gap:8px');
+    const title=el('strong'),balance=el('div','','font-weight:bold;padding:12px 0;color:#ffdc80');
+    const close=button('×',()=>dialog.close()),list=el('div'),note=el('p'),more=button('',()=>load(next));
+    note.setAttribute('role','status');
+    head.append(title,close);dialog.append(head,balance,list,note,more);document.body.append(dialog);
+    let next=null,epoch=0,revision=-1;
+    function clear(){
+      epoch++;revision=-1;next=null;list.replaceChildren();balance.textContent='';note.textContent='';more.hidden=true;
+    }
+    dialog.onclose=clear;
+    socket.on('disconnect',()=>{if(dialog.open)dialog.close();clear()});
+    async function load(before=null){
+      const seq=++epoch;
+      more.hidden=true;note.textContent=localText('جارٍ التحميل…','Loading…');
+      const r=await request('shop:action',{op:'history',before},{noLoader:true});
+      if(seq!==epoch||!dialog.open)return;
+      if(!r.ok||!Array.isArray(r.rows)){
+        note.textContent=localText('تعذر تحميل السجل','History unavailable');
+        more.textContent=localText('إعادة المحاولة','Retry');more.hidden=false;return;
+      }
+      if(before!==null&&revision!==r.revision)return load();
+      if(before===null)list.replaceChildren();
+      revision=r.revision;
+      balance.textContent='🪙 '+r.gold+'  ·  💎 '+r.gems;
+      for(const entry of r.rows){
+        const unit=entry.currency==='gold'?' 🪙':' 💎';
+        const row=el('div','','border-top:1px solid #ffc77744;padding:10px 0');
+        const line=el('div','','display:flex;justify-content:space-between;gap:8px;overflow-wrap:anywhere');
+        const label=localText(...(names[entry.reason]||['معاملة','Transaction']));
+        const amount=el('bdi',(entry.delta>0?'+':'')+entry.delta+unit,'direction:ltr;white-space:nowrap;color:'+(entry.delta>0?'#97e9be':'#ffb5a1'));
+        line.append(el('span',label+(entry.item?' · '+entry.item:'')),amount);
+        const date=new Date(entry.createdAt).toLocaleString(prefs.lang==='en'?'en':'ar-IQ',{dateStyle:'short',timeStyle:'short'});
+        row.append(line,el('small',date+' · '+localText('الرصيد ','Balance ')+entry.after+unit,'color:#d8bca7'));
+        list.append(row);
+      }
+      next=r.next;more.hidden=next===null;more.textContent=localText('عرض الأقدم','Older transactions');
+      note.textContent=list.childElementCount?'':localText('لا توجد معاملات مسجلة بعد','No transactions recorded yet');
+    }
+    const open=button('',()=>{
+      clear();dialog.dir=prefs.lang==='en'?'ltr':'rtl';
+      title.textContent=open.textContent;dialog.setAttribute('aria-label',title.textContent);
+      close.setAttribute('aria-label',localText('إغلاق','Close'));
+      dialog.showModal();dialog.scrollTop=0;load();
+    });
+    $('#match-progress').after(open);
+    const translate=()=>{open.textContent=localText('المحفظة وسجل المعاملات','Wallet & history')};
+    translate();$('#btn-rewards').addEventListener('click',translate);
+    return rev=>{if(dialog.open&&rev>revision)load()};
+  })();
   function acceptWallet(res){
     if(!res.wallet||res.wallet.revision<(shopUI.wallet?.revision||0))return;
     const w=shopUI.wallet=res.wallet;
+    walletLog(w.revision);
     if(w.identity&&profile.name!==w.identity.name){
       profile.name=w.identity.name;
       save('ludo.profile',profile);
