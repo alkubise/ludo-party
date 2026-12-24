@@ -20,7 +20,7 @@ async function connect(){
 const call=(s,e,d={})=>s.timeout(4000).emitWithAck(e,d);
 async function play(battle){
  const clients=await Promise.all([connect(),connect(),connect(),connect()]);
- const host=clients[0],enter=await call(host,battle?'battle:create-room':'room:create',{name:'Host',color:'red',kit:['fire','shield','horn'],memoryMs:5000});
+ const host=clients[0],enter=await call(host,battle?'battle:create-room':'room:create',{name:'Host',color:'red',kit:['spear','shield','horn'],memoryMs:5000});
  assert(enter.ok);
  for(const s of clients.slice(1)){
    const join=await call(s,battle?'battle:join-room':'room:join',{name:'Friend',kit:['sword','wall','dash'],code:enter.code});
@@ -72,7 +72,7 @@ async function play(battle){
    }
    const stamp=await sync(restored);
    assert(stamp.turn);
-   assert.deepEqual(restored.room.game.inventory[stamp.playerId],['fire','shield','horn']);
+   assert.deepEqual(restored.room.game.inventory[stamp.playerId],['spear','shield','horn']);
    assert.deepEqual(restored.room.game.inventory[restored.room.game.players[1]],['sword','wall','dash']);
    const skill={kind:'shield',piece:0,opId:'guard-1'};
    const use=data=>call(restored,'battle:use-powerup',data);

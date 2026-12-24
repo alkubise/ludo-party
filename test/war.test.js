@@ -15,7 +15,7 @@ const target={piece:0,targetColor:'blue',targetPiece:0};
  assert(!B.usePowerup(g,'blue','shield',{piece:0}).ok);
  assert.equal(g.war.energy.red,2);
  assert(fire(g,'bow',target,'arrow').ok);
- assert.equal(g.pieces.blue[0],16);
+ assert.equal(g.pieces.blue[0],19);assert.equal(g.war.hp.blue[0],50);
  assert(fire(g,'bow',target,'arrow').duplicate);
  assert.equal(g.war.energy.red,0);
  assert(!fire(g,'shield',{piece:0}).ok);
@@ -65,9 +65,9 @@ const target={piece:0,targetColor:'blue',targetPiece:0};
  assert.equal(g.war.traps.length,0);
 }
 console.log('War skills, energy, target validation, expiry and bot choices passed');
-const offensive=['sword','fire','horn'];
+const offensive=['sword','spear','horn'];
 assert.deepEqual(B.loadout(['bow','bow','wall']),['bow','shield','trap']);
-assert.deepEqual(B.loadout(['fire','wall','fake']),['bow','shield','trap']);
+assert.deepEqual(B.loadout(['spear','wall','fake']),['bow','shield','trap']);
 {
  const g=setup(offensive);g.war.energy.red=3;
  assert(!fire(g,'shield',{piece:0}).ok);
@@ -83,9 +83,9 @@ assert.deepEqual(B.loadout(['fire','wall','fake']),['bow','shield','trap']);
  assert(!g.shields.blue[0]);assert.equal(g.war.energy.red,0);
 }
 {
- const g=setup(offensive);g.war.energy.red=3;g.shields.blue[0]=true;
- assert(fire(g,'fire',target).ok);
- assert(!g.shields.blue[0]);assert.equal(g.pieces.blue[0],17);
+ const g=setup(offensive);g.war.energy.red=4;g.shields.blue[0]=true;
+ assert(fire(g,'spear',target).ok);
+ assert(!g.shields.blue[0]);assert.equal(g.pieces.blue[0],19);
  assert.equal(g.war.energy.red,0);
 }
 {
@@ -102,12 +102,12 @@ for(const start of [15,16]){
  assert(B.movePiece(g,'blue',0).ok);assert.equal(g.pieces.blue[0],16);
  assert.equal(g.war.traps.length,0);
 }
-console.log('Loadouts, melee, fire, walls and horn passed');
+console.log('Loadouts, melee, spear, walls and horn passed');
 {
- const g=setup(['fire','sword','dash']);g.war.energy.red=4;
+ const g=setup(['spear','sword','dash']);g.war.energy.red=4;
  g.pieces.blue=[15,18,-1,-1];g.shields.blue[0]=true;
  const before=JSON.stringify(g);
- assert.equal(B.botChoosePowerup(g,'red','hard').kind,'fire');
+ assert.equal(B.botChoosePowerup(g,'red','hard').kind,'spear');
  assert.equal(JSON.stringify(g),before);
  delete g.shields.blue[0];
  assert.equal(B.botChoosePowerup(g,'red','hard').kind,'sword');
@@ -131,8 +131,8 @@ console.log('Battle tactical targeting and movement passed');
  const g=setup(['bow','shield','trap']);
  g.shields.blue[0]=true;
  assert.notEqual(B.botChoosePowerup(g,'red','normal')?.kind,'bow');
- g.inventory.red=['fire','bow','shield'];g.war.energy.red=3;
- assert.equal(B.botChoosePowerup(g,'red','hard').kind,'fire');
+ g.inventory.red=['spear','bow','shield'];g.war.energy.red=3;
+ assert.notEqual(B.botChoosePowerup(g,'red','hard')?.kind,'spear');
  delete g.shields.blue[0];
  assert.equal(B.botChoosePowerup(g,'red','hard').kind,'bow');
 }
@@ -143,3 +143,34 @@ console.log('Battle tactical targeting and movement passed');
  assert.equal(choice.kind,'shield');
  assert.equal(choice.piece,0);
 }
+{
+ const g=setup(['heal','spear','bow']);
+ assert(!fire(g,'heal',{piece:0}).ok);
+ assert(!fire(g,'spear',target).ok);
+ g.war.energy.red=4;
+ assert(fire(g,'spear',target).action.defeated);
+ assert.equal(g.pieces.blue[0],-1);assert.equal(g.war.hp.blue[0],100);
+ assert.equal(g.war.energy.red,1);
+}
+{
+ const g=setup();assert(fire(g,'bow',target).ok);
+ B.advanceTurn(g);B.advanceTurn(g);g.war.energy.red=2;
+ assert(fire(g,'bow',target).action.defeated);
+ assert.equal(g.pieces.blue[0],-1);assert.equal(g.war.hp.blue[0],100);
+}
+{
+ const g=setup();g.inventory.blue=['heal','bow','trap'];
+ assert(fire(g,'bow',target).ok);B.advanceTurn(g);
+ assert(B.usePowerup(g,'blue','heal',{piece:0}).ok);
+ assert.equal(g.war.hp.blue[0],100);assert.equal(g.war.energy.blue,0);
+}
+{
+ const g=setup();g.pieces.blue[0]=15;g.war.hp.blue[0]=50;
+ assert(fire(g,'trap',{node:4,piece:0}).ok);
+ B.advanceTurn(g);g.shields.blue[0]=true;B.rollDice(g,'blue',6);
+ assert(B.movePiece(g,'blue',0).ok);
+ assert.equal(g.event.defeated,true);assert.equal(g.pieces.blue[0],-1);
+ assert.equal(g.war.hp.blue[0],100);assert(!g.shields.blue[0]);
+ assert.equal(g.captures.red,1);
+}
+console.log('Health, spear, healing, lethal traps and reset passed');
