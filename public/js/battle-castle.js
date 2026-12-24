@@ -534,7 +534,7 @@ export class Board3D extends Classic {
   }
   async effect(kind,start,end=start,actor=null,absorbed=false){
     if(this.disposed)return;
-    const cue=kind==='shield'?(absorbed?'block':'draw'):({heal:'heal',wall:'wall',trap:'trap',horn:'horn',dash:'gallop',bomb:'impact',freeze:'impact',magnet:'select',steal:'select'})[kind];
+    const cue=kind==='shield'?(absorbed?'block':'shieldRaise'):({heal:'heal',wall:'wall',trap:'trap',horn:'horn',dash:'gallop',bomb:'impact',freeze:'impact',magnet:'select',steal:'select'})[kind];
     if(cue)this._sound(cue);
     if(this._reduce)return;
     const group=new T.Group();this.effects.add(group);
