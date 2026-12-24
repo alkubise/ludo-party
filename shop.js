@@ -1,6 +1,7 @@
 'use strict';
 const cards=require('./player-card');
 const missions=require('./missions');
+const ledger=require('./royal-ledger');
 const economy=require('./royal-economy');
 const royalMissions=require('./royal-missions');
 const royalCatalog=require('./royal-catalog');
@@ -60,7 +61,7 @@ function change(w,op,id,now){
     if(error)return error;
   }else if(op==='prize'){
     missions.record(w,day,id);
-    if(royalRewards)royalMissions.record(w,now,{games:id.games,wins:id.wins});
+    if(royalRewards)royalMissions.record(w,now,{games:id.games,wins:id.wins,memory:id.successfulMoves??0});
     if(royalRewards&&season)royalSeason.recordMatch(w,season,now,{won:!!id.wins});
     w.onlineGames=(w.onlineGames||0)+1;
     w.onlineWins=(w.onlineWins||0)+Number(!!id.wins);
@@ -96,13 +97,48 @@ function change(w,op,id,now){
   }
   w.revision++;return null;
 }
+// Commit the server-computed changes and receipts together in the wallet's
+// existing revision-checked transaction. A rejected draft never reaches storage.
+function settle(w,op,id,now){
+  if(op==='read')return null;
+  const match=op==='prize';
+  if(match&&(!id||typeof id.matchId!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(id.matchId)))return 'MATCH';
+  const ref=match?'match:'+id.matchId:'revision:'+(w.revision+1);
+  if(match&&w.royalSettlements?.includes(ref))return 'CLAIMED';
+  const draft=structuredClone(w);
+  const error=change(draft,op,id,now);
+  if(error)return error;
+  if(match)(draft.royalSettlements??=[]).push(ref);
+  let history={gold:w.gold,gems:w.gems,royalLedger:w.royalLedger};
+  for(const currency of ['gold','gems']){
+    const delta=(draft[currency]??0)-(w[currency]??0);
+    if(delta===0)continue;
+    let reason;
+    switch(op){
+      case 'daily':reason=royalRewards?'daily-login':'classic-login';break;
+      case 'mission':reason=royalRewards?(id.startsWith('weekly-')?'weekly-mission':'daily-mission'):'classic-mission';break;
+      case 'prize':reason=royalRewards?'match':'classic-match-'+currency;break;
+      case 'royal-season-claim':reason='season-'+currency;break;
+      case 'buy':case 'royal-buy':reason='store-'+currency;break;
+      case 'developer':reason='developer';break;
+      default:return 'ACTION';
+    }
+    const result=ledger.prepare(history,{id:ref+':'+currency,reason,amount:Math.abs(delta),now});
+    if(!result.ok)return result.error;
+    if(result.entry.currency!==currency||result.entry.after!==draft[currency])return 'BALANCE';
+    history=result.wallet;
+    draft.royalLedger=history.royalLedger;
+  }
+  Object.assign(w,draft);
+  return null;
+}
 function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data','palaces'),clock=Date.now,cloud=null,db=null,digest=developerDigest){
   const queue=new Map();
   function account(token){
     if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))return null;
     return crypto.createHash('sha256').update(token).digest('hex');
   }
-  function run(key,op,id){
+  function run(key,op,id,internal=false){
     const remote=cloud&&typeof key==='string'&&key.startsWith('user:');
     if(!remote&&(!key||!/^[a-f0-9]{64}$/.test(key)))return Promise.resolve({ok:false,error:'SESSION'});
     const file=path.join(dir,key+'.json');
@@ -123,8 +159,9 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
         }
       }
       function apply(w){
-        const now=clock(),error=change(w,op,id,now);
-        return {ok:!error,error,wallet:w,award:op==='prize'?w.lastAward:undefined,prices,daily:calendar(w,now),goals:royalRewards?royalMissions.list(w,now):missions.list(w,Math.floor(now/dayMs)),cloud:!!remote,...(royalRewards?{royalCatalog:royalCatalog.list(),royalInventory:royalInventory.view(w),royalSeason:season?royalSeason.view(w,season,now):null,royalPaymentProducts:royalPayments.products,royalPaymentsEnabled:false}:{})};
+        const now=clock(),error=settle(w,op,id,now);
+        const {royalLedger,royalSettlements,...visible}=w;
+        return {ok:!error,error,wallet:internal?w:visible,award:op==='prize'?w.lastAward:undefined,prices,daily:calendar(w,now),goals:royalRewards?royalMissions.list(w,now):missions.list(w,Math.floor(now/dayMs)),cloud:!!remote,...(royalRewards?{royalCatalog:royalCatalog.list(),royalInventory:royalInventory.view(w),royalSeason:season?royalSeason.view(w,season,now):null,royalPaymentProducts:royalPayments.products,royalPaymentsEnabled:false}:{})};
       }
       if(remote)return cloud.transact(key.slice(5),apply);
       async function loadFile(){
@@ -148,6 +185,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
   function reward(io,match,players,winner,memory){
     if(!match||settled.has(match))return;
     settled.add(match);
+    const matchId=memory?.matchId||match.matchId||crypto.randomUUID();
     const paid=new Set(),participants=new Set(players.filter(p=>p?.connected&&!p.left&&!p.bot&&!p.isBot&&!p.ghost)
       .map(p=>io.sockets.sockets.get(p.sid||p.socketId)?.data.shopKey).filter(Boolean));
     const score=p=>p.color===winner?1e6:(p.tokens||match.pieces?.[p.color]||[]).reduce((s,v)=>s+v+1,0);
@@ -158,7 +196,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       const key=socket?.data.shopKey;
       if(!key||paid.has(key))continue;
       paid.add(key);
-      run(key,'prize',{memory:memory?.metrics(p.color),place:position+1,games:1,wins:Number(p.color===winner),together:Number(participants.size>1),
+      run(key,'prize',{matchId,successfulMoves:memory?.players?.get(p.color)?.stats?.playable??0,memory:memory?.metrics(p.color),place:position+1,games:1,wins:Number(p.color===winner),together:Number(participants.size>1),
         captures:match.captures?.[p.color]??p.stats?.captures??0,powers:match.missionPowers?.[p.color]||0}).then(result=>{
         if(result.ok){publish(socket,key,result);io.to('wallet:'+key).emit('shop:wallet',result)}
       });
@@ -191,7 +229,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
         const owner=await cloud.identify(auth.accessToken);
         await cloud.open(owner,guest,async()=>{
           if(!guest)return initial();
-          const source=await run(guest,'read');
+          const source=await run(guest,'read',undefined,true);
           if(!source.ok)throw Error('SAVE');
           const w=source.wallet;
           // Copied guest wallets and signed-in accounts must never share public IDs.
