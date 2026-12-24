@@ -276,18 +276,20 @@
     const picked=pickups[0]?.kind||null;
     state.captures[color]=(state.captures[color]||0)+res.captured.length;
     for(const v of res.captured){
+      if(state.war)state.war.hp[v.color][v.token]=100;
       if(isFrozen(state,v.color,v.token))state.thaw[v.color]=true;
       delete state.frozen[v.color][v.token];
     }
     if(to>L.LAST_TRACK)delete state.shields[color][pieceIndex];
 
     if(state.war&&res.captured.length)state.war.energy[color]=Math.min(5,state.war.energy[color]+1);
+    const injury=trap?.kind==="trap"?damage(state,color,pieceIndex,50,trap.owner):null;
     const rolled = state.dice;
     const won = checkWinner(state);
 
     const extraRoll = !won && ((!state.memory && rolled === 6) || res.captured.length > 0 || res.finished);
     state.lastMove = { color: color, piece: pieceIndex, from: res.from, to: state.pieces[color][pieceIndex], captured: res.captured, picked: picked, bomb: bombHit };
-    state.event={type:'move',boost,trapped:!!trap,...state.lastMove,landed:to,held,bombBlocked,pickups};
+    state.event={type:'move',boost,...injury,trapped:!!trap,...state.lastMove,landed:to,held,bombBlocked,pickups};
     state.dice = null;
     if (won) {
       state.turnPhase = 'end';
@@ -617,7 +619,7 @@
         const trial=clone({...state,opLog:[]});
         if(!movePiece(trial,color,i).ok)continue;
         const e=trial.event, node=field(trial,color,i);
-        let value=e.to-e.from+e.to/16+e.captured.length*45+e.held.length*4;
+        let value=(e.defeated?-80:e.damage?-15:0)+e.to-e.from+e.to/16+e.captured.length*45+e.held.length*4;
         if(e.to===L.FINISH)value+=150;
         if(e.to===e.from)value-=30;
         if(e.from===-1)value+=6;
@@ -750,24 +752,38 @@
     return cell.type==='random'?POWER_KINDS[Math.floor(Math.random()*POWER_KINDS.length)]:cell.type;
   }
 
-  const costs=Object.freeze({bow:2,shield:2,trap:1,dash:2,sword:3,fire:3,wall:2,horn:0});
+  const costs=Object.freeze({bow:2,shield:2,trap:1,dash:2,sword:3,spear:4,heal:2,wall:2,horn:0});
   function loadout(input){
+    if(Array.isArray(input))input=input.map(k=>k==='fire'?'spear':k);
     return Array.isArray(input)&&input.length===3&&new Set(input).size===3&&
       input.every(k=>typeof k==='string'&&Object.hasOwn(costs,k))?input.slice():['bow','shield','trap'];
   }
   function equipWar(g,seats={}){
-    g.war={energy:{},traps:[],dash:null};
+    g.war={hp:{},energy:{},traps:[],dash:null};
     g.powerCells={};g.resourceCells={};g.crateCells={};
     for(const c of g.players){
+      g.war.hp[c]=g.pieces[c].map(()=>100);
       g.war.energy[c]=2;
       const seat=seats[c];
-      const bots={easy:['trap','shield','dash'],normal:['bow','wall','shield'],hard:['sword','fire','dash']};
+      const bots={easy:['trap','shield','dash'],normal:['bow','wall','shield'],hard:['sword','spear','heal']};
       g.inventory[c]=loadout(seat?.isBot?bots[seat.difficulty]:seat?.kit);
     }
   }
   function field(g,c,i){
     const p=g.pieces[c][i];
     return p>=0&&p<=L.LAST_TRACK?L.trackIndex(c,p):null;
+  }
+  // HP belongs to the seat and pawn index, independent of board coordinates.
+  function damage(g,c,i,amount,attacker){
+    const w=g.war,remaining=Math.max(0,w.hp[c][i]-amount);
+    w.hp[c][i]=remaining||100;
+    if(!remaining){
+      g.pieces[c][i]=-1;
+      delete g.shields[c][i];
+      g.captures[attacker]=(g.captures[attacker]||0)+1;
+      w.energy[attacker]=Math.min(5,w.energy[attacker]+1);
+    }
+    return {damage:amount,remaining,defeated:remaining===0};
   }
   function warChoices(g,c,kind){
     const out=[],w=g.war;
@@ -778,18 +794,18 @@
     g.pieces[c].forEach((pos,piece)=>{
       const src=field(g,c,piece);
       if(src===null)return;
+      if(kind==='heal'&&w.hp[c][piece]<100)out.push({kind,piece});
       if(kind==='shield'&&!g.shields[c][piece])out.push({kind,piece});
       if(kind==='dash'&&pos+3<=L.FINISH)out.push({kind,piece});
-      if(['bow','fire','sword'].includes(kind))for(const targetColor of g.players){
+      if(['bow','spear','sword'].includes(kind))for(const targetColor of g.players){
         if(c===targetColor)continue;
         g.pieces[targetColor].forEach((p,targetPiece)=>{
           const node=field(g,targetColor,targetPiece);
           if(node===null||L.SAFE.has(node))return;
-          const back=kind==='fire'?2:3;
           const distance=(node-src+L.TRACK_LEN)%L.TRACK_LEN;
           if(kind==='sword'){
             if(distance!==1&&distance!==L.TRACK_LEN-1)return;
-          }else if(distance<1||distance>6||p<back||occupied.has(L.trackIndex(targetColor,p-back)))return;
+          }else if(distance<1||distance>6)return;
           out.push({kind,piece,targetColor,targetPiece});
         });
       }
@@ -804,24 +820,26 @@
     const t=warChoices(g,c,kind).find(o=>Object.keys(o).every(k=>k==='kind'||o[k]===target?.[k]));
     if(!t)return {ok:false,error:'BAD_TARGET'};
     const w=g.war;
-    if(['bow','fire','sword'].includes(kind)){
+    w.energy[c]-=costs[kind];
+    if(['bow','spear','sword'].includes(kind)){
       const {targetColor:v,targetPiece:i}=t;
       if(g.shields[v][i]){
         delete g.shields[v][i];
-        t.blocked=kind!=='fire';
+        t.blocked=true;
       }
       if(!t.blocked){
         t.from=g.pieces[v][i];
-        t.to=kind==='sword'?-1:t.from-(kind==='fire'?2:3);
-        g.pieces[v][i]=t.to;
-        if(kind==='sword')g.captures[c]=(g.captures[c]||0)+1;
+        Object.assign(t,damage(g,v,i,kind==='bow'?50:100,c));
+        t.to=g.pieces[v][i];
       }
+    }
+    if(kind==='heal'){
+      w.hp[c][t.piece]=100;
+      t.healed=50;
     }
     if(kind==='shield')g.shields[c][t.piece]=true;
     if(kind==='trap'||kind==='wall')w.traps.push({owner:c,node:t.node,kind});
     if(kind==='dash')w.dash=t.piece;
-    w.energy[c]-=costs[kind];
-    if(kind==='sword'&&!t.blocked)w.energy[c]++;
     if(kind==='horn')w.energy[c]=Math.min(5,w.energy[c]+2);
     g.event={...t,type:'power',color:c};
     g.turnActionUsed=true;
@@ -996,8 +1014,11 @@
         const protectedPiece=g.shields[v][i];
         score=(kind==='sword'?70:35)+g.pieces[v][i]/2;
         // A single action cannot break a guard and follow up this turn.
-        if(protectedPiece)score=kind==='fire'?65+g.pieces[v][i]/16:0;
-        else if(kind==='bow')score+=4; // longer push for less energy
+        if(protectedPiece)score=0;
+        else if(kind==='bow'&&g.war.hp[v][i]===50)score+=48;
+        else if(kind==='spear')score+=30;
+      }else if(kind==='heal'){
+        score=38+g.pieces[c][t.piece]/2;
       }else if(kind==='shield'){
         const node=field(g,c,t.piece);
         const danger=exposure(g,c,node);
