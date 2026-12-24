@@ -6,7 +6,7 @@
 'use strict';
 
 var VERSION = '8.17.11';
-var V = 'ludo-shell-throne-clock2-online1-audio1-' + VERSION;
+var V = 'ludo-shell-throne-clock2-online1-audio1-ambient1-' + VERSION;
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
 // The boot screen stylesheet is versioned on its own so a loading-screen
 // redesign reaches returning visitors without a full release bump.
@@ -18,18 +18,18 @@ var SHELL = [
   '/css/menu.css' + A, '/css/screens.css' + A, '/css/party.css' + A, '/css/reference.css' + A,
   '/css/tournament.css' + A, '/css/neon.css' + A,
   '/shared/ludo.js' + A, '/shared/catalog.js' + A, '/shared/echo.js' + A,
-  '/js/i18n.js' + A, '/js/sound.js' + A + '&audio=1', '/js/ui.js' + A,
+  '/js/i18n.js' + A + '&ambient=1', '/js/sound.js' + A + '&audio=1&ambient=1', '/js/ui.js' + A,
   '/js/palette.js' + A, '/js/characters.js' + A, '/js/board-adapter.js' + A, '/js/board.js' + A, '/js/echo.js' + A, '/js/board3d.js' + A, '/js/pawns3d.js' + A,
   '/assets/realms/throne.webp','/assets/realms/royal.webp','/assets/realms/seals.webp','/assets/realms/boards.webp' + A,
   '/js/citadel.js' + A,'/js/living-worlds.js' + A,'/assets/bg/citadel.webp',
   '/assets/gate/castle.webp','/assets/gate/title.webp','/assets/gate/play.webp','/assets/gate/rank.webp','/assets/gate/me.webp','/assets/gate/friends.webp','/assets/gate/store.webp',
   '/css/portal.css'+A,'/js/portal.js'+A,'/js/king.js'+A,
   '/js/matchmaking.js?v=8.17.11&online=1','/css/matchmaking.css?v=8.17.11&online=1','/js/memory.js?v=8.17.11&clock=2&audio=1','/css/memory.css?v=8.17.11',
-  '/js/player-card.js' + A, '/js/wallet.js' + A, '/js/progress.js' + A, '/js/app.js' + A + '&clock=2&online=1&audio=1', '/js/menu.js' + A,
+  '/js/player-card.js' + A, '/js/wallet.js' + A, '/js/progress.js' + A, '/js/app.js' + A + '&clock=2&online=1&audio=1&ambient=1', '/js/menu.js' + A,
   '/vendor/three.module.js', '/vendor/three.core.js',
   '/socket.io/socket.io.js',
-  // Compressed Foley banks. Music remains streamed as before.
-  '/assets/audio/realistic/ui.json?v=1', '/assets/audio/realistic/combat.json?v=1'
+  // Compressed Foley banks and optional natural ambience.
+  '/assets/audio/realistic/ui.json?v=1', '/assets/audio/realistic/combat.json?v=1', '/assets/audio/realistic/ambience.json?v=1'
 ];
 
 self.addEventListener('install', function (e) {

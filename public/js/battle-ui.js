@@ -969,12 +969,28 @@
     guide.showModal();
   };
   document.addEventListener('pointerdown',()=>window.Sound?.unlock(),{once:true});
-  let sound=true;
-  try{sound=JSON.parse(localStorage.getItem('ludo.prefs')||'{}').sfx!==false;}catch{}
-  window.Sound?.setSfx(sound);
+  let sound=true,ambience=true;
+  function audioPrefs(){
+    try{return Object.assign({lang:'ar',sfx:true,ambience:true,autoMove:true,rotate:true,feed:true},JSON.parse(localStorage.getItem('ludo.prefs')||'{}'));}catch{return {sfx:true,ambience:true};}
+  }
+  const savedAudio=audioPrefs();sound=savedAudio.sfx!==false;ambience=savedAudio.ambience!==false;
+  window.Sound?.setSfx(sound);window.Sound?.setAmbience(ambience);
+  function updateAmbience(){
+    $('ab-ambience').textContent=bi('أجواء القلعة: ','Castle ambience: ')+(ambience?bi('تشغيل','On'):bi('إيقاف','Off'));
+    $('ab-ambience').setAttribute('aria-pressed',String(ambience));
+    $('tg-music')?.setAttribute('aria-checked',String(ambience));
+  }
+  function toggleAmbience(){
+    ambience=!ambience;window.Sound?.setAmbience(ambience);
+    try{const p=audioPrefs();p.ambience=ambience;localStorage.setItem('ludo.prefs',JSON.stringify(p));}catch{}
+    updateAmbience();
+  }
+  $('ab-ambience').onclick=toggleAmbience;
+  if($('tg-music'))$('tg-music').onclick=toggleAmbience;
+  updateAmbience();
   $('btn-g-sound').onclick=()=>{
     sound=!sound;window.Sound?.setSfx(sound);
-    try{const prefs=Object.assign({lang:'ar',sfx:true,music:false,autoMove:true,rotate:true,feed:true},JSON.parse(localStorage.getItem('ludo.prefs')||'{}'));prefs.sfx=sound;localStorage.setItem('ludo.prefs',JSON.stringify(prefs));}catch{}
+    try{const prefs=audioPrefs();prefs.sfx=sound;localStorage.setItem('ludo.prefs',JSON.stringify(prefs));}catch{}
     toast(sound?'🔊':'🔇');
   };
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&puTarget){resetPowerupTarget();render(lastState);}});

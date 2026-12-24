@@ -3,9 +3,12 @@
 (function () {
   'use strict';
   var BASE = '/assets/audio/';
-  var MUSIC_URL = BASE + 'music/bards-tale.mp3';
-  var ctx = null, master = null, sfxGain = null, musicGain = null, musicTimer = null, step = 0;
-  var sfxOn = true, musicOn = false, musicEl = null, musicFailed = false;
+  var AMBIENCE_URL = BASE + 'realistic/ambience.json?v=1';
+  var ctx = null, master = null, sfxGain = null, ambientGain = null;
+  var sfxOn = true, ambienceOn = true, ducked = false, unlocked = false;
+  var ambientBuffer=null,ambientLoading=null,ambientSource=null,ambientRequest=0,ambientPending=false;
+  var pageLive=true,focused=true,playbackEpoch=0;
+  function foreground(){return pageLive&&focused&&!document.hidden;}
   var buffers = Object.create(null), decoding = Object.create(null), bank = Object.create(null);
   var active = new Set(), last = Object.create(null), loadPromise = null;
   var loadedPacks=new Set(),nextFetchAt=0;
@@ -26,15 +29,16 @@
     if (!AC) return false;
     if (!ctx) {
       ctx = new AC();
-      master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = foreground()?.55:0; master.connect(ctx.destination);
       sfxGain = ctx.createGain(); sfxGain.gain.value = sfxOn?1:0;
       var limiter=ctx.createDynamicsCompressor();
       limiter.threshold.value=-14;limiter.knee.value=10;limiter.ratio.value=5;
       limiter.attack.value=.003;limiter.release.value=.12;
       sfxGain.connect(limiter);limiter.connect(master);
-      musicGain = ctx.createGain(); musicGain.gain.value = 0.5; musicGain.connect(master);
+      ambientGain = ctx.createGain(); ambientGain.gain.value = .30; ambientGain.connect(master);
+      ctx.onstatechange=function(){if(ctx.state==='running'){if(!foreground())syncForeground();else startAmbience();}else if(ctx.state==='suspended'&&unlocked&&foreground())ensure();};
     }
-    if (ctx.state === 'suspended') {var resume=ctx.resume();if(resume&&resume.catch)resume.catch(function(){});}
+    if (unlocked&&foreground()&&ctx.state!=='running'&&ctx.state!=='closed') {var resume=ctx.resume();if(resume&&resume.then)resume.then(startAmbience,function(){});}
     return true;
   }
   function decode(key) {
@@ -58,14 +62,14 @@
   // Never schedule stale audio after a scene is over. Cap simultaneous sources
   // on mobile, and avoid double-triggering the same event in adjacent frames.
   function sample(key, gain, rate, cooldown) {
-    if(!sfxOn)return;
+    if(!sfxOn||!unlocked||!foreground())return;
     try{
       if(!ensure())return;
-      var now=performance.now();
+      var now=performance.now(),epoch=playbackEpoch;
       if(now-(last[key]??-Infinity)<(cooldown??65))return;
       last[key]=now;
       function start(buf){
-        if(!buf||!sfxOn||ctx.state!=='running'||performance.now()-now>300)return;
+        if(!buf||!sfxOn||!foreground()||epoch!==playbackEpoch||ctx.state!=='running'||performance.now()-now>300)return;
         if(active.size>=12)return;
         var src=ctx.createBufferSource(),g=ctx.createGain();
         src.buffer=buf;src.playbackRate.value=rate||1;g.gain.value=gain??.65;
@@ -114,74 +118,99 @@
   };
   // Fetch compressed assets early, without trying to play until a user gesture.
   fetchBanks();
-  function tone(f, dur, o) {
-    o = o || {};
-    var t0 = ctx.currentTime + (o.when || 0);
-    var osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = o.type || 'sine';
-    osc.frequency.setValueAtTime(f, t0);
-    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t0 + dur);
-    var v = o.gain == null ? 0.2 : o.gain;
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(v, t0 + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g); g.connect(o.dest || master);
-    osc.start(t0); osc.stop(t0 + dur + 0.03);
+  // Natural ambience only. Never fall back to music or oscillator tones.
+  function decodeAmbience(){
+    if(ambientBuffer)return Promise.resolve(ambientBuffer);
+    if(ambientLoading)return ambientLoading;
+    ambientLoading=fetch(AMBIENCE_URL,{cache:'force-cache'})
+      .then(function(r){if(!r.ok)throw Error('Ambience '+r.status);return r.json();})
+      .then(function(data){
+        var raw=atob(data.loop),bytes=new Uint8Array(raw.length);
+        for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+        return new Promise(function(resolve){
+          var q=ctx.decodeAudioData(bytes.buffer,resolve,function(){resolve(null);});
+          if(q&&q.then)q.then(resolve,function(){resolve(null);});
+        });
+      }).then(function(buf){ambientBuffer=buf;return buf;})
+      .catch(function(){return null;})
+      .then(function(buf){ambientLoading=null;return buf;});
+    return ambientLoading;
   }
-
-  // ---- music: one CC0 loop, streamed by an audio element so the whole file
-  // is never decoded into memory. The synth loop covers a failed load. ----
-  function startMusic() {
-    if (musicFailed) { synthMusic(); return; }
-    if (!musicEl) {
-      musicEl = new Audio();
-      musicEl.src = MUSIC_URL;
-      musicEl.loop = true;
-      musicEl.preload = 'auto';
-      musicEl.volume = 0.45;
-      musicEl.addEventListener('error', function () { musicFailed = true; if (musicOn) synthMusic(); });
+  function stopAmbience(){
+    ambientRequest++;ambientPending=false;
+    if(!ambientSource)return;
+    var src=ambientSource;ambientSource=null;
+    try{src.stop();src.disconnect();}catch(e){}
+  }
+  function stopEffects(){
+    active.forEach(function(src){try{src.stop();}catch(e){}});
+    active.clear();
+  }
+  function startAmbience(){
+    if(!ambienceOn||!unlocked||!foreground()||!ctx||ctx.state!=='running'||ambientSource||ambientPending)return;
+    var request=++ambientRequest;ambientPending=true;
+    decodeAmbience().then(function(buf){
+      if(request!==ambientRequest)return;
+      ambientPending=false;
+      if(!buf||!ambienceOn||!foreground()||ctx.state!=='running'||ambientSource)return;
+      try{
+        var src=ctx.createBufferSource();
+        src.buffer=buf;src.loop=true;src.connect(ambientGain);
+        ambientGain.gain.value=ducked?.10:.30;
+        ambientSource=src;
+        src.onended=function(){if(ambientSource===src)ambientSource=null;try{src.disconnect();}catch(e){}};
+        src.start();
+      }catch(e){ambientSource=null;}
+    });
+  }
+  function setAmbience(v){
+    ambienceOn=!!v;
+    if(!ambienceOn){stopAmbience();return;}
+    if(unlocked&&foreground()){ensure();startAmbience();}
+  }
+  function syncForeground(){
+    if(!foreground()){
+      // Silence first, even if a browser takes time to suspend Web Audio.
+      playbackEpoch++;
+      if(master)master.gain.value=0;
+      stopAmbience();stopEffects();
+      if(ctx&&ctx.state!=='closed')try{var p=ctx.suspend();if(p&&p.catch)p.catch(function(){});}catch(e){}
+      return;
     }
-    var p = musicEl.play();
-    if (p && p.catch) p.catch(function () { /* needs a user gesture; retried on unlock */ });
-    stopSynthMusic();
+    if(master)master.gain.value=.55;
+    if(unlocked){ensure();startAmbience();}
   }
-  function stopMusic() {
-    if (musicEl) { try { musicEl.pause(); } catch (e) { /* optional */ } }
-    stopSynthMusic();
+  function unlock(){
+    if(!pageLive||document.hidden)return;
+    focused=true;unlocked=true;
+    try{ensure();preload();syncForeground();}catch(e){}
   }
-  function synthMusic() {
-    if (musicTimer) return;
-    try { if (!ensure()) return; } catch (e) { return; }
-    musicTimer = setInterval(musicTick, 420);
-  }
-  function stopSynthMusic() { clearInterval(musicTimer); musicTimer = null; }
-
-  var NOTES = [262, 294, 330, 392, 440, 523, 440, 392]; // gentle C-major pentatonic loop
-  function musicTick() {
-    if (!ctx || !musicOn || ctx.state !== 'running') return;
-    var n = NOTES[step % NOTES.length];
-    tone(n / 2, 0.5, { type: 'triangle', gain: 0.05, dest: musicGain });
-    if (step % 4 === 0) tone(n / 4, 0.9, { type: 'sine', gain: 0.06, dest: musicGain });
-    step++;
-  }
-  function applyMusic() {
-    if (musicOn) { preload(); startMusic(); }
-    else stopMusic();
-  }
+  document.addEventListener('visibilitychange',function(){
+    if(!document.hidden)focused=document.hasFocus?document.hasFocus():true;
+    syncForeground();
+  });
+  window.addEventListener('blur',function(){focused=false;syncForeground();});
+  window.addEventListener('focus',function(){focused=true;syncForeground();});
+  window.addEventListener('pagehide',function(){pageLive=false;syncForeground();});
+  window.addEventListener('pageshow',function(){pageLive=true;focused=document.hasFocus?document.hasFocus():true;syncForeground();});
+  document.addEventListener('freeze',function(){pageLive=false;syncForeground();});
+  document.addEventListener('resume',function(){pageLive=true;syncForeground();});
+  document.addEventListener('pointerdown',unlock,{passive:true,capture:true});
+  document.addEventListener('keydown',unlock,{capture:true});
 
   window.Sound = Object.assign(S, {
     setSfx: function (v) {
       sfxOn=!!v;
       if(sfxGain)sfxGain.gain.value=sfxOn?1:0;
-      if(!sfxOn){active.forEach(function(src){try{src.stop();}catch(e){}});active.clear();}
+      if(!sfxOn){playbackEpoch++;stopEffects();}
       else preload();
     },
-    setMusic: function (v) { musicOn = !!v; applyMusic(); },
-    // Lower the music while a duel plays, then bring it back.
-    duck: function (on) {
-      if (musicEl) { try { musicEl.volume = on ? 0.16 : 0.45; } catch (e) { /* optional */ } }
-      try { if (musicGain) musicGain.gain.value = on ? 0.16 : 0.5; } catch (e) { /* optional */ }
+    setAmbience:setAmbience,
+    // Compatibility for older cached clients: this controls ambience only.
+    setMusic:setAmbience,
+    duck:function(on){
+      ducked=!!on;if(ambientGain)ambientGain.gain.value=on?.10:.30;
     },
-    unlock: function () { try { ensure(); preload(); if (musicOn) startMusic(); } catch (e) { /* optional */ } }
+    unlock:unlock
   });
 })();
