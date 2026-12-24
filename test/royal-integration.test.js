@@ -23,6 +23,8 @@ test('atomic settlements survive restart, cap, rejection and replay',async t=>{
   assert.equal((await run(key,'mission','daily-memory')).wallet.gold,55);
   assert.equal((await run(key,'daily')).wallet.gold,75);
   assert.equal((await run(key,'buy','snow')).wallet.gems,10);
+  assert.equal((await run(key,"mission","daily-memory")).error,"CLAIMED");
+  assert.equal((await run(key,"read")).royalSeason.xp,250);
   const saved=await raw();
   assert.deepEqual(saved.royalLedger.map(e=>e.delta),[30,25,20,-15]);
   assert.equal((await run(key,'buy','sun')).error,'FUNDS');
@@ -36,4 +38,26 @@ test('atomic settlements survive restart, cap, rejection and replay',async t=>{
   assert.equal(wallet.royalLedger,undefined);
   assert.equal(wallet.royalSettlements,undefined);
   assert.ok(wallet.owned.includes('snow'));
+});
+
+test('free track reaches 50 within 56 days, with no paid XP',async t=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'season-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  let now=Date.parse('2026-12-01');
+  const {run}=createShop(dir,()=>now);
+  const key='b'.repeat(64);
+  for(let day=0;day<50;day++){
+    for(let i=0;i<4;i++){
+      const result=await run(key,'prize',{matchId:day+'-'+i,games:1,wins:1,place:1,successfulMoves:2});
+      assert.ok(result.ok);
+    }
+    for(const id of ['daily-games','daily-wins','daily-memory','daily-complete'])
+      assert.ok((await run(key,'mission',id)).ok);
+    now+=86400000;
+  }
+  const r=await run(key,'royal-season-claim','50-gold');
+  assert.equal(r.royalSeason.level,50);
+  assert.equal(r.wallet.gold,50*(4*30+130)+300);
+  assert.equal((await run(key,'royal-season-claim','50-gold')).error,'CLAIMED');
+  assert.equal((await run(key,'mission','weekly-wins')).royalSeason.xp,50000);
 });

@@ -2544,9 +2544,56 @@
     powers:['استخدام قدرات البتل','Use Battle powers'],together:['العب مع لاعب آخر','Play with another player'],streak:['انتصارات متتالية','Consecutive wins']
   };
   let claimingGoal=false;
-  function drawGoals(goals){
+  let seasonBusy=false,seasonExpanded=false;
+  function drawSeason(tasks,s){
+    if(!s)return;
+    const el=(tag,label)=>{
+      const node=document.createElement(tag);
+      if(label!=null)node.textContent=label;
+      return node;
+    };
+    const panel=el('details');
+    panel.style.cssText='background:linear-gradient(135deg,#481727,#181323);border:1px solid #be9459;color:#ffe7b3;border-radius:14px;padding:12px;margin:8px 0;box-sizing:border-box;width:100%';
+    const available=s.rewards.filter(r=>r.unlocked&&!r.claimed).length;
+    const title=el('summary','♛ Royal Pass · '+localText('مملكة التنين','Dragon Kingdom')+' · '+s.level+'/'+s.maxLevel);
+    title.style.cssText='cursor:pointer;font-weight:bold;line-height:1.7';
+    const bar=el('progress');
+    bar.max=s.maxLevel*s.xpPerLevel;bar.value=s.xp;
+    bar.style.cssText='width:100%;accent-color:#e9b96d;display:block;margin:8px 0';
+    bar.setAttribute('aria-label',localText('خبرة الموسم','Season XP'));
+    const status=s.active?localText('جاهز للاستلام ','Ready to claim ')+available:
+      s.remainingMs?localText('لم يبدأ الموسم','Upcoming'):localText('انتهى الموسم','Season ended');
+    title.append(bar,el('small',s.xp+' XP · '+status));
+    panel.append(title);
+    panel.open=seasonExpanded;
+    panel.ontoggle=()=>{if(panel.isConnected)seasonExpanded=panel.open};
+    panel.append(el('p',localText('المسار المجاني · استلم مهمات اليوم لتحصل على 100 XP لكل مهمة والأسبوع على 250 XP لكل مهمة','Free track · Claim 100 XP per daily mission and 250 XP per weekly mission')));
+    const notice=el('small');
+    notice.setAttribute('role','status');panel.append(notice);
+    for(const r of s.rewards){
+      const row=el('div');row.className='royal-goal';
+      const b=el('button',r.claimed?localText('✓ استلمت','✓ Claimed'):r.unlocked&&s.active?localText('استلم','Claim'):localText('مغلق','Locked'));
+      b.type='button';b.disabled=r.claimed||!r.unlocked||!s.active;
+      b.onclick=async()=>{
+        if(seasonBusy)return;
+        seasonBusy=true;seasonExpanded=true;b.disabled=true;
+        try{
+          const result=await request('shop:action',{op:'royal-season-claim',id:r.id},{noLoader:true});
+          if(result.wallet)acceptWallet(result);
+          if(!result.ok)throw Error();
+        }catch{
+          b.disabled=false;toast(localText('تعذّر الاستلام، حدّث المكافآت','Could not claim. Refresh rewards'));
+        }finally{seasonBusy=false}
+      };
+      row.append(el('span',localText('مستوى ','Level ')+r.level+' · '+r.amount+(r.currency==='gold'?' 🪙':' 💎')),b);
+      panel.append(row);
+    }
+    tasks.append(panel);
+  }
+  function drawGoals(goals,season){
     const tasks=$('#goal-tasks'),medals=$('#goal-medals');
     tasks.replaceChildren();medals.replaceChildren();
+    drawSeason(tasks,season);
     for(const period of ['daily','weekly','career']){
       const box=period==='career'?medals:tasks;
       const heading=document.createElement('h4');
@@ -2584,7 +2631,7 @@
     shopUI.royalCatalog=Array.isArray(res.royalCatalog)?res.royalCatalog:[];
     shopUI.royalInventory=res.royalInventory||null;
     if($('#armory').open)$('#armory').dispatchEvent(new Event('wallet'));
-    drawGoals(res.goals||[]);
+    drawGoals(res.goals||[],res.royalSeason);
     gift=res.daily;
     if(gift)resetAt=performance.now()+gift.remaining;
     drawChest();

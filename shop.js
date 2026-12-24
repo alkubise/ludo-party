@@ -59,6 +59,7 @@ function change(w,op,id,now){
   }else if(op==='mission'){
     const error=royalRewards?royalMissions.claim(w,now,id):missions.claim(w,day,id);
     if(error)return error;
+    if(royalRewards&&season)royalSeason.missionXp(w,season,now,id);
   }else if(op==='prize'){
     missions.record(w,day,id);
     if(royalRewards)royalMissions.record(w,now,{games:id.games,wins:id.wins,memory:id.successfulMoves??0});

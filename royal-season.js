@@ -17,7 +17,7 @@ function state(w,c){
 }
 function view(w,c,now){
  const s=state(w,c),level=e.seasonLevel(s.xp);
- return {id:c.id,...e.seasonWindow(c.start,now),xp:s.xp,level,maxLevel:50,rewards:rewards.map(r=>({...r,claimed:s.claims.includes(r.id),unlocked:level>=r.level}))};
+ return {id:c.id,...e.seasonWindow(c.start,now),xp:s.xp,level,maxLevel:e.POLICY.seasonLevels,xpPerLevel:e.POLICY.xpPerLevel,rewards:rewards.map(r=>({...r,claimed:s.claims.includes(r.id),unlocked:level>=r.level}))};
 }
 function recordMatch(w,c,now,{won=false}={}){
  if(!active(c,now))return 0;
@@ -25,6 +25,12 @@ function recordMatch(w,c,now,{won=false}={}){
  if(s.day!==day){s.day=day;s.matchXp=0;}
  const gain=Math.max(0,Math.min(won===true?150:100,600-s.matchXp,50000-s.xp));
  s.xp+=gain;s.matchXp+=gain;return gain;
+}
+// Called only after the mission claim succeeds in the same wallet transaction.
+function missionXp(w,c,now,id){
+ if(!active(c,now))return;
+ const s=state(w,c);
+ s.xp=Math.min(e.POLICY.seasonLevels*e.POLICY.xpPerLevel,s.xp+(id.startsWith('weekly-')?250:100));
 }
 function claim(w,c,now,id){
  if(!active(c,now))return 'SEASON_CLOSED';
@@ -37,4 +43,4 @@ function claim(w,c,now,id){
  if(!Number.isSafeInteger(next)||next<0)return 'BALANCE';
  w[r.currency]=next;s.claims.push(id);return null;
 }
-module.exports={rewards,active,view,recordMatch,claim};
+module.exports={rewards,active,view,recordMatch,missionXp,claim};
