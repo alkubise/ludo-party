@@ -71,7 +71,7 @@
     setTimeout(function () { location.reload(); }, 600);
   }
 
-  var prefs = load('ludo.prefs', { lang: 'ar', sfx: true, music: false, autoMove: true, rotate: true, feed: true });
+  var prefs = load('ludo.prefs', { lang: 'ar', sfx: true, ambience: true, autoMove: true, rotate: true, feed: true });
   var profile = load('ludo.profile', { name: '', avatar: randAvatar(), color: 'red', games: 0, wins: 0, coins: 0, gems: 0, dev: false });
   if (!(profile.avatar >= 0 && profile.avatar < AVATARS.length && profile.avatar !== CAT.BOT_AVATAR)) profile.avatar = 0;
   if (typeof profile.avatarUrl !== 'string' || !/^data:image\//.test(profile.avatarUrl)) profile.avatarUrl = null;
@@ -2817,7 +2817,7 @@
   function syncSettingsUI() {
     ['#btn-sound img.ic', '#btn-g-sound img.ic'].forEach(function (s) { var el = $(s); if (el) el.setAttribute('src', '/assets/icons/with/' + (prefs.sfx ? 'speaker_high_volume' : 'muted_speaker') + '.svg'); });
     $('#tg-sfx').setAttribute('aria-checked', String(prefs.sfx));
-    $('#tg-music').setAttribute('aria-checked', String(prefs.music));
+    $('#tg-music').setAttribute('aria-checked', String(prefs.ambience));
     $('#tg-auto').setAttribute('aria-checked', String(prefs.autoMove));
     $('#tg-rot').setAttribute('aria-checked', String(prefs.rotate));
     $('#tg-feed').setAttribute('aria-checked', String(prefs.feed));
@@ -3257,7 +3257,7 @@
     $('#btn-sound').addEventListener('click', toggleSfx);
     $('#btn-g-sound').addEventListener('click', toggleSfx);
     $('#tg-sfx').addEventListener('click', toggleSfx);
-    $('#tg-music').addEventListener('click', function () { togglePref('music', function () { window.Sound.setMusic(prefs.music); }); });
+    $('#tg-music').addEventListener('click', function () { togglePref('ambience', function () { window.Sound.setAmbience(prefs.ambience); }); });
     $('#tg-auto').addEventListener('click', function () { togglePref('autoMove', function () { renderControls(); }); });
     $('#tg-rot').addEventListener('click', function () { togglePref('rotate', function () { if (S.screen === 'game' && S.room) renderGame(S.room, false); }); });
     $('#tg-feed').addEventListener('click', function () { togglePref('feed'); });
@@ -3399,7 +3399,7 @@
 
   /* ---------- boot ---------- */
   window.Sound.setSfx(prefs.sfx);
-  window.Sound.setMusic(prefs.music);
+  window.Sound.setAmbience(prefs.ambience);
   window.I18N.setLang(prefs.lang);
   buildEmojiPanel();
   buildChatEmoji();
