@@ -2703,7 +2703,12 @@
       b.dataset.item=id;b.setAttribute('aria-pressed',String(id===selected));
       const status=document.createElement('small');
       status.textContent=id===equipped()?localText('✓ مجهّز','✓ Equipped'):caption||localText('مملوك','Owned');
-      b.append(status);grid.append(b);
+      status.classList.add('market-ownership');
+      b.classList.add('market-product');
+      const tag=document.createElement('span');
+      tag.className='market-edition';
+      tag.textContent=localText('المجموعة الأصلية','Original collection');
+      b.append(tag,status);grid.append(b);
     }
     if(key==='palace'){
       for(const [id,info] of Object.entries(halls)){
