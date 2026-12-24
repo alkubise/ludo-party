@@ -6,6 +6,7 @@ const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
 const gold=0xf6ad36, bronze=0x804023, brass=0xffda76, ink=0x14172c, cream=0xffeed2;
 const teams={red:0xd31932,green:0x009953,blue:0x085dda,yellow:0xffb209};
 const palettes={
+  'dragon-board':[0xe9c693,0xffb44a,0x231e32],
   classic:[0xfff2d9,0xe5a43a,0x403451],
   ocean:[0xffdfaa,0xa07542,0x396566], neon:[0xe4e3ff,0xe69f5f,0x234265],
   royal:[0xfff3e6,gold,0xa695b8], desert:[0xedd6ac,bronze,0x311825],
@@ -105,6 +106,14 @@ function horizon(mode) {
           c=vec3(.056,.102,.21)*(.52+n+.44*m)+vec3(.12,.19,.32)*pow(n,3.);
           c+=vec3(.56,.29,.08)*exp(-abs(length(p)-12.)*25.);
           c+=vec3(.33,.16,.05)*exp(-abs(length(abs(p)-4.5)-3.)*2.);
+        #elif REALM == 6
+          float smoke=noise(p*.49+vec2(.07*t,m*.62));
+          float seam=abs(noise(p*.73+vec2(n,smoke)*.6)-.51);
+          float sparks=exp(-seam*46.)*(.44+.31*sin(t*.78+4.*m)+.25*n);
+          float halo=exp(-abs(length(abs(p)-4.5)-2.86)*3.8);
+          c=mix(vec3(.034,.021,.08),vec3(.29,.046,.095),smoke*.66+n*.34);
+          c+=vec3(.85,.23,.04)*(sparks*.54+halo*.43);
+          c+=vec3(.69,.12,.03)*smoothstep(7.,12.,abs(p.y))*smoke;
         #elif REALM == 5
           // The sun sets behind the battlements. Mist drifts in the ravine.
           float horizon=smoothstep(-15.,-9.,p.y);
@@ -134,7 +143,8 @@ function horizon(mode) {
 
 export function createWorld(b,id) {
   const L=window.Ludo, [stone,trim,rock]=palettes[id];
-  const throne=id==='classic', pirate=id==='ocean', sea=id==='neon', sky=id==='royal', clock=id==='desert', lava=id==='wood';
+  const dragon=id==='dragon-board';
+  const throne=dragon||id==='classic', pirate=id==='ocean', sea=id==='neon', sky=id==='royal', clock=id==='desert', lava=id==='wood';
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const steps=[], resources=new Set(), movable=new Set(), shapes=new Map();
   const own=o=>{resources.add(o);return o};
@@ -241,7 +251,7 @@ export function createWorld(b,id) {
     for(const m of remove)m.removeFromParent();
   }
 
-  const surface=own(horizon(['ocean','neon','royal','desert','wood','classic'].indexOf(id)));
+  const surface=own(horizon(['ocean','neon','royal','desert','wood','classic','dragon-board'].indexOf(id)));
   const floor=add(vista,new T.Mesh(own(new T.PlaneGeometry(46,62)),surface),0,pirate?-.44:-3.4,0);
   floor.rotation.x=-PI/2;
   const s=new T.Shape();
@@ -679,6 +689,33 @@ export function createWorld(b,id) {
   let captureAt=-100,captor;
   if(throne){
     const keep=group(vista,0,-1.47,-9.59);
+    if(dragon){
+      // Gate guardian faces the camera, outside the playable causeway.
+      const guardian=group(keep,0,2.65,.36);
+      const steel=0x362a44,ruby=0xff341d;
+      ball(guardian,steel,0,.12,0,.84,.61,.84);
+      gem(guardian,bronze,0,.24,.26,.61,.54,.96);
+      gem(guardian,steel,0,.08,.84,.52,.41,.81);
+      gem(guardian,ruby,0,.58,.41,.13,.14,.23,true);
+      for(const s of [-1,1]){
+        bar(guardian,gold,[s*.38,.34,-.29],[s*.85,.92,-1.04],.135);
+        gem(guardian,brass,s*.89,.98,-1.14,.13,.26,.31).rotation.x=-.72;
+        bar(guardian,gold,[s*.07,.46,.84],[s*.66,.52,.26],.087);
+        gem(guardian,ruby,s*.38,.407,.75,.096,.072,.19,true).rotation.y=-s*.7;
+        gem(guardian,ink,s*.19,.266,1.19,.09,.05,.117);
+        const wing=group(guardian,s*.55,.12,-.31);
+        wing.scale.x=s;
+        for(let i=0;i<5;i++){
+          const feather=gem(wing,i%2?0xb21b38:0x781633,1.04+i*.38,.13-i*.076,-.24-i*.098,1.08,.123,.48);
+          feather.rotation.y=.34;feather.rotation.z=.21;
+          bar(wing,bronze,[.12,.12,0],[1.98+i*.38,.28-i*.08,-.65-i*.107],.045);
+        }
+        bar(wing,gold,[0,.11,0],[1.27,.63,-1.04],.104);
+        bar(wing,gold,[1.27,.63,-1.04],[3.96,.27,-1.34],.074);
+        move(wing,(t,p)=>{wing.rotation.z=.08*sin(t*1.25)+p*.17});
+      }
+      move(guardian,(t,p)=>{guardian.position.y=2.65+.05*sin(t*1.25)+.12*p});
+    }
     box(keep,rock,0,.11,0,18,3.46,1.13);
     for(const y of [.51,1.74])box(keep,bronze,0,y,.05,18,.14,1.31);
     for(let i=-15;i<=15;i++){
@@ -713,13 +750,13 @@ export function createWorld(b,id) {
     ring(centre,gold,0,.18,0,1.1,.076);
     const crown=group(centre,0,.29,0);
     drum(crown,bronze,0,.145,0,.68,.28,1.14,32);
-    ball(crown,0xba132f,0,.27,0,.67,.49,.67);
+    ball(crown,dragon?0x36243c:0xba132f,0,.27,0,.67,.49,.67);
     orbit(8,.756,(x,z,a,i)=>{
       const apex=i%2?.73:.97;
       const point=group(crown,x,.29,z);point.rotation.y=a;
       gem(point,gold,0,.22,0,.359,apex*.59,.111);
       ball(point,brass,0,apex*.74+.195,0,.091);
-      gem(point,i%2?0x058fa6:0xf52443,0,.227,.097,.116,.196,.093,true);
+      gem(point,i%2&&!dragon?0x058fa6:0xf52443,0,.227,.097,.116,.196,.093,true);
       if(!(i%2))bar(point,brass,[0,.62,0],[0,.92,-.756],.041);
     });
     for(const y of [0,.27])ring(crown,brass,0,y,0,y?.76:.7,.057);

@@ -1,4 +1,4 @@
-import {createWorld} from './living-worlds.js?v=8.17.11';
+import {createWorld} from './living-worlds.js?v=8.17.11&dragon=1';
 import * as T from '/vendor/three.module.js';
 
 const W = 941, H = 1672;
@@ -199,10 +199,12 @@ export async function install(b) {
     ctx.restore();
   }
   function cards(){
-    if(scene.dataset.realm!==b.theme){
+    const realm=window.RoyalMemory?.boardSkin?.()||b.theme;
+    if(scene.dataset.realm!==realm){
+      const next=createWorld(b,realm);
       world?.dispose();
-      world=createWorld(b,b.theme);
-      scene.dataset.realm=b.theme;
+      world=next;
+      scene.dataset.realm=realm;
       api.resize();
       settings.style.top=pct(world?71:243,H);
       chat.style.left=pct(world?406:111,W);
@@ -463,6 +465,7 @@ export async function install(b) {
     api.active=false; clearInterval(interval);
     world?.dispose();world=null;delete scene.dataset.realm;
     window.removeEventListener("portrait-ready",cards);
+    window.removeEventListener("royal-board-change",cards);
     observer.disconnect();resizeObserver.disconnect();
     menu.close();frame.remove();b.viewport.classList.remove('keep-live');
     b.host.append(b.canvas); b.root.add(b.die,b.dieShadow);
@@ -487,6 +490,7 @@ export async function install(b) {
     cup.add(b.die,b.dieShadow);
     for(const id of ['pods','dice','status','btn-g-chat'])observer.observe($(id),{attributes:true,childList:true,characterData:true,subtree:true});
     window.addEventListener("portrait-ready",cards);
+    window.addEventListener("royal-board-change",cards);
     resizeObserver.observe(scene);api.resize();sync();
     interval=setInterval(tick,reduced.matches?1000:50);
   }

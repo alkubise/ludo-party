@@ -21,8 +21,10 @@
   function save(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
   const duration=()=>2000;
   const practiceDuration=()=>read('rm.seconds',2000);
-  let equippedBack=null;
+  let equippedBack=null,boardSkin=null;
   function inventory(items){
+    const board=items?.equipped?.board==='dragon-board'&&items.owned?.some(x=>x.id==='dragon-board'&&x.category==='board')?'dragon-board':null;
+    if(board!==boardSkin){boardSkin=board;window.dispatchEvent(new Event('royal-board-change'))}
     const id=items?.equipped?.['memory-card'];
     equippedBack=items?.owned?.some(x=>x.id===id)?id:null;
   }
@@ -198,5 +200,5 @@
     field.textContent=[tr('أفضل تقييم للعب بالبطاقات ','Best card play score ')+(w.memoryBest||0)+'/1000',
       ...(w.memoryBadges||[]).map(k=>labels[k])].join(' · ');
   }
-  window.RoyalMemory={inventory,profile,install,duration,styles,card,backs,back};
+  window.RoyalMemory={boardSkin:()=>boardSkin,inventory,profile,install,duration,styles,card,backs,back};
 })();

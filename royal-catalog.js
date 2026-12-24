@@ -16,7 +16,7 @@ const entries=[
  ['dragon-entrance','entrance','royal','gems',650],
  ['dragon-profile','profile-background','rare','gems',100],
  ['imperial-dragon-horse','horse','imperial','gems',1200]
-].map(([id,category,rarity,currency,price])=>Object.freeze({id,category,rarity,currency,price,cosmeticOnly:true,assetReady:['dragon-card','royal-crimson-card','dragon-frame','royal-gold-frame','dragon-horse','dragon-rider','dragon-sword','dragon-armor'].includes(id)}));
+].map(([id,category,rarity,currency,price])=>Object.freeze({id,category,rarity,currency,price,cosmeticOnly:true,assetReady:['dragon-card','royal-crimson-card','dragon-frame','royal-gold-frame','dragon-horse','dragon-rider','dragon-sword','dragon-armor','dragon-board'].includes(id)}));
 const planned=Object.freeze(entries);
 const all=inventory.catalog(planned);
 function available(){return inventory.catalog(planned.filter(x=>x.assetReady===true));}

@@ -2464,7 +2464,7 @@
   const palaceArt=id=>'/assets/king/'+id+'.webp';
   const shopUI={wallet:null,prices:{},busy:false,ready:false};
   const selectionKey=()=>ST.tab==='board'?'theme':ST.tab;
-  const royalSlot=()=>ST.tab==='frame'?'frame':ST.tab==='dice'?'memory-card':null;
+  const royalSlot=()=>ST.tab==='board'?'board':ST.tab==='frame'?'frame':ST.tab==='dice'?'memory-card':null;
   const activeRoyal=()=>shopUI.royalInventory?.equipped?.[royalSlot()];
   const equipped=()=>activeRoyal()||(ST.tab==='palace'?shopUI.wallet?.equipped||'palace':profile.style[selectionKey()]);
   const treasure=$('#modal-rewards'),claim=$('#chest-claim');
@@ -2754,7 +2754,7 @@
     else if(S.screen==='style'&&ST.tab==='palace')$('#store-notice').textContent=localText('تعذّر تحميل المحفظة. اضغط تحديث المحفظة','Wallet unavailable. Tap to retry.');
   }
   socket.on('disconnect',()=>{shopUI.ready=false;drawChest();if(S.screen==='style')renderStyle()});
-  const royalNames={'dragon-frame':['إطار التنين','Dragon Frame'],'royal-gold-frame':['الإطار الذهبي','Royal Gold Frame'],'dragon-card':['بطاقة مملكة التنين','Dragon Kingdom'],'royal-crimson-card':['القرمزي الملكي','Royal Crimson']};
+  const royalNames={'dragon-board':['مملكة التنين','Dragon Kingdom'],'dragon-frame':['إطار التنين','Dragon Frame'],'royal-gold-frame':['الإطار الذهبي','Royal Gold Frame'],'dragon-card':['بطاقة مملكة التنين','Dragon Kingdom'],'royal-crimson-card':['القرمزي الملكي','Royal Crimson']};
   const royalItem=id=>shopUI.royalCatalog?.find(x=>x.id===id&&x.assetReady&&x.category===royalSlot()&&royalNames[id]);
   const hasRoyal=id=>shopUI.royalInventory?.owned.some(x=>x.id===id);
   const priceTag=item=>item.price+(item.currency==='gold'?' 🪙':' 💎');
@@ -2770,7 +2770,7 @@
       await walletRead();return;
     }
     if(op==='royal-buy'){toast(localText('تم الشراء، يمكنك تجهيز المقتنى','Purchased. Ready to equip'),'good');return}
-    if(op==='royal-unequip')setStyle(tab,id);
+    if(op==='royal-unequip')setStyle(tab==='board'?'theme':tab,id);
     if(S.screen==='style'&&ST.tab===tab&&ST.choice===id)closeStyle();
   }
   function confirmRoyal(item){
@@ -2860,6 +2860,11 @@
   function mapArt(id){
     const i=CAT.THEMES.indexOf(id),tile=document.createElement('span');
     tile.className='realm-art';
+    if(id==='dragon-board'){
+      tile.style.background='url(/assets/royal-economy/dragon-board.webp) center/100% 100% no-repeat';
+      tile.setAttribute('aria-label',localText(...royalNames[id]));tile.setAttribute('role','img');
+      return tile;
+    }
     if(id==='classic')tile.classList.add('throne-art');
     tile.style.backgroundPosition=(20*i)+'% 50%';
     tile.setAttribute('aria-label',T('t.'+id));tile.setAttribute('role','img');
@@ -2918,8 +2923,8 @@
     if(royalSlot()&&RoyalMemory.inventory){
       for(const item of shopUI.royalCatalog||[]){
         if(!royalItem(item.id))continue;
-        card(item.id,localText(...royalNames[item.id]),key==='frame'?exhibit('frame',item.id):RoyalMemory.card(item.id),hasRoyal(item.id)?localText('مملوكة','Owned'):priceTag(item));
-        grid.lastChild.querySelector('.market-edition').textContent=item.rarity==='rare'?localText('نادرة','Rare'):localText('ملكية','Royal');
+        card(item.id,localText(...royalNames[item.id]),key==='theme'?mapArt(item.id):key==='frame'?exhibit('frame',item.id):RoyalMemory.card(item.id),hasRoyal(item.id)?localText('مملوكة','Owned'):priceTag(item));
+        grid.lastChild.querySelector('.market-edition').textContent=item.rarity==='legendary'?localText('أسطورية','Legendary'):item.rarity==='rare'?localText('نادرة','Rare'):localText('ملكية','Royal');
       }
     }
     refreshOffer();

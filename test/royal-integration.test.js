@@ -98,7 +98,7 @@ test('store charges once, restores the selected back and preserves original styl
   const run=(op,id)=>createShop(dir).run(key,op,id);
   await fs.writeFile(file,JSON.stringify({revision:0,gold:750,gems:200,owned:['palace','ice'],equipped:'ice'}));
   assert.equal((await run('royal-equip','dragon-card')).error,'LOCKED');
-  assert.equal((await run('royal-buy','dragon-board')).error,'ITEM');
+  assert.equal((await run('royal-buy','dragon-victory')).error,'ITEM');
   const shop=createShop(dir);
   const pair=await Promise.all([1,2].map(()=>shop.run(key,'royal-buy','dragon-card')));
   assert.deepEqual(pair.map(x=>x.error),[null,'OWNED']);
@@ -223,4 +223,27 @@ test('verified sword and shield slots change independently of rider and mount',a
   assert.equal(socket.data.dragonShield,false);
   assert.equal(socket.data.dragonRider,true);
   assert.equal(socket.data.livery,'dragon-horse');
+});
+
+test('Dragon board costs 450 once and can be removed without losing the old board or card',async t=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'dragon-board-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  const key='a'.repeat(64),file=path.join(dir,key+'.json');
+  await fs.writeFile(file,JSON.stringify({revision:0,owned:['palace'],gems:540,gold:300}));
+  const {run}=createShop(dir);
+  const id='dragon-board';
+  assert.equal((await run(key,'royal-equip',id)).error,'LOCKED');
+  const buys=await Promise.all([run(key,'royal-buy',id),run(key,'royal-buy',id)]);
+  assert.equal(buys.filter(x=>x.ok).length,1);
+  assert.equal((await run(key,'royal-equip',id)).wallet.gems,90);
+  await run(key,'royal-buy','dragon-card');
+  await run(key,'royal-equip','dragon-card');
+  const restored=await createShop(dir).run(key,'read');
+  assert.equal(restored.royalInventory.equipped.board,id);
+  const r=await run(key,'royal-unequip','board');
+  assert.equal(r.wallet.gold,300);
+  assert.equal(r.wallet.gems,0);
+  assert.deepEqual(r.royalInventory.equipped,{'memory-card':'dragon-card'});
+  assert.ok((await run(key,'royal-equip',id)).ok);
+  assert.deepEqual(JSON.parse(await fs.readFile(file)).royalLedger.map(e=>e.delta),[-450,-90]);
 });
