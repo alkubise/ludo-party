@@ -152,6 +152,7 @@ export class Board3D extends Classic {
   }
   async feedback(e,pawn){
     if(!pawn||this._reduce||this.disposed||(!e.damage&&!e.healed))return;
+    if(e.defeated)this._sound('fall');
     const tag=this.label(this.effects,pawn,e.healed?'+50':'−'+e.damage,e.healed?'#66ffad':'#ff825c');
     const y=tag.position.y;
     await this._tween(385,(_,p)=>{
@@ -364,7 +365,8 @@ export class Board3D extends Classic {
     const trail=mesh(this.effects,new T.TorusGeometry(.7,.033,5,20,1.9),0xffe29a,a.clone(),.92);
     trail.position.y=1.03;
     try{
-      let impact=false;
+      let impact=false,swung=false;
+      this._sound('draw');
       await this._tween(850,(_,time)=>{
         const t=time<.4?time*1.25:time<.65?.5+(time-.4)*.36:.59+(time-.65)*.41/.35;
         const wind=smooth(time/.4),release=smooth((time-.4)/.6);
@@ -388,8 +390,9 @@ export class Board3D extends Classic {
         own.royal?.aim(this.root.localToWorld(contact.clone()),smooth((time-.18)/.22)*(1-smooth(release*3)));
         if(own.royal)trail.position.copy(this.root.worldToLocal(own.royal.edge(.61)));
         this.shot(own,enemy,contact,time);
+        if(!swung&&time>=.28){swung=true;this._sound('swing');}
         if(!impact&&t>=.5){
-          impact=true;this._shake(.038,135);
+          impact=true;this._sound(e.blocked?'block':'clash');this._shake(.038,135);
           this.flights.push(this.burst(own.g.position.clone(),'dust'));
           this.flights.push(this.burst(contact,'sparks'));
         }
@@ -427,11 +430,12 @@ export class Board3D extends Classic {
     mesh(arrow,new T.ConeGeometry(.11,.26,5),0xffffff,new V(0,.51,0));
     mesh(arrow,new T.BoxGeometry(.19,.22,.045),0xe33a23,new V(0,-.33,0));
     const up=new V(0,1,0);
-    let launched=false;
+    let launched=false,releaseSound=false;
     await this._tween(990,(_,time)=>{
       const p=time<.45?time*.8:time<.77?.36+(time-.45)*1.65:.888+(time-.77)*.112/.23;
       const t=unit((p-.36)/.64),pull=.36*smooth(p/.36)*(1-smooth(t/.09));
       const draw=Math.min(1,p/.36);
+      if(!releaseSound&&t>0){releaseSound=true;this._sound('bow');this._sound('arrow');}
       owner.g.rotation.y=angle+Math.atan2(Math.sin(offset),Math.cos(offset))*draw;
       if(rig){
         rig.locked=true;
@@ -466,6 +470,7 @@ export class Board3D extends Classic {
 
     });
     bow.visible=arrow.visible=false;
+    if(!e.blocked)this._sound('impact');
     this._shake(.045,170);
     this.flights.push(this.burst(hit,'sparks'));
 
@@ -505,6 +510,7 @@ export class Board3D extends Classic {
           if(hand)start.copy(socket(this.root,hand,new V()));
           else start.copy(owner.g.position).setY(1.2);
           released=p>=.5;
+          if(released)this._sound('spear');
         }else owner.royal?.recover(smooth(flight*1.8),3);
         if(e.blocked)enemy.royal?.block(smooth(flight*1.5),false);
         const joint=enemy.g.getObjectByName(e.blocked?'Shield':'Knight');
@@ -518,6 +524,7 @@ export class Board3D extends Classic {
         this.shot(owner,enemy,lance.position,p*.85);
       });
       if(this.disposed)return;
+      if(!e.blocked)this._sound('impact');
       this._shake(.055,160);this.flights.push(this.burst(hit,'sparks'));
     }finally{
       lance.visible=false;restore();owner.g.rotation.y=yaw;owner.royal?.finish();
@@ -526,7 +533,10 @@ export class Board3D extends Classic {
     await this.wound(e,enemy);
   }
   async effect(kind,start,end=start,actor=null,absorbed=false){
-    if(this._reduce||this.disposed)return;
+    if(this.disposed)return;
+    const cue=kind==='shield'?(absorbed?'block':'draw'):({heal:'heal',wall:'wall',trap:'trap',horn:'horn',dash:'gallop',bomb:'impact',freeze:'impact',magnet:'select',steal:'select'})[kind];
+    if(cue)this._sound(cue);
+    if(this._reduce)return;
     const group=new T.Group();this.effects.add(group);
     const color=({heal:0x48ff99,wall:0xffb157,horn:0xffcf47,trap:0xff9034,dash:0xffcf51,shield:0x57ffff,freeze:0xa6edff,steal:0xff65cf,bomb:0xff650e,lightning:0xffea8a,magnet:0x74ffff})[kind]||0xc078ff;
     const circles=[start,end].map(p=>ring(group,p.clone().add(new V(0,.18,0)),color));
@@ -616,6 +626,7 @@ export class Board3D extends Classic {
           const strike={kind:'sword',blocked:!e.captured.length};
           await this.combatShot(strike,token,rival,()=>this.slash(strike,token,rival));
           if(this.disposed)return;
+          if(e.captured.length)this._sound('fall');
           for(const cap of e.captured){
             const lost=this.tokens[cap.color+cap.token];
             if(lost){lost.pos=-1;const xy=BoardAdapter.coord(cap.color,-1,cap.token);
@@ -628,11 +639,13 @@ export class Board3D extends Classic {
         const broken=(prev.war?.traps||[]).filter(t=>t.kind==='wall'&&!g.war.traps.some(n=>n.node===t.node));
         if(broken.length){
           this.marks(g);
+          this._sound('wall');
           for(const t of broken)this.flights.push(this.burst(cell(t.node),'wood'));
           await Promise.all(this.flights.splice(0));
         }
         const blocked=e.held[0];
         if(e.trapped&&!this._reduce){
+          this._sound('impact');this._sound('horse');
           const y=token.g.position.y;
           await this.followMap(()=>token.g.position,()=>this._tween(430,t=>{
             if(token.royal){
@@ -657,6 +670,7 @@ export class Board3D extends Classic {
         if(e.kind==='magnet')this.collect(e.node,e.reward,e.color);
         if(e.kind==='steal')this.notice?.(e.reward,e.color);
         if(e.kind==='bomb')ring(this.effects,dest,0xff5544,.38);
+        if(this._reduce&&['sword','bow','spear'].includes(e.kind)){this._sound(e.kind==='sword'?'clash':e.kind);this._sound(e.blocked?'block':'impact');}
         if(e.kind==='sword')await this.combatShot(e,own,enemy,async()=>{
           await this.slash(e,own,enemy);await this.feedback(e,enemy);
         });

@@ -55,7 +55,7 @@
       clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{feedback.textContent=''},1900);
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
         host.animate(bad?[{translate:'-5px'},{translate:'5px'},{translate:'0px'}]:[{filter:'brightness(1.65)'},{filter:'brightness(1)'}],{duration:300});
-      if(bad)window.Sound?.error?.();else window.Sound?.click?.();
+      if(bad)window.Sound?.error?.();else window.Sound?.select?.();
     }
     function updateClock(){
       if(!state||host.hidden)return;
@@ -129,10 +129,12 @@
           {op,battle,duration:practice?practiceDuration():duration(),turnId,cycleId,playerId,matchId,stateVersion,requestId:Date.now()+'-'+(++sequence),...data});
         if(ticket!==epoch)return;
         if(res.deck){
+          window.Sound?.card?.();
           visible=res.deck;
           until=performance.now()+res.duration;
           clearTimeout(hideTimer);
           hideTimer=setTimeout(()=>{
+            window.Sound?.card?.();
             erase();
             if(state){state.phase=state.turn?'HIDDEN':'WAITING_FOR_TURN';draw();host.classList.add('flipping');setTimeout(()=>host.classList.remove('flipping'),390)}
           },res.duration);
