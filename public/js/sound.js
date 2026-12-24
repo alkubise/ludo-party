@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var BASE = '/assets/audio/';
-  var AMBIENCE_URL = BASE + 'realistic/ambience.json?v=1';
+  var AMBIENCE_URL = BASE + 'realistic/ambience.json?v=2';
   var ctx = null, master = null, sfxGain = null, ambientGain = null;
   var sfxOn = true, ambienceOn = true, ducked = false, unlocked = false;
   var ambientBuffer=null,ambientLoading=null,ambientSource=null,ambientRequest=0,ambientPending=false;
@@ -12,7 +12,7 @@
   var buffers = Object.create(null), decoding = Object.create(null), bank = Object.create(null);
   var active = new Set(), last = Object.create(null), loadPromise = null;
   var loadedPacks=new Set(),nextFetchAt=0;
-  var packs = ['ui','combat'].map(function(p){return BASE+'realistic/'+p+'.json?v=1';});
+  var packs = ['ui','combat'].map(function(p){return BASE+'realistic/'+p+'.json?v='+ (p==='combat'?2:1);});
 
   function fetchBanks() {
     if (!loadPromise && Date.now()>=nextFetchAt) loadPromise = Promise.all(packs.filter(function(path){return !loadedPacks.has(path);}).map(function(path){
@@ -35,7 +35,7 @@
       limiter.threshold.value=-14;limiter.knee.value=10;limiter.ratio.value=5;
       limiter.attack.value=.003;limiter.release.value=.12;
       sfxGain.connect(limiter);limiter.connect(master);
-      ambientGain = ctx.createGain(); ambientGain.gain.value = .30; ambientGain.connect(master);
+      ambientGain = ctx.createGain(); ambientGain.gain.value = .105; ambientGain.connect(master);
       ctx.onstatechange=function(){if(ctx.state==='running'){if(!foreground())syncForeground();else startAmbience();}else if(ctx.state==='suspended'&&unlocked&&foreground())ensure();};
     }
     if (unlocked&&foreground()&&ctx.state!=='running'&&ctx.state!=='closed') {var resume=ctx.resume();if(resume&&resume.then)resume.then(startAmbience,function(){});}
@@ -81,6 +81,7 @@
     }catch(e){/* audio must never block play */}
   }
   function vary(){return .96+Math.random()*.08;}
+  let hoofIndex=0;
   var S={
     click:function(){sample('click',.52,vary(),75);},
     card:function(){sample('card',.65,vary());},
@@ -88,8 +89,8 @@
     dice:function(){sample('throw',.62,1);},
     rattle:function(){sample('rattle',.58,1);},
     step:function(){sample('step',.42,vary());},
-    hoof:function(){sample('hoof',.53,vary(),100);},
-    gallop:function(){sample('gallop',.62,vary(),300);},
+    hoof:function(){sample(['hoof','hoof2','hoof3','hoof4'][hoofIndex++%4],.60,.88*vary(),85);},
+    gallop:function(){sample('gallop',.49,1.22*vary(),850);},
     draw:function(){sample('draw',.55,vary());},
     swing:function(){sample('swing',.62,vary());},
     clash:function(){sample('clash',.78,vary());},
@@ -106,7 +107,7 @@
     wall:function(){sample('wall',.68,vary());},
     heal:function(){sample('heal',.58,vary());},
     horn:function(){sample('horn',.65,1,800);},
-    horse:function(){sample('horse',.48,vary(),350);},
+    horse:function(){sample('horse',.33,.96*vary(),6500);},
     home:function(){sample('confirm',.62,1);},
     turn:function(){sample('select',.5,1);},
     pop:function(){sample('click',.4,.85);},
@@ -118,7 +119,7 @@
   };
   // Fetch compressed assets early, without trying to play until a user gesture.
   fetchBanks();
-  // Natural ambience only. Never fall back to music or oscillator tones.
+  // Quiet instrumental score, with silence on load failure.
   function decodeAmbience(){
     if(ambientBuffer)return Promise.resolve(ambientBuffer);
     if(ambientLoading)return ambientLoading;
@@ -156,7 +157,7 @@
       try{
         var src=ctx.createBufferSource();
         src.buffer=buf;src.loop=true;src.connect(ambientGain);
-        ambientGain.gain.value=ducked?.10:.30;
+        ambientGain.gain.value=ducked?.037:.105;
         ambientSource=src;
         src.onended=function(){if(ambientSource===src)ambientSource=null;try{src.disconnect();}catch(e){}};
         src.start();
@@ -209,7 +210,7 @@
     // Compatibility for older cached clients: this controls ambience only.
     setMusic:setAmbience,
     duck:function(on){
-      ducked=!!on;if(ambientGain)ambientGain.gain.value=on?.10:.30;
+      ducked=!!on;if(ambientGain)ambientGain.gain.value=on?.037:.105;
     },
     unlock:unlock
   });

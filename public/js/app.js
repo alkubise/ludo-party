@@ -1113,7 +1113,7 @@
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
       ? import('/js/board3d-battle.js?v=8.17.11')
-      : import('/js/board3d.js?v=8.17.11');
+      : import('/js/board3d.js?v=8.17.11&ride=2');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the

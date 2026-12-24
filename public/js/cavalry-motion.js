@@ -186,6 +186,7 @@ async function walk(board,t,mv,steps,ep,adapter) {
   const gait=exit?'canter':gaitFor(steps.length);
   let travelled=0,last=-1;
   if(exit){
+    board._sound("horse");
     await board._tween(530,q=>{if(valid())rig.rear(q);},linear);
     if(!valid())return;
     board._sound('hoof');
@@ -221,7 +222,7 @@ async function walk(board,t,mv,steps,ep,adapter) {
         const d=travelled+p*len;
         if(d-last<.23)return;
         last=d; board._sound('hoof');
-        if(gait!=='walk')board._dust(point,1,.67);
+        board._hoofTrail(point,yaw,gait==='walk'?.68:1);
       });
     },linear);
     if(!valid())return;
@@ -319,7 +320,7 @@ async function mountedDuel(board,a,d,stop,notify) {
     const dist=1.05*smooth(q);
     set(1.46-dist);
     for(const rig of [A,D])rig.stride(dist,'gallop',Math.sin(Math.PI*q),0,
-      p=>board._dust(p,1,.65));
+      p=>board._hoofTrail(p,rig===A?yaw:yaw+Math.PI,1.1));
   });
   if(stop())return;
   for(let i=0;i<4;i++){

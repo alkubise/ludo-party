@@ -424,7 +424,7 @@
     if (boardLoading) return boardLoading;
     boardLoading = ensureDep('/js/palette.js?v=8.17.11', function(){ return !!window.LudoPalette; })
       .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.11', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.17.11&arena=3&audio=1'); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.17.11&arena=3&audio=1&ride=2'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -976,7 +976,7 @@
   const savedAudio=audioPrefs();sound=savedAudio.sfx!==false;ambience=savedAudio.ambience!==false;
   window.Sound?.setSfx(sound);window.Sound?.setAmbience(ambience);
   function updateAmbience(){
-    $('ab-ambience').textContent=bi('أجواء القلعة: ','Castle ambience: ')+(ambience?bi('تشغيل','On'):bi('إيقاف','Off'));
+    $('ab-ambience').textContent=bi('موسيقى القلعة: ','Castle music: ')+(ambience?bi('تشغيل','On'):bi('إيقاف','Off'));
     $('ab-ambience').setAttribute('aria-pressed',String(ambience));
     $('tg-music')?.setAttribute('aria-checked',String(ambience));
   }
