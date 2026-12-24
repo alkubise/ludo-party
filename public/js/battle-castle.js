@@ -111,14 +111,20 @@ export class Board3D extends Classic {
       if(opt.node==null&&!t)continue;
       const pt=opt.node==null?t.g.position.clone():cell(opt.node);
       pt.y=.17;
-      const tint=opt.archer?0xff7944:0xffde65;
+      const stopped=opt.guarded&&opt.skill!=='fire';
+      const tint=stopped?0x53e6ff:opt.skill==='fire'?0xff4c12:opt.archer?0xff7944:0xffde65;
+      if(opt.guarded){
+        const guard=ring(this.targets,pt.clone().setY(1.38),stopped?0x53e6ff:0xff4c12,.27);
+        guard.rotation.x=0;
+        mesh(this.targets,new T.BoxGeometry(.38,.065,.055),guard.material.color,guard.position).rotation.z=stopped?0:Math.PI/4;
+      }
       ring(this.targets,pt,tint,opt.node==null?.62:.41);
       ring(this.targets,pt,0xfff4ab,opt.node==null?.72:.49);
       if(opt.node==null)pt.y=.82;
       if(opt.archer&&this.tokens[opt.archer]){
         const a=this.tokens[opt.archer].g.position.clone();a.y=1.15;
         for(let j=1;j<10;j++){
-          const p=a.clone().lerp(pt,j/10);p.y+=.5*Math.sin(Math.PI*j/10);
+          const p=a.clone().lerp(pt,j/10);p.y+=opt.skill==='sword'?0:2*(j/10)*(1-j/10);
           mesh(this.targets,new T.SphereGeometry(.072,8,6),tint,p);
         }
       }
