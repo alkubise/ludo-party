@@ -63,7 +63,14 @@ function fire(scene,x,y,size) {
 export async function install(b) {
   const art=new Image();
   art.src='/assets/bg/citadel.webp';
-  await art.decode();
+  try { await art.decode(); }
+  catch(error){
+    if(!document.body.classList.contains('arena'))throw error;
+    // The 3D world does not require the decorative portrait atlas.
+    art.src='/assets/bg/citadel.webp?retry=1';
+    try { await art.decode(); } catch { /* Use text badges until the next load. */ }
+  }
+  const hasArt=art.naturalWidth>0;
   if(b.disposed) return;
   const originalDpr=b.renderer.getPixelRatio();
   const portrait=matchMedia('(orientation: portrait)');
@@ -142,11 +149,11 @@ export async function install(b) {
     ctx.save();
     ctx.beginPath();ctx.arc(x,y,55,0,Math.PI*2);ctx.clip();
     if(photo)ctx.drawImage(photo,x-56,y-56,112,112);
-    else if(person&&!person.bot&&!person.ghost){
+    else if(!hasArt||(person&&!person.bot&&!person.ghost)){
       const fill=ctx.createRadialGradient(x,y,5,x,y,56);
       fill.addColorStop(0,colors[color]);fill.addColorStop(1,'#181324');ctx.fillStyle=fill;
       ctx.fillRect(x-56,y-56,112,112);ctx.font='71px system-ui';ctx.textAlign='center';
-      ctx.fillStyle='#ffe2aa';ctx.fillText(pc.emoji(person),x,y+24);
+      ctx.fillStyle='#ffe2aa';ctx.fillText(person?pc.emoji(person):"♞",x,y+24);
     }else ctx.drawImage(art,sx-63,sy-63,126,126,x-56,y-56,112,112);
     ctx.restore();
     ctx.save();
@@ -210,7 +217,9 @@ export async function install(b) {
         if(!reactions&&x===535)continue;
         panel(x,y,94,94);
         ctx.fillStyle='#ffd37a';ctx.textAlign='center';ctx.font='bold 65px system-ui';
-        if(y===1290){
+        if(!hasArt){
+          ctx.fillText(y===1290?'…':'⚙',x,y+18);
+        }else if(y===1290){
           ctx.save();ctx.beginPath();ctx.arc(x,y,44,0,Math.PI*2);ctx.clip();
           ctx.drawImage(art,(x===406?111:831)-46,1518,92,92,x-44,y-44,88,88);ctx.restore();
          }else{
@@ -354,7 +363,7 @@ export async function install(b) {
   const stone=document.createElement('canvas');
   stone.width=stone.height=256;
   const stoneCtx=stone.getContext('2d');
-  stoneCtx.drawImage(art,102,372,236,226,0,0,256,256);
+  if(hasArt)stoneCtx.drawImage(art,102,372,236,226,0,0,256,256);
   stoneCtx.strokeStyle='#15121a';stoneCtx.lineWidth=3;stoneCtx.strokeRect(0,0,256,256);
   const floorMap=new T.CanvasTexture(stone);
   floorMap.colorSpace=T.SRGBColorSpace;
