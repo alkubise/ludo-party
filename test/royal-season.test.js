@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const s=require('../royal-season');
+const start=Date.UTC(2027,0,1),c={id:'dragon-01',start},w={gold:0,gems:0};
+assert.equal(s.recordMatch(w,c,start-1,{won:true}),0);
+for(let i=0;i<10;i++)s.recordMatch(w,c,start,{won:true});
+assert.equal(s.view(w,c,start).xp,600);
+assert.equal(s.claim(w,c,start,'5-gold'),'INCOMPLETE');
+assert.equal(s.rewards.filter(r=>r.currency==='gold').reduce((a,r)=>a+r.amount,0),3000);
+assert.equal(s.rewards.filter(r=>r.currency==='gems').reduce((a,r)=>a+r.amount,0),40);
+for(let d=1;d<10;d++)for(let i=0;i<4;i++)s.recordMatch(w,c,start+d*86400000,{won:true});
+assert.equal(s.claim(w,c,start+9*86400000,'5-gold'),null);
+assert.equal(s.claim(w,c,start+9*86400000,'5-gold'),'CLAIMED');
+assert.equal(w.gold,300);
+assert.equal(s.claim(w,c,start+56*86400000,'10-gems'),'SEASON_CLOSED');
+assert.equal(s.view(w,{id:'ice-02',start:start+56*86400000},start+56*86400000).xp,0);
+console.log('Royal season tests passed');
