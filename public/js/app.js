@@ -1067,9 +1067,9 @@
   }
   function wireBoard(b) {
     b.onPick = pick;
-    b.onStep = function () { window.Sound.step(); };
+    b.onStep = function () { if(!b._sound||b._reduce)window.Sound.step(); };
     b.onCapture = function (caps, att) {
-      window.Sound.capture(); vibrate(60);
+      if(!b._sound||b._reduce)window.Sound.capture(); vibrate(60);
       var st = S.room, list = caps || [], i;
       if (st && att) {
         var attacker = playerOf(st, att.c);
