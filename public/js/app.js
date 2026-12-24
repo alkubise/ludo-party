@@ -2581,6 +2581,8 @@
     syncProfileUI();
     RoyalMemory.profile(w);
     shopUI.prices=res.prices;shopUI.ready=true;
+    shopUI.royalCatalog=Array.isArray(res.royalCatalog)?res.royalCatalog:[];
+    shopUI.royalInventory=res.royalInventory||null;
     if($('#armory').open)$('#armory').dispatchEvent(new Event('wallet'));
     drawGoals(res.goals||[]);
     gift=res.daily;
@@ -2723,6 +2725,25 @@
       const seasonal=Object.values(CAT.SEASONAL_FRAMES||{});
       CAT.FRAMES.filter(id=>!seasonal.includes(id)||id===CAT.seasonalFrame(new Date())||id===equipped()).forEach(id=>card(id,T('frame.'+id),exhibit('frame',id)));
     }else RoyalMemory.backs.forEach(id=>card(id,localText(...RoyalMemory.styles[id]),RoyalMemory.card(id)));
+    const royal=document.createElement('section');
+    royal.className='market-royal-catalog';
+    const heading=document.createElement('h3');
+    heading.textContent=localText('المجموعة الملكية الجديدة','New royal collection');
+    royal.append(heading);
+    const categories={theme:'board',dice:'memory-card',frame:'frame'};
+    const items=(shopUI.royalCatalog||[]).filter(x=>x.assetReady===true&&x.category===categories[key]);
+    if(!items.length){
+      const note=document.createElement('p');
+      note.textContent=localText('لا توجد منتجات ملكية جديدة متاحة حالياً','No new royal products available yet');
+      royal.append(note);
+    }
+    for(const item of items){
+      const tile=document.createElement('div');tile.className='market-royal-item';
+      const name=document.createElement('strong');name.textContent=item.name||item.id;
+      const detail=document.createElement('small');detail.textContent=item.rarity+' · '+item.price+(item.currency==='gold'?' 🪙':' 💎');
+      tile.append(name,detail);royal.append(tile);
+    }
+    box.append(royal);
     refreshOffer();
   }
   function setStyle(key, val) {
