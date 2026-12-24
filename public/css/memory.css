@@ -229,3 +229,5 @@ body.arena .hall button.kit-open{font-size:14px!important;color:#ffde91!importan
 .arena #pu-bar .war-energy.charged{animation:warCharge .4s ease-out}
 @keyframes warCharge{from{box-shadow:0 0 14px #ffb737,inset 0 0 8px #ffc352}}
 }
+.rm-tile:not(.front)[data-royal="dragon-card"]{background:#321521 url(/assets/royal-economy/dragon-card.svg) center/100% 100% no-repeat}
+.rm-tile:not(.front)[data-royal="royal-crimson-card"]{background:#510d22 url(/assets/royal-economy/royal-crimson-card.svg) center/100% 100% no-repeat}

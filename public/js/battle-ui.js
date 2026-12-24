@@ -194,6 +194,7 @@
     field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();PlayerCard.edit()}};
   }
   PlayerCard.bind(socket,{battle:true,avatars:AVATARS,apply:res=>{
+    RoyalMemory.inventory?.(res.royalInventory);
     const identity=res.wallet.identity;
     if(!identity)return;
     playerName=identity.name;

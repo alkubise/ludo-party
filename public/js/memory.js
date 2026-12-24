@@ -21,12 +21,19 @@
   function save(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
   const duration=()=>2000;
   const practiceDuration=()=>read('rm.seconds',2000);
-  const skin=()=>read('ludo.profile',{}).style?.dice||'ivory';
+  let equippedBack=null;
+  function inventory(items){
+    const id=items?.equipped?.['memory-card'];
+    equippedBack=items?.owned?.some(x=>x.id===id)?id:null;
+  }
+  const skin=()=>equippedBack||read('ludo.profile',{}).style?.dice||'ivory';
   function card(id){
+    const royal=['dragon-card','royal-crimson-card'].includes(id)?id:null;
     id=back(id);
     const design=styles[id];
 
     const n=el('span','rm-tile');
+    if(royal)n.dataset.royal=royal;
     n.style.setProperty('--velvet',design[2]);
     n.style.setProperty('--back-x',(100*[5,153,298,442,586,731][backs.indexOf(id)]/737)+'%');
     n.append(el('span','rm-seal',design[3]));
@@ -191,5 +198,5 @@
     field.textContent=[tr('أفضل تقييم للعب بالبطاقات ','Best card play score ')+(w.memoryBest||0)+'/1000',
       ...(w.memoryBadges||[]).map(k=>labels[k])].join(' · ');
   }
-  window.RoyalMemory={profile,install,duration,styles,card,backs,back};
+  window.RoyalMemory={inventory,profile,install,duration,styles,card,backs,back};
 })();

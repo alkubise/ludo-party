@@ -90,3 +90,27 @@ test('lifetime claims survive resets and shared weekly rewards cannot be collect
   assert.equal(result.wallet.gold,90);
   assert.deepEqual(JSON.parse(await fs.readFile(file)).royalLedger.map(x=>x.reason),['achievement','achievement']);
 });
+
+test('store charges once, restores the selected back and preserves original styles',async t=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'backs-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  const key='d'.repeat(64),file=path.join(dir,key+'.json');
+  const run=(op,id)=>createShop(dir).run(key,op,id);
+  await fs.writeFile(file,JSON.stringify({revision:0,gold:750,gems:200,owned:['palace','ice'],equipped:'ice'}));
+  assert.equal((await run('royal-equip','dragon-card')).error,'LOCKED');
+  assert.equal((await run('royal-buy','dragon-horse')).error,'ITEM');
+  const shop=createShop(dir);
+  const pair=await Promise.all([1,2].map(()=>shop.run(key,'royal-buy','dragon-card')));
+  assert.deepEqual(pair.map(x=>x.error),[null,'OWNED']);
+  assert.equal((await run('royal-buy','royal-crimson-card')).wallet.gold,0);
+  for(const id of ['dragon-card','royal-crimson-card']){
+    assert.ok((await run('royal-equip',id)).ok);
+    assert.equal((await run('read')).royalInventory.equipped['memory-card'],id);
+  }
+  const r=await run('royal-unequip','memory-card');
+  assert.equal(r.royalInventory.equipped['memory-card'],undefined);
+  assert.equal(r.royalInventory.owned.length,2);
+  assert.equal(r.wallet.equipped,'ice');
+  assert.equal(r.wallet.gems,110);
+  assert.deepEqual(JSON.parse(await fs.readFile(file)).royalLedger.map(x=>x.delta),[-90,-750]);
+});

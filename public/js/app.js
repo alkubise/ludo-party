@@ -2463,7 +2463,7 @@
   const palaceArt=id=>'/assets/king/'+id+'.webp';
   const shopUI={wallet:null,prices:{},busy:false,ready:false};
   const selectionKey=()=>ST.tab==='board'?'theme':ST.tab;
-  const equipped=()=>ST.tab==='palace'?shopUI.wallet?.equipped||'palace':profile.style[selectionKey()];
+  const equipped=()=>ST.tab==='dice'&&shopUI.royalInventory?.equipped?.['memory-card']?shopUI.royalInventory.equipped['memory-card']:ST.tab==='palace'?shopUI.wallet?.equipped||'palace':profile.style[selectionKey()];
   const treasure=$('#modal-rewards'),claim=$('#chest-claim');
   const sections=[...treasure.querySelectorAll('[data-panel]')];
   const rewardLink=$('#k-home [data-open=btn-rewards]');
@@ -2711,6 +2711,7 @@
     shopUI.prices=res.prices;shopUI.ready=true;
     shopUI.royalCatalog=Array.isArray(res.royalCatalog)?res.royalCatalog:[];
     shopUI.royalInventory=res.royalInventory||null;
+    RoyalMemory.inventory?.(shopUI.royalInventory);
     if($('#armory').open)$('#armory').dispatchEvent(new Event('wallet'));
     drawGoals(res.goals||[],res.royalSeason);
     gift=res.daily;
@@ -2745,10 +2746,53 @@
     else if(S.screen==='style'&&ST.tab==='palace')$('#store-notice').textContent=localText('تعذّر تحميل المحفظة. اضغط تحديث المحفظة','Wallet unavailable. Tap to retry.');
   }
   socket.on('disconnect',()=>{shopUI.ready=false;drawChest();if(S.screen==='style')renderStyle()});
+  const royalNames={'dragon-card':['بطاقة مملكة التنين','Dragon Kingdom'],'royal-crimson-card':['القرمزي الملكي','Royal Crimson']};
+  const royalItem=id=>shopUI.royalCatalog?.find(x=>x.id===id&&x.assetReady&&x.category==='memory-card'&&royalNames[id]);
+  const hasRoyal=id=>shopUI.royalInventory?.owned.some(x=>x.id===id);
+  const priceTag=item=>item.price+(item.currency==='gold'?' 🪙':' 💎');
+  async function royalAction(op,id){
+    if(shopUI.busy||!shopUI.ready)return;
+    shopUI.busy=true;refreshOffer();
+    const res=await request('shop:action',{op,id:op==='royal-unequip'?'memory-card':id},{noLoader:true});
+    shopUI.busy=false;
+    if(res.wallet)acceptWallet(res);
+    if(!res.ok){
+      toast(res.error==='FUNDS'?localText('الرصيد غير كافٍ','Insufficient balance'):localText('راجع المحفظة قبل المحاولة مجدداً','Check your wallet before retrying'));
+      await walletRead();return;
+    }
+    if(op==='royal-buy'){toast(localText('تم الشراء، يمكنك تجهيز البطاقة','Purchased. Ready to equip'),'good');return}
+    if(op==='royal-unequip')setStyle('dice',id);
+    if(S.screen==='style'&&ST.tab==='dice'&&ST.choice===id)closeStyle();
+  }
+  function confirmRoyal(item){
+    const dialog=$('#purchase'),balance=shopUI.wallet[item.currency]||0;
+    if(balance<item.price)return;
+    dialog.querySelector('h3').textContent=localText(...royalNames[item.id]);
+    dialog.querySelector('p').textContent=priceTag(item)+' · '+localText('الرصيد بعد الشراء ','Remaining balance ')+priceTag({...item,price:balance-item.price});
+    dialog.querySelector('small').textContent=localText('ظهر بطاقة تجميلي فقط','Cosmetic card back only');
+    const cancel=$('#cancel-purchase'),confirm=$('#confirm-purchase');
+    cancel.textContent=localText('إلغاء','Cancel');cancel.onclick=()=>dialog.close();
+    confirm.textContent=localText('تأكيد الشراء','Confirm purchase');
+    confirm.onclick=()=>{
+      dialog.close();
+      const current=royalItem(item.id);
+      if(current&&current.price===item.price&&current.currency===item.currency&&!hasRoyal(item.id))
+        royalAction('royal-buy',item.id);
+    };
+    dialog.showModal();cancel.focus();
+  }
   function refreshOffer(){
     const apply=$('#btn-style-apply'),note=$('#store-notice'),id=ST.choice;
     const isHall=ST.tab==='palace',owned=shopUI.wallet?.owned.includes(id),price=shopUI.prices[id];
     apply.disabled=shopUI.busy;
+    if(ST.tab==='dice'&&royalNames[id]){
+      const item=royalItem(id),owned=hasRoyal(id);
+      const short=item?item.price-(shopUI.wallet[item.currency]||0):0;
+      apply.disabled=shopUI.busy||!shopUI.ready||!item||(!owned&&short>0);
+      note.textContent=!item?localText('غير متاحة','Unavailable'):owned?localText('ضمن مقتنياتك','Owned'):short>0?localText('ينقصك ','You need ')+priceTag({...item,price:short}):localText('ظهر بطاقة تجميلي','Cosmetic card back');
+      apply.textContent=!item?'—':id===equipped()?localText('مجهّزة','Equipped'):owned?localText('تجهيز','Equip'):localText('شراء ','Buy ')+priceTag(item);
+      return;
+    }
     if(!isHall){
       note.textContent=ST.tab==='dice'?localText('تصميم تجميلي للبطاقات','Cosmetic card back'):ST.tab==='frame'?localText('اضغط على الإطار للتكبير','Tap to zoom'):localText('مظهر اللوحة على جهازك','Board theme on this device');
       apply.textContent=id===equipped()?localText('تم','Done'):localText('تجهيز','Equip');
@@ -2781,6 +2825,15 @@
   function applyOffer(){
     if(shopUI.busy)return;
     const id=ST.choice;
+    if(ST.tab==='dice'){
+      if(royalNames[id]){
+        const item=royalItem(id);
+        if(!item||!shopUI.ready)return;
+        if(id===equipped())return closeStyle();
+        return hasRoyal(id)?royalAction('royal-equip',id):confirmRoyal(item);
+      }
+      if(shopUI.royalInventory?.equipped?.['memory-card'])return royalAction('royal-unequip',id);
+    }
     if(ST.tab!=='palace'){setStyle(selectionKey(),id);closeStyle();return}
     if(!shopUI.ready)return walletRead();
     if(id===equipped())return closeStyle();
@@ -2815,7 +2868,7 @@
       const on=b.dataset.tab===ST.tab;
       b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
     });
-    $('#store-coins').textContent=window.Menu.coinsOf(profile);
+    $('#store-coins').textContent=shopUI.royalCatalog?.length?(shopUI.wallet.gold??0):window.Menu.coinsOf(profile);
     $('#store-gems').textContent=shopUI.wallet?.gems??'—';
     const box=$('#style-options'),grid=document.createElement('div');
     grid.className='opt-grid';box.replaceChildren(grid);
@@ -2853,25 +2906,13 @@
       const seasonal=Object.values(CAT.SEASONAL_FRAMES||{});
       CAT.FRAMES.filter(id=>!seasonal.includes(id)||id===CAT.seasonalFrame(new Date())||id===equipped()).forEach(id=>card(id,T('frame.'+id),exhibit('frame',id)));
     }else RoyalMemory.backs.forEach(id=>card(id,localText(...RoyalMemory.styles[id]),RoyalMemory.card(id)));
-    const royal=document.createElement('section');
-    royal.className='market-royal-catalog';
-    const heading=document.createElement('h3');
-    heading.textContent=localText('المجموعة الملكية الجديدة','New royal collection');
-    royal.append(heading);
-    const categories={theme:'board',dice:'memory-card',frame:'frame'};
-    const items=(shopUI.royalCatalog||[]).filter(x=>x.assetReady===true&&x.category===categories[key]);
-    if(!items.length){
-      const note=document.createElement('p');
-      note.textContent=localText('لا توجد منتجات ملكية جديدة متاحة حالياً','No new royal products available yet');
-      royal.append(note);
+    if(key==='dice'&&RoyalMemory.inventory){
+      for(const item of shopUI.royalCatalog||[]){
+        if(!royalItem(item.id))continue;
+        card(item.id,localText(...royalNames[item.id]),RoyalMemory.card(item.id),hasRoyal(item.id)?localText('مملوكة','Owned'):priceTag(item));
+        grid.lastChild.querySelector('.market-edition').textContent=item.rarity==='rare'?localText('نادرة','Rare'):localText('ملكية','Royal');
+      }
     }
-    for(const item of items){
-      const tile=document.createElement('div');tile.className='market-royal-item';
-      const name=document.createElement('strong');name.textContent=item.name||item.id;
-      const detail=document.createElement('small');detail.textContent=item.rarity+' · '+item.price+(item.currency==='gold'?' 🪙':' 💎');
-      tile.append(name,detail);royal.append(tile);
-    }
-    box.append(royal);
     refreshOffer();
   }
   function setStyle(key, val) {
