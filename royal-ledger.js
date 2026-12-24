@@ -3,6 +3,7 @@ const ID=/^[a-zA-Z0-9:_-]{1,160}$/;
 const rules=Object.freeze({
  'classic-login':['gems',1,10],'classic-mission':['gems',1,25],
  'classic-match-gold':['gold',1,150],'classic-match-gems':['gems',1,5],
+ 'achievement':['gems',1,25],
  'developer':['gems',1,100000],
  'daily-login':['gold',1,20],'daily-mission':['gold',1,130],
  'weekly-mission':['gems',1,5],'match':['gold',1,30],

@@ -61,3 +61,32 @@ test('free track reaches 50 within 56 days, with no paid XP',async t=>{
   assert.equal((await run(key,'royal-season-claim','50-gold')).error,'CLAIMED');
   assert.equal((await run(key,'mission','weekly-wins')).royalSeason.xp,50000);
 });
+
+test('lifetime claims survive resets and shared weekly rewards cannot be collected twice',async t=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'career-'));
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  const key='c'.repeat(64),file=path.join(dir,key+'.json');
+  let now=Date.parse('2026-12-06T23:59:59Z');
+  const week=require('../royal-economy').weekKey(now);
+  const open=()=>createShop(dir,()=>now);
+  await fs.writeFile(file,JSON.stringify({revision:3,gems:12,gold:90,owned:['palace'],missions:{
+    weekly:{date:week,claims:['wins'],wins:4},
+    career:{date:0,claims:['wins'],wins:100,streak:10,captures:500}
+  }}));
+  const {run}=open();
+  const r=await run(key,'read');
+  assert.equal(r.goals.filter(g=>g.period==='career').length,3);
+  assert.equal(r.goals.find(g=>g.id==='weekly-wins').endsAt,now+1000);
+  for(const id of ['career-wins','weekly-wins'])assert.equal((await run(key,'mission',id)).error,'CLAIMED');
+  const pair=await Promise.all([1,2].map(()=>run(key,'mission','career-streak')));
+  assert.deepEqual(pair.map(r=>r.error),[null,'CLAIMED']);
+  assert.equal(pair[0].wallet.gems,27);
+  assert.equal(pair[0].royalSeason.xp,0);
+  now+=1000;
+  assert.equal((await open().run(key,'mission','career-streak')).error,'CLAIMED');
+  assert.equal((await run(key,'mission','weekly-wins')).error,'INCOMPLETE');
+  const result=await run(key,'mission','career-captures');
+  assert.equal(result.wallet.gems,52);
+  assert.equal(result.wallet.gold,90);
+  assert.deepEqual(JSON.parse(await fs.readFile(file)).royalLedger.map(x=>x.reason),['achievement','achievement']);
+});

@@ -26,6 +26,23 @@ function calendar(w,now){
 }
 const developerDigest='c5ca429a8ce410205a71c20dfd204d6a5f866ef799500963da541bc4b877a493';
 const ranks=[[150,100],[100,70],[60,40],[30,20]];
+// Both modes use the original lifetime counters and the same claim receipts.
+function goalsAt(w,now){
+  const legacy=missions.list(w,economy.dayKey(now));
+  const royal=royalRewards?royalMissions.list(w,now):[];
+  const goals=royalRewards?[...royal,...legacy.filter(g=>g.period==='career')]:legacy;
+  const week=w.royalMissions?.weekly;
+  return goals.map(g=>{
+    if(g.period==='career')return g;
+    const weekly=g.period==='weekly';
+    const endsAt=(weekly?(economy.weekKey(now)+1)*7-3:economy.dayKey(now)+1)*dayMs;
+    if(weekly){
+      const prior=legacy.find(x=>x.id===g.id);
+      if(prior?.claimed||(week?.key===economy.weekKey(now)&&week.claims.includes(g.id)))g.claimed=true;
+    }
+    return {...g,endsAt};
+  });
+}
 function change(w,op,id,now){
   if(op==='read')return null;
   const day=Math.floor(now/dayMs);
@@ -57,9 +74,13 @@ function change(w,op,id,now){
     const error=royalSeason.claim(w,season,now,id);
     if(error)return error;
   }else if(op==='mission'){
-    const error=royalRewards?royalMissions.claim(w,now,id):missions.claim(w,day,id);
+    const goal=goalsAt(w,now).find(g=>g.id===id);
+    if(!goal)return 'ITEM';
+    if(goal.claimed)return 'CLAIMED';
+    const seasonal=royalRewards&&goal.period!=='career';
+    const error=seasonal?royalMissions.claim(w,now,id):missions.claim(w,day,id);
     if(error)return error;
-    if(royalRewards&&season)royalSeason.missionXp(w,season,now,id);
+    if(seasonal&&season)royalSeason.missionXp(w,season,now,id);
   }else if(op==='prize'){
     missions.record(w,day,id);
     if(royalRewards)royalMissions.record(w,now,{games:id.games,wins:id.wins,memory:id.successfulMoves??0});
@@ -117,7 +138,7 @@ function settle(w,op,id,now){
     let reason;
     switch(op){
       case 'daily':reason=royalRewards?'daily-login':'classic-login';break;
-      case 'mission':reason=royalRewards?(id.startsWith('weekly-')?'weekly-mission':'daily-mission'):'classic-mission';break;
+      case 'mission':reason=id.startsWith('career-')?'achievement':royalRewards?(id.startsWith('weekly-')?'weekly-mission':'daily-mission'):'classic-mission';break;
       case 'prize':reason=royalRewards?'match':'classic-match-'+currency;break;
       case 'royal-season-claim':reason='season-'+currency;break;
       case 'buy':case 'royal-buy':reason='store-'+currency;break;
@@ -163,7 +184,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       function apply(w){
         const now=clock(),error=settle(w,op,id,now);
         const {royalLedger,royalSettlements,...visible}=w;
-        return {ok:!error,error,wallet:internal?w:visible,award:op==='prize'?w.lastAward:undefined,prices,daily:calendar(w,now),goals:royalRewards?royalMissions.list(w,now):missions.list(w,Math.floor(now/dayMs)),cloud:!!remote,...(royalRewards?{royalCatalog:royalCatalog.list(),royalInventory:royalInventory.view(w),royalSeason:season?royalSeason.view(w,season,now):null,royalPaymentProducts:royalPayments.products,royalPaymentsEnabled:false}:{})};
+        return {ok:!error,error,wallet:internal?w:visible,award:op==='prize'?w.lastAward:undefined,prices,daily:calendar(w,now),goals:goalsAt(w,now),cloud:!!remote,...(royalRewards?{royalCatalog:royalCatalog.list(),royalInventory:royalInventory.view(w),royalSeason:season?royalSeason.view(w,season,now):null,royalPaymentProducts:royalPayments.products,royalPaymentsEnabled:false}:{})};
       }
       if(remote)return cloud.transact(key.slice(5),apply);
       async function loadFile(){

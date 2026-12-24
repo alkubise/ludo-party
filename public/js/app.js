@@ -2598,10 +2598,23 @@
       const box=period==='career'?medals:tasks;
       const heading=document.createElement('h4');
       heading.textContent=localText(...goalLabels[period]);box.append(heading);
-      for(const goal of goals.filter(g=>g.period===period)){
+      const entries=goals.filter(g=>g.period===period);
+      const ready=entries.filter(g=>!g.claimed&&g.count>=g.target).length;
+      if(ready)heading.textContent+=localText(' · جاهز للاستلام ',' · Ready to claim ')+ready;
+      if(entries[0]?.endsAt){
+        const reset=document.createElement('small');
+        reset.textContent=localText('التجديد ','Resets ')+new Date(entries[0].endsAt).toLocaleString(prefs.lang==='en'?'en':'ar-IQ',{weekday:'short',hour:'numeric',minute:'2-digit'});
+        box.append(reset);
+      }
+      for(const goal of entries){
         const row=document.createElement('div'),label=document.createElement('span'),button=document.createElement('button');
         row.className='royal-goal';
         label.textContent=localText(...(goalLabels[goal.metric]||[goal.metric,goal.metric]))+' · ⁦'+goal.count+'/'+goal.target+'⁩';
+        const progress=document.createElement('progress');
+        progress.max=goal.target;progress.value=goal.count;
+        progress.setAttribute('aria-label',label.textContent);
+        progress.style.cssText='display:block;width:100%;height:7px;margin-top:5px;accent-color:#e7b35d';
+        label.append(progress);
         const eligible=goal.count>=goal.target&&!goal.claimed;
         button.disabled=!eligible;
         button.textContent=goal.claimed?localText('✓ استلمت','✓ Claimed'):(eligible?localText('استلم ','Claim '):'')+(goal.reward??goal.gems)+(goal.currency==='gold'?' 🪙':' 💎');
@@ -2630,7 +2643,7 @@
     const names={
       'daily-login':['الدخول اليومي','Daily login'],'classic-login':['الدخول اليومي','Daily login'],
       'daily-mission':['مهمة يومية','Daily mission'],'weekly-mission':['مهمة أسبوعية','Weekly mission'],
-      'classic-mission':['مهمة','Mission'],match:['مباراة','Match'],
+      achievement:['إنجاز دائم','Lifetime achievement'],'classic-mission':['مهمة','Mission'],match:['مباراة','Match'],
       'classic-match-gold':['ذهب المباراة','Match gold'],'classic-match-gems':['جواهر المباراة','Match gems'],
       'season-gold':['ذهب الموسم','Season gold'],'season-gems':['جواهر الموسم','Season gems'],
       'store-gold':['شراء','Purchase'],'store-gems':['شراء','Purchase'],developer:['منحة','Grant']
