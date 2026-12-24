@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict');
+const m=require('../royal-missions');
+const w={gold:100,gems:20},now=Date.UTC(2026,11,24);
+assert.equal(m.claim(w,now,'daily-games'),'INCOMPLETE');
+m.record(w,now,{games:2,wins:1,memory:5});
+for(const id of ['daily-games','daily-wins','daily-memory','daily-complete'])assert.equal(m.claim(w,now,id),null);
+assert.equal(w.gold,230);
+assert.equal(m.claim(w,now,'daily-games'),'CLAIMED');
+m.record(w,now,{games:8,wins:3});
+assert.equal(m.claim(w,now,'weekly-games'),null);
+assert.equal(m.claim(w,now,'weekly-wins'),null);
+assert.equal(w.gems,30);
+assert.equal(m.claim(w,now,'weekly-wins'),'CLAIMED');
+assert.equal(m.claim(w,now+86400000,'daily-games'),'INCOMPLETE');
+assert.equal(m.claim(w,now+7*86400000,'weekly-games'),'INCOMPLETE');
+assert.throws(()=>m.record(w,now,{games:-1}));
+console.log('Royal mission tests passed');

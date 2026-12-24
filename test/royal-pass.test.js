@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict');
+const p=require('../royal-pass');
+const i=require('../royal-inventory');
+const start=Date.UTC(2027,0,1),season={id:'dragon-01',start},now=start+1000;
+const category=id=>id.includes('-frame-')?'frame':id.includes('-horse-')?'horse':id.includes('-rider-')?'rider':id.endsWith('-board')?'board':id.includes('-card-')?'memory-card':id.includes('-victory-')?'victory':'profile-background';
+const items=i.catalog(p.bundle.map(id=>({id,category:category(id),rarity:'rare',currency:'gems',price:100,cosmeticOnly:true,assetReady:true})));
+const receipt={id:'test_receipt',seasonId:season.id,amountCents:499,currency:'USD',paidAt:now};
+const w={gold:10,gems:20,xp:30};
+assert.equal(p.offer(season,new Map(),now).available,false);
+assert.equal(p.fulfillVerified(w,new Map(),items,receipt,now),'RECEIPT');
+assert.equal(p.fulfillVerified(w,season,new Map(),receipt,now),'UNAVAILABLE');
+assert.equal(p.fulfillVerified(w,season,items,{...receipt,amountCents:1},now),'RECEIPT');
+assert.equal(p.fulfillVerified(w,season,items,receipt,now),null);
+assert.equal(i.view(w).owned.length,14);
+assert.equal(p.fulfillVerified(w,season,items,receipt,now),'CLAIMED');
+assert.equal(w.gold,10);assert.equal(w.gems,20);assert.equal(w.xp,30);
+console.log('Royal pass tests passed');

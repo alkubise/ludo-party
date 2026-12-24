@@ -1,18 +1,23 @@
 'use strict';
 const cards=require('./player-card');
 const missions=require('./missions');
+const economy=require('./royal-economy');
+const royalMissions=require('./royal-missions');
+const royalCatalog=require('./royal-catalog');
+const royalInventory=require('./royal-inventory');
+const royalRewards=process.env.CROWNIX_ROYAL_REWARDS==='1';
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const gear=Object.freeze({standard:0,snow:15,obsidian:30,sun:45});
 const prices=Object.freeze({...gear,palace:0,ice:20,cloud:35,babylon:60});
 const initial=()=>({gems:25,owned:['palace'],equipped:'palace',day:0,earned:0,revision:0});
-const gifts=Object.freeze([2,3,4,5,6,7,10]);
+const gifts=Object.freeze(royalRewards?Array(7).fill(economy.DAILY.login):[2,3,4,5,6,7,10]);
 const matchLimit=30,dayMs=86400000;
 function calendar(w,now){
   const day=Math.floor(now/dayMs),claimed=w.chestDay>=day;
   return {claimed,index:claimed?w.chestIndex:((w.chestIndex??-1)+1)%gifts.length,
-    rewards:gifts,remaining:dayMs-now%dayMs,earned:w.day===day?w.earned:0,limit:matchLimit};
+    rewards:gifts,currency:royalRewards?'gold':'gems',remaining:dayMs-now%dayMs,earned:royalRewards?(w.royalMatchDay===day?w.royalMatchGold||0:0):(w.day===day?w.earned:0),limit:royalRewards?economy.POLICY.matchGoldLimit:matchLimit};
 }
 const developerDigest='c5ca429a8ce410205a71c20dfd204d6a5f866ef799500963da541bc4b877a493';
 const ranks=[[150,100],[100,70],[60,40],[30,20]];
@@ -34,28 +39,39 @@ function change(w,op,id,now){
     const gift=calendar(w,now);
     if(gift.claimed)return 'CLAIMED';
     w.chestDay=day;w.chestIndex=gift.index;
-    w.gems+=gifts[gift.index];
+    if(royalRewards)w.gold=(w.gold||0)+gifts[gift.index];
+    else w.gems+=gifts[gift.index];
+  }else if(op==='royal-buy'||op==='royal-equip'||op==='royal-unequip'){
+    if(!royalRewards)return 'ACTION';
+    if(typeof id!=='string')return 'ITEM';
+    const items=royalInventory.catalog(royalCatalog.list());
+    const error=op==='royal-buy'?royalCatalog.buy(w,id,now):op==='royal-equip'?royalInventory.equip(w,items,id):royalInventory.unequip(w,id);
+    if(error)return error;
   }else if(op==='mission'){
-    const error=missions.claim(w,day,id);
+    const error=royalRewards?royalMissions.claim(w,now,id):missions.claim(w,day,id);
     if(error)return error;
   }else if(op==='prize'){
     missions.record(w,day,id);
+    if(royalRewards)royalMissions.record(w,now,{games:id.games,wins:id.wins});
     w.onlineGames=(w.onlineGames||0)+1;
     w.onlineWins=(w.onlineWins||0)+Number(!!id.wins);
     if(id.memory){
       w.memoryBest=Math.max(w.memoryBest||0,id.memory.rating);
       w.memoryBadges=[...new Set([...(w.memoryBadges||[]),...id.memory.badges])];
     }
-    const [gold,xp]=ranks[id.place-1];
+    const [legacyGold,xp]=ranks[id.place-1];
+    if(royalRewards&&w.royalMatchDay!==day){w.royalMatchDay=day;w.royalMatchGold=0;}
+    const gold=royalRewards?economy.matchGold({place:id.place,earned:w.royalMatchGold}):legacyGold;
     if(w.rewardDay!==day){w.rewardDay=day;w.rewardCount=0}
     const eligible=w.rewardCount<12;
-    w.lastAward={place:id.place,gold:eligible?gold:0,xp:eligible?xp:0};
+    w.lastAward={place:id.place,gold:royalRewards?gold:(eligible?gold:0),xp:eligible?xp:0};
     w.gold=(w.gold||0)+w.lastAward.gold;
     w.xp=(w.xp||0)+w.lastAward.xp;
     w.rewardCount++;
     if(day!==w.day){w.day=day;w.earned=0}
     const reward=Math.min(id.wins?5:2,matchLimit-w.earned);
-    w.earned+=reward;w.gems+=reward;
+    if(royalRewards)w.royalMatchGold+=gold;
+    else {w.earned+=reward;w.gems+=reward;}
   }else{
     if(typeof id!=='string'||!Object.hasOwn(prices,id))return 'ITEM';
     if(id==='standard'&&op==='buy')return 'OWNED';
@@ -99,7 +115,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
       }
       function apply(w){
         const now=clock(),error=change(w,op,id,now);
-        return {ok:!error,error,wallet:w,award:op==='prize'?w.lastAward:undefined,prices,daily:calendar(w,now),goals:missions.list(w,Math.floor(now/dayMs)),cloud:!!remote};
+        return {ok:!error,error,wallet:w,award:op==='prize'?w.lastAward:undefined,prices,daily:calendar(w,now),goals:royalRewards?royalMissions.list(w,now):missions.list(w,Math.floor(now/dayMs)),cloud:!!remote,...(royalRewards?{royalCatalog:royalCatalog.list(),royalInventory:royalInventory.view(w)}:{})};
       }
       if(remote)return cloud.transact(key.slice(5),apply);
       async function loadFile(){
@@ -203,7 +219,7 @@ function createShop(dir=process.env.LUDO_SHOP_DIR||path.join(process.cwd(),'data
     socket.on('shop:action',async(d,cb)=>{
       if(typeof cb!=='function')return;
       if(limited(socket,'shop',60))return cb({ok:false,error:'RATE'});
-      if(!['read','profile','equip','buy','daily','mission','developer'].includes(d?.op))return cb({ok:false,error:'ACTION'});
+      if(!['read','profile','equip','buy','daily','mission','developer','royal-buy','royal-equip','royal-unequip'].includes(d?.op))return cb({ok:false,error:'ACTION'});
       if(d.op==='profile'&&limited(socket,'profileSave',10))return cb({ok:false,error:'RATE'});
       if(d.op==='developer'&&limited(socket,'developerGrant',6))return cb({ok:false,error:'RATE'});
       if(!ready)ready=resolveWallet().catch(()=>null);
