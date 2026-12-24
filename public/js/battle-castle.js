@@ -34,7 +34,7 @@ function cell(n) {
   return new V(x-7,.12,z-7);
 }
 function clear(group){
-  group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
+  group.traverse(o=>{if(o.isSprite)o.material.map?.dispose();else o.geometry?.dispose();o.material?.dispose();});
   group.clear();
 }
 function mesh(parent,geo,color,p,opacity=1,lit=false){
@@ -111,8 +111,8 @@ export class Board3D extends Classic {
       if(opt.node==null&&!t)continue;
       const pt=opt.node==null?t.g.position.clone():cell(opt.node);
       pt.y=.17;
-      const stopped=opt.guarded&&opt.skill!=='fire';
-      const tint=stopped?0x53e6ff:opt.skill==='fire'?0xff4c12:opt.archer?0xff7944:0xffde65;
+      const stopped=opt.guarded;
+      const tint=stopped?0x53e6ff:opt.skill==='heal'?0x43f996:opt.archer?0xff7944:0xffde65;
       if(opt.guarded){
         const guard=ring(this.targets,pt.clone().setY(1.38),stopped?0x53e6ff:0xff4c12,.27);
         guard.rotation.x=0;
@@ -132,7 +132,36 @@ export class Board3D extends Classic {
     }
     this.dirty=true;
   }
+  // Camera-facing labels follow the pawn even during a turn or a dash.
+  label(parent,pawn,text,color){
+    const canvas=document.createElement('canvas');canvas.width=160;canvas.height=64;
+    const ctx=canvas.getContext('2d');
+    if(text){
+      ctx.font='bold 52px sans-serif';ctx.textAlign='center';
+      ctx.strokeStyle='#1a1010';ctx.lineWidth=8;ctx.strokeText(text,80,51);
+      ctx.fillStyle=color;ctx.fillText(text,80,51);
+    }else{
+      ctx.fillStyle='#281e17';ctx.fillRect(3,18,154,28);
+      ctx.fillStyle='#ffcb44';ctx.fillRect(7,22,73,20);
+    }
+    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+    const tag=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false,toneMapped:false}));
+    tag.scale.set(.91,.365,1);tag.renderOrder=120;
+    tag.position.copy(pawn.g.position);tag.position.y+=1.65;
+    parent.add(tag);return tag;
+  }
+  async feedback(e,pawn){
+    if(!pawn||this._reduce||this.disposed||(!e.damage&&!e.healed))return;
+    const tag=this.label(this.effects,pawn,e.healed?'+50':'−'+e.damage,e.healed?'#66ffad':'#ff825c');
+    const y=tag.position.y;
+    await this._tween(385,(_,p)=>{
+      tag.position.y=y+.55*p;tag.material.opacity=1-smooth((p-.55)/.45);
+      if(e.defeated)pawn.royal?.fall(p);
+    });
+    pawn.royal?.finish();
+  }
   marks(g){
+    this.hpTags=[];
     clear(this.items);this.lids.clear();
     const group=this.items;
     for(const [node,ch] of Object.entries(g.powerCells)){
@@ -169,6 +198,10 @@ export class Board3D extends Classic {
       mesh(group,new T.OctahedronGeometry(.095),0xffc554,p.clone().add(new V(.11,.32,0)));
     }
     for(const color of g.players)g.pieces[color].forEach((pos,i)=>{
+      const pawn=this.tokens[color+i];
+      if(pawn&&pos>=0&&pos<Ludo.FINISH&&g.war?.hp?.[color]?.[i]===50){
+        this.hpTags.push({pawn,tag:this.label(group,pawn,null),height:g.shields[color][i]?2.15:1.65});
+      }
       if(pos<0||pos>50)return;
       const p=cell(Ludo.trackIndex(color,pos));p.y=.87;
       if(g.shields[color][i]){
@@ -280,7 +313,7 @@ export class Board3D extends Classic {
   async combatShot(e,a,b,action){
     if(this._reduce||this.disposed||!a||!b)return;
     const from=a.g.position.clone(),to=b.g.position.clone();
-    const ranged=e.kind==='bow'||e.kind==='fire';
+    const ranged=e.kind==='bow'||e.kind==='spear';
     const start=from.clone().lerp(to,ranged?.18:.5).setY(.62);
     const center=start.clone(),yaw=b.g.rotation.y;
     try{
@@ -393,8 +426,6 @@ export class Board3D extends Classic {
     mesh(arrow,new T.CylinderGeometry(.035,.035,.83,7),0xffcd7a,new V());
     mesh(arrow,new T.ConeGeometry(.11,.26,5),0xffffff,new V(0,.51,0));
     mesh(arrow,new T.BoxGeometry(.19,.22,.045),0xe33a23,new V(0,-.33,0));
-    const flames=e.kind==='fire'?Array.from({length:11},(_,i)=>
-      mesh(arrow,new T.OctahedronGeometry(.13),i%2?0xff5a11:0xffd430,new V(0,.55-i*.08,0),.9)):[];
     const up=new V(0,1,0);
     let launched=false;
     await this._tween(990,(_,time)=>{
@@ -424,10 +455,6 @@ export class Board3D extends Classic {
         line.position.set(0,v.y/2,-pull/2);
         line.scale.y=v.length();line.quaternion.setFromUnitVectors(up,v.normalize());
       });
-      flames.forEach((f,i)=>{
-        f.scale.setScalar((1-i*.07)*(1+.28*Math.sin(i+42*p)));
-        f.position.x=.08*Math.sin(i+34*p);
-      });
       // Keep the nock on the string, then fly the tip to the impact socket.
       const tangent=hit.clone().sub(origin);tangent.y+=2-4*t;
       tangent.normalize().lerp(dir,1-smooth(t/.13)).normalize();
@@ -439,9 +466,9 @@ export class Board3D extends Classic {
 
     });
     bow.visible=arrow.visible=false;
-    this._shake(e.kind==='fire'?.09:.045,170);
+    this._shake(.045,170);
     this.flights.push(this.burst(hit,'sparks'));
-    if(e.kind==='fire')this.flights.push(this.burst(hit,'smoke'));
+
     } finally {
       restoreSword();restoreShield();
       owner.g.rotation.y=angle;
@@ -449,26 +476,65 @@ export class Board3D extends Classic {
     }
     if(this.disposed)return;
     if(e.blocked)return this.effect('shield',dest,dest,enemy,true);
-    const count=e.kind==='fire'?2:3;
-    const path=[dest,...Array.from({length:count},(_,i)=>cell(Ludo.trackIndex(e.targetColor,e.to+count-1-i)))];
-    await this._tween(300,t=>{
-      const i=Math.min(count-1,Math.floor(t*count));
-      enemy.g.position.lerpVectors(path[i],path[i+1],t*count-i);
-      enemy.g.position.y=dest.y+.16*Math.sin(t*Math.PI*3);
-      impactPose(enemy,t,false,e.kind==='fire');
-      this.shot(owner,enemy,enemy.g.position,.82+.18*t);
-    });
+    await this.wound(e,enemy);
+  }
+  async wound(e,enemy){
+    try{
+      await Promise.all([this.feedback(e,enemy),this._tween(300,p=>{
+        if(!e.defeated)impactPose(enemy,p,false,false);
+      })]);
+    }finally{enemy.royal?.finish();}
+  }
+  async spear(e,owner,enemy){
+    const lance=new T.Group();this.effects.add(lance);
+    mesh(lance,new T.CylinderGeometry(.026,.035,1.48,8),0x86472a,new V(),1,true);
+    mesh(lance,new T.OctahedronGeometry(1),0xe1f5ff,new V(0,.89,0),1,true).scale.set(.096,.25,.048);
+    for(const y of [-.71,.66,.73])mesh(lance,new T.CylinderGeometry(.048,.048,.065,8),0xffbf46,new V(0,y,0),1,true);
+    mesh(lance,new T.BoxGeometry(.13,.26,.024),0xbc243d,new V(.07,.52,0));
+    const hand=owner.g.getObjectByName('Sword'),restore=stow(hand);
+    const yaw=owner.g.rotation.y,axis=enemy.g.position.clone().sub(owner.g.position).setY(0).normalize();
+    const turn=Math.atan2(axis.x,axis.z)-yaw,up=new V(0,1,0);
+    const start=new V(),hit=enemy.g.position.clone().setY(1);
+    let released=false;
+    try{
+      await this._tween(1270,(_,p)=>{
+        const wind=smooth(p/.38),cast=smooth((p-.38)/.12),flight=unit((p-.5)/.5);
+        owner.g.rotation.y=yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*smooth(p/.24);
+        if(!released){
+          owner.royal?.strike(.52*wind+.48*cast,3);
+          if(hand)start.copy(socket(this.root,hand,new V()));
+          else start.copy(owner.g.position).setY(1.2);
+          released=p>=.5;
+        }else owner.royal?.recover(smooth(flight*1.8),3);
+        if(e.blocked)enemy.royal?.block(smooth(flight*1.5),false);
+        const joint=enemy.g.getObjectByName(e.blocked?'Shield':'Knight');
+        if(joint)hit.copy(socket(this.root,joint,new V(0,e.blocked?.016:.34,.15)));
+        const arc=Math.min(3,start.distanceTo(hit)*.56);
+        const tangent=hit.clone().sub(start);tangent.y+=arc*(1-2*flight);
+        tangent.normalize().lerp(up,.89*(1-cast)).normalize();
+        lance.quaternion.setFromUnitVectors(up,tangent);
+        lance.position.lerpVectors(start,hit,flight).addScaledVector(tangent,-1.14*flight);
+        lance.position.y+=arc*flight*(1-flight);
+        this.shot(owner,enemy,lance.position,p*.85);
+      });
+      if(this.disposed)return;
+      this._shake(.055,160);this.flights.push(this.burst(hit,'sparks'));
+    }finally{
+      lance.visible=false;restore();owner.g.rotation.y=yaw;owner.royal?.finish();
+    }
+    if(e.blocked)return this.effect('shield',enemy.g.position,enemy.g.position,enemy,true);
+    await this.wound(e,enemy);
   }
   async effect(kind,start,end=start,actor=null,absorbed=false){
     if(this._reduce||this.disposed)return;
     const group=new T.Group();this.effects.add(group);
-    const color=({wall:0xffb157,horn:0xffcf47,trap:0xff9034,dash:0xffcf51,shield:0x57ffff,freeze:0xa6edff,steal:0xff65cf,bomb:0xff650e,lightning:0xffea8a,magnet:0x74ffff})[kind]||0xc078ff;
+    const color=({heal:0x48ff99,wall:0xffb157,horn:0xffcf47,trap:0xff9034,dash:0xffcf51,shield:0x57ffff,freeze:0xa6edff,steal:0xff65cf,bomb:0xff650e,lightning:0xffea8a,magnet:0x74ffff})[kind]||0xc078ff;
     const circles=[start,end].map(p=>ring(group,p.clone().add(new V(0,.18,0)),color));
     if(kind==='lightning'){
       const points=Array.from({length:13},(_,i)=>end.clone().add(new V(i%2?.27:-.09,i*.44,0)));
       mesh(group,new T.TubeGeometry(new T.CatmullRomCurve3(points),32,.075,5),color,new V());
     }
-    const bursts=['bomb','freeze','shield'].includes(kind);
+    const bursts=['heal','bomb','freeze','shield'].includes(kind);
     const sparks=Array.from({length:bursts?22:9},(_,i)=>mesh(group,new T.OctahedronGeometry(i%3?.09:.15),i%3?color:0xfffadc,start));
     const rig=actor?.royal;
     const blade=kind==='lightning'&&rig?mesh(group,new T.OctahedronGeometry(.2),0xfafcff,start):null;
@@ -506,6 +572,9 @@ export class Board3D extends Classic {
       for(const a of this.anims)a.acc=a.dur;
     super._advance(t);
     this.mapView?.track?.();
+    for(const {pawn,tag,height} of this.hpTags||[]){
+      tag.position.copy(pawn.g.position);tag.position.y+=height;
+    }
   }
   async play(g,scene){
     const expired=scene&&scene.until<Date.now()-100;
@@ -573,6 +642,7 @@ export class Board3D extends Classic {
             else token.g.position.y=y+.28*Math.sin(Math.PI*t);
           }));
           token.royal?.finish();
+          await this.feedback(e,token);
         }
         if(e.bomb||e.bombBlocked||blocked){
           const defender=blocked?this.tokens[blocked.color+blocked.token]:token;
@@ -587,8 +657,14 @@ export class Board3D extends Classic {
         if(e.kind==='magnet')this.collect(e.node,e.reward,e.color);
         if(e.kind==='steal')this.notice?.(e.reward,e.color);
         if(e.kind==='bomb')ring(this.effects,dest,0xff5544,.38);
-        if(e.kind==='sword')await this.combatShot(e,own,enemy,()=>this.slash(e,own,enemy));
-        else if(e.kind==='bow'||e.kind==='fire')await this.combatShot(e,own,enemy,()=>this.shoot(e,from,dest,enemy));
+        if(e.kind==='sword')await this.combatShot(e,own,enemy,async()=>{
+          await this.slash(e,own,enemy);await this.feedback(e,enemy);
+        });
+        else if(e.kind==='spear')await this.combatShot(e,own,enemy,()=>this.spear(e,own,enemy));
+        else if(e.kind==='heal'&&own)await this.followMap(()=>from,()=>Promise.all([
+          this.effect('heal',from,from,own),this.feedback(e,own)
+        ]));
+        else if(e.kind==='bow')await this.combatShot(e,own,enemy,()=>this.shoot(e,from,dest,enemy));
         else if(['trap','wall','shield'].includes(e.kind)){
           await this.followMap(()=>dest,()=>this.effect(e.kind,from,dest,own),2);
         }
