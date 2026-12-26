@@ -30,13 +30,121 @@
     status.hidden = !value;
     if (value && !persistent) timer = setTimeout(() => { status.hidden = true; }, 3500);
   };
+  // CX_NATIVE_ASSET_RECOVERY_1221
   const imgs = [...root.querySelectorAll("img")];
-  const ready = Promise.allSettled(imgs.map(img => img.decode())).then(results => {
-    const failed = results.filter(r => r.status === "rejected").length;
-    assets = failed ? "error" : "ready";
+  const failedArtwork = [];
+  const assetUsable = () =>
+    assets === "ready" || assets === "degraded";
+
+  function waitArtwork(img, timeout = 12000) {
+    return new Promise(resolve => {
+      if (img.complete && img.naturalWidth > 0) {
+        resolve(true);
+        return;
+      }
+
+      let finished = false;
+      let clock;
+
+      const finish = ok => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(clock);
+        img.removeEventListener("load", loaded);
+        img.removeEventListener("error", failed);
+        resolve(ok);
+      };
+
+      const loaded = () => finish(img.naturalWidth > 0);
+      const failed = () => finish(false);
+
+      img.addEventListener("load", loaded);
+      img.addEventListener("error", failed);
+
+      clock = setTimeout(() => {
+        finish(img.complete && img.naturalWidth > 0);
+      }, timeout);
+
+      if (img.complete && img.naturalWidth > 0)
+        finish(true);
+      else if (img.complete && img.naturalWidth === 0)
+        finish(false);
+    });
+  }
+
+  async function recoverArtwork(img) {
+    const original = img.currentSrc || img.getAttribute("src");
+
+    if (!original) return false;
+
+    img.loading = "eager";
+
+    if (await waitArtwork(img)) return true;
+
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const url = new URL(original, document.baseURI);
+
+        if (url.origin !== location.origin ||
+            !/^https?:$/.test(url.protocol)) break;
+
+        await new Promise(resolve =>
+          setTimeout(resolve, attempt * 350)
+        );
+
+        url.searchParams.set(
+          "cx_asset_retry",
+          Date.now() + "-" + attempt
+        );
+
+        img.src = url.href;
+
+        if (await waitArtwork(img)) return true;
+      } catch {}
+    }
+
+    return false;
+  }
+
+  const ready = Promise.allSettled(
+    imgs.map(recoverArtwork)
+  ).then(results => {
+    results.forEach((result, index) => {
+      if (result.status !== "fulfilled" ||
+          result.value !== true) {
+        const img = imgs[index];
+
+        failedArtwork.push({
+          id: img.id || null,
+          src: img.getAttribute("src"),
+          width: img.naturalWidth
+        });
+      }
+    });
+
+    const failed = failedArtwork.length;
+
+    assets = failed ? "degraded" : "ready";
     root.dataset.assets = assets;
-    if (failed) say(tr("تعذر تحميل بعض الصور. تحقق من الاتصال المحلي.", "Some artwork could not load. Check the local connection."), true);
-    note("assets", {total: imgs.length, failed});
+
+    if (failed) {
+      console.warn(
+        "[CROWNIX] Artwork recovery incomplete",
+        failedArtwork
+      );
+
+      say(tr(
+        "بعض الصور لم تكتمل، يمكنك متابعة اللعب.",
+        "Some artwork is unavailable. You can continue playing."
+      ));
+    }
+
+    note("assets", {
+      total: imgs.length,
+      failed,
+      recovered: imgs.length - failed
+    });
+
     return !failed;
   });
   function fit() {
@@ -87,7 +195,7 @@
       note("home", {active, visits, screen:document.body.dataset.screen, page:king.dataset.page});
     }
     for (const b of buttons) {
-      b.disabled = !active || !bridge || assets !== "ready";
+      b.disabled = !active || !bridge || !assetUsable();
       b.setAttribute("aria-label", lang() === "en" ? b.dataset.en : b.dataset.ar);
     }
   }
@@ -134,7 +242,7 @@
     return {ok:true,action:"game.online"};
   }
   function activate(action) {
-    if (actionBusy || !isHome() || !bridge || assets !== "ready") return;
+    if (actionBusy || !isHome() || !bridge || !assetUsable()) return;
     actionBusy = true;
     try {
       const result = action === "game.royalPass" ? openPass() :
@@ -197,7 +305,7 @@
       mode:"native-dom", timeOrigin:performance.timeOrigin,
       navigation:performance.getEntriesByType("navigation")[0]?.type,
       screen:document.body.dataset.screen, kingPage:king.dataset.page, kingOpen:king.open,
-      active:isHome(), visits, assets, images:imgs.length, dataKeys:Object.keys(lastData),
+      active:isHome(), visits, assets, failedArtwork:[...failedArtwork], images:imgs.length, dataKeys:Object.keys(lastData),
       legacyVisible:!!id("screen-menu")?.getClientRects().length || !!id("k-home")?.getClientRects().length,
       iframeCount:document.querySelectorAll("#crownix-studio-preview").length,
       previousDocument, lastAction, transitions:[...transitions]
