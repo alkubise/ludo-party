@@ -1,0 +1,298 @@
+{
+  "version": 1,
+  "language": "ar",
+  "dictionary": {
+    "game.title": [
+      "CROWNIX",
+      "CROWNIX"
+    ],
+    "game.play": [
+      "العب الآن",
+      "Play Now"
+    ],
+    "game.continue": [
+      "متابعة",
+      "Continue"
+    ],
+    "game.start": [
+      "ابدأ اللعب",
+      "Start Game"
+    ],
+    "mode.classic": [
+      "الطور الكلاسيكي",
+      "Classic Mode"
+    ],
+    "mode.battle": [
+      "ساحة المعركة",
+      "Battle Arena"
+    ],
+    "nav.home": [
+      "الرئيسية",
+      "Home"
+    ],
+    "nav.store": [
+      "المتجر الملكي",
+      "Royal Store"
+    ],
+    "nav.armory": [
+      "المقتنيات",
+      "Armory"
+    ],
+    "nav.pass": [
+      "المسار الملكي",
+      "Royal Pass"
+    ],
+    "nav.quests": [
+      "المهام",
+      "Quests"
+    ],
+    "nav.friends": [
+      "الأصدقاء",
+      "Friends"
+    ],
+    "nav.ranking": [
+      "التصنيف",
+      "Leaderboard"
+    ],
+    "nav.profile": [
+      "الملف الشخصي",
+      "Profile"
+    ],
+    "nav.settings": [
+      "الإعدادات",
+      "Settings"
+    ],
+    "nav.rewards": [
+      "المكافآت",
+      "Rewards"
+    ],
+    "nav.back": [
+      "العودة",
+      "Back"
+    ],
+    "currency.gold": [
+      "الذهب",
+      "Gold"
+    ],
+    "currency.gems": [
+      "الجواهر",
+      "Gems"
+    ],
+    "player.level": [
+      "المستوى",
+      "Level"
+    ],
+    "player.xp": [
+      "الخبرة",
+      "XP"
+    ],
+    "player.wins": [
+      "الانتصارات",
+      "Wins"
+    ],
+    "status.loading": [
+      "جاري التحميل",
+      "Loading"
+    ],
+    "status.connecting": [
+      "جاري الاتصال",
+      "Connecting"
+    ],
+    "status.ready": [
+      "جاهز",
+      "Ready"
+    ],
+    "status.offline": [
+      "غير متصل",
+      "Offline"
+    ],
+    "status.reconnecting": [
+      "إعادة الاتصال",
+      "Reconnecting"
+    ],
+    "status.waiting": [
+      "جاري الانتظار",
+      "Waiting"
+    ],
+    "status.searching": [
+      "البحث عن لاعبين",
+      "Finding Players"
+    ],
+    "auth.login": [
+      "تسجيل الدخول",
+      "Sign In"
+    ],
+    "auth.register": [
+      "إنشاء حساب",
+      "Create Account"
+    ],
+    "auth.logout": [
+      "تسجيل الخروج",
+      "Sign Out"
+    ],
+    "auth.guest": [
+      "الدخول كضيف",
+      "Play as Guest"
+    ],
+    "auth.username": [
+      "اسم المستخدم",
+      "Username"
+    ],
+    "auth.password": [
+      "كلمة المرور",
+      "Password"
+    ],
+    "quest.daily": [
+      "المهام اليومية",
+      "Daily Quests"
+    ],
+    "quest.weekly": [
+      "المهام الأسبوعية",
+      "Weekly Quests"
+    ],
+    "quest.completed": [
+      "مكتملة",
+      "Completed"
+    ],
+    "quest.claim": [
+      "استلام المكافأة",
+      "Claim Reward"
+    ],
+    "store.buy": [
+      "شراء",
+      "Buy"
+    ],
+    "store.owned": [
+      "مملوك",
+      "Owned"
+    ],
+    "store.equip": [
+      "تجهيز",
+      "Equip"
+    ],
+    "store.equipped": [
+      "مجهز",
+      "Equipped"
+    ],
+    "store.preview": [
+      "معاينة",
+      "Preview"
+    ],
+    "store.cosmetics": [
+      "المقتنيات التجميلية",
+      "Cosmetics"
+    ],
+    "battle.attack": [
+      "هجوم",
+      "Attack"
+    ],
+    "battle.defend": [
+      "دفاع",
+      "Defend"
+    ],
+    "battle.heal": [
+      "علاج",
+      "Heal"
+    ],
+    "battle.shield": [
+      "الدرع",
+      "Shield"
+    ],
+    "battle.spear": [
+      "الرمح",
+      "Spear"
+    ],
+    "battle.bow": [
+      "القوس والسهم",
+      "Bow and Arrow"
+    ],
+    "battle.trap": [
+      "الفخ",
+      "Trap"
+    ],
+    "battle.dash": [
+      "الاندفاع",
+      "Dash"
+    ],
+    "battle.victory": [
+      "انتصار",
+      "Victory"
+    ],
+    "battle.defeat": [
+      "هزيمة",
+      "Defeat"
+    ],
+    "turn.yours": [
+      "دورك",
+      "Your Turn"
+    ],
+    "turn.opponent": [
+      "دور الخصم",
+      "Opponent's Turn"
+    ],
+    "common.confirm": [
+      "تأكيد",
+      "Confirm"
+    ],
+    "common.cancel": [
+      "إلغاء",
+      "Cancel"
+    ],
+    "common.close": [
+      "إغلاق",
+      "Close"
+    ],
+    "common.save": [
+      "حفظ",
+      "Save"
+    ],
+    "common.retry": [
+      "إعادة المحاولة",
+      "Retry"
+    ],
+    "common.accept": [
+      "قبول",
+      "Accept"
+    ],
+    "common.decline": [
+      "رفض",
+      "Decline"
+    ],
+    "settings.language": [
+      "اللغة",
+      "Language"
+    ],
+    "settings.music": [
+      "الموسيقى",
+      "Music"
+    ],
+    "settings.sound": [
+      "المؤثرات الصوتية",
+      "Sound Effects"
+    ],
+    "settings.graphics": [
+      "جودة الرسومات",
+      "Graphics Quality"
+    ],
+    "settings.notifications": [
+      "الإشعارات",
+      "Notifications"
+    ],
+    "rarity.common": [
+      "عادي",
+      "Common"
+    ],
+    "rarity.rare": [
+      "نادر",
+      "Rare"
+    ],
+    "rarity.epic": [
+      "ملحمي",
+      "Epic"
+    ],
+    "rarity.legendary": [
+      "أسطوري",
+      "Legendary"
+    ]
+  }
+}

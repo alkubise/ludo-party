@@ -9,8 +9,30 @@
   'use strict';
 
   let ctx = null;
+  let resumePending = null;
+
+  function canActivate() {
+    return !!(root.navigator &&
+      root.navigator.userActivation &&
+      root.navigator.userActivation.isActive);
+  }
+
+  function resumeContext(c) {
+    if (!c || c.state === 'running' ||
+        c.state === 'closed' ||
+        resumePending || !canActivate()) return;
+
+    try {
+      resumePending = Promise.resolve(c.resume())
+        .then(() => { resumePending = null; },
+              () => { resumePending = null; });
+    } catch (e) {
+      resumePending = null;
+    }
+  }
   function getCtx() {
     if (ctx) return ctx;
+    if (!canActivate()) return null;
     const C = root.AudioContext || root.webkitAudioContext;
     if (!C) return null;
     try { ctx = new C(); } catch (e) { ctx = null; }
@@ -20,6 +42,8 @@
   function tone(freq, dur, type, gain, when) {
     const c = getCtx();
     if (!c) return;
+    resumeContext(c);
+    if (c.state !== 'running') return;
     const t = (when != null ? when : c.currentTime);
     const osc = c.createOscillator();
     const g = c.createGain();
@@ -38,7 +62,7 @@
     capture: function () { tone(660, 0.08, 'square', 0.14); tone(880, 0.1, 'square', 0.12, (getCtx()||{}).currentTime + 0.09); },
     victory: function () { [523,659,784].forEach(function(f,i){ tone(f, 0.12, 'triangle', 0.14, (getCtx()||{}).currentTime + i*0.11); }); },
     defeat: function () { [392,330,262].forEach(function(f,i){ tone(f, 0.14, 'sawtooth', 0.12, (getCtx()||{}).currentTime + i*0.12); }); },
-    resume: function () { const c = getCtx(); if (c && c.state === 'suspended') c.resume(); }
+    resume: function () { resumeContext(getCtx()); }
   };
 
   root.BattleAudio = BattleAudio;

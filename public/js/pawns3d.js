@@ -70,13 +70,53 @@ export class Pawns3D {
       this._onResize = () => this._resize();
       window.addEventListener('resize', this._onResize);
     }
+    /* CX_PAWN_GPU_RECOVERY_111573 */
+    this._cxPawnContextLost = false;
+
     this._onLost = (e) => {
       e.preventDefault();
-      this.ok = false;
-      this.svg.classList.remove('p3d-on'); // SVG pawns take over again
+      if (this.disposed) return;
+
+      this._cxPawnContextLost = true;
+      this.canvas.dataset.cxGpuState = 'lost';
+
+      this.svg.classList.remove('p3d-on');
       this.canvas.style.display = 'none';
+      this.dirty = true;
     };
-    this.canvas.addEventListener('webglcontextlost', this._onLost);
+
+    this._onRestored = () => {
+      if (this.disposed || !this.renderer) return;
+
+      try {
+        if (this.renderer.getContext().isContextLost()) return;
+
+        this._cxPawnContextLost = false;
+        this.ok = true;
+
+        this._resize();
+        this.dirty = true;
+
+        this.canvas.dataset.cxGpuState = 'restoring';
+      } catch (error) {
+        this._cxPawnContextLost = true;
+        this.canvas.dataset.cxGpuState = 'fallback';
+
+        console.warn('[CROWNIX] Pawn GPU recovery:', error);
+      }
+    };
+
+    this.canvas.addEventListener(
+      'webglcontextlost',
+      this._onLost
+    );
+
+    this.canvas.addEventListener(
+      'webglcontextrestored',
+      this._onRestored
+    );
+
+    this.canvas.dataset.cxGpuState = 'ready';
     this._resize();
     this.build(board.tokens, board.angle, board.svg.style.transform);
   }
@@ -123,7 +163,7 @@ export class Pawns3D {
   }
 
   _resize() {
-    if (this.disposed || !this.renderer) return;
+    if (this.disposed || !this.renderer || this._cxPawnContextLost) return;
     const w = Math.max(1, this.stage.clientWidth);
     const h = Math.max(1, this.stage.clientHeight);
     this.renderer.setSize(w, h, false);
@@ -712,7 +752,7 @@ export class Pawns3D {
      the story card only; no pixel data leaves the device and no game state is
      read from the result. */
   snapshot() {
-    if (!this.ok || this.disposed) return null;
+    if (!this.ok || this.disposed || this._cxPawnContextLost) return null;
     this.anims.slice().forEach((a) => { a.fn(1, 1); a.resolve(); });
     this.anims = [];
     this.renderer.render(this.scene, this.camera);
@@ -750,11 +790,36 @@ export class Pawns3D {
     this._raf = requestAnimationFrame(this._loop);
     if (!this.ok || document.visibilityState === 'hidden') return;
     this._advance(t || now());
+
+    if (this._cxPawnContextLost) return;
+
     if (this.dirty) {
       // Sample idle only on frames the board already needs.
       const frameTime = t || now();
       for (const key in this.tokens) this.tokens[key].royal?.idle(frameTime);
-      this.renderer.render(this.scene, this.camera);
+      if (this.canvas.dataset.cxGpuState === 'restoring') {
+        try {
+          this.renderer.render(this.scene, this.camera);
+
+          if (this.renderer.getContext().isContextLost()) {
+            this._cxPawnContextLost = true;
+            this.canvas.dataset.cxGpuState = 'lost';
+            return;
+          }
+
+          this.canvas.style.display = '';
+          this.svg.classList.add('p3d-on');
+          this.canvas.dataset.cxGpuState = 'restored';
+        } catch (error) {
+          this._cxPawnContextLost = true;
+          this.canvas.dataset.cxGpuState = 'fallback';
+          console.warn('[CROWNIX] Pawn render recovery:', error);
+          return;
+        }
+      } else {
+        this.renderer.render(this.scene, this.camera);
+      }
+
       this.dirty = false;
     }
   }
@@ -765,7 +830,19 @@ export class Pawns3D {
     if (this._raf) cancelAnimationFrame(this._raf);
     if (this.ro) this.ro.disconnect();
     if (this._onResize) window.removeEventListener('resize', this._onResize);
-    if (this.canvas && this._onLost) this.canvas.removeEventListener('webglcontextlost', this._onLost);
+    if (this.canvas && this._onLost) {
+      this.canvas.removeEventListener(
+        'webglcontextlost',
+        this._onLost
+      );
+    }
+
+    if (this.canvas && this._onRestored) {
+      this.canvas.removeEventListener(
+        'webglcontextrestored',
+        this._onRestored
+      );
+    }
     this.clearLegal();
     Object.keys(this.tokens).forEach((k) => {
       this.tokens[k].royal?.dispose();

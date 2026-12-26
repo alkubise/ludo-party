@@ -145,6 +145,7 @@
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  let realm,loading,opening=false;
  function updateRealm(){
+   if(document.documentElement.classList.contains('cx-native-menu'))return; // Native menu owns the home presentation
    const key=profileData().style?.theme||'classic';
    k.dataset.realm=key;
    if(!loading)loading=import('./portal.js?v=8.17.11').then(m=>{
@@ -267,6 +268,7 @@
    const img=new Image();img.src='/assets/king/'+name+'.webp';return img.decode();
  });
  jobs.push(account());
+ if(window.CrownixNativeMenu)jobs.push(window.CrownixNativeMenu.ready);
  jobs.push(new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true})));
  const loaded=Promise.allSettled(jobs.map(job=>job.finally(()=>{
    const n=Math.round(100*++done/jobs.length)+'%';
@@ -274,7 +276,7 @@
  })));
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  Promise.race([loaded,wait(6500)]).then(async()=>{
-   await wait(Math.max(0,1600-(performance.now()-start)));
-   if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));ready=true;sync();
+   await wait(Math.max(0,(window.CrownixLoading?.finish?2400:1600)-(performance.now()-start)));
+   if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));try{await window.CrownixLoading?.finish?.()}catch(error){console.warn('CROWNIX loading transition skipped',error);}ready=true;sync();
  });
 })();

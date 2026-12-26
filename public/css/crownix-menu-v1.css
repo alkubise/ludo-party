@@ -1,0 +1,293 @@
+/* CROWNIX ROYAL MENU V1 */
+/* Scoped visual layer. Existing controllers preserved. */
+
+#king[data-page="home"]:has(#k-home.cx-royal-menu) {
+    background:#100c08 !important;
+}
+
+#king[data-page="home"]:has(#k-home.cx-royal-menu) .k-scene {
+    inset:0 !important;
+    background:
+        linear-gradient(180deg,
+            #08060580 0%,
+            transparent 28%,
+            transparent 48%,
+            #0b080599 78%,
+            #080605 100%),
+        url("/assets/crownix-menu/v1/bg_castle_courtyard.webp")
+        center / cover no-repeat !important;
+}
+
+#king #k-home.cx-royal-menu {
+    --cx-gold:#f4d58e;
+    --cx-gap:clamp(3px,.8dvh,8px);
+    position:absolute !important;
+    inset:env(safe-area-inset-top)
+          env(safe-area-inset-right)
+          env(safe-area-inset-bottom)
+          env(safe-area-inset-left) !important;
+    width:auto !important;
+    height:auto !important;
+    min-height:0 !important;
+    padding:6px 8px !important;
+    box-sizing:border-box !important;
+    container-type:inline-size;
+    isolation:isolate;
+    overflow:hidden !important;
+}
+
+#king[data-page="home"] #k-home.cx-royal-menu {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:
+        52px
+        clamp(44px,9dvh,90px)
+        minmax(0,1fr)
+        clamp(54px,10dvh,92px)
+        clamp(60px,11dvh,100px)
+        clamp(58px,10dvh,90px);
+    gap:var(--cx-gap);
+}
+
+#king #k-home.cx-royal-menu #realm-stage,
+#king #k-home.cx-royal-menu #realm-hand {
+    visibility:hidden !important;
+    pointer-events:none !important;
+    position:absolute !important;
+}
+
+#king #k-home.cx-royal-menu .k-hud {
+    position:relative !important;
+    inset:auto !important;
+    grid-row:1;
+    display:flex !important;
+    align-items:center;
+    justify-content:space-between;
+    gap:4px !important;
+    width:100% !important;
+    height:100% !important;
+    padding:0 !important;
+    background:none !important;
+    z-index:5;
+}
+
+#king #k-home.cx-royal-menu #k-me {
+    min-width:0;
+    min-height:44px;
+    flex:1 1 auto;
+    background:none !important;
+}
+
+#king #k-home.cx-royal-menu #k-badge {
+    position:relative;
+    width:42px !important;
+    height:46px !important;
+}
+
+#king #k-home.cx-royal-menu #k-badge::after {
+    content:"";
+    position:absolute;
+    inset:-3px;
+    background:
+        url("/assets/crownix-menu/v1/avatar_frame_hollow.webp")
+        center / contain no-repeat;
+    pointer-events:none;
+}
+
+#king #k-home.cx-royal-menu #k-money,
+#king #k-home.cx-royal-menu #k-gems {
+    min-width:0;
+    min-height:44px;
+    flex:1 1 20%;
+    display:flex !important;
+    align-items:center;
+    justify-content:center;
+    padding:0 4px !important;
+    border:0 !important;
+    border-radius:0 !important;
+    color:var(--cx-gold) !important;
+    font-size:clamp(10px,3.4cqw,16px) !important;
+    text-shadow:0 2px 4px #000;
+    white-space:nowrap;
+}
+
+#king #k-home.cx-royal-menu #k-money {
+    background:
+        url("/assets/crownix-menu/v1/container_coin_9slice.webp")
+        center / 100% auto no-repeat !important;
+}
+
+#king #k-home.cx-royal-menu #k-gems {
+    background:
+        url("/assets/crownix-menu/v1/container_gem_9slice.webp")
+        center / 100% auto no-repeat !important;
+}
+
+#king #k-home.cx-royal-menu .k-hud button {
+    min-width:44px;
+    min-height:44px;
+}
+
+#king #k-home.cx-royal-menu #k-title {
+    position:relative !important;
+    inset:auto !important;
+    grid-row:2;
+    width:100% !important;
+    height:100% !important;
+    margin:0 !important;
+    font-size:0 !important;
+    background:
+        url("/assets/crownix-menu/v1/logo_crownix.webp")
+        center / contain no-repeat !important;
+    z-index:4;
+}
+
+#king #k-home.cx-royal-menu .cx-hero-art {
+    position:relative;
+    grid-row:3;
+    min-height:0;
+    width:100%;
+    pointer-events:none;
+    z-index:2;
+}
+
+#king #k-home.cx-royal-menu .cx-hero-knight,
+#king #k-home.cx-royal-menu .cx-hero-horse {
+    position:absolute;
+    bottom:0;
+    height:100%;
+    background-position:center bottom;
+    background-size:contain;
+    background-repeat:no-repeat;
+    pointer-events:none;
+}
+
+#king #k-home.cx-royal-menu .cx-hero-knight {
+    left:0;
+    width:58%;
+    z-index:2;
+    background-image:
+        url("/assets/crownix-menu/v1/char_dragon_knight.webp");
+}
+
+#king #k-home.cx-royal-menu .cx-hero-horse {
+    right:-2%;
+    width:65%;
+    z-index:1;
+    background-image:
+        url("/assets/crownix-menu/v1/char_armored_horse.webp");
+}
+
+#king #k-home.cx-royal-menu #realm-side {
+    position:relative !important;
+    inset:auto !important;
+    grid-row:4;
+    width:100% !important;
+    height:100% !important;
+    display:flex !important;
+    align-items:stretch;
+    gap:6px !important;
+    z-index:4;
+}
+
+#king #k-home.cx-royal-menu #realm-side button {
+    position:relative !important;
+    inset:auto !important;
+    flex:1 1 0;
+    min-width:0;
+    min-height:44px;
+    width:auto !important;
+    height:100% !important;
+    border:0 !important;
+    color:var(--cx-gold) !important;
+    text-shadow:0 2px 4px #000;
+    background:
+        url("/assets/crownix-menu/v1/card_royal_pass_9slice.webp")
+        center / contain no-repeat !important;
+}
+
+#king #k-home.cx-royal-menu #k-quest {
+    background:
+        url("/assets/crownix-menu/v1/card_daily_quests_9slice.webp")
+        center / contain no-repeat !important;
+}
+
+#king #k-home.cx-royal-menu #realm-play {
+    position:relative !important;
+    inset:auto !important;
+    grid-row:5;
+    width:100% !important;
+    height:100% !important;
+    min-height:44px;
+    margin:0 !important;
+    border:0 !important;
+    transform:none !important;
+    color:var(--cx-gold) !important;
+    background:
+        url("/assets/crownix-menu/v1/btn_play_primary.webp")
+        center / contain no-repeat !important;
+    z-index:4;
+}
+
+#king #k-home.cx-royal-menu #realm-play span {
+    color:var(--cx-gold) !important;
+    font-size:clamp(18px,6cqw,30px) !important;
+    text-shadow:0 2px 5px #000;
+}
+
+#king #k-home.cx-royal-menu > nav {
+    position:relative !important;
+    inset:auto !important;
+    grid-row:6;
+    width:100% !important;
+    height:100% !important;
+    display:flex !important;
+    align-items:stretch;
+    gap:3px;
+    padding:3px !important;
+    box-sizing:border-box;
+    background:
+        url("/assets/crownix-menu/v1/footer_nav_base.webp")
+        center / contain no-repeat !important;
+    z-index:5;
+}
+
+#king #k-home.cx-royal-menu > nav button {
+    position:relative !important;
+    inset:auto !important;
+    flex:1 1 0;
+    min-width:0;
+    min-height:44px;
+    color:var(--cx-gold) !important;
+    background-color:transparent !important;
+    text-shadow:0 2px 4px #000;
+}
+
+#king #k-home.cx-royal-menu button {
+    touch-action:manipulation;
+}
+
+#king #k-home.cx-royal-menu button:focus-visible {
+    outline:2px solid #ffe1a0 !important;
+    outline-offset:2px;
+}
+
+#king #k-home.cx-royal-menu button:active {
+    opacity:.85;
+}
+
+@media (max-height:650px) {
+    #king[data-page="home"] #k-home.cx-royal-menu {
+        grid-template-rows:
+            48px 42px minmax(0,1fr)
+            48px 58px 58px;
+        gap:3px;
+    }
+}
+
+@media (prefers-reduced-motion:reduce) {
+    #king #k-home.cx-royal-menu * {
+        animation:none !important;
+        transition:none !important;
+    }
+}

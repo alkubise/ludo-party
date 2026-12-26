@@ -83,7 +83,17 @@ app.disable('x-powered-by');
 const TRUST_PROXY = process.env.TRUST_PROXY;
 if (TRUST_PROXY) app.set('trust proxy', /^\d+$/.test(TRUST_PROXY) ? Number(TRUST_PROXY) : TRUST_PROXY);
 // HTML and the service worker must never be cached for an hour: the shell changes with every UI build.
-const noCacheShell = (res, file) => { if (/\.(html|webmanifest)$/.test(file) || /sw\.js$/.test(file)) res.setHeader('Cache-Control', 'no-cache'); };
+const CROWNIX_DEV_CACHE = process.env.CROWNIX_DEV === '1' && process.env.NODE_ENV !== 'production';
+
+/* CX_CACHE_POLICY_1111 */
+const cxFreshCode = /\.(?:m?js|css|html|webmanifest)$/i;
+const noCacheShell = (res, file) => {
+  if (CROWNIX_DEV_CACHE) {
+    res.setHeader('Cache-Control', 'no-store');
+  } else if (cxFreshCode.test(file)) {
+    res.setHeader('Cache-Control', 'no-cache');
+  }
+};
 
 // gzip text assets with the built-in zlib (no extra dependency, much lighter first load).
 const fs = require('fs');
@@ -131,7 +141,7 @@ app.use((req, res, next) => {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob:",
-    "connect-src 'self'" + wsOrigin + (accountConfig ? ' ' + authUrl : ''),
+    "connect-src 'self' blob:" + wsOrigin + (accountConfig ? ' ' + authUrl : ''),
     "media-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
@@ -184,7 +194,7 @@ function sendGzip(res, url, body) {
   res.setHeader('Content-Encoding', 'gzip');
   res.setHeader('Vary', 'Accept-Encoding');
   res.setHeader('Content-Type', MIME[(url.match(/\.[a-z]+$/i) || [''])[0].toLowerCase()] || 'application/octet-stream');
-  res.setHeader('Cache-Control', /\.(html|webmanifest)$/.test(url) || /sw\.js$/.test(url) ? 'no-cache' : 'public, max-age=3600');
+  res.setHeader('Cache-Control', CROWNIX_DEV_CACHE ? 'no-store' : (cxFreshCode.test(url) ? 'no-cache' : 'public, max-age=3600'));
   res.setHeader('Content-Length', body.length);
   res.end(body);
 }
@@ -195,8 +205,11 @@ app.get('/manifest.webmanifest', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'manifest.webmanifest'));
 });
 
+if (CROWNIX_DEV_CACHE) {
+  require('./tools/dev-engine')(app);
+}
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', setHeaders: noCacheShell }));
-app.use('/shared', express.static(path.join(__dirname, 'shared'), { maxAge: '1h' }));
+app.use('/shared', express.static(path.join(__dirname, 'shared'), { maxAge: '1h', setHeaders: noCacheShell }));
 
 // Operational snapshot. It deliberately exposes counts only: no seed, no room
 // code, no names, no client ids and no player ids can reach a monitoring probe.
@@ -507,11 +520,118 @@ function setAction(r, a) {
   }
 }
 
-function clearTimer(r) { if (r.timer) clearTimeout(r.timer); r.timer = null; r.timerKind = null; r.deadline = null; }
+function clearTimer(r) {
+  if (r.timer) clearTimeout(r.timer);
+  r.timer = null;
+  r.timerKind = null;
+  r.deadline = null;
+
+  if(r.local){
+    r.cxTimerCallback=null;
+    r.cxTimerDue=null;
+  }
+}
 function setTimer(r, kind, ms, fn) {
   if (r.timer) clearTimeout(r.timer);
   r.timerKind = kind;
-  r.timer = setTimeout(() => { r.timer = null; r.timerKind = null; r.deadline = null; fn(); }, ms);
+
+  if(r.local){
+    r.cxTimerCallback=fn;
+    r.cxTimerDue=Date.now()+ms;
+  }
+
+  r.timer = setTimeout(() => {
+    r.timer = null;
+    r.timerKind = null;
+    r.deadline = null;
+
+    if(r.local){
+      r.cxTimerCallback=null;
+      r.cxTimerDue=null;
+    }
+
+    fn();
+  }, ms);
+}
+
+/* CX_MATCH_RETENTION_111452 */
+const CX_LOCAL_RETENTION_MS = FAST
+  ? 3000
+  : 30 * 60 * 1000;
+
+/* CX_SMART_SUSPENSION_1114855 */
+
+function cxLocalSuspended(r){
+  return !!(r.local && r.cxDisconnectedAt);
+}
+
+function cxSuspendLocal(r){
+  if(!r.local || r.cxPause)return;
+
+  const now=Date.now();
+
+  r.cxPause={
+    at:now,
+    timerRemaining:r.timer && r.cxTimerDue!=null
+      ?Math.max(0,r.cxTimerDue-now):null,
+    deadline:r.deadline
+      ?Math.max(0,r.deadline-now):null,
+    memoryEnd:r.memory?.clockEnd
+      ?Math.max(0,r.memory.clockEnd-now):null,
+    scene:r.scene
+      ?Math.max(0,r.scene.until-now):null
+  };
+
+  if(r.game){
+    clearTimeout(r.memoryClock);
+    r.memoryClock=null;
+  }
+
+  clearTimeout(r.sceneTimer);
+
+  if(!r.game && r.timer){
+    clearTimeout(r.timer);
+    r.timer=null;
+
+    // Preserve timer kind and callback for recovery.
+  }
+}
+
+function cxResumeLocal(r){
+  if(!r.local || !r.cxPause)return;
+
+  const saved=r.cxPause;
+  const now=Date.now();
+
+  delete r.cxPause;
+
+  if(saved.deadline!==null){
+    r.deadline=now+saved.deadline;
+  }
+
+  if(r.memory && saved.memoryEnd!==null){
+    r.memory.clockEnd=now+saved.memoryEnd;
+  }
+
+  if(r.scene && saved.scene!==null){
+    const id=r.scene.id;
+
+    r.scene.until=now+saved.scene;
+
+    r.sceneTimer=setTimeout(()=>{
+      if(r.game)finishBattleScene(r,id);
+      else finishClassicScene(r,id);
+    },saved.scene);
+  }
+
+  if(!r.game && r.cxTimerCallback){
+    const callback=r.cxTimerCallback;
+    const kind=r.timerKind;
+
+    if(kind && saved.timerRemaining!=null){
+      setTimer(r,kind,saved.timerRemaining,callback);
+    }
+  }
 }
 
 function destroyRoom(r) {
@@ -810,6 +930,7 @@ function finishClassicScene(r,id){
 
 // Keeps the game moving: plays for bots / disconnected / idle players and runs the turn timer.
 function schedule(r) {
+  if(cxLocalSuspended(r))return;
   if (r.phase !== 'playing' || r.timerKind === 'pass' || r.scene) return;
   if (r.local && !r.memory) return;
   M.prepare(r);
@@ -1037,6 +1158,7 @@ function applyBattleMemory(r,color,result){
 }
 // Resolve expired card and move phases without waiting for the idle sweep.
 function armMemoryClock(r){
+  if(cxLocalSuspended(r))return;
   clearTimeout(r.memoryClock);
   if(!r.memory||r.scene||!r.deadline||r.game.winner)return;
   const color=B.currentColor(r.game);
@@ -1071,6 +1193,7 @@ function reserveScene(r){
   r.sceneTimer=setTimeout(()=>finishBattleScene(r,id),duration);
 }
 function broadcastBattle(r) {
+  if(cxLocalSuspended(r))return;
   M.prepare(r);
   if(r.game&&!r.game.matchId)r.game.matchId=crypto.randomUUID();
   if(r.game&&r.presentationId!==r.game.matchId){r.presentationId=r.game.matchId;r.presentationStart=Date.now()}
@@ -1352,6 +1475,31 @@ io.on('connection', (socket) => {
     clearTimeout(p.dropTimer);
     if(p.card&&p.card.id!==socket.data.card?.id)return cb({ok:false,error:'NO_SESSION'});
     if(!r.local)attachCard(p,socket);
+
+    if(r.local){
+      if(p.color!==r.host){
+        return cb({ok:false,error:'NO_SESSION'});
+      }
+
+      if(r.cxDisconnectedAt &&
+         Date.now()-r.cxDisconnectedAt>=CX_LOCAL_RETENTION_MS){
+        destroyRoom(r);
+        return cb({ok:false,error:'ROOM_NOT_FOUND'});
+      }
+
+      delete r.cxDisconnectedAt;
+      cxResumeLocal(r);
+
+      for(const color of seated(r)){
+        const seat=r.players[color];
+
+        if(seat && !seat.bot && !seat.left){
+          seat.sid=socket.id;
+          seat.connected=true;
+        }
+      }
+    }
+
     p.sid = socket.id; p.connected = true; p.auto = false; p.strikes = 0;
     if (!p.clientId) p.clientId = clientIdOf(d);
     cancelMatch(socket);
@@ -1834,6 +1982,40 @@ io.on('connection', (socket) => {
     const p = r.players[color];
     if(p.isBot)return cb({ok:false,error:'NO_SESSION'});
     if(p.card&&p.card.id!==socket.data.card?.id)return cb({ok:false,error:'NO_SESSION'});
+
+    /* CX_BATTLE_RECOVERY_1114851 */
+    if(r.local){
+      if(color!==r.colors[0]){
+        return cb({ok:false,error:'NO_SESSION'});
+      }
+
+      if(r.cxDisconnectedAt &&
+         Date.now()-r.cxDisconnectedAt>=CX_LOCAL_RETENTION_MS){
+        clearTimeout(r.sceneTimer);
+        battleRooms.delete(r.code);
+        return cb({ok:false,error:'ROOM_NOT_FOUND'});
+      }
+
+      delete r.cxDisconnectedAt;
+      cxResumeLocal(r);
+
+      for(const seatColor of r.colors){
+        const seat=r.players[seatColor];
+
+        if(!seat || seat.isBot)continue;
+
+        if(seat.socketId && seat.socketId!==socket.id){
+          io.sockets.sockets.get(seat.socketId)
+            ?.leave('battle:'+r.code);
+        }
+
+        seat.socketId=socket.id;
+        seat.connected=true;
+      }
+
+      r.host=r.colors[0];
+    }
+
     if(!r.local)attachCard(p,socket);
     if(p.socketId&&p.socketId!==socket.id)io.sockets.sockets.get(p.socketId)?.leave('battle:'+r.code);
     cancelMatch(socket);
@@ -2035,7 +2217,23 @@ io.on('connection', (socket) => {
       const bp = br.players[bcolor];
       if (bp && bp.socketId === socket.id) {
         bp.connected = false; bp.socketId = null;
-        battlePickHost(br);
+        if(br.local){
+          br.cxDisconnectedAt=Date.now();
+          cxSuspendLocal(br);
+
+          for(const seatColor of br.colors){
+            const seat=br.players[seatColor];
+
+            if(seat && seat.socketId===socket.id){
+              seat.connected=false;
+              seat.socketId=null;
+            }
+          }
+
+          br.host=br.colors[0];
+        }else{
+          battlePickHost(br);
+        }
         if (br.started && br.game) { /* keep state */ }
         if (!br.started) { /* keep seat for rejoin */ }
         broadcastBattle(br);
@@ -2046,7 +2244,22 @@ io.on('connection', (socket) => {
     const { r, p } = c;
     log('info', 'socket.disconnect', { phase: r.phase, mode: r.mode });
     // The shared device went away, so the whole hotseat match goes with it.
-    if (r.local) { destroyRoom(r); return; }
+    if (r.local) {
+      r.cxDisconnectedAt=Date.now();
+      cxSuspendLocal(r);
+
+      for(const color of seated(r)){
+        const seat=r.players[color];
+
+        if(seat && seat.sid===socket.id){
+          seat.connected=false;
+          seat.sid=null;
+        }
+      }
+
+      r.last=Date.now();
+      return;
+    }
     p.connected = false; p.sid = null;
     notice(r, 'disc', p);
     if (r.phase === 'playing') sync(r);
@@ -2069,7 +2282,22 @@ const battleWatch = setInterval(() => {
   battleRooms.forEach((r) => {
     const anyone = r.local?r.players[r.host].connected:(r.colors || []).some((c) => r.players[c] && !r.players[c].isBot && r.players[c].connected);
     const idle = now - (r.lastActive || 0);
-    if (!anyone && idle > BATTLE_DROP_MS) { battleRooms.delete(r.code); return; }
+    if(r.local){
+      if(anyone){
+        delete r.cxDisconnectedAt;
+      }else{
+        r.cxDisconnectedAt ??= now;
+
+        if(now-r.cxDisconnectedAt>=CX_LOCAL_RETENTION_MS){
+          clearTimeout(r.sceneTimer);
+          battleRooms.delete(r.code);
+          return;
+        }
+      }
+    }else if (!anyone && idle > BATTLE_DROP_MS) {
+      battleRooms.delete(r.code);
+      return;
+    }
     if (r.local||!r.started || !r.game || r.game.winner || r.scene) return;
     const color = B.currentColor(r.game);
     const p = r.players[color];
@@ -2093,6 +2321,13 @@ const roomPrune = setInterval(() => {
   const now = Date.now();
   rooms.forEach((r) => {
     const anyone = humans(r).some((c) => r.players[c].connected);
+    if(r.local && r.cxDisconnectedAt){
+      if(now-r.cxDisconnectedAt>=CX_LOCAL_RETENTION_MS){
+        destroyRoom(r);
+      }
+      return;
+    }
+
     if (!anyone && now - r.last > (r.phase === 'playing' ? 300000 : 60000)) destroyRoom(r);
   });
 }, 30000);

@@ -1,0 +1,72 @@
+/* CROWNIX unified typography: Baloo Bhaijaan 2, SIL OFL 1.1. */
+@font-face {
+  font-family:"Baloo Bhaijaan 2";
+  src:url("/assets/fonts/baloo-bhaijaan-2/BalooBhaijaan2.woff2") format("woff2");
+  font-style:normal;
+  font-weight:400 800;
+  font-display:swap;
+}
+/* Important declarations in a named layer precede unlayered important rules.
+   Preserve existing dimensions, weight, line height, effects and icon glyphs. */
+@layer crownixUnifiedTypography {
+  html, html body,
+  html body :where(*):not(:where(svg,svg *,canvas,i,
+    [role="img"],[role="img"] *,[data-icon],[data-icon] *,
+    [class^="fa-"],[class*=" fa-"],.fa,.fas,.far,.fab,.fal,.fad,
+    .material-icons,.material-icons-outlined,.material-symbols-outlined,
+    .material-symbols-rounded,.material-symbols-sharp,.iconfont,
+    [class^="iconfont-"],[class*=" iconfont-"],[class^="bi-"],[class*=" bi-"])) {
+    font-family:"Baloo Bhaijaan 2",Tahoma,system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji" !important;
+  }
+  html body :where(svg text,svg tspan) {
+    font-family:"Baloo Bhaijaan 2",Tahoma,system-ui,sans-serif !important;
+  }
+  #cx-native button.cx-hit .cx-mode-label {
+    position:absolute !important;
+    display:block;
+    inset:auto !important;
+    left:50% !important;
+    top:74% !important;
+    transform:translate(-50%,-50%) !important;
+    width:max-content !important;
+    max-width:96% !important;
+    margin:0 !important;
+    padding:0 !important;
+    pointer-events:none !important;
+    overflow:visible !important;
+    white-space:nowrap !important;
+    color:#fff9df !important;
+    font-size:4.25cqw !important;
+    font-weight:800 !important;
+    line-height:1.05 !important;
+    letter-spacing:0 !important;
+    text-align:center !important;
+    text-shadow:0 .09em 0 #3b2414,0 .15em .15em #120d0acc !important;
+    -webkit-text-stroke:.045em #593916 !important;
+    paint-order:stroke fill;
+    text-transform:none;
+  }
+  #cx-native #cx-hit-btn_battle .cx-mode-label {
+    font-size:3.75cqw !important;
+  }
+  #cx-native button.cx-hit .cx-mode-label[lang="en"] {
+    font-size:3.8cqw !important;
+    letter-spacing:.01em !important;
+    text-transform:uppercase !important;
+    display:none !important;
+  }
+  #cx-native #cx-hit-btn_battle .cx-mode-label[lang="en"] {
+    font-size:3.25cqw !important;
+  }
+  /* Read language from the real native button accessibility label, which is
+     already kept in sync by the existing game controller. */
+  #cx-native button.cx-hit:is([aria-label="Classic"],[aria-label="Battle Arena"],[aria-label="Online"]) .cx-mode-label[lang="ar"] {
+    display:none !important;
+  }
+  #cx-native button.cx-hit:is([aria-label="Classic"],[aria-label="Battle Arena"],[aria-label="Online"]) .cx-mode-label[lang="en"] {
+    display:block !important;
+  }
+  #cx-native button.cx-hit:active .cx-mode-label {
+    transform:translate(-50%,-50%) scale(.96) !important;
+  }
+}

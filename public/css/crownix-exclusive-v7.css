@@ -1,0 +1,65 @@
+html.cx-exclusive-v7 #king #k-home {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+html.cx-exclusive-v7 body[data-screen="menu"]
+#screen-menu,
+html.cx-exclusive-v7 body[data-screen="menu"]
+.aaa-header-global {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+html.cx-exclusive-v7 #king[data-page="home"] {
+    background: #151923 !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+html.cx-exclusive-v7 #king[data-page="home"]::backdrop {
+    background: #151923 !important;
+}
+
+html.cx-exclusive-v7 #king[data-page="home"] .k-scene,
+html.cx-exclusive-v7 #king[data-page="home"]::before,
+html.cx-exclusive-v7 #king[data-page="home"]::after {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+html.cx-exclusive-v7 #king #crownix-studio-preview {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    border: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+}
+
+html.cx-exclusive-v7
+#king[data-page="home"]:not(.cx-menu-v5)::after {
+    content: "CROWNIX";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: #e7c66b;
+    font: bold 28px Georgia, serif;
+    opacity: 1 !important;
+    pointer-events: none;
+    animation: cxV7Loading 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes cxV7Loading {
+    from { opacity: .35; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.cx-exclusive-v7 #king::after {
+        animation: none !important;
+    }
+}

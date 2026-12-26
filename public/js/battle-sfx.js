@@ -2,12 +2,34 @@
 (function (global) {
   'use strict';
   let ctx = null;
+  let resumePending = null;
+
+  function canActivate() {
+    return !!(global.navigator &&
+      global.navigator.userActivation &&
+      global.navigator.userActivation.isActive);
+  }
+
+  function resumeContext(c) {
+    if (!c || c.state === 'running' ||
+        c.state === 'closed' ||
+        resumePending || !canActivate()) return;
+
+    try {
+      resumePending = Promise.resolve(c.resume())
+        .then(() => { resumePending = null; },
+              () => { resumePending = null; });
+    } catch (e) {
+      resumePending = null;
+    }
+  }
   let masterGain = null;
   let volume = 0.6;
   let muted = false;
 
   function ensureCtx() {
     if (ctx) return ctx;
+    if (!canActivate()) return null;
     try {
       const C = global.AudioContext || global.webkitAudioContext;
       if (!C) return null;
@@ -27,7 +49,8 @@
   function beep(freq, dur, type, gain) {
     const c = ensureCtx();
     if (!c) return;
-    if (c.state === 'suspended') { c.resume().catch(() => {}); }
+    resumeContext(c);
+    if (c.state !== 'running') return;
     const o = c.createOscillator();
     const g = c.createGain();
     o.type = type || 'square';

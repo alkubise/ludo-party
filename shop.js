@@ -67,6 +67,10 @@ function change(w,op,id,now){
     if(!royalRewards)return 'ACTION';
     if(typeof id!=='string')return 'ITEM';
     const items=royalInventory.catalog(royalCatalog.list());
+    if(op==='royal-equip'&&items.get(id)?.category==='board'&&items.get(id).price===0){
+      const grant=royalInventory.grant(w,items,id,'store',now);
+      if(grant&&grant!=='OWNED')return grant;
+    }
     const error=op==='royal-buy'?royalCatalog.buy(w,id,now):op==='royal-equip'?royalInventory.equip(w,items,id):royalInventory.unequip(w,id);
     if(error)return error;
   }else if(op==='royal-season-claim'){

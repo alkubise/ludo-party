@@ -4,11 +4,33 @@
   'use strict';
   var BASE = '/assets/audio/';
   var AMBIENCE_URL = BASE + 'realistic/ambience.json?v=2';
-  var ctx = null, master = null, sfxGain = null, ambientGain = null;
+  var ctx = null, master = null, sfxGain = null, ambientGain = null, resumePending = null;
   var sfxOn = true, ambienceOn = true, ducked = false, unlocked = false;
   var ambientBuffer=null,ambientLoading=null,ambientSource=null,ambientRequest=0,ambientPending=false;
   var pageLive=true,focused=true,playbackEpoch=0;
   function foreground(){return pageLive&&focused&&!document.hidden;}
+
+  /* CX_GAME_AUDIO_111565 */
+  function cxAmbienceAllowed(){
+    return foreground() &&
+      document.body?.dataset.screen==='game' &&
+      document.getElementById('screen-game')
+        ?.classList.contains('active');
+  }
+
+  function cxSyncGameAudio(){
+    if(!cxAmbienceAllowed()){
+      if(ambientSource || ambientPending){
+        stopAmbience();
+      }
+      return;
+    }
+
+    if(unlocked && ambienceOn){
+      ensure();
+      startAmbience();
+    }
+  }
   var buffers = Object.create(null), decoding = Object.create(null), bank = Object.create(null);
   var active = new Set(), last = Object.create(null), loadPromise = null;
   var loadedPacks=new Set(),nextFetchAt=0;
@@ -25,6 +47,7 @@
   }
 
   function ensure() {
+    if (!unlocked || !foreground()) return false;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     if (!ctx) {
@@ -36,9 +59,24 @@
       limiter.attack.value=.003;limiter.release.value=.12;
       sfxGain.connect(limiter);limiter.connect(master);
       ambientGain = ctx.createGain(); ambientGain.gain.value = .105; ambientGain.connect(master);
-      ctx.onstatechange=function(){if(ctx.state==='running'){if(!foreground())syncForeground();else startAmbience();}else if(ctx.state==='suspended'&&unlocked&&foreground())ensure();};
+      ctx.onstatechange=function(){if(ctx.state==='running'){if(!foreground())syncForeground();else startAmbience();}};
     }
-    if (unlocked&&foreground()&&ctx.state!=='running'&&ctx.state!=='closed') {var resume=ctx.resume();if(resume&&resume.then)resume.then(startAmbience,function(){});}
+    if (unlocked && foreground() &&
+        ctx.state !== 'running' &&
+        ctx.state !== 'closed' &&
+        !resumePending) {
+      try {
+        resumePending = Promise.resolve(ctx.resume())
+          .then(function () {
+            resumePending = null;
+            startAmbience();
+          }, function () {
+            resumePending = null;
+          });
+      } catch (e) {
+        resumePending = null;
+      }
+    }
     return true;
   }
   function decode(key) {
@@ -56,6 +94,10 @@
     return decoding[key];
   }
   function preload() {
+    if (!unlocked || !foreground()) {
+      fetchBanks();
+      return;
+    }
     if (!ensure()) return;
     fetchBanks().then(function(){Object.keys(bank).forEach(decode);});
   }
@@ -152,12 +194,12 @@
     active.clear();
   }
   function startAmbience(){
-    if(!ambienceOn||!unlocked||!foreground()||!ctx||ctx.state!=='running'||ambientSource||ambientPending)return;
+    if(!ambienceOn||!unlocked||!cxAmbienceAllowed()||!ctx||ctx.state!=='running'||ambientSource||ambientPending)return;
     var request=++ambientRequest;ambientPending=true;
     decodeAmbience().then(function(buf){
       if(request!==ambientRequest)return;
       ambientPending=false;
-      if(!buf||!ambienceOn||!foreground()||ctx.state!=='running'||ambientSource)return;
+      if(!buf||!ambienceOn||!cxAmbienceAllowed()||ctx.state!=='running'||ambientSource)return;
       try{
         var src=ctx.createBufferSource();
         src.buffer=buf;src.loop=true;src.connect(ambientGain);
@@ -202,6 +244,38 @@
   document.addEventListener('resume',function(){pageLive=true;syncForeground();});
   document.addEventListener('pointerdown',unlock,{passive:true,capture:true});
   document.addEventListener('keydown',unlock,{capture:true});
+
+  function cxInstallGameAudio(){
+    const observer=new MutationObserver(
+      cxSyncGameAudio
+    );
+
+    observer.observe(document.body,{
+      attributes:true,
+      attributeFilter:['data-screen']
+    });
+
+    const game=document.getElementById('screen-game');
+
+    if(game){
+      observer.observe(game,{
+        attributes:true,
+        attributeFilter:['class']
+      });
+    }
+
+    cxSyncGameAudio();
+  }
+
+  if(document.readyState==='loading'){
+    document.addEventListener(
+      'DOMContentLoaded',
+      cxInstallGameAudio,
+      {once:true}
+    );
+  }else{
+    cxInstallGameAudio();
+  }
 
   window.Sound = Object.assign(S, {
     setSfx: function (v) {

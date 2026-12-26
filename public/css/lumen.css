@@ -3229,3 +3229,106 @@ body { background: var(--paper-1) !important; }
 
 #screen-menu .menu-side { display: none !important; }
 #screen-menu .menu-stats { display: none !important; }
+
+
+/* CROWNIX ADAPTIVE LAYOUT R4.2 */
+
+@media (max-width: 599px) {
+
+  body[data-screen="menu"] #screen-menu.rm-menu {
+    box-sizing: border-box;
+
+    padding-top: max(
+      var(--cx-menu-padding),
+      var(--cx-safe-top)
+    ) !important;
+
+    padding-bottom: max(
+      var(--cx-menu-padding),
+      var(--cx-safe-bottom)
+    ) !important;
+
+    padding-left: max(
+      var(--cx-menu-padding),
+      var(--cx-safe-left)
+    ) !important;
+
+    padding-right: max(
+      var(--cx-menu-padding),
+      var(--cx-safe-right)
+    ) !important;
+
+    gap: var(--cx-menu-gap) !important;
+    min-width: 0;
+  }
+
+  body[data-screen="menu"] #screen-menu .menu-stage {
+    min-width: 0;
+    max-width: 100%;
+    gap: var(--cx-menu-gap) !important;
+  }
+
+  body[data-screen="menu"] #screen-menu .menu-hero,
+  body[data-screen="menu"] #screen-menu .menu-actions,
+  body[data-screen="menu"] #screen-menu .menu-side {
+    min-width: 0;
+    max-width: 100% !important;
+  }
+
+  body[data-screen="menu"] #screen-menu .podium {
+    width: var(--cx-menu-hero-width) !important;
+    max-width: 100% !important;
+  }
+
+  body[data-screen="menu"] #screen-menu .menu-top,
+  body[data-screen="menu"] #screen-menu .menu-tools,
+  body[data-screen="menu"] #screen-menu .menu-sub {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* END CROWNIX ADAPTIVE LAYOUT R4.2 */
+
+
+/* CROWNIX TOUCH ENGINE R5 */
+
+@media (any-pointer: coarse) {
+
+  body[data-screen="menu"] #screen-menu button {
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  body[data-screen="menu"] #screen-menu .party-play,
+  body[data-screen="menu"] #screen-menu .pp-sub,
+  body[data-screen="menu"] #screen-menu .side-btn {
+    min-height: var(--cx-touch-target, 44px) !important;
+  }
+
+  body[data-screen="menu"] #screen-menu .menu-tools .n-icon {
+    min-width: var(--cx-touch-target, 44px) !important;
+    min-height: var(--cx-touch-target, 44px) !important;
+  }
+
+  body[data-screen="menu"] #screen-menu input,
+  body[data-screen="menu"] #screen-menu textarea {
+    -webkit-user-select: text;
+    user-select: text;
+    touch-action: auto;
+  }
+
+}
+
+@media (hover: none) and (pointer: coarse)
+       and (prefers-reduced-motion: no-preference) {
+
+  body[data-screen="menu"] #screen-menu
+  button:not(:disabled):active {
+    scale: .98;
+  }
+
+}
+
+/* END CROWNIX TOUCH ENGINE R5 */

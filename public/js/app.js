@@ -21,9 +21,56 @@
   /* ---------- storage ---------- */
   function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? Object.assign({}, d, v) : d; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
-  function loadSession() { try { return JSON.parse(sessionStorage.getItem('ludo.session')); } catch (e) { return null; } }
-  function saveSession() { try { if (S.me) sessionStorage.setItem('ludo.session', JSON.stringify(S.me)); } catch (e) { /* ignore */ } }
-  function clearSession() { try { sessionStorage.removeItem('ludo.session'); } catch (e) { /* ignore */ } }
+  /* CX_MATCH_RECOVERY_11145 */
+  function loadSession() {
+    var stores=['sessionStorage','localStorage'];
+
+    for(var i=0;i<stores.length;i++){
+      try{
+        var raw=window[stores[i]].getItem('ludo.session');
+        var v=JSON.parse(raw||'null');
+
+        if(v &&
+           typeof v.code==='string' &&
+           typeof v.pid==='string' &&
+           v.code && v.pid){
+          return {
+            code:v.code,
+            pid:v.pid,
+            color:v.color
+          };
+        }
+      }catch(e){}
+    }
+
+    return null;
+  }
+  function saveSession() {
+    if(!S.me || !S.me.code || !S.me.pid)return;
+
+    var value=JSON.stringify({
+      code:S.me.code,
+      pid:S.me.pid,
+      color:S.me.color
+    });
+
+    try{
+      sessionStorage.setItem('ludo.session',value);
+    }catch(e){}
+
+    try{
+      localStorage.setItem('ludo.session',value);
+    }catch(e){}
+  }
+  function clearSession() {
+    try{
+      sessionStorage.removeItem('ludo.session');
+    }catch(e){}
+
+    try{
+      localStorage.removeItem('ludo.session');
+    }catch(e){}
+  }
 
   /* ---------- local data: export / delete ----------
      Everything the game knows about this player lives in localStorage (plus the
@@ -779,12 +826,37 @@
     }, 150);
   }
 
-  function tryRejoin() {
+  /* CX_SMART_CONTINUE_111462 */
+  window.addEventListener('crownix:continue-classic',function(){
+    if(!loadSession())return;
+    if(!socket.connected){
+      toast(T('connecting'));
+      return;
+    }
+    tryRejoin();
+  });
+
+  /* CX_MANUAL_RESUME_11149 */
+let cxManualResume=
+  new URLSearchParams(location.search).get('resume')==='manual';
+
+if(cxManualResume){
+  const url=new URL(location.href);
+  url.searchParams.delete('resume');
+  history.replaceState(history.state,'',url.href);
+}
+
+window.addEventListener('crownix:continue-classic',()=>{
+  cxManualResume=false;
+},true);
+
+function tryRejoin() {
+  if(cxManualResume)return;
     var ses = loadSession();
     if (!ses || !ses.code || !ses.pid) return;
     request('room:rejoin', { code: ses.code, pid: ses.pid, clientId: clientPrefs.id }, { noLoader: true }).then(function (r) {
-      if (r.ok) return afterEnterRoom(r);
-      if (r.error === 'NETWORK') return;
+      if (r && r.ok) return afterEnterRoom(r);
+      if (!r || !['ROOM_NOT_FOUND','NO_SESSION'].includes(r.error)) return;
       clearSession(); S.me = null; S.room = null;
       if (S.screen === 'lobby' || S.screen === 'game') { toast(errText(r.error), 'bad'); show('menu'); }
     });
@@ -1114,7 +1186,7 @@
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
       ? import('/js/board3d-battle.js?v=8.17.12')
-      : import('/js/board3d.js?v=8.17.12&ride=2');
+      : import('/js/board3d.js?v=8.17.12&ride=2&island=1&ocean=light7-20261226-220535-863');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1785,17 +1857,17 @@
     ctx.strokeStyle = gold; ctx.lineWidth = 6; ctx.strokeRect(14, 14, 692, 872);
     ctx.direction = prefs.lang === 'ar' ? 'rtl' : 'ltr';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = gold; ctx.font = '800 54px "IBM Plex Sans Arabic", system-ui, sans-serif';
+    ctx.fillStyle = gold; ctx.font = '800 54px "Baloo Bhaijaan 2", system-ui, sans-serif';
     ctx.fillText(T('echoTitle'), 360, 86);
     var title = roomTitleText(E.roomTitle(replay));
-    if (title) { ctx.fillStyle = muted; ctx.font = '600 30px "IBM Plex Sans Arabic", system-ui, sans-serif'; ctx.fillText(title, 360, 142); }
+    if (title) { ctx.fillStyle = muted; ctx.font = '600 30px "Baloo Bhaijaan 2", system-ui, sans-serif'; ctx.fillText(title, 360, 142); }
     ctx.strokeStyle = line; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(360, 405, 226, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.fillRect(134, 179, 452, 452);
     var finish = function () {
-      ctx.fillStyle = text; ctx.font = '700 40px "IBM Plex Sans Arabic", system-ui, sans-serif';
+      ctx.fillStyle = text; ctx.font = '700 40px "Baloo Bhaijaan 2", system-ui, sans-serif';
       wrapText(ctx, storyPhrase(replay), 360, 690, 600, 54, 3);
-      ctx.fillStyle = muted; ctx.font = '600 26px "IBM Plex Sans Arabic", system-ui, sans-serif';
+      ctx.fillStyle = muted; ctx.font = '600 26px "Baloo Bhaijaan 2", system-ui, sans-serif';
       ctx.fillText(storyText(replay).split(' · ').pop(), 360, 820);
       cardToDataUrl(canvas);
     };
@@ -2757,10 +2829,11 @@
     else if(S.screen==='style'&&ST.tab==='palace')$('#store-notice').textContent=localText('تعذّر تحميل المحفظة. اضغط تحديث المحفظة','Wallet unavailable. Tap to retry.');
   }
   socket.on('disconnect',()=>{shopUI.ready=false;drawChest();if(S.screen==='style')renderStyle()});
-  const royalNames={'dragon-board':['مملكة التنين','Dragon Kingdom'],'dragon-frame':['إطار التنين','Dragon Frame'],'royal-gold-frame':['الإطار الذهبي','Royal Gold Frame'],'dragon-card':['بطاقة مملكة التنين','Dragon Kingdom'],'royal-crimson-card':['القرمزي الملكي','Royal Crimson']};
+  
+  const royalNames={'four-kingdoms':['جزيرة الممالك الأربع','Four Kingdoms Island'],'dragon-board':['مملكة التنين','Dragon Kingdom'],'dragon-frame':['إطار التنين','Dragon Frame'],'royal-gold-frame':['الإطار الذهبي','Royal Gold Frame'],'dragon-card':['بطاقة مملكة التنين','Dragon Kingdom'],'royal-crimson-card':['القرمزي الملكي','Royal Crimson']};
   const royalItem=id=>shopUI.royalCatalog?.find(x=>x.id===id&&x.assetReady&&x.category===royalSlot()&&royalNames[id]);
   const hasRoyal=id=>shopUI.royalInventory?.owned.some(x=>x.id===id);
-  const priceTag=item=>item.price+(item.currency==='gold'?' 🪙':' 💎');
+  const priceTag=item=>item.price===0?localText('مجانية','Free'):item.price+(item.currency==='gold'?' 🪙':' 💎');
   async function royalAction(op,id){
     if(shopUI.busy||!shopUI.ready)return;
     const tab=ST.tab;
@@ -2801,8 +2874,8 @@
       const item=royalItem(id),owned=hasRoyal(id);
       const short=item?item.price-(shopUI.wallet[item.currency]||0):0;
       apply.disabled=shopUI.busy||!shopUI.ready||!item||(!owned&&short>0);
-      note.textContent=!item?localText('غير متاحة','Unavailable'):owned?localText('ضمن مقتنياتك','Owned'):short>0?localText('ينقصك ','You need ')+priceTag({...item,price:short}):localText('مقتنى تجميلي','Cosmetic only');
-      apply.textContent=!item?'—':id===equipped()?localText('مجهّزة','Equipped'):owned?localText('تجهيز','Equip'):localText('شراء ','Buy ')+priceTag(item);
+      note.textContent=!item?localText('غير متاحة','Unavailable'):owned?localText('ضمن مقتنياتك','Owned'):item.price===0?localText('مجانية خلال التطوير','Free during development'):short>0?localText('ينقصك ','You need ')+priceTag({...item,price:short}):localText('مقتنى تجميلي','Cosmetic only');
+      apply.textContent=!item?'—':id===equipped()?localText('مجهّزة','Equipped'):owned||item.price===0?localText('تجهيز','Equip'):localText('شراء ','Buy ')+priceTag(item);
       return;
     }
     if(!isHall){
@@ -2842,7 +2915,7 @@
         const item=royalItem(id);
         if(!item||!shopUI.ready)return;
         if(id===equipped())return closeStyle();
-        return hasRoyal(id)?royalAction('royal-equip',id):confirmRoyal(item);
+        return hasRoyal(id)||item.price===0?royalAction('royal-equip',id):confirmRoyal(item);
       }
       if(activeRoyal())return royalAction('royal-unequip',id);
     }
@@ -2863,6 +2936,12 @@
   function mapArt(id){
     const i=CAT.THEMES.indexOf(id),tile=document.createElement('span');
     tile.className='realm-art';
+    
+    if(id==='four-kingdoms'){
+      tile.style.background='url(/assets/royal-economy/four-kingdoms-preview.webp) center/contain no-repeat';
+      tile.setAttribute('aria-label',localText(...royalNames[id]));tile.setAttribute('role','img');
+      return tile;
+    }
     if(id==='dragon-board'){
       tile.style.background='url(/assets/royal-economy/dragon-board.webp) center/100% 100% no-repeat';
       tile.setAttribute('aria-label',localText(...royalNames[id]));tile.setAttribute('role','img');
@@ -2923,7 +3002,8 @@
       const seasonal=Object.values(CAT.SEASONAL_FRAMES||{});
       CAT.FRAMES.filter(id=>!seasonal.includes(id)||id===CAT.seasonalFrame(new Date())||id===equipped()).forEach(id=>card(id,T('frame.'+id),exhibit('frame',id)));
     }else RoyalMemory.backs.forEach(id=>card(id,localText(...RoyalMemory.styles[id]),RoyalMemory.card(id)));
-    if(royalSlot()&&RoyalMemory.inventory){
+    
+if(royalSlot()&&RoyalMemory.inventory){
       for(const item of shopUI.royalCatalog||[]){
         if(!royalItem(item.id))continue;
         card(item.id,localText(...royalNames[item.id]),key==='theme'?mapArt(item.id):key==='frame'?exhibit('frame',item.id):RoyalMemory.card(item.id),hasRoyal(item.id)?localText('مملوكة','Owned'):priceTag(item));

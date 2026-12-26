@@ -1,0 +1,131 @@
+/* CROWNIX Battle Island - native menu, original exported artwork. */
+#cx-native {display:none!important}
+html.cx-native-menu body[data-screen="menu"] #screen-menu,
+html.cx-native-menu body[data-screen="menu"] .aaa-header-global,
+html.cx-native-menu #king[data-page="home"] #k-home,
+html.cx-native-menu #king[data-page="home"] .k-scene,
+html.cx-native-menu #king[data-page="home"]::before,
+html.cx-native-menu #king[data-page="home"]::after {
+  display:none!important; visibility:hidden!important; pointer-events:none!important;
+}
+html.cx-native-menu body[data-screen="menu"] {background:#071327!important}
+html.cx-native-menu #king[open][data-page="home"] {
+  position:fixed!important; inset:0!important; margin:0!important;
+  width:100vw!important; height:100vh!important; height:100dvh!important;
+  max-width:none!important; max-height:none!important; padding:0!important;
+  border:0!important; border-radius:0!important; box-shadow:none!important;
+  background:#071327!important; overflow:hidden!important; transform:none!important;
+}
+html.cx-native-menu #king[data-page="home"]::backdrop {background:#071327!important}
+html.cx-native-menu body[data-screen="menu"] #king[open][data-page="home"] #cx-native {
+  display:block!important; position:absolute!important; inset:0!important; isolation:isolate;
+  overflow:hidden; direction:ltr; z-index:0; background-color:#071327;
+  background-size:cover; background-position:center;
+  touch-action:manipulation; user-select:none; -webkit-user-select:none;
+}
+html.cx-native-menu #king[data-page="home"] #k-sheet:not([hidden]) {
+  z-index:100!important;
+}
+#cx-native #cx-fit {
+  position:absolute; top:env(safe-area-inset-top,0px); bottom:env(safe-area-inset-bottom,0px);
+  left:env(safe-area-inset-left,0px); right:env(safe-area-inset-right,0px);
+  container-type:size; display:grid; place-items:center;
+}
+#cx-native #cx-artboard {
+  position:relative; width:min(100cqw,56.25cqh); aspect-ratio:9/16;
+  container-type:inline-size; overflow:hidden; isolation:isolate;
+}
+#king #cx-native .cx-art, #king #cx-native .cx-field, #king #cx-native .cx-progress {
+  position:absolute; padding:0; margin:0; border:0; pointer-events:none;
+}
+#king #cx-native .cx-art img {
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:fill!important;display:block; border:0; border-radius:0!important;
+  margin:0; padding:0; pointer-events:none; user-select:none; -webkit-user-drag:none;
+}
+#cx-native .cx-field {
+  display:flex; align-items:center; justify-content:center;
+  text-align:center; white-space:nowrap; line-height:1.15; transform:translate(-50%,-50%);
+  text-shadow:0 1px 2px #071327;
+}
+#cx-native .cx-field span {display:inline-block; flex-shrink:0; white-space:nowrap; unicode-bidi:plaintext}
+#cx-native .cx-progress {overflow:hidden;transform:translate(-50%,-50%)}
+#cx-native #cx-xp-fill {width:100%;height:100%;transform:scaleX(0);transform-origin:left;transition:transform .25s ease}
+html.cx-native-menu #king #cx-native button.cx-hit {
+  appearance:none!important; position:absolute!important; display:block!important;
+  background:transparent!important; border:0!important; box-shadow:none!important;
+  padding:0!important; margin:0!important; cursor:pointer; min-width:0!important;
+  min-height:0!important; max-width:none!important; max-height:none!important;
+  border-radius:12px; z-index:80; transform:none!important; touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+#king #cx-native .cx-hit:focus-visible {outline:2px solid #f5d589!important;outline-offset:2px}
+#king #cx-native .cx-hit:disabled {cursor:default;pointer-events:none}
+#cx-native-status {
+  position:absolute; z-index:90; bottom:max(14px,env(safe-area-inset-bottom,0px)); left:50%;
+  transform:translateX(-50%); max-width:min(90%,500px); box-sizing:border-box;
+  background:#071327eb; color:#fff3d0; padding:10px 16px; border-radius:12px;
+  font:600 14px/1.5 Arial,sans-serif; text-align:center; direction:rtl;pointer-events:none;
+}
+#cx-native .cx-art img {transition:transform .14s ease,filter .14s ease}
+#cx-native .cx-art.cx-hover img {filter:brightness(1.08)}
+#cx-native .cx-art.cx-pressed img {transform:scale(.96);filter:brightness(1.1)}
+#cx-native[data-active="true"] .cx-dragon-blue img {animation:cx-dragon-blue 5.6s ease-in-out infinite}
+#cx-native[data-active="true"] .cx-dragon-red img {animation:cx-dragon-red 6.8s ease-in-out infinite}
+#cx-native[data-active="true"] .cx-memory img {animation:cx-card-hover 5s ease-in-out infinite}
+#cx-native[data-active="true"].cx-enter #cx-artboard {animation:cx-reveal .38s ease-out both}
+@keyframes cx-dragon-blue {0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(-1%,-3%) rotate(-1.4deg)}}
+@keyframes cx-dragon-red {0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(1%,-2.5%) rotate(1.4deg)}}
+@keyframes cx-card-hover {0%,100%{transform:translateY(0)}50%{transform:translateY(-1.3%)}}
+@keyframes cx-reveal {from{opacity:.62;transform:scale(.995)}to{opacity:1;transform:scale(1)}}
+#cx-native .cx-mote {
+  position:absolute; width:.45%;aspect-ratio:1;z-index:19;pointer-events:none;border-radius:100%;
+  background:#ffe6a0;box-shadow:0 0 9px 2px #ffd86b;opacity:0;
+}
+#cx-native[data-active="true"] .cx-mote {animation:cx-mote 5s linear infinite}
+@keyframes cx-mote {0%{opacity:0;transform:translate(0,0)}15%{opacity:.55}85%{opacity:.2}100%{opacity:0;transform:translate(16px,-42px)}}
+#cx-native.cx-paused *,#cx-native[data-active="false"] * {animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){
+  #cx-native *,#cx-native *::before,#cx-native *::after {animation:none!important;transition:none!important}
+  #cx-native .cx-mote {display:none!important}
+}
+/* Maintain the existing sheet's readable size even in a wide desktop viewport. */
+html.cx-native-menu #king[data-page="home"] #k-sheet > div {
+  max-width:650px; width:100%; margin-inline:auto; box-sizing:border-box; container-type:inline-size;
+}
+
+#king #cx-native{background-image:url('/studio-preview/assets/images/25cfd772120294d49909a597cee80a945392c6f079a1412bc33e9a5250851df0.webp')}
+#cx-native #cx-art-background{left:0.002352%;top:0.002354%;width:100.130000%;height:100.130000%;z-index:1;opacity:1}
+#cx-native #cx-art-battle_island{left:12.196306%;top:23.477854%;width:75.607389%;height:53.179000%;z-index:2;opacity:1}
+#cx-native #cx-art-dragon_blue{left:7.409333%;top:18.516437%;width:42.588741%;height:17.967125%;z-index:3;opacity:1}
+#cx-native #cx-art-dragon_red{left:50.069472%;top:18.516516%;width:50.440296%;height:21.279500%;z-index:4;opacity:1}
+#cx-native #cx-art-bar_aveter{left:1.901037%;top:2.995333%;width:30.272000%;height:5.676000%;z-index:5;opacity:1}
+#cx-native #cx-hit-bar_aveter{left:3.705444%;top:2.117823%;width:26.575593%;height:7.500000%;z-index:80}
+#cx-native #cx-art-hud_gold_container{left:76.693546%;top:1.644432%;width:22.213333%;height:7.028437%;z-index:6;opacity:1}
+#cx-native #cx-art-hud_gem_container{left:78.395630%;top:5.173984%;width:22.112593%;height:6.996562%;z-index:7;opacity:1}
+#cx-native #cx-art-memory_cards{left:12.201565%;top:52.512969%;width:78.930370%;height:24.974063%;z-index:8;opacity:1}
+#cx-native #cx-art-logo_crownix{left:22.464389%;top:3.437953%;width:55.205926%;height:17.467500%;z-index:9;opacity:1}
+#cx-native #cx-art-btn_battle{left:28.705630%;top:80.183104%;width:42.588741%;height:17.967125%;z-index:10;opacity:1}
+#cx-native #cx-hit-btn_battle{left:32.661861%;top:81.936745%;width:34.658046%;height:14.367547%;z-index:80}
+#cx-native #cx-art-btn_classic{left:-3.517630%;top:78.193380%;width:42.590815%;height:23.957333%;z-index:11;opacity:1}
+#cx-native #cx-hit-btn_classic{left:3.428333%;top:83.551026%;width:28.698889%;height:12.516771%;z-index:80}
+#cx-native #cx-art-btn_online{left:63.268741%;top:78.239354%;width:37.906963%;height:23.808000%;z-index:12;opacity:1}
+#cx-native #cx-hit-btn_online{left:67.988602%;top:83.889104%;width:28.467241%;height:12.276000%;z-index:80}
+#cx-native #cx-art-icon_shop{left:3.594315%;top:74.456443%;width:13.444741%;height:7.562667%;z-index:13;opacity:1}
+#cx-native #cx-hit-icon_shop{left:3.538417%;top:74.563477%;width:13.333333%;height:7.500000%;z-index:80}
+#cx-native #cx-art-icon_battle_pass{left:82.758000%;top:74.427547%;width:13.387852%;height:7.530667%;z-index:14;opacity:1}
+#cx-native #cx-hit-icon_battle_pass{left:82.785259%;top:74.415302%;width:13.333333%;height:7.500000%;z-index:80}
+#cx-native #cx-field-name{left:19.537037%;top:4.739583%;width:16.203704%;height:1.692708%;z-index:15;font: bold 2.314815cqw Arial,sans-serif;color:#ffffff}
+#cx-native #cx-field-level{left:11.388889%;top:7.343750%;width:2.777778%;height:1.286458%;z-index:16;font: bold 1.759259cqw Arial,sans-serif;color:#ffffff}
+#cx-native #cx-field-gold{left:90.555556%;top:5.156250%;width:11.111111%;height:1.625000%;z-index:17;font: bold 2.222222cqw Arial,sans-serif;color:#ffffff}
+#cx-native #cx-field-gems{left:92.037037%;top:8.697917%;width:10.648148%;height:1.625000%;z-index:18;font: bold 2.222222cqw Arial,sans-serif;color:#ffffff}
+#cx-native #cx-progress{left:19.537037%;top:6.458333%;width:16.111111%;height:0.468750%;z-index:19;border-radius:0.370370cqw}
+#cx-xp-fill{background:#f4c54f}
+#cx-mote-0{left:23%;top:44%;animation-delay:-0.00s}
+#cx-mote-1{left:42%;top:51%;animation-delay:-0.73s}
+#cx-mote-2{left:61%;top:58%;animation-delay:-1.46s}
+#cx-mote-3{left:25%;top:65%;animation-delay:-2.19s}
+#cx-mote-4{left:44%;top:50%;animation-delay:-2.92s}
+#cx-mote-5{left:63%;top:57%;animation-delay:-3.65s}
+#cx-mote-6{left:27%;top:64%;animation-delay:-4.38s}
+#cx-mote-7{left:46%;top:49%;animation-delay:-5.11s}

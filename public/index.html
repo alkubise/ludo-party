@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<link rel="preload" href="/assets/fonts/baloo-bhaijaan-2/BalooBhaijaan2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/crownix-typography.css?v=8.17.12&amp;type=20261226-095743">
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#1a070e">
@@ -17,7 +20,7 @@
 <!-- One board module, one URL. The pawn-only WebGL layer (pawns3d.js) is not
      preloaded: the 3D table draws its own knights, so that layer loads only for
      the no-WebGL fallback. -->
-<link rel="modulepreload" href="/js/board3d.js?v=8.17.12">
+<link rel="modulepreload" href="/js/board3d.js?v=8.17.12&amp;ride=2&amp;island=1&amp;ocean=light7-20261226-220535-863">
 <link rel="modulepreload" href="/vendor/three.module.js">
 
 <link rel="stylesheet" href="/css/style.css?v=8.17.12">
@@ -49,7 +52,7 @@
   <link rel="stylesheet" href="/royal-ui/css/boot-casino.css?v=8.17.12">
   <link rel="stylesheet" href="/royal-ui/css/menu-royal.css?v=8.17.12">
   <link rel="stylesheet" href="/royal-ui/css/mode-royal.css?v=8.17.12">
-  <link rel="stylesheet" href="/css/citadel.css?v=8.17.12">
+  <link rel="stylesheet" href="/css/citadel.css?v=8.17.12&amp;ocean=light7-20261226-220535-863">
   <style>#screen-menu .menu-side,#screen-menu .menu-stats{display:none !important}</style>
 <link rel="stylesheet" href="/css/king.css?v=8.17.12"><link rel="preload" as="image" href="/assets/king/gate.webp">
 <link rel="stylesheet" href="/css/hall.css?v=8.17.12">
@@ -79,11 +82,33 @@
 #screen-style .market-edition{display:block;font-size:10px;line-height:1.3;color:#cbb28b;white-space:normal;text-align:center}
 #screen-style .market-ownership{display:block;color:#a8d7bd;font-size:11px;line-height:1.4}
 </style>
+
+
+<script src="/js/crownix-battle-native-flag.js?v=8.17.12&amp;native=20261226-092013"></script>
+<link rel="stylesheet" href="/css/crownix-battle-native.css?v=8.17.12&amp;native=20261226-092013">
+<link rel="stylesheet" href="/css/crownix-loading.css?v=8.17.12&amp;loading=20261226-094358">
 </head>
 <body data-screen="menu" class="ludo-classic">
 <dialog id="king" dir="rtl" aria-label="Royal Memory" data-page="load">
  <div class="k-scene"><div id="k-fire"></div></div>
  <section id="k-load" role="status">جارٍ التحميل<div><b></b><output>0%</output></div></section>
+<div id="cx-loading" data-active="false" aria-hidden="true"><div id="cx-loading-version" dir="ltr">v 8.17.12</div><div id="cx-loading-fit"><div id="cx-loading-board"><div class="cx-load-art cx-load-background" id="cx-load-art-background"><img src="/studio-preview/assets/images/25cfd772120294d49909a597cee80a945392c6f079a1412bc33e9a5250851df0.webp" alt="" aria-hidden="true" width="1530" height="2720" decoding="async" fetchpriority="high"></div>
+<div class="cx-load-art cx-load-island" id="cx-load-art-island"><img src="/studio-preview/assets/images/98fa1e694eae5c1858d2bb3f1e3ec977b85c151068a1c2a60d3994f37ec0b359.webp" alt="" aria-hidden="true" width="1817" height="2272" decoding="async" ></div>
+<div class="cx-load-art cx-load-dragon-blue" id="cx-load-art-dragon-blue"><img src="/studio-preview/assets/images/cdeeaf90a5b8b46cccd2e48f94fe29ada6fdb2587fa1e852f5a7d789512639c5.webp" alt="" aria-hidden="true" width="2336" height="1752" decoding="async" ></div>
+<div class="cx-load-art cx-load-dragon-red" id="cx-load-art-dragon-red"><img src="/studio-preview/assets/images/30bec28d112512412fe27ce6b02e8fb308e6910b58ac9040bd7d6a18963b98f0.webp" alt="" aria-hidden="true" width="2336" height="1752" decoding="async" ></div>
+<div class="cx-load-art cx-load-memory" id="cx-load-art-memory"><img src="/studio-preview/assets/images/353f275174ece696c185b53c9dc5c7f164a6edee5c1de533f439d5a3b9b9b773.webp" alt="" aria-hidden="true" width="2720" height="1530" decoding="async" ></div>
+<div class="cx-load-art cx-load-logo" id="cx-load-art-logo"><img src="/studio-preview/assets/images/2419ff0f397016df3ddcbb3ab3a5f060d26f04adaebc2308146f87db54e5ca6e.webp" alt="" aria-hidden="true" width="2720" height="1530" decoding="async" ></div>
+<div class="cx-load-art cx-load-frame" id="cx-load-art-frame"><img src="/assets/crownix-loading/frame.webp" alt="" aria-hidden="true" width="1024" height="256" decoding="async" ></div>
+<i aria-hidden="true" class="cx-load-mote" id="cx-load-mote-0"></i>
+<i aria-hidden="true" class="cx-load-mote" id="cx-load-mote-1"></i>
+<i aria-hidden="true" class="cx-load-mote" id="cx-load-mote-2"></i>
+<i aria-hidden="true" class="cx-load-mote" id="cx-load-mote-3"></i>
+<i aria-hidden="true" class="cx-load-mote" id="cx-load-mote-4"></i>
+<i aria-hidden="true" class="cx-load-mote" id="cx-load-mote-5"></i>
+<i aria-hidden="true" class="cx-load-mote" id="cx-load-mote-6"></i>
+<i aria-hidden="true" class="cx-load-mote" id="cx-load-mote-7"></i><div id="cx-loading-label" aria-hidden="true"><span id="cx-loading-word" dir="rtl">تحميل</span><span id="cx-loading-dots"><span>.</span><span>.</span><span>.</span></span></div><div class="cx-load-rail" id="cx-loading-progress" role="progressbar" aria-label="تحميل" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="cx-loading-fill"></div></div></div></div></div>
+<div id="cx-loading-veil" data-reveal="false" aria-hidden="true"></div>
+
  <section id="k-login">
   <small id="k-msg" role="status"></small>
   <form hidden><input required type="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" autocomplete="email"><button>أرسل رابط الدخول</button></form>
@@ -95,7 +120,11 @@
   </div>
   <button id="k-guest"  class="k-gold">اللعب كضيف</button>
  </section>
- <section id="k-home">
+ <section id="k-home" class="cx-royal-menu">
+<div class="cx-hero-art" aria-hidden="true">
+    <div class="cx-hero-horse"></div>
+    <div class="cx-hero-knight"></div>
+</div>
   <div class="k-hud"><button id="k-me"><i id="k-badge" data-avatar-view></i><span></span></button><b id="k-gems"></b><b id="k-money"></b><button data-open="btn-settings" aria-label="الإعدادات">⚙</button></div>
   <div id="k-title" dir="ltr">ROYAL MEMORY</div>
   <div id="realm-stage" aria-hidden="true"></div>
@@ -109,7 +138,40 @@
    <button id="realm-account"><i></i>ملفي</button>
   </nav>
  </section>
- <div id="k-sheet" hidden><div>
+ <div id="cx-native" data-active="false" data-assets="loading" aria-label="CROWNIX"><div id="cx-fit"><div id="cx-artboard"><div class="cx-art" data-cx-art="background" id="cx-art-background"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/25cfd772120294d49909a597cee80a945392c6f079a1412bc33e9a5250851df0.webp"></div>
+<div class="cx-art" data-cx-art="battle_island" id="cx-art-battle_island"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/98fa1e694eae5c1858d2bb3f1e3ec977b85c151068a1c2a60d3994f37ec0b359.webp"></div>
+<div class="cx-art cx-dragon-blue" data-cx-art="dragon_blue" id="cx-art-dragon_blue"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/cdeeaf90a5b8b46cccd2e48f94fe29ada6fdb2587fa1e852f5a7d789512639c5.webp"></div>
+<div class="cx-art cx-dragon-red" data-cx-art="dragon_red" id="cx-art-dragon_red"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/30bec28d112512412fe27ce6b02e8fb308e6910b58ac9040bd7d6a18963b98f0.webp"></div>
+<div class="cx-art" data-cx-art="bar_aveter" id="cx-art-bar_aveter"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/b152e3e83954c7727e66e575cf57e181128960a249ff0e44ab52e4197ccea451.webp"></div>
+<button type="button" class="cx-hit" id="cx-hit-bar_aveter" data-cx-target="cx-art-bar_aveter" data-cx-action="game.profile" data-ar="الملف الشخصي" data-en="Player profile" aria-label="الملف الشخصي" disabled></button>
+<div class="cx-art" data-cx-art="hud_gold_container" id="cx-art-hud_gold_container"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/3c48c046e640e78ed6b525db38079b9e2ef444c671ca296328401ecf99d0abbb.webp"></div>
+<div class="cx-art" data-cx-art="hud_gem_container" id="cx-art-hud_gem_container"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/0d87a402059d892cd41f48d9db9a8023eb7d99b63b9071083fda34f5af9cc3f9.webp"></div>
+<div class="cx-art cx-memory" data-cx-art="memory_cards" id="cx-art-memory_cards"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/353f275174ece696c185b53c9dc5c7f164a6edee5c1de533f439d5a3b9b9b773.webp"></div>
+<div class="cx-art" data-cx-art="logo_crownix" id="cx-art-logo_crownix"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/2419ff0f397016df3ddcbb3ab3a5f060d26f04adaebc2308146f87db54e5ca6e.webp"></div>
+<div class="cx-art" data-cx-art="btn_battle" id="cx-art-btn_battle"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/9dcfaf4f5341edf4df4908c22cb116a80e58708d375196238066b19ce7105e07.webp"></div>
+<button type="button" class="cx-hit" id="cx-hit-btn_battle" data-cx-target="cx-art-btn_battle" data-cx-action="game.battle" data-ar="ساحة المعركة" data-en="Battle Arena" aria-label="ساحة المعركة" disabled><span class="cx-mode-label" lang="ar" dir="rtl" aria-hidden="true">ساحة المعركة</span><span class="cx-mode-label" lang="en" dir="ltr" aria-hidden="true">Battle Arena</span></button>
+<div class="cx-art" data-cx-art="btn_classic" id="cx-art-btn_classic"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/a085e6926176eeaf4414f38aabfb0e1e14d7c9942b2958ad2f8df05a66d0bf76.webp"></div>
+<button type="button" class="cx-hit" id="cx-hit-btn_classic" data-cx-target="cx-art-btn_classic" data-cx-action="game.classic" data-ar="كلاسيك" data-en="Classic" aria-label="كلاسيك" disabled><span class="cx-mode-label" lang="ar" dir="rtl" aria-hidden="true">كلاسيك</span><span class="cx-mode-label" lang="en" dir="ltr" aria-hidden="true">Classic</span></button>
+<div class="cx-art" data-cx-art="btn_online" id="cx-art-btn_online"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/0d2eeae6943248228de08d6eb58ff7b3013007ca1cfb37c23a32bf8535cc6257.webp"></div>
+<button type="button" class="cx-hit" id="cx-hit-btn_online" data-cx-target="cx-art-btn_online" data-cx-action="game.online" data-ar="أونلاين" data-en="Online" aria-label="أونلاين" disabled><span class="cx-mode-label" lang="ar" dir="rtl" aria-hidden="true">أونلاين</span><span class="cx-mode-label" lang="en" dir="ltr" aria-hidden="true">Online</span></button>
+<div class="cx-art" data-cx-art="icon_shop" id="cx-art-icon_shop"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/e2d18c0d0123df397e63f2f1256929a86e0e8894812c107e1b4ea3898c658a70.webp"></div>
+<button type="button" class="cx-hit" id="cx-hit-icon_shop" data-cx-target="cx-art-icon_shop" data-cx-action="game.store" data-ar="المتجر" data-en="Store" aria-label="المتجر" disabled></button>
+<div class="cx-art" data-cx-art="icon_battle_pass" id="cx-art-icon_battle_pass"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/fb5d0c0f7236e0c20ff9e2a9f99dd9e618de868efcc5d00e37b9bafbd28ddac2.webp"></div>
+<button type="button" class="cx-hit" id="cx-hit-icon_battle_pass" data-cx-target="cx-art-icon_battle_pass" data-cx-action="game.royalPass" data-ar="المسار الملكي" data-en="Royal Pass" aria-label="المسار الملكي" disabled></button>
+<div class="cx-field" id="cx-field-name" data-cx-bind="player.name" data-cx-format=""><span dir="auto">—</span></div>
+<div class="cx-field" id="cx-field-level" data-cx-bind="player.level" data-cx-format="number"><span dir="auto">—</span></div>
+<div class="cx-field" id="cx-field-gold" data-cx-bind="player.gold" data-cx-format="number"><span dir="auto">—</span></div>
+<div class="cx-field" id="cx-field-gems" data-cx-bind="player.gems" data-cx-format="number"><span dir="auto">—</span></div>
+<div class="cx-progress" id="cx-progress"><div id="cx-xp-fill"></div></div>
+<i class="cx-mote" id="cx-mote-0" aria-hidden="true"></i>
+<i class="cx-mote" id="cx-mote-1" aria-hidden="true"></i>
+<i class="cx-mote" id="cx-mote-2" aria-hidden="true"></i>
+<i class="cx-mote" id="cx-mote-3" aria-hidden="true"></i>
+<i class="cx-mote" id="cx-mote-4" aria-hidden="true"></i>
+<i class="cx-mote" id="cx-mote-5" aria-hidden="true"></i>
+<i class="cx-mote" id="cx-mote-6" aria-hidden="true"></i>
+<i class="cx-mote" id="cx-mote-7" aria-hidden="true"></i></div></div><div id="cx-native-status" role="status" hidden></div></div>
+<div id="k-sheet" hidden><div>
   <div id="k-modes"><button class="k-gold" data-open="btn-quick">كلاسيك</button><button data-open="btn-battle">ساحة الفرسان · Battle</button><button data-open="btn-join">الانضمام برمز</button></div>
   <div id="k-account" hidden>
     <header class="pr-top">
@@ -844,7 +906,10 @@ EOF  <!-- GAME -->
 <script src="/js/wallet.js?v=8.17.12"></script>
 <script src="/js/progress.js?v=8.17.12"></script>
 <script src="/js/memory.js?v=8.17.12&amp;clock=2&amp;audio=1"></script>
-<script src="/js/king.js?v=8.17.12"></script>
+<script src="/js/crownix-game-bridge.js?v=8.17.12&amp;native=20261226-092013"></script>
+<script src="/js/crownix-battle-native.js?v=8.17.12&amp;native=20261226-092013"></script>
+<script src="/js/crownix-loading.js?v=8.17.12&amp;loading=20261226-094358"></script>
+<script src="/js/king.js?v=8.17.12&amp;loading=20261226-094358"></script>
 <script defer src="/socket.io/socket.io.js"></script>
 <script defer src="/shared/ludo.js?v=8.17.12"></script>
 <script defer src="/shared/catalog.js?v=8.17.12"></script>
@@ -862,7 +927,13 @@ EOF  <!-- GAME -->
 <script defer src="/royal-ui/core/royal-theme.js?v=8.17.12"></script>
 <script defer src="/royal-ui/core/royal-layout.js?v=8.17.12"></script>
 <script defer src="/js/matchmaking.js?v=8.17.12&amp;online=1"></script>
-<script defer src="/js/app.js?v=8.17.12-market2&amp;clock=2&amp;online=1&amp;audio=1&amp;ambient=2"></script>
+<script defer src="/js/app.js?v=8.17.12-market2&amp;clock=2&amp;online=1&amp;audio=1&amp;ambient=2&amp;type=20261226-095743&amp;island=1"></script>
 <script defer src="/js/menu.js?v=8.17.12"></script>
+
+
+
+<script defer src="/js/crownix-continue.js?v=111462"></script>
+<script defer src="/js/crownix-back-guard.js?v=111471"></script>
+<script defer src="/js/crownix-viewport.js?v=11152"></script>
 </body>
 </html>

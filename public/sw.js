@@ -6,7 +6,9 @@
 'use strict';
 
 var VERSION = '8.17.12';
-var V = 'ludo-shell-throne-clock2-online1-audio1-ambient2-steel1-' + VERSION;
+var V = 'ludo-shell-throne-clock2-online1-audio1-ambient2-steel1-four-kingdoms-store3-' + VERSION;
+/* CX_SW_NETWORK_FIRST_1111 */
+V += '-fresh-code-1111';
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
 // The boot screen stylesheet is versioned on its own so a loading-screen
 // redesign reaches returning visitors without a full release bump.
@@ -19,13 +21,16 @@ var SHELL = [
   '/css/tournament.css' + A, '/css/neon.css' + A,
   '/shared/ludo.js' + A, '/shared/catalog.js' + A, '/shared/echo.js' + A,
   '/js/i18n.js' + A + '&ambient=2', '/js/sound.js' + A + '&audio=1&ambient=2&steel=1', '/js/ui.js' + A,
-  '/js/palette.js' + A, '/js/characters.js' + A, '/js/board-adapter.js' + A, '/js/board.js' + A, '/js/echo.js' + A, '/js/board3d.js' + A + '&ride=2', '/js/pawns3d.js' + A,
+  '/js/palette.js' + A, '/js/characters.js' + A, '/js/board-adapter.js' + A, '/js/board.js' + A, '/js/echo.js' + A, '/js/board3d.js' + A + '&ride=2&island=1', '/js/pawns3d.js' + A,
   '/assets/realms/throne.webp','/assets/realms/royal.webp','/assets/realms/seals.webp','/assets/realms/boards.webp' + A,
-  '/js/citadel.js' + A,'/js/living-worlds.js' + A,'/assets/bg/citadel.webp',
+  '/js/citadel.js' + A + '&island=1','/js/four-kingdoms.js' + A + '&island=2','/js/living-worlds.js' + A,'/assets/bg/citadel.webp',
   '/assets/gate/castle.webp','/assets/gate/title.webp','/assets/gate/play.webp','/assets/gate/rank.webp','/assets/gate/me.webp','/assets/gate/friends.webp','/assets/gate/store.webp',
   '/css/portal.css'+A,'/js/portal.js'+A,'/js/king.js'+A,
   '/js/matchmaking.js?v=8.17.12&online=1','/css/matchmaking.css?v=8.17.12&online=1','/js/memory.js?v=8.17.12&clock=2&audio=1','/css/memory.css?v=8.17.12',
-  '/js/player-card.js' + A, '/js/wallet.js' + A, '/js/progress.js' + A, '/js/app.js' + A + '&clock=2&online=1&audio=1&ambient=2', '/js/menu.js' + A,
+  '/js/player-card.js' + A, '/js/wallet.js' + A, '/js/progress.js' + A, '/js/app.js' + A + '-market2&clock=2&online=1&audio=1&ambient=2&type=20261226-095743&island=1', '/js/menu.js' + A,
+  '/js/citadel.js?v=8.17.12&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863',
+  '/js/living-worlds.js?v=8.17.12&dragon=1&ocean=light7-20261226-220535-863',
+  '/js/board3d.js?v=8.17.12&ride=2&island=1&ocean=light7-20261226-220535-863',
   '/vendor/three.module.js', '/vendor/three.core.js',
   '/socket.io/socket.io.js',
   // Compressed Foley banks and optional instrumental score.
@@ -35,7 +40,7 @@ var SHELL = [
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(V)
-      .then(function (c) { return c.addAll(SHELL); })
+      .then(function (c) { return c.addAll(SHELL.map(function(u){return new Request(u,{cache:'reload'});})); })
       .catch(function () { /* offline install must never block the app */ })
       .then(function () { return self.skipWaiting(); })
   );
@@ -45,7 +50,7 @@ self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys()
       .then(function (keys) {
-        return Promise.all(keys.map(function (k) { return k === V ? null : caches.delete(k); }));
+        return Promise.all(keys.map(function (k) { return k !== V && k.indexOf('ludo-shell-') === 0 ? caches.delete(k) : null; }));
       })
       .then(function () { return self.clients.claim(); })
   );
@@ -56,39 +61,123 @@ self.addEventListener('message', function (e) {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
-self.addEventListener('fetch', function (e) {
+self.addEventListener('fetch', function(e) {
   var req = e.request;
-  if (req.method !== 'GET') return;
-  var url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  if (['/account-config','/health','/healthz'].includes(url.pathname)) return;
-  if (url.pathname.indexOf('/socket.io/') === 0) return; // realtime traffic is never cached
 
-  if (req.mode === 'navigate') {
+  if(req.method !== 'GET') return;
+
+  var url = new URL(req.url);
+
+  if(url.origin !== self.location.origin) return;
+    /* CX_OFFLINE_ENGINE_11117 */
+  var socketClient =
+    url.pathname === '/socket.io/socket.io.js';
+
+  if(url.pathname.indexOf('/socket.io/') === 0 &&
+     !socketClient) return;
+  if(req.headers.has('range')) return;
+
+  var path = url.pathname;
+
+  var publicPage =
+    path === '/' ||
+    path === '/index.html' ||
+    path === '/battle.html';
+
+  var code =
+    /^\/(?:js|css|shared|vendor)\//.test(path) &&
+    /\.(?:m?js|css)$/i.test(path);
+
+  var asset =
+    /^\/assets\//.test(path) &&
+    /\.(?:webp|png|jpe?g|svg|gif|avif|glb|gltf|bin|ktx2|mp3|ogg|wav|m4a|woff2?|json)$/i.test(path);
+
+  var manifest = path === '/manifest.webmanifest';
+
+  // Account, wallet, API and unknown routes bypass CacheStorage.
+  if(!publicPage && !code && !asset && !manifest && !socketClient) return;
+
+  function save(cache,res) {
+    if(!res || !res.ok || res.type !== 'basic') {
+      return Promise.resolve(res);
+    }
+
+    var policy = res.headers.get('Cache-Control') || '';
+
+        var publicCode =
+      code || socketClient;
+
+    var privateResponse =
+      /\bprivate\b/i.test(policy);
+
+    var noStore =
+      /\bno-store\b/i.test(policy);
+
+    if(privateResponse || (noStore && !publicCode)) {
+      return cache.delete(req).catch(function(){}).then(function(){
+        return res;
+      });
+    }
+
+    return cache.put(req,res.clone())
+      .catch(function(){})
+      .then(function(){return res;});
+  }
+
+  function unavailable() {
+    return new Response('CROWNIX is temporarily offline.',{
+      status:503,
+      headers:{
+        'Content-Type':'text/plain; charset=utf-8',
+        'Cache-Control':'no-store'
+      }
+    });
+  }
+
+  // Fresh HTML, JavaScript, CSS and manifest.
+  if(publicPage || code || manifest || socketClient) {
     e.respondWith(
-      fetch(req)
-        .then(function (res) {
-          var copy = res.clone();
-          caches.open(V).then(function (c) { c.put(req, copy); });
-          return res;
-        })
-        .catch(function () {
-          return caches.match(req).then(function (hit) { return hit || caches.match('/'); });
-        })
+      caches.open(V).then(function(cache){
+        return fetch(req,{cache:'no-cache'})
+          .then(function(res){
+            if(res.status >= 500) throw new Error('Server unavailable');
+            return save(cache,res);
+          })
+          .catch(function(){
+            return cache.match(req).then(function(hit){
+              if(hit) return hit;
+
+              if(path === '/' || path === '/index.html'){
+                return cache.match('/').then(function(shell){
+                  return shell || unavailable();
+                });
+              }
+
+              return unavailable();
+            });
+          });
+      })
     );
+
     return;
   }
 
+  // Heavy public assets: cache-first with background refresh.
+  var cachePromise = caches.open(V);
+
+  var refresh = cachePromise.then(function(cache){
+    return fetch(req).then(function(res){
+      return save(cache,res);
+    });
+  });
+
+  e.waitUntil(refresh.then(function(){},function(){}));
+
   e.respondWith(
-    caches.match(req).then(function (hit) {
-      var net = fetch(req).then(function (res) {
-        if (res && res.ok && res.type === 'basic') {
-          var copy = res.clone();
-          caches.open(V).then(function (c) { c.put(req, copy); });
-        }
-        return res;
-      }).catch(function () { return hit; });
-      return hit || net;
+    cachePromise.then(function(cache){
+      return cache.match(req).then(function(hit){
+        return hit || refresh.catch(unavailable);
+      });
     })
   );
 });

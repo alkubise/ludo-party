@@ -99,6 +99,48 @@
     $('btn-pass-go').textContent='أنا جاهز';
     $('pass-gate').hidden=false;
   }
+  /* CX_PLATFORM_RECOVERY_111562 */
+  let cxLastPlatformWake = -Infinity;
+
+  function cxPlatformWake(){
+    if(document.hidden ||
+       navigator.onLine===false)return;
+
+    window.CrownixViewport?.refresh();
+
+    if(socket.connected || socket.active===true)return;
+
+    const now=performance.now();
+
+    if(now-cxLastPlatformWake<1000)return;
+
+    cxLastPlatformWake=now;
+
+    try{
+      socket.connect();
+    }catch(error){
+      console.warn(
+        '[CROWNIX] Platform reconnect:',
+        error
+      );
+    }
+  }
+
+  document.addEventListener(
+    'visibilitychange',
+    cxPlatformWake
+  );
+
+  window.addEventListener(
+    'pageshow',
+    cxPlatformWake
+  );
+
+  window.addEventListener(
+    'online',
+    cxPlatformWake
+  );
+
   socket.on('connect', () => {
     log('connected');
     if (!me) { home(); return; }
@@ -110,6 +152,11 @@
         return;
       }
       log('rejoin err: ' + (r && r.error));
+
+      /* CX_MATCH_RECOVERY_11145 */
+      if(!r || !['ROOM_NOT_FOUND','NO_SESSION'].includes(r.error)){
+        return;
+      }
 
       clearSession(); me = null; myColor = null;
       home();
@@ -916,7 +963,18 @@
     }
   }
 
-  const btnGExit = $('btn-g-exit'); if (btnGExit) btnGExit.onclick = () => { socket.emit('battle:leave-room', {}, (r) => { me = null; myColor = null; clearSession(); disposeBoard(); location.href = '/battle.html'; }); };
+  const btnGExit = $('btn-g-exit');
+  if(btnGExit)btnGExit.onclick=()=>{
+    if(!window.confirm(bi(
+      'هل تريد مغادرة المباراة نهائياً؟',
+      'Leave this match permanently?'
+    )))return;
+ socket.emit('battle:leave-room', {}, (r) => {
+      if(!r?.ok){
+        failure(r);
+        return;
+      }
+      me = null; myColor = null; clearSession(); disposeBoard(); location.href = '/battle.html'; }); };
   const btnGCode = $('g-code'); if (btnGCode) btnGCode.onclick = async () => { try { await copyText(me ? me.code : ''); toast('تم نسخ الرمز'); } catch (e) {} };
 
   // fill all data-i18n labels (i18n.js only exposes I18N; it does not auto-apply)

@@ -11,3 +11,10 @@ review/
 .claude/
 .agents/
 skills-lock.json
+
+/backup/
+/backups/
+/node_modules/
+/logs/
+.env.*
+!.env.example

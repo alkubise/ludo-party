@@ -1,5 +1,6 @@
 'use strict';
 // CROWNIX economic policy v1. Pure server-side policy; not yet wired to wallets.
+const FREE_ISLANDS_IN_DEV=process.env.NODE_ENV!=='production' && process.env.CROWNIX_FREE_ISLANDS!=='0';
 const DAY=86400000, WEEK=7*DAY;
 const POLICY=Object.freeze({version:1,seasonDays:56,seasonLevels:50,xpPerLevel:1000,matchGoldLimit:150,dailyGoldLimit:150,weeklyGemsLimit:10,seasonFreeGems:40,seasonFreeGold:3000,passPriceCents:499});
 const MATCH_GOLD=Object.freeze([30,20,10,5]);
@@ -25,7 +26,7 @@ function matchGold({place,withdrawn=false,earned=0}){
 function validateCosmetic(item){
  if(!item||typeof item.id!=='string'||!/^[a-z0-9-]{1,80}$/.test(item.id)||!COSMETICS.includes(item.category)||item.cosmeticOnly!==true||item.gameplayModifiers!==undefined||!Object.hasOwn(RARITY,item.rarity))throw new Error('INVALID_COSMETIC');
  const [currency,min,max]=RARITY[item.rarity];
- if(item.currency!==currency||amount(item.price)<min||item.price>max)throw new Error('INVALID_PRICE');
+ if(item.currency!==currency||(!(FREE_ISLANDS_IN_DEV&&item.category==='board'&&item.price===0)&&(amount(item.price)<min||item.price>max)))throw new Error('INVALID_PRICE');
  return true;
 }
 function seasonWindow(start,now){
@@ -35,4 +36,4 @@ function seasonWindow(start,now){
  return {start,end,active:now>=start&&now<end,remainingMs:Math.max(0,end-now)};
 }
 function seasonLevel(xp){return Math.min(POLICY.seasonLevels,Math.floor(amount(xp)/POLICY.xpPerLevel));}
-module.exports={POLICY,MATCH_GOLD,DAILY,PACKS,RARITY,COSMETICS,dayKey,weekKey,migrateWallet,matchGold,validateCosmetic,seasonWindow,seasonLevel};
+module.exports={FREE_ISLANDS_IN_DEV,POLICY,MATCH_GOLD,DAILY,PACKS,RARITY,COSMETICS,dayKey,weekKey,migrateWallet,matchGold,validateCosmetic,seasonWindow,seasonLevel};

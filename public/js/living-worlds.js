@@ -16,7 +16,7 @@ const palettes={
 // Water, cloud banks, currents, hot basalt and midnight enamel, in world units.
 function horizon(mode) {
   return new T.ShaderMaterial({
-    uniforms:{time:{value:0},strike:{value:new T.Vector3(0,0,-100)}},
+    uniforms:{time:{value:0},strike:{value:new T.Vector3(0,0,-100)},cxShipPose:{value:new T.Vector3(.09,-9.18,.13)}},
     defines:{REALM:mode},toneMapped:false,
     vertexShader:`
       varying vec2 plane;
@@ -29,6 +29,7 @@ function horizon(mode) {
       varying vec2 plane;
       uniform float time;
       uniform vec3 strike;
+      uniform vec3 cxShipPose;
       float hash(vec2 p){
         vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
         q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
@@ -54,17 +55,17 @@ function horizon(mode) {
           float channel=max(min(q.x,q.y)-1.5,max(q.x,q.y)-7.5);
           float sand=clamp(1.-max(shore,.0)*.58+.15*n,0.,1.);
           float shelf=1.-smoothstep(5.,13.,length(p*vec2(.75,1.))+.87*m);
-          vec2 flow=vec2(.06*t,-.12*t);
+          /* CX_OCEAN_LIVING_101 */ vec2 flow=vec2(.06*t+.075*sin(t*.31),-.12*t+.055*cos(t*.27));
           float folds=noise(p*.79+flow)+.5*noise(p*1.72-flow);
-          vec2 drift=p*vec2(1.45,3.25)+vec2(folds,m*.56)+flow;
+          vec2 drift=p*vec2(1.45,3.25)+vec2(folds,m*.56)+flow+vec2(.14*sin(p.y*.38+t*.42),.11*cos(p.x*.46-t*.36));
           float caustic=abs(noise(drift)-.5);
-          float wave=noise(drift*2.+vec2(0.,t*.65));
+          float wave=noise(drift*2.+vec2(.08*sin(t*.41),t*.65));
           float glint=noise(p*vec2(5.1,11.2)+vec2(wave,t*1.07)+folds);
-          c=mix(vec3(.006,.203,.43),vec3(.008,.551,.632),.72*shelf+.22*folds);
-          c=mix(c,vec3(.098,.795,.777),.56*sand+.29*shelf);
-          c*=.81+.24*m+.13*wave;
-          c+=vec3(.07,.15,.12)*shelf*exp(-caustic*23.)*(.3+fine);
-          c+=vec3(.027,.064,.085)*smoothstep(.34,.83,glint);
+          /* CX_OCEAN_WATER_93 */ c=mix(vec3(.008,.125,.335),vec3(.012,.49,.63),clamp(.72*shelf+.22*folds,0.,1.));
+          c=mix(c,vec3(.045,.735,.655),clamp(.58*sand+.25*shelf,0.,1.));
+          c*=.77+.28*m+.16*wave;
+          c+=vec3(.055,.18,.145)*shelf*exp(-caustic*23.)*(.3+fine);
+          c+=vec3(.025,.07,.105)*smoothstep(.34,.83,glint);
           // Occlusion along the stone causeway, including the inside corners.
           float sdf=max(channel,1.5-max(q.x,q.y));
           c*=1.-.54*exp(-max(sdf,0.)*3.15);
@@ -80,12 +81,19 @@ function horizon(mode) {
           wash+=exp(-abs(islet-.88+.49*(fine-.5))*12.)*.78;
           float pool=length((p-vec2(-5.75,-9.03))*vec2(.68,1.));
           wash+=exp(-pool*pool*1.6)*(.74+sin(19.*pool-t*4.+fine)*.19);
-          vec2 ship=p-vec2(.36+.49*sin(.46*t),-9.03);
-          float hull=length(vec2(ship.x*.43,ship.y+ship.x*.12));
+          /* CX_OCEAN_SHIP_102 */
+          vec2 cxShipDelta=p-cxShipPose.xy;
+          float cxShipC=cos(cxShipPose.z);
+          float cxShipS=sin(cxShipPose.z);
+          vec2 ship=vec2(
+            cxShipC*cxShipDelta.x-cxShipS*cxShipDelta.y,
+            cxShipS*cxShipDelta.x+cxShipC*cxShipDelta.y
+          );
+          float hull=length(vec2(ship.x*.43,ship.y));
           c*=1.-.65*exp(-hull*hull*1.6);
           wash+=exp(-abs(hull-.92+.09*m)*13.)*smoothstep(.16,.79,glint);
-          c=mix(c,vec3(.89,1.,.99),min(.92,wash));
-          c+=vec3(.83,.89,.77)*smoothstep(.784,.96,glint)*smoothstep(.28,.66,wave)*(.35+.64*smoothstep(-3.,9.,p.x));
+          c=mix(c,vec3(.94,.985,1.),clamp(wash,0.,.92));
+          c+=vec3(.92,.84,.65)*smoothstep(.81,.97,glint)*smoothstep(.28,.66,wave)*(.30+.55*smoothstep(-3.,9.,p.x));
         #elif REALM == 1
           float light=clamp(.49-.039*p.y,0.,1.);
           float shaft=p.x/(1.35+.036*p.y)+.1*m+sin(t*.32)*.31;
@@ -147,12 +155,16 @@ export function createWorld(b,id) {
   const throne=dragon||id==='classic', pirate=id==='ocean', sea=id==='neon', sky=id==='royal', clock=id==='desert', lava=id==='wood';
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const steps=[], resources=new Set(), movable=new Set(), shapes=new Map();
+  /* CX_OCEAN_MEMORY_11132 */
+  let cxOceanDisposed=false;
   const own=o=>{resources.add(o);return o};
   let seed=734, start=performance.now(), hit=-100, time=0;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const add=(p,o,x=0,y=0,z=0)=>{p.add(o);o.position.set(x,y,z);return o};
   const group=(p,...xyz)=>add(p,new T.Group(),...xyz);
   const board=group(b.root), vista=group(b.scene);
+  const cxTouchPoint=new T.Vector3();
+  const cxTouchPivot=new T.Vector3();
   board.name='Royal Memory / '+id;vista.name='Horizon / '+id;
   const move=(o,f)=>{
     movable.add(o);
@@ -167,24 +179,33 @@ export function createWorld(b,id) {
   // Mineral grain and baked contact shading. Use the same shader for all
   // opaque instances, including on phones without a shadow map.
   const focus={value:new T.Vector4(0,0,0,0)};
+
+  /* CX_TILE_COORD_P42 */
+  const cxBoardInverse=new T.Matrix4();
+  const cxTileScale={value:1};
+  const cxTileInverse={value:cxBoardInverse};
   satin.onBeforeCompile=shader=>{
     shader.uniforms.focusPoint=focus;
+    shader.uniforms.cxTileScale=cxTileScale;
+    shader.uniforms.cxTileInverse=cxTileInverse;
     shader.vertexShader='varying vec3 worldPt;\n'+shader.vertexShader.replace('#include <project_vertex>',
       '#include <project_vertex>\nworldPt=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
-    shader.fragmentShader='uniform vec4 focusPoint; varying vec3 worldPt;\n'+shader.fragmentShader.replace('#include <color_fragment>',[
+    shader.fragmentShader='uniform vec4 focusPoint; uniform float cxTileScale; uniform mat4 cxTileInverse; varying vec3 worldPt;\n'+shader.fragmentShader.replace('#include <color_fragment>',[
       '#include <color_fragment>',
-      'vec2 rp=worldPt.xz;',
+      'vec3 tilePt=worldPt;',
+      'if(cxTileScale>1.0)tilePt=(cxTileInverse*vec4(worldPt,1.0)).xyz;',
+      'vec2 rp=tilePt.xz;',
       'vec2 delta=abs(rp)-4.5;',
-      'float grit=fract(sin(dot(floor((rp+worldPt.y*.3)*74.),vec2(41.2,18.4)))*43758.545);',
+      'float grit=fract(sin(dot(floor((rp+tilePt.y*.3)*74.),vec2(41.2,18.4)))*43758.545);',
       'float marble=sin(7.*rp.x+3.*rp.y+sin(rp.x*2.1)*2.+sin(rp.y*3.+grit*.46)*2.);',
       'float edge=length(delta);',
       'float occlusion=1.-.43*smoothstep(1.74,2.64,edge);',
-      'if(edge<2.84&&abs(worldPt.y)<.027)diffuseColor.rgb*=occlusion*(.94+.045*marble);',
+      'if(edge<2.84&&abs(tilePt.y)<.027)diffuseColor.rgb*=occlusion*(.94+.045*marble);',
       'float rim=max(abs(fract(rp.x+.5)-.5),abs(fract(rp.y+.5)-.5));',
-      'if(edge>2.84&&abs(worldPt.y-.04)<.023)diffuseColor.rgb*=1.-.61*smoothstep(.38,.486,rim);',
+      'if(edge>2.84&&abs(tilePt.y-.04)<.023)diffuseColor.rgb*=1.-.61*smoothstep(.38,.486,rim);',
       'diffuseColor.rgb*=.85+.23*grit+.045*marble;',
-      'if(worldPt.y<-.03)diffuseColor.rgb*=mix(.47,.9,smoothstep(-.77,0.,worldPt.y));',
-      'if(edge>2.9&&abs(worldPt.y-.044)<.008){',
+      'if(tilePt.y<-.03)diffuseColor.rgb*=mix(.47,.9,smoothstep(-.77,0.,tilePt.y));',
+      'if(edge>2.9&&abs(tilePt.y-.044)<.008){',
       '  float groove=abs(rim-.368);',
       '  diffuseColor.rgb+=vec3(.072,.044,.018)*exp(-groove*73.);',
       '}',
@@ -192,6 +213,90 @@ export function createWorld(b,id) {
       'diffuseColor.rgb+=vec3(.82,.47,.095)*halo*focusPoint.w;'
     ].join('\n'));
   };
+  /* CX_OCEAN_GRAIN_3 20261226-215303-743 */
+  const cxOceanSatin=pirate?own(satin.clone()):null;
+  /* CX_OCEAN_LIGHT_7 20261226-220535-863 */
+  /* CX_OCEAN_QUALITY_8 */
+  /* CX_OCEAN_BALANCED_83 */ const cxOceanQuality = pirate && (
+    false ||
+    new URLSearchParams(location.search).get('oceanQuality') !== 'low'
+  );
+  const cxP7=pirate&&cxOceanQuality;
+  if(pirate) console.info('[CROWNIX] Ocean P8', {
+    enabled:cxOceanQuality,
+    originalLow:b.low,
+    mode:new URLSearchParams(location.search).get('oceanQuality')||'auto'
+  });
+  const cxSun={value:cxP7&&new URLSearchParams(location.search).get('light7')!=='off'?1:0};
+  function cxToggleSun(){
+    cxSun.value=1-cxSun.value;
+    b.dirty=true;
+    console.info('[CROWNIX] Ocean P7',cxSun.value?'ON':'OFF');
+  }
+  if(pirate){
+    const filtered=new URLSearchParams(location.search).get('grain')!=='raw';
+    cxOceanSatin.customProgramCacheKey=()=> 'ocean-local-grain-3-'+filtered+'-sun7-'+cxP7;
+    cxOceanSatin.onBeforeCompile=shader=>{
+      satin.onBeforeCompile(shader);
+      shader.vertexShader='varying vec3 cxLocal;\n'+shader.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\ncxLocal=(instanceMatrix*vec4(transformed,1.)).xyz;');
+      shader.fragmentShader='varying vec3 cxLocal;\n'+shader.fragmentShader.replace(
+        'vec2 rp=tilePt.xz;', 'tilePt=cxLocal; vec2 rp=tilePt.xz;');
+      if(filtered) shader.fragmentShader=shader.fragmentShader.replace(
+        'float marble=sin(',
+        'vec2 cxFoot=fwidth((rp+tilePt.y*.3)*74.);\n'+
+        'float cxWeight=1.-smoothstep(.35,1.2,max(cxFoot.x,cxFoot.y));\n'+
+        'grit=mix(.5,grit,.78*cxWeight);\nfloat marble=sin(');
+      if(cxP7){
+        const mark='#include <lights_fragment_end>';
+        if(shader.fragmentShader.includes(mark)){
+          /* CX_OCEAN_CINEMATIC_94 */
+          shader.uniforms.cxOceanSun=cxSun;
+
+          const cxCinema94 =
+            new URLSearchParams(location.search)
+              .get('cinema94') !== 'off';
+
+          if(cxCinema94){
+            const cxOutputMark =
+              '#include <tonemapping_fragment>';
+
+            if(shader.fragmentShader.includes(cxOutputMark)){
+              shader.fragmentShader =
+                shader.fragmentShader.replace(
+                  cxOutputMark,
+                  [
+                    cxOutputMark,
+                    'vec3 cx94 = max(gl_FragColor.rgb,vec3(0.0));',
+                    'vec3 cx94Safe = clamp(cx94,0.0,1.0);',
+                    'vec3 cx94Curve = cx94Safe*cx94Safe*(3.0-2.0*cx94Safe);',
+                    'float cx94Lum = dot(cx94Safe,vec3(0.2126,0.7152,0.0722));',
+                    'float cx94Mask = smoothstep(0.04,0.20,cx94Lum)*(1.0-smoothstep(0.65,0.95,cx94Lum));',
+                    'vec3 cx94Final = cx94 + (cx94Curve-cx94Safe)*0.18*cx94Mask;',
+                    'gl_FragColor.rgb = mix(cx94,max(cx94Final,vec3(0.0)),cxOceanSun);'
+                  ].join('\n')
+                );
+            }
+          }
+          shader.fragmentShader='uniform float cxOceanSun;\n'+shader.fragmentShader.replace(mark,[
+            mark,
+            '/* CX_OCEAN_COLOR_92 */ reflectedLight.directDiffuse *= mix(vec3(1.0),vec3(1.18,1.075,0.96),cxOceanSun);',
+            'reflectedLight.indirectDiffuse *= mix(vec3(1.0),vec3(0.82,0.88,0.98),cxOceanSun);',
+            'reflectedLight.directSpecular *= mix(vec3(1.0),vec3(1.03,0.99,0.95),cxOceanSun); reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, max(vec3(0.0),mix(vec3(dot(reflectedLight.directDiffuse,vec3(0.2126,0.7152,0.0722))),reflectedLight.directDiffuse,1.12)),cxOceanSun); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse,max(vec3(0.0),mix(vec3(dot(reflectedLight.indirectDiffuse,vec3(0.2126,0.7152,0.0722))),reflectedLight.indirectDiffuse,1.08)),cxOceanSun);'
+          ].join('\n'));
+          console.info('[CROWNIX] Ocean P7 shader prepared',cxSun.value);
+        }else console.warn('[CROWNIX] P7 lighting hook unavailable, P6 retained');
+      }
+    };
+    const r=b.renderer,gl=r.getContext();
+    console.info('[CROWNIX] Ocean P3',JSON.stringify({
+      filtered,antialias:gl.getContextAttributes()?.antialias,
+      samples:r.getRenderTarget()?null:gl.getParameter(gl.SAMPLES),
+      dpr:r.getPixelRatio(),low:b.low,shadows:r.shadowMap.enabled,
+      shadowType:r.shadowMap.type
+    }));
+  }
   const shine=own(new T.MeshBasicMaterial({toneMapped:false}));
   function part(p,g,c,x,y,z,w=1,h=1,d=1,lit=false){
     const o=add(p,new T.Mesh(g,lit?shine:satin),x,y,z);
@@ -242,11 +347,30 @@ export function createWorld(b,id) {
         a.setColorAt(i,new T.Color(m.userData.tint));
       });
       if(a.material===satin){
-        a.receiveShadow=!b.low;
+        /* CX_TILE_SHADOW_P31 */
+        const cxTileBatch =
+          pirate &&
+          root === board &&
+          a.geometry === slab;
+
+        a.receiveShadow = !b.low;
+
+        if (cxTileBatch) {
+          console.info('[CROWNIX] TILE P3.1', {
+            realm: id,
+            instances: a.count,
+            receiveShadow: a.receiveShadow,
+            geometryChanged: false
+          });
+        }
         a.castShadow=!b.low&&root!==board;
       }
       if(a.material===shade||a.material===halo)a.raycast=()=>{};
       root.add(a);
+
+      if(pirate && root===board && a.material===satin){
+        a.material=cxOceanSatin;
+      }
     }
     for(const m of remove)m.removeFromParent();
   }
@@ -261,6 +385,41 @@ export function createWorld(b,id) {
   s.lineTo(-.434,-.35);s.quadraticCurveTo(-.434,-.434,-.35,-.434);
   const slab=own(new T.ExtrudeGeometry(s,{depth:.17,bevelThickness:.06,bevelSize:.052,bevelSegments:2,curveSegments:3}));
   slab.rotateX(-PI/2);
+  /* CX_OCEAN_SURFACE_5 20261226-220113-906 */
+  const cxSmooth=pirate&&cxOceanQuality&&new URLSearchParams(location.search).get('surface')!=='off';
+  // Only shade duplicated edge vertices. Keep face normals on flat caps.
+  function cxBlendEdges(g,shore){
+    const p=g.attributes.position,n=g.attributes.normal;
+    const groups=new Map(),out=[];
+    if(!p||!n||p.count!==n.count)return 0;
+    const total=shore?81*6:p.count;
+    if(shore&&p.count<total)return 0;
+    for(let i=0;i<total;i++){
+      if(shore && i%81!==0 && i%81!==80)continue;
+      if(!shore && Math.abs(n.getY(i))>.99999)continue;
+      const key=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*100000)).join(',');
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(i);
+    }
+    for(const ids of groups.values()){
+      if(ids.length<2)continue;
+      for(const i of ids){
+        const a=new T.Vector3().fromBufferAttribute(n,i);
+        const sum=new T.Vector3(),used=new Set();
+        for(const j of ids){
+          const v=new T.Vector3().fromBufferAttribute(n,j);
+          if(a.dot(v)<.60)continue;
+          const key=v.toArray().map(x=>Math.round(x*10000)).join(',');
+          if(!used.has(key)){sum.add(v);used.add(key);}
+        }
+        if(used.size>1&&sum.lengthSq()>1e-8)out.push([i,sum.normalize()]);
+      }
+    }
+    for(const [i,v] of out)n.setXYZ(i,v.x,v.y,v.z);
+    if(out.length)n.needsUpdate=true;
+    return out.length;
+  }
+  const cxBevel=cxSmooth?cxBlendEdges(slab,false):0;
   function tile([u,v],lane,safe,startColor){
     const x=u-7,z=v-7;
     box(board,rock,x,-.48,z,.974,.53,.974);
@@ -320,7 +479,24 @@ export function createWorld(b,id) {
     }
     box(cloth,brass,.39,-.545,.078,.283,.036,.024);
     cloth.rotation.order='YXZ';cloth.rotation.x=-.84;
-    move(cloth,(t,p)=>cloth.rotation.y=.17*sin(t*3+x)+.48*p);
+    /* CX_OCEAN_FLAGS_104 */
+    move(cloth,(t,p)=>{
+      if(!pirate){
+        cloth.rotation.y=.17*sin(t*3+x)+.48*p;
+        return;
+      }
+
+      const wind=cxOceanWind(t);
+
+      cloth.rotation.y=
+        .12*sin(t*2.6+x)+.085*wind+.48*p;
+
+      cloth.rotation.x=
+        -.84+.045*sin(t*1.9+x)+.035*wind;
+
+      cloth.rotation.z=
+        .018*sin(t*2.2+x);
+    });
   }
   // A soft occlusion footprint survives when shadow maps are off. Project
   // onto the receiving surface, never attach the decal to a rocking model.
@@ -381,23 +557,91 @@ export function createWorld(b,id) {
     o.rotation.y=angle;o.material=shade;
     return o;
   }
-  const feet=own(new T.InstancedMesh(plane,shade,16));
+  /* CX_OCEAN_SHADOW_6 20261226-220314-511 */
+  const cxP6=pirate&&cxOceanQuality&&new URLSearchParams(location.search).get('shadow6')!=='off';
+  const cxFeetShade=cxP6?own(shade.clone()):shade;
+  if(cxP6){
+    cxFeetShade.fragmentShader=shade.fragmentShader.replace('r*r*.62',
+      '(0.34*r*r+0.29*r*r*r*r*r)');
+  }
+  const feet=own(new T.InstancedMesh(plane,cxFeetShade,16));
+  let cxKey=null,cxSaved=null,cxActive=false,cxReported=false;
+  function cxShadowFrame(show){
+    if(!cxP6||show===cxActive)return;
+    cxActive=show;
+    if(!show){
+      if(cxSaved){
+        if(cxKey.radius===cxSaved.nextRadius)cxKey.radius=cxSaved.radius;
+        if(cxKey.normalBias===cxSaved.nextBias)cxKey.normalBias=cxSaved.normalBias;
+        cxKey.needsUpdate=true;
+      }
+      cxSaved=null;cxKey=null;
+      return;
+    }
+    const keys=[];
+    if(b.renderer.shadowMap.enabled&&b.renderer.shadowMap.type===T.PCFShadowMap){
+      b.scene.traverseVisible(o=>{
+        if(o.isDirectionalLight&&o.castShadow&&o.shadow)keys.push(o.shadow);
+      });
+    }
+    if(keys.length===1){
+      const k=keys[0];
+      if(k.radius===2.6&&k.normalBias===.018&&k.bias===-.0006){
+        cxKey=k;
+        cxSaved={radius:k.radius,normalBias:k.normalBias,nextRadius:2.9,nextBias:.018*cxOceanScale};
+        k.radius=cxSaved.nextRadius;k.normalBias=cxSaved.nextBias;
+        k.needsUpdate=true;
+      }
+    }
+    if(!cxReported){
+      cxReported=true;
+      console.info('[CROWNIX] Ocean P6',JSON.stringify({contact:true,pcfAdjusted:!!cxSaved,
+        candidates:keys.length,radius:cxKey?.radius,normalBias:cxKey?.normalBias}));
+    }
+  }
+  if(pirate&&!cxP6)console.info('[CROWNIX] Ocean P6 disabled',{low:b.low});
   feet.frustumCulled=false;
   feet.instanceMatrix.setUsage(T.DynamicDrawUsage);
   feet.raycast=()=>{};
   vista.add(feet);
   const at=new T.Vector3(), stamp=new T.Matrix4(), axis=new T.Vector3(0,1,0);
+  /* CX_OCEAN_GPU_114 */
   function contacts(){
+    let cxFeetChanged=false;
+    const cxFeetBuffer=feet.instanceMatrix.array;
     let count=0;
     for(const rider of Object.values(b.tokens)){
       if(rider.pos!==-1||!rider.g?.visible)continue;
       const [x,z]=L.coord(rider.c,-1,rider.i);
-      at.set(x-7.5,0,z-7.5).applyAxisAngle(axis,b.root.rotation.y);
-      stamp.makeScale(1.01,1,.75).setPosition(at.x-.05,.032,at.z+.39);
-      feet.setMatrixAt(count++,stamp);
+      at.set(x-7.5,0,z-7.5).multiplyScalar(pirate?1.08:1).applyAxisAngle(axis,b.root.rotation.y);
+      const k=pirate?1.08:1; stamp.makeScale(1.01*k,1,.75*k).setPosition(at.x-.05*k,.032*k,at.z+.39*k);
+      if(pirate){
+        const offset=count*16;
+        const elements=stamp.elements;
+
+        let different=false;
+
+        for(let i=0;i<16;i++){
+          if(cxFeetBuffer[offset+i]!==Math.fround(elements[i])){
+            different=true;
+            break;
+          }
+        }
+
+        if(different){
+          feet.setMatrixAt(count,stamp);
+          cxFeetChanged=true;
+        }
+
+        count++;
+      }else{
+        feet.setMatrixAt(count++,stamp);
+      }
     }
     feet.count=count;
-    feet.instanceMatrix.needsUpdate=true;
+    if(!pirate||cxFeetChanged){
+      feet.instanceMatrix.needsUpdate=true;
+    }
   }
 
   // A split leaf with a raised midrib, alternating cuts and a bent tip.
@@ -419,6 +663,20 @@ export function createWorld(b,id) {
     geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
     geo.setIndex(triangles);geo.computeVertexNormals();return geo;
   }
+  /* CX_OCEAN_WIND_103 */
+  let cxWindTime=-1,cxWindValue=0;
+
+  function cxOceanWind(t){
+    if(t!==cxWindTime){
+      cxWindTime=t;
+      cxWindValue=
+        .62*sin(t*.48)+
+        .25*sin(t*1.17)+
+        .13*sin(t*2.31);
+    }
+    return cxWindValue;
+  }
+
   function palm(p,x,z,size){
     const tree=group(p,x,0,z);tree.scale.setScalar(size);
     const lean=Math.sign(x)||1;
@@ -436,7 +694,24 @@ export function createWorld(b,id) {
       leaf.rotation.set(i<9?.13+.14*sin(i):-.53,a,.17*cos(i));
     }
     for(let i=0;i<3;i++)ball(fan,0x713c16,.14*cos(i*2.1),-.12,.14*sin(i*2.1),.115);
-    move(fan,(t,p)=>{fan.rotation.z=.095*sin(t*2+z)+.38*p;fan.rotation.y=.13*sin(t*1.32+x)});
+    move(fan,(t,p)=>{
+      if(!pirate){
+        fan.rotation.z=.095*sin(t*2+z)+.38*p;
+        fan.rotation.y=.13*sin(t*1.32+x);
+        return;
+      }
+
+      const wind=cxOceanWind(t);
+
+      fan.rotation.z=
+        .075*sin(t*1.7+z)+.055*wind+.38*p;
+
+      fan.rotation.y=
+        .095*sin(t*1.15+x)+.035*wind;
+
+      fan.rotation.x=
+        .035*sin(t*1.42+x+z)+.025*wind;
+    });
   }
   function reefRock(p,x,y,z,r,h){
     const geom=form('reef',()=>{
@@ -494,9 +769,30 @@ export function createWorld(b,id) {
       ball(fall,0xd7faff,u,-h+.07,.62+rand()*.32,.064+rand()*.116,.126,.163,true);
     }
     move(mist,(t,p)=>{
-      const u=t*1.55%1;
-      mist.position.set(0,-h*.19*u,.07*u);
-      curtain.scale.x=w*(1+.07*sin(4*t)+p*.21);
+      /* CX_OCEAN_FALLS_105 */
+      if(!pirate){
+        const u=t*1.55%1;
+        mist.position.set(0,-h*.19*u,.07*u);
+        curtain.scale.x=w*(1+.07*sin(4*t)+p*.21);
+        return;
+      }
+
+      const wind=cxOceanWind(t);
+
+      const u=(
+        t*1.55+.045*sin(t*1.8)
+      )%1;
+
+      mist.position.set(
+        .018*wind*u,
+        -h*.19*u,
+        .07*u
+      );
+
+      curtain.scale.x=w*(
+        1+.045*sin(3.8*t)+
+        .022*sin(6.1*t)+p*.21
+      );
     });
   }
   function bridge(x,z){
@@ -572,9 +868,14 @@ export function createWorld(b,id) {
           const f=1+.037*sin(a*5)+.024*cos(a*13)+.013*sin(a*21);
           v.setXYZ(i,x*f,y+.14*(1.-y*y/.0841),z*f);
         }
-        g.computeVertexNormals();return g;
+        g.computeVertexNormals();
+        const seam=cxSmooth?cxBlendEdges(g,true):0;
+        console.info('[CROWNIX] Ocean P5',JSON.stringify({
+          enabled:cxSmooth,low:!!b.low,bevelNormals:cxBevel,shoreNormals:seam
+        }));
+        return g;
       });
-      part(island,beach,0xffdda4,0,-.313,0);
+      part(island,beach,0xf2ce91,0,-.313,0);
     }else{
       drum(island,rock,0,-.42,0,2.56,.64,1.02,36);
       drum(island,throne?new T.Color(tint).multiplyScalar(.44).getHex():sky?0x69963c:lava?0x483844:tint,0,-.101,0,2.57,.17,1,40);
@@ -861,7 +1162,13 @@ export function createWorld(b,id) {
           box(sail,brass,0,-v*.58,.222,.278,.037,.027);
           for(const side of [-1,1])bar(sail,gold,[side*w*.46,0,0],[side*w*.55,-v,.035],.011);
         }
-        move(sail,(t,p)=>sail.rotation.y=.26*sin(t*2+i)+.72*p);
+        move(sail,(t,p)=>{
+          sail.rotation.y=
+            .19*sin(t*1.55+i+k*.7)+
+            .065*sin(t*3.1+i)+.72*p;
+          sail.rotation.z=
+            .022*sin(t*1.2+i+k);
+        });
       }
       const pennant=form('pennant',()=>{
         const shape=new T.Shape();
@@ -872,8 +1179,28 @@ export function createWorld(b,id) {
       ball(mast,brass,0,h+.012,0,.041);
     }
     move(hull,(t,p)=>{
-      hull.position.set(x+.56*sin(t*.46)+.68*p,.16*sin(t*1.6)+p*.3,z);
-      hull.rotation.z=.058*sin(t*2)+p*.18;hull.rotation.y=.13+.19*sin(t*.6);
+      const cxHeave=
+        .095*sin(t*1.6)+.035*sin(t*2.73);
+
+      hull.position.set(
+        x+.56*sin(t*.46)+.68*p,
+        .02+cxHeave+p*.3,
+        z+.095*sin(t*.53)
+      );
+
+      hull.rotation.x=
+        -.67+.035*sin(t*1.37);
+      hull.rotation.z=
+        .048*sin(t*1.8)+.018*sin(t*2.7)+p*.18;
+
+      hull.rotation.y=
+        .13+.19*sin(t*.6);
+
+      surface.uniforms.cxShipPose.value.set(
+        hull.position.x,
+        hull.position.z,
+        hull.rotation.y
+      );
     });
   }
   if(pirate){
@@ -1127,26 +1454,125 @@ export function createWorld(b,id) {
   });
   for(const g of movable)batch(g);
   batch(board);batch(vista);
+
+  /* CX_OCEAN_SCALE_P2 */
+  const cxOceanScale = pirate ? 1.08 : 1;
+  const cxScaleGroups = [b.tokenGroup, b.fxGroup];
+
+  if (pirate) {
+    board.scale.setScalar(cxOceanScale);
+    board.updateMatrixWorld(true);
+
+    for (const group of cxScaleGroups) {
+      group.scale.multiplyScalar(cxOceanScale);
+      group.updateMatrixWorld(true);
+    }
+
+    console.info('[CROWNIX] OCEAN SCALE P2', {
+      realm: id,
+      scale: cxOceanScale,
+      board: board.scale.toArray(),
+      tokens: b.tokenGroup.scale.toArray(),
+      background: vista.scale.toArray()
+    });
+  }
   let reset;
   const ray=new T.Raycaster();
   function touch(e){
-    if(e.button!==0||b._duelOn||!vista.visible)return;
+    /* CX_OCEAN_EVENTS_11133 */
+    if(cxOceanDisposed || b.disposed)return;
+    /* CX_ENV_TOUCH_111553 */
+    if(e.isPrimary===false ||
+       e.button!==0 ||
+       b.disposed ||
+       document.hidden ||
+       b._duelOn ||
+       !vista.visible)return;
+
     const r=b.canvas.getBoundingClientRect();
-    ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},b.camera);
+
+    if(r.width<=0 || r.height<=0)return;
+
+    const x=e.clientX-r.left;
+    const y=e.clientY-r.top;
+
+    if(!Number.isFinite(x) ||
+       !Number.isFinite(y) ||
+       x<0 || y<0 ||
+       x>r.width || y>r.height)return;
+
+    ray.setFromCamera({
+      x:2*x/r.width-1,
+      y:1-2*y/r.height
+    },b.camera);
     const pt=ray.intersectObjects([board,vista],true).find(h=>h.object.parent!==ripple)?.point;
     if(!pt)return;
     hit=(performance.now()-start)/1000;
     if(motion.matches){
       clearTimeout(reset);
-      reset=setTimeout(()=>{hit=-100;b.dirty=true},340);
+      reset=setTimeout(()=>{
+        reset=0;
+        if(cxOceanDisposed || b.disposed)return;
+        hit=-100;
+        b.dirty=true;
+      },340);
     }
     // Compare in projection space so a tall mast, arch or waterfall can be
     // touched anywhere on its visible length without moving distant props.
-    const point=pt.clone().project(b.camera), pivot=new T.Vector3();
-    for(const o of movable){
-      o.getWorldPosition(pivot).project(b.camera);
-      const d=Math.hypot((point.x-pivot.x)*470.5,(point.y-pivot.y)*836);
-      o.userData.response=1-T.MathUtils.smoothstep(d,107,240);
+    /* CX_OCEAN_INTERACTION_106 */
+    if(pirate){
+      const point=cxTouchPoint.copy(pt).project(b.camera);
+      const rect=b.canvas.getBoundingClientRect();
+
+      const sx=Math.max(1,rect.width)*.5;
+      const sy=Math.max(1,rect.height)*.5;
+
+      const radius=Math.max(
+        1,Math.min(rect.width,rect.height)
+      );
+
+      const inner=radius*.115;
+      const outer=radius*.255;
+
+      for(const o of movable){
+        o.userData.response=0;
+
+        /* CX_OCEAN_PERFORMANCE_107 */
+        let visible=true;
+        for(let node=o;node;node=node.parent){
+          if(!node.visible){
+            visible=false;
+            break;
+          }
+        }
+
+        if(!visible)continue;
+
+        o.getWorldPosition(cxTouchPivot).project(b.camera);
+
+        if(cxTouchPivot.z < -1 || cxTouchPivot.z > 1){
+          continue;
+        }
+
+        const dx=(point.x-cxTouchPivot.x)*sx;
+        const dy=(point.y-cxTouchPivot.y)*sy;
+
+        const d2=dx*dx+dy*dy;
+
+        if(d2>=outer*outer)continue;
+
+        o.userData.response=
+          1-T.MathUtils.smoothstep(
+            Math.sqrt(d2),inner,outer
+          );
+      }
+    }else{
+      const point=pt.clone().project(b.camera), pivot=new T.Vector3();
+      for(const o of movable){
+        o.getWorldPosition(pivot).project(b.camera);
+        const d=Math.hypot((point.x-pivot.x)*470.5,(point.y-pivot.y)*836);
+        o.userData.response=1-T.MathUtils.smoothstep(d,107,240);
+      }
     }
     focus.value.set(pt.x,pt.y,pt.z,0);
     ripple.position.copy(pt).addScaledVector(ray.ray.direction,-.12);
@@ -1154,9 +1580,13 @@ export function createWorld(b,id) {
     b.dirty=true;
   }
   b.canvas.addEventListener('pointerdown',touch,{passive:true});
+  if(cxP7)window.addEventListener('crownix:ocean-light',cxToggleSun);
+  else if(pirate)console.info('[CROWNIX] P7 low mode: bypass');
   return {
     frame(cine){
+      if(cxOceanDisposed)return;
       vista.visible=board.visible=!cine;
+      cxShadowFrame(!cine);
       if(cine){
         if(throne&&b.duelPair?.[0]){captor=b.duelPair[0].c;captureAt=(performance.now()-start)/1000}
         return;
@@ -1175,10 +1605,54 @@ export function createWorld(b,id) {
       for(const step of steps)step(t,motion.matches?0:pulse,age);
     },
     dispose(){
+      /* CX_UNIFIED_DISPOSAL_122 */
+      if(cxOceanDisposed)return;
+      cxOceanDisposed=true;
+      if (pirate) {
+        for (const group of cxScaleGroups) {
+          group.scale.divideScalar(cxOceanScale);
+          group.updateMatrixWorld(true);
+        }
+      }
       clearTimeout(reset);
+      if(pirate)reset=0;
       b.canvas.removeEventListener('pointerdown',touch);
+      if(cxP7)window.removeEventListener('crownix:ocean-light',cxToggleSun);
+      cxShadowFrame(false);
       board.removeFromParent();vista.removeFromParent();
-      for(const o of resources)o.dispose();
+      if(!pirate){
+        for(const o of resources)o.dispose();
+      }else{
+        const cxResourceCount=resources.size;
+        let cxReleased=0,cxFailed=0;
+
+        for(const o of resources){
+          try{
+            o.dispose();
+            cxReleased++;
+          }catch(error){
+            cxFailed++;
+            console.warn(
+              '[CROWNIX] Ocean resource disposal failed',
+              error
+            );
+          }
+        }
+
+        resources.clear();
+        movable.clear();
+        shapes.clear();
+        steps.length=0;
+        board.clear();
+        vista.clear();
+
+        console.info('[CROWNIX] Ocean memory cleanup',{
+          owned:cxResourceCount,
+          released:cxReleased,
+          failed:cxFailed,
+          remaining:resources.size
+        });
+      }
     }
   };
 }

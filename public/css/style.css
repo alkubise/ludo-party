@@ -9,8 +9,8 @@
 /* Ludo Party – design system & layouts (mobile first, RTL aware) */
 :root {
   /* Colour, type and shadows come from tokens.css, the single token source. */
-  --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
-  --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
+  --st: var(--cx-safe-top, env(safe-area-inset-top, 0px)); --sb: var(--cx-safe-bottom, env(safe-area-inset-bottom, 0px));
+  --sl: var(--cx-safe-left, env(safe-area-inset-left, 0px)); --sr: var(--cx-safe-right, env(safe-area-inset-right, 0px));
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }

@@ -23,7 +23,8 @@
   const practiceDuration=()=>read('rm.seconds',2000);
   let equippedBack=null,boardSkin=null;
   function inventory(items){
-    const board=items?.equipped?.board==='dragon-board'&&items.owned?.some(x=>x.id==='dragon-board'&&x.category==='board')?'dragon-board':null;
+    const idBoard=items?.equipped?.board;
+    const board=['dragon-board','four-kingdoms'].includes(idBoard)&&items.owned?.some(x=>x.id===idBoard&&x.category==='board')?idBoard:null;
     if(board!==boardSkin){boardSkin=board;window.dispatchEvent(new Event('royal-board-change'))}
     const id=items?.equipped?.['memory-card'];
     equippedBack=items?.owned?.some(x=>x.id===id)?id:null;
@@ -224,3 +225,5 @@
   }
   window.RoyalMemory={present,cue:()=>cue,boardSkin:()=>boardSkin,inventory,profile,install,duration,styles,card,backs,back};
 })();
+
+

@@ -255,3 +255,115 @@
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
 }
+
+
+/* CROWNIX ADAPTIVE VIEWPORT ENGINE - R2 */
+:root {
+  --cx-viewport-width: 100vw;
+  --cx-viewport-height: 100vh;
+  --cx-stable-height: 100vh;
+
+  --cx-safe-top: env(safe-area-inset-top, 0px);
+  --cx-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --cx-safe-left: env(safe-area-inset-left, 0px);
+  --cx-safe-right: env(safe-area-inset-right, 0px);
+
+  --cx-content-width: calc(
+    var(--cx-viewport-width)
+    - var(--cx-safe-left)
+    - var(--cx-safe-right)
+  );
+
+  --cx-content-height: calc(
+    var(--cx-viewport-height)
+    - var(--cx-safe-top)
+    - var(--cx-safe-bottom)
+  );
+
+  --cx-touch-target: 44px;
+  --cx-layout-gap: clamp(8px, 2vw, 16px);
+  --cx-layout-padding: clamp(8px, 3vw, 24px);
+}
+
+@supports (width: 100dvw) {
+  :root {
+    --cx-viewport-width: 100dvw;
+  }
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --cx-viewport-height: 100dvh;
+  }
+}
+
+@supports (height: 100svh) {
+  :root {
+    --cx-stable-height: 100svh;
+  }
+}
+
+/* END CROWNIX ADAPTIVE VIEWPORT ENGINE */
+
+
+/* CROWNIX ADAPTIVE UI R4 */
+
+#screen-menu {
+  --cx-menu-width: min(100%, var(--cx-content-width));
+  --cx-menu-height: var(--cx-content-height);
+
+  --cx-menu-gap: clamp(6px, 1.8vmin, 16px);
+  --cx-menu-padding: clamp(8px, 2.8vmin, 24px);
+
+  --cx-menu-text-xs: clamp(11px, 2.8vmin, 13px);
+  --cx-menu-text-sm: clamp(12px, 3.2vmin, 15px);
+  --cx-menu-text-md: clamp(14px, 3.8vmin, 18px);
+  --cx-menu-text-lg: clamp(18px, 4.8vmin, 28px);
+
+  --cx-menu-icon: clamp(20px, 5vmin, 32px);
+  --cx-menu-button: clamp(44px, 7vmin, 60px);
+
+  --cx-menu-hero-width: min(
+    76vw,
+    360px,
+    calc(var(--cx-content-height) * .38)
+  );
+}
+
+@media (max-height: 700px) and (orientation: portrait) {
+  #screen-menu {
+    --cx-menu-gap: clamp(4px, 1.4vmin, 10px);
+    --cx-menu-padding: clamp(6px, 2vmin, 14px);
+    --cx-menu-hero-width: min(
+      70vw,
+      300px,
+      calc(var(--cx-content-height) * .32)
+    );
+  }
+}
+
+@media (min-width: 600px) and (orientation: portrait) {
+  #screen-menu {
+    --cx-menu-gap: 16px;
+    --cx-menu-padding: 24px;
+    --cx-menu-hero-width: min(
+      65vw,
+      480px,
+      calc(var(--cx-content-height) * .42)
+    );
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  #screen-menu {
+    --cx-menu-gap: 6px;
+    --cx-menu-padding: 8px;
+    --cx-menu-hero-width: min(
+      30vw,
+      240px,
+      calc(var(--cx-content-height) * .48)
+    );
+  }
+}
+
+/* END CROWNIX ADAPTIVE UI R4 */

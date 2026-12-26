@@ -639,6 +639,96 @@ export class Board3D {
       canvas, antialias: false, alpha: true, powerPreference: 'high-performance',
       stencil: false, depth: true
     });
+    /* CX_GPU_RECOVERY_111572 */
+    this._cxContextLost = false;
+
+    this._cxOnContextLost = (event) => {
+      event.preventDefault();
+      if (this.disposed) return;
+
+      this._cxContextLost = true;
+      this._dirty = true;
+
+      canvas.dataset.cxGpuState = 'lost';
+
+      /* CX_GPU_OWNERSHIP_1115752 */
+      this._cxRetiredEnvRT = null;
+
+      if (this.envRT && this.scene &&
+          this.scene.environment === this.envRT.texture) {
+
+        const retired = this.envRT;
+
+        // Retire GPU allocations before renderer restoration.
+        this._cxRetiredEnvRT = retired;
+
+        try {
+          retired.dispose();
+          canvas.dataset.cxGpuOwnership = 'retired';
+        } catch (error) {
+          canvas.dataset.cxGpuOwnership = 'retire-failed';
+          console.warn('[CROWNIX] GPU retirement:', error);
+        }
+      }
+    };
+
+    this._cxOnContextRestored = () => {
+      if (this.disposed) return;
+
+      this._cxContextLost = false;
+      canvas.dataset.cxGpuState = 'restored';
+      this._dirty = true;
+
+      /* CX_PMREM_RECOVERY_1115742 */
+      if (this.scene && this.renderer) {
+        const previous = this.envRT;
+        const intensity = this.scene.environmentIntensity;
+        const owned = previous &&
+          this.scene.environment === previous.texture;
+
+        if (owned) {
+          this.scene.environment = null;
+          this.envRT = null;
+
+          // Old GPU handles belong to the lost context.
+          // Never dispose them again after context restoration.
+          if (this._cxRetiredEnvRT !== previous) {
+            console.warn('[CROWNIX] PMREM retirement missing');
+          }
+
+          this._cxRetiredEnvRT = null;
+
+          this._setupEnv();
+          this.scene.environmentIntensity = intensity;
+
+          canvas.dataset.cxReflectionState =
+            this.envRT ? 'restored' : 'fallback';
+        }
+      }
+
+      if (document.hidden) return;
+
+      try {
+        this._resize();
+      } catch (error) {
+        console.warn('[CROWNIX] GPU resize:', error);
+      }
+
+      this._scheduleRender();
+    };
+
+    canvas.addEventListener(
+      'webglcontextlost',
+      this._cxOnContextLost
+    );
+
+    canvas.addEventListener(
+      'webglcontextrestored',
+      this._cxOnContextRestored
+    );
+
+    canvas.dataset.cxGpuState = 'ready';
+
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.low ? 1 : 1.35));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
           renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -725,7 +815,7 @@ export class Board3D {
     this.turnRing = this._turnRing();
     if (this.viewport.id === "screen-game") {
       const arena = document.body.classList.contains('arena');
-      const castleModule = arena ? '/js/citadel.js?v=8.17.12&arena=3' : '/js/citadel.js?v=8.17.12';
+      const castleModule = arena ? '/js/citadel.js?v=8.17.12&arena=3&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863' : '/js/citadel.js?v=8.17.12&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863';
       import(castleModule).then(m => m.install(this)).catch(error => {
         if (arena && !this.disposed) {
           console.warn('Battle castle initialization failed', error);
@@ -741,6 +831,9 @@ export class Board3D {
      reflect and brass reads as flat paint; one small equirect gradient with two
      window highlights is enough to make gold, chrome and glass look real. */
   _setupEnv() {
+    let cxEnvTexture = null;
+    let cxEnvGenerator = null;
+
     try {
       const c = document.createElement('canvas');
       c.width = 512; c.height = 256;
@@ -759,18 +852,29 @@ export class Board3D {
       x.beginPath(); x.ellipse(372, 100, 68, 24, 0, 0, Math.PI * 2); x.fill();
       x.fillStyle = 'rgba(255, 208, 140, .38)';
       x.beginPath(); x.ellipse(72, 150, 32, 18, 0, 0, Math.PI * 2); x.fill();
-      const tex = new THREE.CanvasTexture(c);
+      const tex = cxEnvTexture = new THREE.CanvasTexture(c);
       tex.mapping = THREE.EquirectangularReflectionMapping;
       tex.colorSpace = THREE.SRGBColorSpace;
-      const pmrem = new THREE.PMREMGenerator(this.renderer);
+
+      const pmrem = cxEnvGenerator =
+        new THREE.PMREMGenerator(this.renderer);
+
       this.envRT = pmrem.fromEquirectangular(tex);
       this.scene.environment = this.envRT.texture;
       // Only enough to give metal a reflection. Higher values flood the enamel
       // with diffuse light and bleach the player colours.
       this.scene.environmentIntensity = 0.12;
-      tex.dispose();
-      pmrem.dispose();
-    } catch (e) { /* reflections are an enhancement, never a requirement */ }
+    } catch (e) {
+      console.warn('[CROWNIX] PMREM generation:', e);
+    } finally {
+      if (cxEnvTexture) {
+        try { cxEnvTexture.dispose(); } catch (e) {}
+      }
+
+      if (cxEnvGenerator) {
+        try { cxEnvGenerator.dispose(); } catch (e) {}
+      }
+    }
   }
 
   /* Whose turn it is, painted on the table itself: a lit ring and a soft pool of
@@ -1019,6 +1123,8 @@ export class Board3D {
   }
 
   _resize() {
+    /* CX_GPU_RESIZE_1115741 */
+    if (this.disposed || this._cxContextLost) return;
     if (this.castle?.active) return this.castle.resize();
     if (this.disposed) return;
     const w = this.host.clientWidth || 1;
@@ -1032,16 +1138,34 @@ export class Board3D {
   }
 
   _bindPointer() {
+    /* CX_PRECISION_TOUCH_111552 */
     let drag = null;
+    const cxPickRay = new THREE.Raycaster();
+    const cxPickPoint = new THREE.Vector2();
+    let cxAcceptedPointer = null;
+    const cxThreshold = ev =>
+      ev.pointerType === 'touch' ? 10 :
+      ev.pointerType === 'pen' ? 7 : 6;
     const pick = (ev) => {
       if (!this.onPick) return;
       const r = this.canvas.getBoundingClientRect();
-      const p = new THREE.Vector2(
-        ((ev.clientX - r.left) / r.width) * 2 - 1,
-        -((ev.clientY - r.top) / r.height) * 2 + 1
+      if(this.disposed || document.hidden ||
+         r.width <= 0 || r.height <= 0)return;
+
+      const x = ev.clientX - r.left;
+      const y = ev.clientY - r.top;
+
+      if(!Number.isFinite(x) || !Number.isFinite(y) ||
+         x < 0 || y < 0 ||
+         x > r.width || y > r.height)return;
+
+      cxPickPoint.set(
+        (x / r.width) * 2 - 1,
+        -(y / r.height) * 2 + 1
       );
-      const ray = new THREE.Raycaster();
-      ray.setFromCamera(p, this.camera);
+
+      const ray = cxPickRay;
+      ray.setFromCamera(cxPickPoint, this.camera);
       const hits = ray.intersectObjects(this.tokenGroup.children, true);
       for (const hit of hits) {
         let o = hit.object;
@@ -1061,31 +1185,84 @@ export class Board3D {
     };
     // Drag orbits the showcase camera; a tap still picks a token.
     this._onPointerDown = (ev) => {
-      if (ev.isPrimary === false) return;
-      drag = { x: ev.clientX, y: ev.clientY, moved: false };
-      if (this.canvas.setPointerCapture) this.canvas.setPointerCapture(ev.pointerId);
+      if(ev.isPrimary === false){
+        if(drag)drag.moved=true;
+        return;
+      }
+
+      if(ev.button !== 0 || this.disposed)return;
+
+      cxAcceptedPointer=null;
+      this._dragged=false;
+
+      drag={
+        id:ev.pointerId,
+        x:ev.clientX,
+        y:ev.clientY,
+        moved:false,
+        threshold:cxThreshold(ev)
+      };
+
+      try{
+        this.canvas.setPointerCapture?.(ev.pointerId);
+      }catch(_){}
     };
     // The shot is fixed: a drag only marks the gesture as a drag, so a swipe
     // over the table never counts as a tap on a pawn. It never moves the camera.
     this._onPointerMove = (ev) => {
-      if (!drag || drag.moved) return;
-      if (Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 6) return;
-      drag.moved = true;
+      if(!drag || drag.moved ||
+         ev.pointerId !== drag.id)return;
+
+      if(Math.hypot(
+        ev.clientX-drag.x,
+        ev.clientY-drag.y
+      ) < drag.threshold)return;
+
+      drag.moved=true;
     };
     // Capture phase marks a drag before the bubble-phase tap handler runs.
-    this._onPointerUpCapture = () => {
-      if (!drag) return;
-      this._dragged = drag.moved;
-      drag = null;
+    this._onPointerUpCapture = (ev) => {
+      cxAcceptedPointer=null;
+
+      if(!drag || ev.pointerId !== drag.id)return;
+
+      const distance=Math.hypot(
+        ev.clientX-drag.x,
+        ev.clientY-drag.y
+      );
+
+      this._dragged=
+        drag.moved || distance>=drag.threshold;
+
+      if(!this._dragged){
+        cxAcceptedPointer=ev.pointerId;
+      }
+
+      drag=null;
     };
-    this._onPointerCancel = () => { drag = null; };
+
+    this._onPointerCancel = (ev) => {
+      if(drag && ev.pointerId===drag.id){
+        drag=null;
+        cxAcceptedPointer=null;
+        this._dragged=false;
+      }
+    };
     this.canvas.addEventListener('pointerup', this._onPointerUpCapture, true);
     this.canvas.addEventListener('pointercancel', this._onPointerCancel);
     this.canvas.addEventListener('pointerdown', this._onPointerDown);
     this.canvas.addEventListener('pointermove', this._onPointerMove);
     this._onPointer = (ev) => {
-      if (ev.isPrimary === false) return;
-      if (this._dragged) { this._dragged = false; return; }
+      if(ev.isPrimary===false)return;
+
+      const accepted=
+        cxAcceptedPointer===ev.pointerId;
+
+      cxAcceptedPointer=null;
+      this._dragged=false;
+
+      if(!accepted)return;
+
       pick(ev);
     };
     this.canvas.addEventListener('pointerup', this._onPointer);
@@ -2556,7 +2733,7 @@ export class Board3D {
       });
     }
     const style = this.viewport.style;
-    style.setProperty('background-image', 'url("/assets/bg/battle-stone-background.webp")', 'important');
+    style.setProperty('background-image', 'url("/assets/bg/battle-stone-background.webp")');
     style.setProperty('background-size', 'cover', 'important');
     style.setProperty('background-position', 'center center', 'important');
     style.setProperty('background-repeat', 'no-repeat', 'important');
@@ -2769,7 +2946,8 @@ export class Board3D {
         dot.userData.path = true;
         this.fxGroup.add(dot);
       }
-      t.g.scale.setScalar(t.scale * 1.12);
+      /* CX_OCEAN_FIXED_SCALE_11103 */
+      t.g.scale.setScalar(t.scale * (document.querySelector('#keep-scene')?.dataset.realm === 'ocean' ? 1 : 1.12));
     });
     this.dirty = true;
   }
@@ -2820,7 +2998,9 @@ export class Board3D {
     // the loop up again when the page becomes visible.
     if (document.visibilityState === 'hidden') { this._dirty = true; return; }
     this._advance(t || now());
-    if (this.dirty) {
+    if (this.dirty && this._cxContextLost) {
+      this._dirty = true;
+    } else if (this.dirty) {
       // Sample idle only on frames the board already needs.
       const frameTime = t || now();
       for (const key in this.tokens) this.tokens[key].royal?.idle(frameTime);
@@ -2999,7 +3179,7 @@ export class Board3D {
       this._hoofDust(t, 1.6);
       this._sound('hoof');
       this._tween(200, (p) => {
-        t.g.scale.setScalar(1 + 0.16 * Math.sin(Math.PI * p));
+        t.g.scale.setScalar(document.querySelector('#keep-scene')?.dataset.realm === 'ocean' ? 1 : 1 + 0.16 * Math.sin(Math.PI * p));
       }, easeOut).then(() => { if (t.g) t.g.scale.setScalar(1); });
     }
     this.tokenGroup.add(t.g);   // draw on top of the others
@@ -3947,6 +4127,16 @@ export class Board3D {
     [this.brightMat, this.blurMat, this.compositeMat].forEach((m) => { if (m) m.dispose(); });
     if (this.postQuad) this.postQuad.geometry.dispose();
     this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    if (this.canvas) {
+      this.canvas.removeEventListener(
+        'webglcontextlost',
+        this._cxOnContextLost
+      );
+      this.canvas.removeEventListener(
+        'webglcontextrestored',
+        this._cxOnContextRestored
+      );
+    }
     this.renderer.dispose();
     if (this.canvas.parentNode) this.canvas.parentNode.removeChild(this.canvas);
     this.host.classList.remove('gl-board');

@@ -1,4 +1,4 @@
-import {createWorld} from './living-worlds.js?v=8.17.12&dragon=1';
+import {createWorld} from './living-worlds.js?v=8.17.12&dragon=1&ocean=light7-20261226-220535-863';
 import * as T from '/vendor/three.module.js';
 
 const W = 941, H = 1672;
@@ -114,7 +114,125 @@ export async function install(b) {
   });
   menu.onclick=e=>{if(e.target===menu) menu.close();};
 
-  let world;
+  let world, island=null, islandLoading=false, islandSerial=0,islandCamera=null;
+  
+  // CX_MULTI_ISLAND_V6
+
+  const islandID='four-kingdoms';
+
+  const islandPref='crownix.map.fourKingdoms';
+
+  
+
+  const supportedIslandID=id=>
+      id===islandID;
+
+  function selectedIslandID(){
+
+      if(!islandSupported())return null;
+
+      const id=window.RoyalMemory?.boardSkin?.();
+
+      return supportedIslandID(id)?id:null;
+  }
+
+  const islandSupported=()=>!document.body.classList.contains('arena');
+  const sayIsland=(ar,en)=>document.documentElement.lang==='en'?en:ar;
+  function canSwitchIsland(){
+    return api.active&&!b.disposed&&!b.busy&&!b._duelOn&&!b._building;
+  }
+  function islandPreference(){
+    return selectedIslandID();
+  }
+  async function selectIsland(enable,button){
+    
+    const requested =
+        enable===true
+        ? selectedIslandID() || islandID
+        : enable===false ? null : enable;
+
+    if(
+        !islandSupported() ||
+        islandLoading ||
+        requested===(island?.kind??null)
+    )return;
+
+    if(requested && !supportedIslandID(requested)){
+        return;
+    }
+
+    enable=!!requested;
+
+    if(!canSwitchIsland()){
+      if(button)button.textContent=sayIsland('انتظر انتهاء الحركة ثم حاول','Wait until the movement is complete');
+      return;
+    }
+    const serial=++islandSerial;
+    islandLoading=true;
+    if(button){button.disabled=true;button.textContent=sayIsland('جارٍ تحميل الخريطة…','Loading map…');}
+    let next=null;
+    try{
+      if(enable){
+        
+        const module=await import('./four-kingdoms.js?v=8.17.12&island=ao-v66-20261226-210946');
+        next=await module.createIslandWorld(b);
+
+        if(!next || next.kind!==requested){
+            next?.dispose?.();
+            next=null;
+            throw new Error("Island identity mismatch");
+        }
+
+        if(selectedIslandID()!==requested){
+            next.dispose();
+            next=null;
+            return;
+        }
+
+        next.cxFrameCamera=module.frameCamera;
+
+        if(serial!==islandSerial||!canSwitchIsland()){next.dispose();next=null;if(button)button.textContent=sayIsland('انتظر انتهاء الحركة ثم حاول','Wait until the movement is complete');return;}
+      }
+      
+      const oldIsland=island;
+      const oldCamera=islandCamera;
+
+      islandCamera=next?.cxFrameCamera??null;
+
+      island=next;
+      try{cards();}catch(error){
+        
+        island=oldIsland;
+        islandCamera=oldCamera;
+
+        if(next)next.dispose();
+        delete scene.dataset.realm;
+        cards();
+        throw error;
+      }
+      b.layout();
+      
+      if(menu.open)menu.close();
+      frame.dispatchEvent(new CustomEvent('crownix:map-changed',{detail:{map:requested||'default'}}));
+      
+      delete frame.dataset.islandError;
+
+      retryIslandAt=0;
+
+      console.info(
+          "[CROWNIX] Active map:",
+          requested||"default"
+      );
+
+      b.dirty=true;
+    }catch(error){
+      console.error('Four Kingdoms Island:',error);
+      frame.dataset.islandError=String(error?.message||error);
+      if(button)button.textContent=sayIsland('تعذر تحميل الجزيرة — اضغط للمحاولة','Island unavailable — click to retry');
+    }finally{
+      if(serial===islandSerial){islandLoading=false;if(button)button.disabled=false;}
+    }
+  }
   const layout=[[69,71,232],[651,71,814],[651,1290,814],[69,1290,232]];
 
   function metal(y,h){
@@ -198,13 +316,78 @@ export async function install(b) {
     });
     ctx.restore();
   }
+  /* CX_MAP_SWITCH_11142 */
+  let cxMapDeferred=false;
+
+  function cxMapSwitchSafe(){
+    return api.active &&
+      !b.disposed &&
+      !b.busy &&
+      !b._duelOn &&
+      !b._building &&
+      !b._draining &&
+      !(b._pending?.length) &&
+      !(b.anims?.length);
+  }
+
   function cards(){
-    const realm=window.RoyalMemory?.boardSkin?.()||b.theme;
+    const selected=window.RoyalMemory?.boardSkin?.();
+    
+    let realm=island
+        ? island.kind
+        : supportedIslandID(selected)
+            ? b.theme
+            : selected||b.theme;
+
+    const cxCurrentRealm=scene.dataset.realm;
+
+    if(cxCurrentRealm &&
+       cxCurrentRealm!==realm &&
+       (cxCurrentRealm==='ocean'||realm==='ocean') &&
+       !cxMapSwitchSafe()){
+
+      cxMapDeferred=true;
+      realm=cxCurrentRealm;
+
+    }else{
+      cxMapDeferred=false;
+    }
+
     if(scene.dataset.realm!==realm){
-      const next=createWorld(b,realm);
-      world?.dispose();
-      world=next;
+      if(!island&&supportedIslandID(world?.kind)){
+        const previous=world;previous.deactivate();
+        try{world=createWorld(b,realm);previous.dispose();}
+        catch(error){world=previous;previous.activate();throw error;}
+      }else{
+        const next=island||createWorld(b,realm);
+        if(world!==next){world?.dispose();world=next;if(world===island)island?.activate();}
+      }
+      if(island){
+        for(const disc of bases.values())disc.visible=false;
+        for(const light of lights.values())light.visible=false;
+      }
+      cxAQReset();
+
+      if(realm!=='ocean' && world && !island){
+        cxAQ.index=cxAQ.levels.length-1;
+      }
+
+      /* CX_WORLD_LIFECYCLE_111351 */
+      const cxWasOcean=scene.dataset.realm==='ocean';
+
       scene.dataset.realm=realm;
+
+      if(cxWasOcean || realm==='ocean' || cxUnifiedWorld()){
+        cxPowerLastInput=performance.now();
+        cxPowerMode='active';
+
+        delete scene.dataset.oceanPower;
+
+        if(cxPowerEnabled()){
+          scene.dataset.oceanPower='active';
+          cxPowerWake();
+        }
+      }
       api.resize();
       settings.style.top=pct(world?71:243,H);
       chat.style.left=pct(world?406:111,W);
@@ -297,36 +480,70 @@ export async function install(b) {
   const bases=new Map();
   let w,h,interval,previous,shown,rotation;
   function yard(){
+    /* CX_OCEAN_ALIGNMENT_P23 */
+    const k=world?.kind==='ocean' ||
+      scene.dataset.realm==='ocean' ? 1.08 : 1;
+
     side.set(1,0,0).applyAxisAngle(up,-b.root.rotation.y);
     tilt.setFromAxisAngle(side,world?-.55:-.61);
+
     for(const [key,t] of Object.entries(b.tokens)){
       if(!bases.has(key)){
         const disc=new T.Mesh(base,mats[t.c]);
         const rim=new T.Mesh(lip,brass);
-        rim.rotation.x=-Math.PI/2; rim.position.y=.076;
-        disc.add(rim); bases.set(key,disc); b.root.add(disc);
+        rim.rotation.x=-Math.PI/2;
+        rim.position.y=.076;
+        disc.add(rim);
+        bases.set(key,disc);
+        b.root.add(disc);
       }
+
       const disc=bases.get(key);
-      disc.visible=t.pos===-1 && !b._duelOn && t.g.visible;
+      disc.visible=t.pos===-1 &&
+        !b._duelOn && t.g.visible;
+
       if(!disc.visible) continue;
-      disc.children[0].material=b._isLegal(t.c,t.i)?highlight:brass;
+
+      disc.children[0].material=
+        b._isLegal(t.c,t.i)?highlight:brass;
+
       disc.rotation.y=-b.root.rotation.y;
-      disc.scale.z=world ? .71 : .54;
+      disc.scale.set(k,k,(world?.71:.54)*k);
+
       const [x,z]=window.Ludo.coord(t.c,-1,t.i);
-      const p=disc.position.set(x-7.5,0,z-7.5).applyAxisAngle(up,b.root.rotation.y);
-      // Quaternion -> Euler round trips can flip X/Z by pi for right-hand
-      // seats. Keep the logical yaw separate from the presentation tilt.
-      if(!t.turning)t.g.rotation.set(0,(p.x<0?.97:-.97)-b.root.rotation.y,0);
-      p.z+=world ? .48 : .60;
-      restore.push([t.g,t.g.rotation.clone(),t.g.scale.z]);
-      t.g.scale.z*=1.18;
+
+      const p=new T.Vector3(x-7.5,0,z-7.5)
+        .applyAxisAngle(up,b.root.rotation.y);
+
+      if(!t.turning)
+        t.g.rotation.set(
+          0,(p.x<0?.97:-.97)-b.root.rotation.y,0
+        );
+
+      p.z+=world?.48:.60;
+
+      restore.push([
+        t.g,t.g.rotation.clone(),t.g.scale.z
+      ]);
+
+      /* CX_OCEAN_FIXED_SCALE_11103 */
+      if(scene.dataset.realm!=='ocean') t.g.scale.z*=1.18;
       t.g.quaternion.premultiply(tilt);
+
       p.applyAxisAngle(up,-b.root.rotation.y);
-      t.g.position.x=p.x; t.g.position.z=p.z;
-      t.shadow.position.x=p.x; t.shadow.position.z=p.z;
-      p.y=.005;
+
+      t.g.position.x=p.x;
+      t.g.position.z=p.z;
+      t.shadow.position.x=p.x;
+      t.shadow.position.z=p.z;
+
+      disc.position.set(
+        p.x*k,.005*k,p.z*k
+      );
     }
-    for(const [key,disc] of bases) if(!b.tokens[key])disc.visible=false;
+
+    for(const [key,disc] of bases)
+      if(!b.tokens[key])disc.visible=false;
   }
   // A translucent, rounded tile at the actual board coordinate. It inherits
   // board rotation and perspective. Removing it reveals the untouched artwork.
@@ -342,22 +559,40 @@ export async function install(b) {
     new T.MeshBasicMaterial({map:mask,color,transparent:true,opacity:.78,depthWrite:false,toneMapped:false})]));
   const lights=new Map();
   function illuminate(){
-    for(const light of lights.values())light.visible=false;
+    const k=world?.kind==='ocean' ||
+      scene.dataset.realm==='ocean' ? 1.08 : 1;
+
+    for(const light of lights.values())
+      light.visible=false;
+
     for(const [key,t] of Object.entries(b.tokens)){
-      if(!t.g.visible||t.pos<0||t.pos>=window.Ludo.FINISH)continue;
-      const x=Math.round(t.g.position.x),z=Math.round(t.g.position.z);
-      if(Math.min(Math.abs(x),Math.abs(z))>1)continue;
+      if(!t.g.visible||t.pos<0||
+        t.pos>=window.Ludo.FINISH)continue;
+
+      const x=Math.round(t.g.position.x);
+      const z=Math.round(t.g.position.z);
+
+      if(Math.min(Math.abs(x),Math.abs(z))>1)
+        continue;
+
       if(t.pos===0){
         const start=window.Ludo.coord(t.c,0,t.i);
-        if(x!==start[0]-7.5||z!==start[1]-7.5)continue;
+        if(x!==start[0]-7.5||
+          z!==start[1]-7.5)continue;
       }
+
       if(!lights.has(key)){
         const light=new T.Mesh(tileGeo,tints[t.c]);
         light.rotation.x=-Math.PI/2;
-        b.root.add(light);lights.set(key,light);
+        b.root.add(light);
+        lights.set(key,light);
       }
+
       const light=lights.get(key);
-      light.position.set(x,.074,z);light.visible=true;
+
+      light.position.set(x*k,.074*k,z*k);
+      light.scale.setScalar(k);
+      light.visible=true;
     }
   }
 
@@ -415,14 +650,323 @@ export async function install(b) {
     }
     effect?.frame(elapsed);
   }
+  /* CX_OCEAN_ADAPTIVE_84 */ /* CX_OCEAN_ADAPTIVE_117 */
+  const cxAQ={
+    levels:[1,1.15,1.25,1.35,1.5],
+    index:0,last:0,start:0,
+    frames:0,slow:0,good:0,
+    cooldown:0,fps:0
+  };
+
+  function cxAQReset(){
+    cxAQ.index=0;
+    cxAQ.last=0;
+    cxAQ.start=0;
+    cxAQ.frames=0;
+    cxAQ.slow=0;
+    cxAQ.good=0;
+    cxAQ.cooldown=0;
+    cxAQ.fps=0;
+  }
+
+  /* CX_OCEAN_POWER_11122 */
+  /* CX_POWER_IDLE_11126 */
+  const cxPowerIdleDelay=3000;
+  let cxPowerLastInput=performance.now();
+  let cxPowerMode='active';
+
+  /* CX_UNIFIED_WORLD_122 */
+  function cxUnifiedWorld(){
+    return !!world && !island &&
+      !!scene.dataset.realm &&
+      new URLSearchParams(location.search)
+        .get('unifiedWorld')!=='off';
+  }
+
+  function cxPowerEnabled(){
+    return api.active &&
+      !!world && !island &&
+      (scene.dataset.realm==='ocean'||cxUnifiedWorld()) &&
+      !b.disposed &&
+      !b._cxContextLost &&
+      !reduced.matches;
+  }
+
+  function cxPowerWake(){
+    if(!cxPowerEnabled())return;
+
+    cxPowerLastInput=performance.now();
+    cxPowerMode='active';
+
+    if(!document.hidden && !b.disposed){
+      b.dirty=true;
+    }
+  }
+
+  function cxPowerActive(){
+    if(!cxPowerEnabled())return true;
+
+    const now=performance.now();
+
+    if(b.busy || b._duelOn ||
+       b.anims?.length || b._building){
+      cxPowerLastInput=now;
+    }
+
+    /* CX_POWER_LIVE_11125 */
+    const probe=window.__cxPowerLive;
+
+    if(probe?.active &&
+       now-(probe.last||0)>=1000){
+      probe.last=now;
+
+      probe.rows.push({
+        Second:Math.round((now-probe.start)/1000),
+        Busy:Number(b.busy)||0,
+        Draining:!!b._draining,
+        Pending:b._pending?.length||0,
+        Animations:b.anims?.length||0,
+        Duel:!!b._duelOn,
+        Building:!!b._building,
+        IdleSeconds:Number(
+          ((now-cxPowerLastInput)/1000).toFixed(2)
+        ),
+        Mode:now-cxPowerLastInput<cxPowerIdleDelay?'active':'idle',
+        Hidden:document.hidden
+      });
+    }
+
+    const active=now-cxPowerLastInput<cxPowerIdleDelay;
+
+    cxPowerMode=active?'active':'idle';
+
+    if(scene.dataset.oceanPower!==cxPowerMode){
+      scene.dataset.oceanPower=cxPowerMode;
+    }
+
+    return active;
+  }
+
+  function cxPowerVisibility(){
+    if(!document.hidden)cxPowerWake();
+  }
+
+  function cxAQSample(cine){
+    if(cxPowerEnabled() && !cxPowerActive()){
+      cxAQ.last=0;
+      cxAQ.start=0;
+      cxAQ.frames=0;
+      cxAQ.slow=0;
+      cxAQ.good=0;
+      return;
+    }
+    /* CX_OCEAN_DIAG_1101 */
+    if(scene.dataset.realm==='ocean'){
+      const d=window.__cxAQDiag;
+
+      if(d&&d.active){
+        d.calls++;
+
+        const reasons=[];
+        const params=new URLSearchParams(location.search);
+
+        if(!api.active)reasons.push('inactive');
+        if(!world)reasons.push('no-world');
+        if(island)reasons.push('island');
+        if(document.hidden)reasons.push('hidden');
+        if(cine)reasons.push('cine');
+        if(b.busy)reasons.push('busy');
+        if(reduced.matches)reasons.push('reduced-motion');
+        if(params.get('aa')==='off')reasons.push('aa-off');
+        if(params.get('oceanQuality')==='low')reasons.push('quality-low');
+
+        if(reasons.length){
+          for(const reason of reasons){
+            d.blocked[reason]=(d.blocked[reason]||0)+1;
+          }
+        }else{
+          d.eligible++;
+        }
+
+        d.state={
+          fps:cxAQ.fps,
+          index:cxAQ.index,
+          frames:cxAQ.frames,
+          good:cxAQ.good,
+          slow:cxAQ.slow,
+          busy:!!b.busy,
+          cooldown:Math.max(0,cxAQ.cooldown-performance.now())
+        };
+      }
+    }
+    if(!api.active||!world||island||
+       (scene.dataset.realm!=='ocean'&&!cxUnifiedWorld())||
+       document.hidden||cine||
+       b.disposed||b._cxContextLost||
+       reduced.matches){
+      cxAQ.last=0;
+      cxAQ.start=0;
+      cxAQ.frames=0;
+      cxAQ.slow=0;
+      cxAQ.good=0;
+      return;
+    }
+
+    const params=new URLSearchParams(location.search);
+
+    if(params.get('aa')==='off'||
+       params.get('oceanQuality')==='low'){
+      return;
+    }
+
+    const now=performance.now();
+
+    if(!cxAQ.last||now-cxAQ.last>500){
+      cxAQ.last=now;
+      cxAQ.start=now;
+      cxAQ.frames=0;
+      cxAQ.slow=0;
+      cxAQ.good=0;
+      return;
+    }
+
+    const dt=now-cxAQ.last;
+    cxAQ.last=now;
+    cxAQ.frames++;
+
+    if(dt>33.33)cxAQ.slow++;
+
+    const elapsed=now-cxAQ.start;
+    if(elapsed<3000)return;
+
+    /* CX_OCEAN_ADAPTIVE_FIX_1104 */
+    cxAQ.fps=cxAQ.frames*1000/elapsed;
+
+    if(scene.dataset.oceanAa){
+      try{
+        const q=JSON.parse(scene.dataset.oceanAa);
+        q.measuredFPS=Number(cxAQ.fps.toFixed(2));
+        q.qualityLevel=cxAQ.index;
+        q.busy=!!b.busy;
+        scene.dataset.oceanAa=JSON.stringify(q);
+      }catch{}
+    }
+
+    const slowRatio=cxAQ.slow/
+      Math.max(1,cxAQ.frames);
+
+    cxAQ.start=now;
+    cxAQ.frames=0;
+    cxAQ.slow=0;
+
+    if(now<cxAQ.cooldown&&cxAQ.fps>=50&&slowRatio<=.10)return;
+
+        // Never resize the renderer during an active move.
+    if(b.busy||b._duelOn||b._building||
+       b._draining||b.anims?.length||
+       b._pending?.length||b._cxContextLost){
+      cxAQ.good=0;
+      return;
+    }
+
+    const old=cxAQ.index;
+
+    if(cxAQ.fps<50||slowRatio>.10){
+      cxAQ.index=Math.max(0,cxAQ.index-1);
+      cxAQ.good=0;
+    }else if(cxAQ.fps>=57&&slowRatio<.025){
+      cxAQ.good++;
+
+      if(cxAQ.good>=4){
+        cxAQ.index=Math.min(
+          cxAQ.levels.length-1,
+          cxAQ.index+1
+        );
+        cxAQ.good=0;
+      }
+    }else{
+      cxAQ.good=0;
+    }
+
+    if(old!==cxAQ.index){
+      cxAQ.cooldown=now+(cxAQ.index<old?30000:12000);
+      api.resize();
+    }
+  }
+
   const api=b.castle={
     active:false, refresh:toggle,
     resize(){
       w=scene.clientWidth; h=scene.clientHeight;
       if(!w||!h)return;
-      const dpr=world&&!b.low?Math.min(window.devicePixelRatio||1,2,Math.sqrt(1080000/(w*h))):originalDpr;
+      /* CX_OCEAN_AA_4 20261226-215647-299 */
+      const cxBaseDpr=world&&!b.low?Math.min(window.devicePixelRatio||1,2,Math.sqrt((island&&world===island?1800000:1080000)/(w*h))):originalDpr;
+      const cxOcean=!!world&&!island&&scene.dataset.realm==='ocean';
+      /* CX_OCEAN_QUALITY_8 */
+      const cxQualityParams=new URLSearchParams(location.search);
+      const cxHigh=cxOcean&&cxQualityParams.get('oceanQuality')==='high';
+      /* CX_OCEAN_BALANCED_83 */
+      const cxOn=cxOcean&&!b.low&&
+        cxQualityParams.get('oceanQuality')!=='low'&&
+        cxQualityParams.get('aa')!=='off';
+      const cxCap=Math.sqrt(1500000/(w*h));
+      let dpr=cxOn?Math.max(cxBaseDpr,Math.min(cxCap,2,
+        Math.max(1.5,window.devicePixelRatio||1))):cxBaseDpr;
+      if(cxOcean){
+        const cxAdaptiveOn=
+          cxQualityParams.get('aa')!=='off'&&
+          cxQualityParams.get('oceanQuality')!=='low';
+
+        if(cxAdaptiveOn){
+          dpr=Math.min(
+            cxAQ.levels[cxAQ.index],
+            cxCap
+          );
+        }else{
+          dpr=Math.min(cxBaseDpr,1);
+        }
+      }
+      /* CX_UNIFIED_RESOLUTION_122 */
+      if(!cxOcean && cxUnifiedWorld() &&
+         cxQualityParams.get('aa')!=='off' &&
+         cxQualityParams.get('oceanQuality')!=='low'){
+
+        const factors=[.80,.85,.90,.95,1];
+        const original=dpr;
+
+        dpr=Math.min(original,
+          Math.max(Math.min(original,1),
+            original*factors[cxAQ.index]));
+
+        scene.dataset.cxWorldQuality=JSON.stringify({
+          realm:scene.dataset.realm,
+          originalDpr:original,
+          dpr,
+          level:cxAQ.index,
+          fps:cxAQ.fps
+        });
+      }else{
+        delete scene.dataset.cxWorldQuality;
+      }
+
       if(b.renderer.getPixelRatio()!==dpr)b.renderer.setPixelRatio(dpr);
       b.renderer.setSize(w,h,false);
+      if(cxOcean){
+        const gl=b.renderer.getContext();
+        const main=gl.getParameter(gl.FRAMEBUFFER_BINDING)===null;
+        const report={realm:'ocean',low:!!b.low,enabled:cxQualityParams.get('aa')!=='off'&&cxQualityParams.get('oceanQuality')!=='low',adaptive:true,qualityLevel:cxAQ.index,measuredFPS:cxAQ.fps,
+          increased:dpr>cxBaseDpr,baseDpr:cxBaseDpr,dpr,
+          css:[w,h],buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],
+          nativeAA:gl.getContextAttributes()?.antialias,
+          samples:main?gl.getParameter(gl.SAMPLES):null,
+          shadows:b.renderer.shadowMap.enabled};
+        scene.dataset.oceanAa=JSON.stringify(report);
+        console.info('[CROWNIX] Ocean P4',scene.dataset.oceanAa);
+      }else delete scene.dataset.oceanAa;
+      if(island&&world===island&&islandCamera){
+        islandCamera(b.camera,w,h);
+        b.cine.aspect=w/h;b.cine.updateProjectionMatrix();b.dirty=true;return;
+      }
       // Long lens, with the optical axis passing through the board, above screen centre.
       const cam=b.camera, d=73, slope=.88, fy=(world?54:50)*d/slope;
       cam.position.set(0,.075+d*slope,d*Math.sqrt(1-slope*slope));cam.lookAt(0,.075,0);
@@ -438,15 +982,115 @@ export async function install(b) {
       b.staticGroup.visible=false;
       scene.classList.toggle('keep-duel',cine);
       if(b.turnRing)b.turnRing.visible=false;
+      cxAQSample(cine);
       world?.frame(cine);updateFlight(cine);
-      if(cine)return duel(cam);
+      if(cine&&!island)return duel(cam);
+      if(island&&world===island){
+        if(island.render)island.render(cam);else b.renderer.render(b.scene,cam);
+        // In a memory match there is no dice preview. In a non-memory
+        // match keep the existing dice cup render below.
+        if(cine||document.body.classList.contains('royal-memory'))return;
+      }
       const r=b.renderer;
       try {
-        yard();illuminate();
-        r.render(b.scene,cam);
+        if(!island){
+          yard();
+          illuminate();
+
+          /* CX_OCEAN_PROFILER_115 */
+          /* CX_OCEAN_GPU_11134 */
+          const cxGPU=scene.dataset.realm==='ocean'
+            ? window.__cxOceanGPU
+            : null;
+
+          if(cxGPU?.active){
+            const cxTime=performance.now();
+
+            if(cxTime-(cxGPU.last||0)>=1000){
+              cxGPU.last=cxTime;
+
+              const cxInfo=r.info;
+
+              const cxSample={
+                second:Math.round(
+                  (cxTime-cxGPU.start)/1000
+                ),
+                geometries:cxInfo.memory.geometries,
+                textures:cxInfo.memory.textures,
+                programs:cxInfo.programs?.length||0,
+                drawCalls:cxInfo.render.calls,
+                triangles:cxInfo.render.triangles,
+                dpr:r.getPixelRatio(),
+                busy:!!b.busy,
+                power:scene.dataset.oceanPower||'unknown'
+              };
+
+              if(cxGPU.rows.length>=600){
+                cxGPU.rows.shift();
+              }
+
+              cxGPU.rows.push(cxSample);
+            }
+          }
+
+          const cxProbe=scene.dataset.realm==='ocean'
+            ? window.__cxOceanProfile
+            : null;
+
+          if(cxProbe && cxProbe.active &&
+             !document.hidden && !cine){
+
+            const cxNow=performance.now();
+
+            r.render(b.scene,cam);
+
+            const cxEnd=performance.now();
+            const info=r.info;
+
+            if(cxProbe.first===null){
+              cxProbe.first=cxNow;
+            }
+
+            if(cxProbe.last!==null){
+              cxProbe.gaps.push(cxNow-cxProbe.last);
+            }
+
+            cxProbe.last=cxNow;
+            cxProbe.frames++;
+            cxProbe.calls+=info.render.calls;
+            cxProbe.triangles+=info.render.triangles;
+            cxProbe.cpu+=cxEnd-cxNow;
+            cxProbe.geometries=info.memory.geometries;
+            cxProbe.textures=info.memory.textures;
+            cxProbe.programs=info.programs?.length||0;
+
+          }else{
+            r.render(b.scene,cam);
+          }
+        }
       } finally {
         for(const [g,q,z] of restore){g.rotation.copy(q);g.scale.z=z;}
         restore.length=0;
+
+        /* CX_OCEAN_SCHEDULER_116 */
+        if(
+          api.active &&
+          world &&
+          !island &&
+          !cine &&
+          !b.disposed &&
+          !document.hidden &&
+          !reduced.matches &&
+          (scene.dataset.realm==='ocean'||cxUnifiedWorld()) &&
+          !b._cxContextLost &&
+          frame.offsetWidth && cxPowerActive() &&
+          new URLSearchParams(location.search)
+            .get('oceanScheduler')!=='legacy'
+        ){
+          // Continue through the existing board RAF scheduler.
+          // The dirty setter deduplicates pending frames.
+          b.dirty=true;
+        }
       }
       if(document.body.classList.contains('royal-memory'))return;
       shown=b.die.visible;
@@ -467,17 +1111,33 @@ export async function install(b) {
       base.dispose();lip.dispose();brass.dispose();highlight.dispose();Object.values(mats).forEach(m=>m.dispose());
     }
   };
+  let retryIslandAt=0;
   function tick(){
     if(document.hidden||!frame.offsetWidth)return;
+
+    if(cxMapDeferred && cxMapSwitchSafe()){
+      cxMapDeferred=false;
+      cards();
+    }
+    if(islandSupported()&&islandPreference()!==(island?.kind??null)&&!islandLoading&&canSwitchIsland()&&Date.now()>=retryIslandAt){
+      retryIslandAt=Date.now()+10000;
+      selectIsland(islandPreference());
+    }
     if(world){if(!reduced.matches)b.dirty=true;}
     else if(!reduced.matches)flames.forEach((draw,i)=>{if(i<2||b.theme==='classic')draw(performance.now())});
     const second=Math.floor(Date.now()/1000);
     if(second!==previous){previous=second;if(document.querySelector('#pods .counting'))cards();}
   }
   function unmount(){
+    cxMapDeferred=false;
     if(!api.active)return;
+    cxAQReset();
+    frame.removeEventListener('pointerdown',cxPowerWake,true);
+    frame.removeEventListener('keydown',cxPowerWake,true);
+    document.removeEventListener('visibilitychange',cxPowerVisibility);
+    delete scene.dataset.oceanPower;
     stopFlight();api.active=false; clearInterval(interval);
-    world?.dispose();world=null;delete scene.dataset.realm;
+    islandSerial++;islandLoading=false;world?.dispose();world=null;island=null;delete scene.dataset.realm;
     window.removeEventListener("portrait-ready",cards);
     window.removeEventListener("royal-board-change",cards);
     observer.disconnect();resizeObserver.disconnect();
@@ -506,7 +1166,12 @@ export async function install(b) {
     window.addEventListener("portrait-ready",cards);
     window.addEventListener("royal-board-change",cards);
     resizeObserver.observe(scene);api.resize();sync();
+    frame.addEventListener('pointerdown',cxPowerWake,true);
+    frame.addEventListener('keydown',cxPowerWake,true);
+    document.addEventListener('visibilitychange',cxPowerVisibility);
+    cxPowerWake();
     interval=setInterval(tick,reduced.matches?1000:50);
+
   }
   toggle();
   portrait.addEventListener('change',toggle);
