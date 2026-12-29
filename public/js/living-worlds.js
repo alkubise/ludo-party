@@ -1,7 +1,7 @@
 // Royal Memory scenery. The match, its projection and all picking of riders
 // belong to Board3D. Only the local player sees these cosmetic interactions.
 import * as T from '/vendor/three.module.js';
-import {createSkyGardens} from './sky-kingdom.js?v=1';
+import {createSkyGardens} from './sky-kingdom.js?v=2';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
 const gold=0xf6ad36, bronze=0x804023, brass=0xffda76, ink=0x14172c, cream=0xffeed2;
@@ -310,7 +310,12 @@ export function createWorld(b,id) {
     shader.uniforms.cxTileScale=cxTileScale;
     shader.uniforms.cxTileInverse=cxTileInverse;
     shader.vertexShader='varying vec3 worldPt;\n'+shader.vertexShader.replace('#include <project_vertex>',
-      '#include <project_vertex>\nworldPt=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
+      `#include <project_vertex>
+      #ifdef USE_INSTANCING
+        worldPt=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+      #else
+        worldPt=(modelMatrix*vec4(transformed,1.)).xyz;
+      #endif`);
     shader.fragmentShader='uniform vec4 focusPoint; uniform float cxTileScale; uniform mat4 cxTileInverse; varying vec3 worldPt;\n'+shader.fragmentShader.replace('#include <color_fragment>',[
       '#include <color_fragment>',
       'vec3 tilePt=worldPt;',
@@ -477,6 +482,10 @@ export function createWorld(b,id) {
       }
     }
     visit(root);
+    if(sky&&gardens.combine(root,remove,inv,!b.low)){
+      for(const m of remove)m.removeFromParent();
+      return;
+    }
     for(const list of sets.values()){
       const a=own(new T.InstancedMesh(list[0].geometry,list[0].material,list.length));
       list.forEach((m,i)=>{
@@ -571,6 +580,10 @@ export function createWorld(b,id) {
     if(lane){
       const arrow=group(board,x,.052,z);
       arrow.rotation.y=Math.atan2(-x,-z);
+      if(sky){
+        for(const sign of [-1,1])
+          box(arrow,0xbc7325,.124*sign,-.005,0,.454,.011,.192).rotation.y=sign*.73;
+      }
       for(const sign of [-1,1])box(arrow,0xfff8cf,.124*sign,0,0,.406,.023,.139,true).rotation.y=sign*.73;
     }else if(safe){
       const c=teams[startColor]||bronze;
@@ -1043,6 +1056,7 @@ export function createWorld(b,id) {
     const decor=group(island);
     move(decor,()=>decor.rotation.y=-b.root.rotation.y);
     if(sky){
+      decor.userData.skyAssembly='Colonnade';
       gardens.camp(x,z,tint);
     }else if(lava||sea){
       orbit(23,1.91,(x,z,a,i)=>{
@@ -1505,6 +1519,22 @@ export function createWorld(b,id) {
     move(school,(t,p)=>school.position.set((t*1.18%24)-13+p*2,.68,-8.75+.44*cos(t*1.6)));
   }
   if(sky){
+    // Faceted pendants and smaller pieces of the broken ledge hover below
+    // the camps, in board space. No objects cross the playing surface.
+    const drift=group(board);
+    drift.name='Sky Kingdom / Shards';
+    const crystal=form('quartz',()=>new T.OctahedronGeometry(1));
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      for(let i=0;i<5;i++){
+        const a=.39+i*1.248+.21*sx*sz;
+        const x=sx*(4.5+2.38*sin(a)),z=sz*(4.5+2.38*cos(a));
+        const y=-1.48-.49*cos(3*a);
+        gem(drift,0x796173,x,y,z,.159,.231,.166).rotation.z=a;
+        gem(drift,0x948073,x+.16,y-.39,z+.079,.071,.12,.076);
+        part(drift,crystal,0x4ccde9,x,y-.22,z,.101,.245,.107,true).rotation.z=.18*cos(a);
+      }
+    }
+    move(drift,t=>{drift.position.y=.087*sin(t*.81);});
     for(const side of [-1,1]){
       for(let j=0;j<3;j++){
         const x=side*(2.29+2.77*j),z=-10.63+1.39*(j%2)+side*.5;
@@ -1522,21 +1552,47 @@ export function createWorld(b,id) {
           }
         }
         dome(citadel,0,0,0,.8);
-        for(const sign of [-1,1])dome(citadel,sign*.88,.04,.49,.388);
+        for(const sign of [-1,1]){
+          dome(citadel,sign*.88,.04,.49,.388);
+          for(let k=0;k<3;k++){
+            const x=sign*(1.23-.22*k),z=-.12-.375*k;
+            const h=.56+.31*sin(j+k+1);
+            drum(citadel,0x78542c,x,.235,z,.053,.285,1,6);
+            gem(citadel,0x185d3d,x,.24+h*.32,z,.184,h*.535,.195);
+            gem(citadel,0x589a37,x,.26+h*.57,z,.14,h*.49,.148);
+          }
+        }
+        // Fountains flank the central palace. The moving jets have a common
+        // origin at water level so the base never leaves the basin.
+        if(j===1){
+          const basin=group(citadel,.14,.11,1.035);
+          drum(basin,cream,0,.04,0,.29,.098,1.12,16);
+          drum(basin,gold,0,.097,0,.33,.04,1,16);
+          drum(basin,0x4abeca,0,.12,0,.275,.02,1,16,true);
+          const jets=group(basin,0,.129,0);
+          orbit(4,.24,(x,z)=>{
+            const point=u=>[u*x,1.03*u*(1-u),u*z];
+            for(let k=0;k<5;k++)bar(jets,0xb2f9ff,point(k/5),point((k+1)/5),.021,true);
+          });
+          move(jets,t=>{jets.scale.y=1+.13*sin(2.7*t+side);});
+        }
         falls(citadel,-.45,.109,1.37,3.32,.39);
       }
       falls(vista,side*4.6,-.044,7.09,3.33,.69);
       const blimp=group(vista);
+      blimp.userData.skyAssembly='Airship';
       ball(blimp,0xefbc76,0,0,0,.78,.36,.37);
       for(const i of [-1,1])ring(blimp,bronze,i*.35,0,0,.332,.031).rotation.set(0,PI/2,0);
       box(blimp,bronze,0,-.27,.34,.43,.25,.28);
-      for(const sign of [-1,1])gem(blimp,gold,side*.72,sign*.17,sign*.14,.18,.124,.176);
+      for(const sign of [-1,1])gem(blimp,gold,-.72,sign*.17,sign*.14,.18,.124,.176);
       for(const k of [-1,1])bar(blimp,bronze,[k*.36,0,0],[k*.19,-.41,.23],.014);
       move(blimp,(t,p)=>{
+        blimp.rotation.y=side<0?0:PI;
         blimp.position.set(side*(4.33+2.86*sin(t*.153+side*.74)+p),1.72+.16*sin(t*.54+side),-8.6+.42*cos(t*.34));
         blimp.rotation.z=.058*sin(t*.71+side);
       });
     }
+    centre.userData.skyAssembly='Diadem';
     // Small royal diadem on a fixed central landing. Never move a legal cell.
     drum(vista,0x224ba3,0,.017,0,1.228,.054,1,32);
     ring(vista,brass,0,.052,0,1.09,.026);
@@ -1662,7 +1718,14 @@ export function createWorld(b,id) {
     const x=rand()*19-9.5,z=rand()*29-14.5;
     if(Math.abs(x)<1.62&&Math.abs(z)<7.66||Math.abs(z)<1.67)continue;
     const r=.016+rand()*.034;
-    if(sea)ring(motes,0x99faff,x,.1+rand()*1.4,z,.057,.012,true);
+    if(sky){
+      // Leave a clear strip around all lanes throughout the drift cycle.
+      if(Math.abs(x)<2.04||Math.abs(z)<2.32)continue;
+      const petal=i%4===0;
+      const dust=gem(motes,petal?0xffac68:0xffeb9f,x,.15+rand(),z,
+        r*(petal?1.91:.76),r*(petal?.44:.76),r,true);
+      dust.rotation.z=rand()*PI;
+    }else if(sea)ring(motes,0x99faff,x,.1+rand()*1.4,z,.057,.012,true);
     else gem(motes,lava||clock?0xffba26:0xf6ffff,x,.15+rand(),z,r,r*(lava?2:1),r,true);
   }
   move(motes,(t,p)=>motes.position.set(.26*sin(t),.72*sin(t*.66)+p,.55*cos(t*.79)));

@@ -47,7 +47,12 @@ function terrainBatch(T,own,parent,time,label){
         float strata=sin(q.y*23.+sin(q.x*5.)+.8*sin(46.*q.y+q.x));
         float turf=sin(p.z*14.+cos(p.x*7.))*sin(p.x*11.+sin(p.z*8.));
         float seam=smoothstep(.70,.99,strata)*.19;
-        diffuseColor.rgb*=1.+fade*mix(-seam,.105*turf,smoothstep(-.26,-.01,p.y));`);
+        diffuseColor.rgb*=1.+fade*mix(-seam,.105*turf,smoothstep(-.26,-.01,p.y));`)
+        .replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        // Soft reflected skylight under the shelves. Keep the crest sunlit.
+        totalEmissiveRadiance+=(vec3(.018,.021,.04)+.21*diffuseColor.rgb)
+          *(1.-smoothstep(-1.35,-.16,terrainP.y));`);
     };
     const mesh=new T.Mesh(g,mat);
     mesh.name='Sky Kingdom / '+label;
@@ -60,7 +65,7 @@ function terrainBatch(T,own,parent,time,label){
   return {vertex,triangle,quad,finish};
 }
 
-function garden(batch,rng,X,Y,Z,radius,accent,low){
+function garden(T,batch,rng,X,Y,Z,radius,accent,low){
   const near=accent!==null, unit=radius/2.57;
   const {vertex:v,quad,triangle:tri}=batch;
   const n=near?64:32, seed=rng()*TAU;
@@ -152,14 +157,14 @@ function garden(batch,rng,X,Y,Z,radius,accent,low){
       const tip=pos(r+.053*sin(t),h*(.62+.38*rng()),a+.034*cos(t));
       tri(v(left,0x375b1d),v(right,0x456625),v(tip,grass,1.25,h*.19*unit));
     }
-    if(near&&fringe&&i%9===0&&!clear(a)){
+    if(near&&fringe&&i%9===1&&!clear(a)){
       const flower=pick([accent,0xffce51,0xfff7d8,0xff9298]);
       const centre=v(pos(r,h+.054,a),0xffdd61,1.3,.02);
       const [x,y,z]=pos(r,h+.022,a);
       for(let j=0;j<5;j++){
         const t=TAU*j/5;
-        tri(centre,v(polar(x,y,z,.067,t),flower,1.25,.02),
-          v(polar(x,y+.036,z,.081,t+.9),flower,1.13,.02));
+        tri(centre,v(polar(x,y,z,.078,t),flower,1.25,.02),
+          v(polar(x,y+.036,z,.096,t+.9),flower,1.13,.02));
       }
     }
   }
@@ -171,22 +176,38 @@ function garden(batch,rng,X,Y,Z,radius,accent,low){
     const a=TAU*(i+rng()*.65)/groups;
     if(clear(a))continue;
     const size=.6+.83*rng();
+    if(near&&i%2===0){
+      // Exposed, tapering roots curve back into the overhang.
+      let last;
+      for(let j=0;j<=8;j++){
+        const t=j/8,angle=a+.066*sin(7*t+i),r=2.45+.295*sin(PI*t);
+        const y=.015-1.17*t*size,w=.024*(1-.89*t);
+        const l=v(pos(r,y,angle-w),0x72502f),h=v(pos(r+.071,y,angle),0xbb8e59);
+        const k=v(pos(r,y,angle+w),0x573822);
+        if(last){quad(last[0],l,h,last[1]);quad(last[1],h,k,last[2]);}
+        last=[l,h,k];
+      }
+    }
     for(let l=0;l<(near?3:2);l++){
       const b=a+.057*(l-1),len=size*(l===1?1:.57+.25*rng());
       const count=(low?4:6)+Math.floor(len*3);
+      const inward=Math.max(-Math.sign(X)*sin(b),-Math.sign(Z)*cos(b));
+      const trim=near?.17*T.MathUtils.smoothstep(inward,.82,.98):0;
       let last;
       for(let k=0;k<=count;k++){
         const f=k/count, y=.034-len*f;
         const angle=b+.027*sin(f*6+i)*f;
-        const dist=2.48+Math.min(1,5*f)*(.32+.12*sin(3*f+b))-.052*f;
+        // Shorten the inward-facing branches near the tracks. Keep the full
+        // drape on open edges, including its maximum wind displacement.
+        const dist=2.48+Math.min(1,5*f)*(.32+.12*sin(3*f+b)-trim)-.052*f;
         const anchor=pos(dist,y,angle),flex=f*.068*unit;
         const a0=v(anchor,0x3f6529,1,flex),a1=v(pos(dist,y,angle+.012),0x819638,1,flex);
         if(last)quad(last[0],a0,a1,last[1]);
         last=[a0,a1];
-        const side=k%2?-1:1,span=(.105+.06*rng())*(1-.47*f);
+        const side=k%2?-1:1,span=(.134+.075*rng())*(1-.39*f);
         const blade=pick([0x419246,0x74ad32,0x3d7832,0x6c9d28,0x8cad35]);
         const lo=v(pos(dist+.07,y-span,angle+.013*side),blade,.74,flex);
-        const hi=v(pos(dist+.121,y-span*.28,angle+.043*side),blade,1.08,flex);
+        const hi=v(pos(dist+.121,y-span*.28,angle+.054*side),blade,1.23,flex);
         const end=v(pos(dist+.16,y-1.3*span,angle+side*span*.46),blade,1.4,flex+.017);
         tri(a0,lo,hi);tri(hi,lo,end);
       }
@@ -346,6 +367,64 @@ function banner(T,own,parent,time,cloth,colour,phase){
   parent.add(m);
 }
 
+// Repeat the entire colonnade as a prefab. Its many small columns, roof
+// ribs and mullions have fixed transforms in the parent's local space.
+// Keep lit and unlit surfaces distinct, and skip articulated descendants.
+function rigidShapes(T,own){
+  const cache=new Map(),materials=new Map();
+  const matrix=new T.Matrix4(),normal=new T.Matrix3(),p=new T.Vector3(),c=new T.Color();
+  function join(parts,inv){
+    const vertices=[],normals=[],colours=[],indices=[];
+    for(const part of parts){
+      const g=part.geometry,offset=vertices.length/3;
+      const a=g.attributes;
+      matrix.multiplyMatrices(inv,part.matrixWorld);
+      normal.getNormalMatrix(matrix);
+      c.set(part.userData.tint);
+      for(let i=0;i<a.position.count;i++){
+        p.fromBufferAttribute(a.position,i).applyMatrix4(matrix);
+        vertices.push(p.x,p.y,p.z);
+        p.fromBufferAttribute(a.normal,i).applyNormalMatrix(normal);
+        normals.push(p.x,p.y,p.z);
+        colours.push(c.r,c.g,c.b);
+      }
+      const count=g.index?g.index.count:a.position.count;
+      for(let i=0;i<count;i++)indices.push(offset+(g.index?g.index.getX(i):i));
+    }
+    const g=own(new T.BufferGeometry());
+    g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(colours,3));
+    g.setIndex(indices);
+    return g;
+  }
+  return (root,parts,inv,shadows)=>{
+    const name=root.userData.skyAssembly;
+    if(!name)return false;
+    if(!cache.has(name)){
+      const set=[];
+      for(const src of new Set(parts.map(p=>p.material))){
+        if(!materials.has(src)){
+          const mat=own(src.clone());
+          mat.vertexColors=true;
+          mat.customProgramCacheKey=src.customProgramCacheKey;
+          mat.onBeforeCompile=src.onBeforeCompile;
+          materials.set(src,mat);
+        }
+        set.push([join(parts.filter(p=>p.material===src),inv),materials.get(src)]);
+      }
+      cache.set(name,set);
+    }
+    for(const [g,material] of cache.get(name)){
+      const m=new T.Mesh(g,material);
+      m.name='Sky Kingdom / '+name;
+      m.receiveShadow=m.castShadow=shadows&&material.isMeshPhongMaterial;
+      root.add(m);
+    }
+    return true;
+  };
+}
+
 export function createSkyGardens(T,{own,board,vista,time,low}){
   const home=terrainBatch(T,own,board,time,'Gardens');
   const distant=terrainBatch(T,own,vista,time,'Palace cliffs');
@@ -353,11 +432,12 @@ export function createSkyGardens(T,{own,board,vista,time,low}){
   const falls=[];
   let id=0;
   return {
+    combine:rigidShapes(T,own),
     camp(x,z,colour){
-      garden(home,randomStream(1531+id++),x,-.015,z,2.57,colour,low);
+      garden(T,home,randomStream(1531+id++),x,-.015,z,2.57,colour,low);
     },
     palace(x,y,z,r){
-      garden(distant,randomStream(3521+id++),x,y+.11*r,z,1.46*r,null,low);
+      garden(T,distant,randomStream(3521+id++),x,y+.11*r,z,1.46*r,null,low);
     },
     flag(parent,c){banner(T,own,parent,time,cloth,c,++id);},
     waterfall(origin,w,h){

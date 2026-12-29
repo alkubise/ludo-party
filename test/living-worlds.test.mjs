@@ -19,7 +19,8 @@ const code=src.replace('/vendor/three.module.js',three.href)
 const {createWorld}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const expected=[...Ludo.TRACK,...Object.values(Ludo.LANES).flat()].map(([x,z])=>[x-7,z-7]).sort();
 assert.equal(expected.length,72);
-for(const id of [...catalog.THEMES,'dragon-board']){
+for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
+  const low=variant==='royal-low',id=low?'royal':variant;
   const scene=new T.Scene(),root=new T.Group(),camera=new T.PerspectiveCamera(28,.56,.1,180);
   camera.position.set(0,64,34);camera.lookAt(0,0,0);camera.updateMatrixWorld();
   scene.add(root);
@@ -39,7 +40,7 @@ for(const id of [...catalog.THEMES,'dragon-board']){
     shadowMap:{enabled:true,type:T.PCFShadowMap}
   };
   const tokenGroup=new T.Group(),fxGroup=new T.Group();
-  const world=createWorld({scene,root,camera,canvas,tokens,renderer,tokenGroup,fxGroup},id);
+  const world=createWorld({low,scene,root,camera,canvas,tokens,renderer,tokenGroup,fxGroup},id);
   const board=root.children[0],sky=scene.children[1];
   assert.deepEqual(tokenGroup.scale.toArray(),board.scale.toArray(),"mounted pieces follow board scale");
   assert.deepEqual(fxGroup.scale.toArray(),board.scale.toArray(),"projectiles follow board scale");
@@ -56,6 +57,32 @@ for(const id of [...catalog.THEMES,'dragon-board']){
     world.frame(false);scene.updateMatrixWorld();
     scene.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
   }
+  if(id==='royal'){
+    // Check the actual geometry, including the lower-cost vegetation path.
+    const turf=board.getObjectByName('Sky Kingdom / Gardens');
+    assert(turf && sky.getObjectByName('Sky Kingdom / Palace cliffs'));
+    assert(sky.getObjectByName('Sky Kingdom / Flight'));
+    assert(sky.getObjectByName('Sky Kingdom / Diadem'));
+    assert.equal(sky.getObjectByName('Sky Kingdom / Spray').count,8*(low?13:28));
+    const pos=turf.geometry.attributes.position,bend=turf.geometry.attributes.bend;
+    assert.equal(pos.count,bend.count);
+    for(let i=0;i<pos.count;i++){
+      const x=Math.abs(pos.getX(i)),z=Math.abs(pos.getZ(i)),y=pos.getY(i);
+      const r=Math.hypot(x-4.5,z-4.5);
+      const wind=bend.getX(i);
+      assert(Math.min(x,z)-1.1*wind>1.48,'terrain must stay outside the legal paths');
+      if(r<2.05)assert(y<.03,'keep the horse stands clear');
+      if(y>0)assert(y<.36,'flowers must stay below the riders');
+    }
+    let meshes=0,triangles=0;
+    scene.traverseVisible(m=>{
+      if(!m.isMesh)return;
+      meshes++;
+      triangles+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3*(m.isInstancedMesh?m.count:1);
+    });
+    console.log('Royal scenery budget', {low,meshes,triangles});
+    assert(meshes<=60 && triangles<=205000,'scenery budget excludes riders and UI');
+  }else assert(!scene.getObjectByName('Sky Kingdom / Gardens'));
   // Check generated vertices too. A bad sail or cliff can have a finite
   // transform but still poison bounds and ray intersections with NaN.
   const resources=new Set();
@@ -64,6 +91,8 @@ for(const id of [...catalog.THEMES,'dragon-board']){
     if(!resources.has(o.geometry)){
       assert.ok(o.geometry.attributes.position.array.every(Number.isFinite));
       assert.ok(o.geometry.attributes.normal.array.every(Number.isFinite));
+      if(o.geometry.index)assert.ok(o.geometry.index.array.every(i=>i<o.geometry.attributes.position.count));
+      for(const attr of Object.values(o.geometry.attributes))assert(attr.array.every(Number.isFinite));
     }
     resources.add(o.geometry);resources.add(o.material);
     if(o.isInstancedMesh){
