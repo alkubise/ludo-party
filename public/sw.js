@@ -8,7 +8,7 @@
 var VERSION = '8.17.12';
 var V = 'ludo-shell-throne-clock2-online1-audio1-ambient2-steel1-four-kingdoms-store3-' + VERSION;
 /* CX_SW_NETWORK_FIRST_1111 */
-V += '-fresh-code-1111-stable2';
+V += '-fresh-code-1111-stable3';
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
 // The boot screen stylesheet is versioned on its own so a loading-screen
 // redesign reaches returning visitors without a full release bump.
@@ -16,7 +16,7 @@ var BOOT_CSS = '/css/boot.css?v=8.17.12';
 // Precache the whole UI shell: an offline reload then looks identical to online.
 var SHELL = [
   '/', '/manifest.webmanifest', '/assets/icons/app-192.png',
-  '/css/stable.css?stable=2', '/js/stable-choice.js?stable=2',
+  '/css/stable.css?stable=3', '/js/stable-choice.js?stable=3',
   '/css/style.css' + A, '/css/tokens.css' + A, '/css/ui.css' + A, BOOT_CSS,
   '/css/menu.css' + A, '/css/screens.css' + A, '/css/party.css' + A, '/css/reference.css' + A,
   '/css/tournament.css' + A, '/css/neon.css' + A,

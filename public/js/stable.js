@@ -1,3 +1,4 @@
+import { horseCare } from './stable-care.js';
 import * as T from '/vendor/three.module.js';
 import { acquireMount, disposeTree, prepareRide } from './stable-models.js?stable=2';
 
@@ -98,18 +99,9 @@ function showroom(canvas) {
   observer.observe(canvas);
   fit();
   const magnify = value => { zoom = T.MathUtils.clamp(value,.8,1.48); fit(); };
-  let drag;
-  canvas.onpointerdown = e => {
-    canvas.setPointerCapture(e.pointerId);
-    drag = { id:e.pointerId, x:e.clientX, angle:pivot.rotation.y };
-  };
-  canvas.onpointermove = e => {
-    if (drag?.id === e.pointerId) pivot.rotation.y = drag.angle + 5 * (e.clientX-drag.x)/canvas.clientWidth;
-  };
-  canvas.onlostpointercapture = () => { drag = null; };
   canvas.onwheel = e => { e.preventDefault(); magnify(zoom - e.deltaY*.001); };
   return {
-    pivot,
+    pivot, camera,
     zoom: step => magnify(zoom + step),
     draw: () => renderer.render(scene, camera),
     dispose() {
@@ -150,14 +142,14 @@ export function openStable({ trial, equip }) {
   title('.st-plus','تكبير','Zoom in');
   title('.st-minus','تصغير','Zoom out');
   $('#stable-title').textContent = tr('الإسطبل الملكي','Royal Stable');
-  $('.st-label span').textContent = tr('اسحب لتدوير الحصان','Drag to turn the horse');
+  $('.st-label span').textContent = tr('المس الحصان أو اسحب الطعام لفمه • اسحب أفقيًا للتدوير','Pet or drag food to the mouth • Swipe to turn');
   const loading = $('.st-load'), retry = $('.st-load button'), use = $('.st-equip');
   const remove = $('.st-remove');
   remove.textContent = tr('إلغاء التجهيز','Unequip');
   let saved = true;
   retry.textContent = tr('إعادة المحاولة','Retry');
   let index = Math.max(0, horses.findIndex(row => row[0] === trial()));
-  let current, view, frame, last, elapsed = 0, action = 0, closed = false, ticket = 0;
+  let current, care, view, frame, last, elapsed = 0, action = 0, closed = false, ticket = 0;
   let paused = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   function pause(value) {
     paused = value;
@@ -176,6 +168,7 @@ export function openStable({ trial, equip }) {
     });
   }
   const movesUI = buttons(moves, '.st-moves', i => {
+    care?.reset();
     action = i;
     elapsed = 0;
     pause(false);
@@ -223,6 +216,8 @@ export function openStable({ trial, equip }) {
   async function select(i) {
     index = (i+horses.length)%horses.length;
     const request = ++ticket;
+    care?.dispose();
+    care = null;
     current?.dispose();
     current = null;
     loading.hidden = false;
@@ -244,6 +239,9 @@ export function openStable({ trial, equip }) {
       elapsed = 0;
       view.pivot.add(asset.model);
       view.pivot.visible = true;
+      care = horseCare($('.st-stage'), asset.model, view.camera, view.pivot, () => {
+        if (action !== 0) { action = 0; elapsed = 0; refresh(); }
+      }, tr);
       loading.hidden = true;
       refresh();
     } catch (err) {
@@ -256,9 +254,12 @@ export function openStable({ trial, equip }) {
   function tick(now) {
     if (closed) return;
     if (current) {
-      if (!paused && last) elapsed += Math.min((now-last)/1000, .1);
+      const dt = last ? Math.min((now-last)/1000, .1) : 0;
+      if (!paused) elapsed += dt;
+      care?.restore();
       const name = moves[action][0];
       current.sample(name, elapsed / current.duration(name) % 1);
+      care?.update(dt);
     }
     last = now;
     view.draw();
@@ -282,6 +283,8 @@ export function openStable({ trial, equip }) {
   dialog.onclose = () => {
     closed = true;
     cancelAnimationFrame(frame);
+    care?.dispose();
+    care = null;
     current?.dispose();
     view?.dispose();
     dialog.remove();

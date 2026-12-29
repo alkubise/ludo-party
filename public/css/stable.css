@@ -101,3 +101,14 @@ html[lang^="en"] [data-open-stable] .stall-en{display:inline!important}
   #cx-stable .st-panel{align-content:center;overflow:auto;border-top:none}
   #cx-stable .st-moves button{font-size:11px}
 }
+/* Interaction controls share the preview stage and never cover the carousel. */
+#cx-stable .st-care{position:absolute;inset:0;pointer-events:none}
+#cx-stable .st-treats{position:absolute;top:9px;left:9px;display:flex;gap:6px;direction:ltr}
+#cx-stable .st-treats button{pointer-events:auto;touch-action:none;width:44px;height:44px;border-radius:50%;border:1px solid #e5b665;background:radial-gradient(#65402b,#201319);box-shadow:inset 0 0 0 3px #392316,0 2px 6px #13080ba8}
+#cx-stable .st-treats svg{width:32px;height:32px;pointer-events:none}
+#cx-stable .st-care i{position:absolute;display:block;transform:translate(-50%,-50%);font-style:normal}
+#cx-stable .st-mouth{width:62px;height:62px;border:2px dashed #ffe0a0;border-radius:50%;background:#ffd97414;box-shadow:0 0 10px #ffbe5573}
+#cx-stable .st-mouth.near{border:2px solid #bcffcb;background:#61ef9840}
+#cx-stable .st-food{width:50px;height:50px;filter:drop-shadow(0 3px 4px #1b0c0ca1)}
+#cx-stable .st-heart{color:#ff597d;text-shadow:0 1px 3px #600721,0 0 8px #ffad74;font:32px/1 Georgia,serif}
+#cx-stable .st-label{pointer-events:none}
