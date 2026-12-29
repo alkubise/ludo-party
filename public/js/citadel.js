@@ -1,4 +1,4 @@
-import {createWorld} from './living-worlds.js?v=8.17.12&dragon=1&ocean=light7-20261226-220535-863&sky=1';
+import {createWorld} from './living-worlds.js?v=8.17.12&dragon=1&ocean=light7-20261226-220535-863&sky=2';
 import * as T from '/vendor/three.module.js';
 
 const W = 941, H = 1672;
@@ -931,11 +931,11 @@ export async function install(b) {
     }else{
       const wide=T.MathUtils.smoothstep(aspect,portraitAspect,1.65);
       const d=73-41*wide;
-      const scale=Math.min(.084,54/(.88*H)+.05*(aspect-portraitAspect));
-      const slope=Math.min(.88,.033/scale);
+      const scale=Math.min(.078,54/(.88*H)+.044*(aspect-portraitAspect));
+      const slope=Math.min(.88,.033/scale*(1-.15*wide));
       cam.position.set(0,.075+d*slope,d*Math.sqrt(1-slope*slope));
       cam.fov=2*Math.atan(1/(2*d*scale))*180/Math.PI;
-      cam.setViewOffset(w,h,0,(.5-axis)*h,w,h);
+      cam.setViewOffset(w,h,0,(.5-axis-.043*wide)*h,w,h);
       cam.aspect=aspect*(1+.077*(1-wide));
     }
     cam.lookAt(0,.075,0);
@@ -946,7 +946,7 @@ export async function install(b) {
     active:false, refresh:toggle,
     resize(){
       const sky=scene.dataset.realm==='royal';
-      const view=sky?frame:scene;
+      const view=sky?b.canvas:scene;
       w=view.clientWidth; h=view.clientHeight;
       if(!w||!h)return;
       /* CX_OCEAN_AA_4 20261226-215647-299 */
@@ -1222,7 +1222,7 @@ export async function install(b) {
     for(const id of ['pods','dice','status','btn-g-chat'])observer.observe($(id),{attributes:true,childList:true,characterData:true,subtree:true});
     window.addEventListener("portrait-ready",cards);
     window.addEventListener("royal-board-change",cards);
-    resizeObserver.observe(scene);resizeObserver.observe(frame);api.resize();sync();
+    resizeObserver.observe(scene);resizeObserver.observe(b.canvas);api.resize();sync();
     frame.addEventListener('pointerdown',cxPowerWake,true);
     frame.addEventListener('keydown',cxPowerWake,true);
     document.addEventListener('visibilitychange',cxPowerVisibility);

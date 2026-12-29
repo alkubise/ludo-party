@@ -63,7 +63,9 @@ function royalSky(b,own,disposed){
         float wide=smoothstep(.62,1.58,aspect);
         float horizon=mix(.775,.735,wide);
         float y=uv.y-horizon;
-        vec2 sun=vec2(.233,horizon+mix(.063,.103,wide));
+        // Between the two towers on phones, in open sky on wide screens.
+        vec2 sun=vec2(mix(.488,.164,smoothstep(.97,1.65,aspect)),
+                      horizon+mix(.069,.103,wide));
         vec2 rel=(uv-sun)*vec2(aspect,1.);
         float radius=mix(.027,.046,wide)*min(aspect,1.);
         float d=length(rel);

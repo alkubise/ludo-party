@@ -20,7 +20,10 @@
 }
 /* The printed controls keep their design aspect. Only the 3D world fills
    the window, including the area outside the portrait panel on desktop. */
-#keep-frame:has(#keep-scene[data-realm="royal"]) { overflow:hidden }
+#keep-frame:has(#keep-scene[data-realm="royal"]) {
+  width:100vw; height:100vh; height:100dvh; overflow:hidden;
+  inset:50% auto auto 50%; transform:translate(-50%,-50%);
+}
 #keep-frame #keep-scene[data-realm="royal"] { overflow:visible }
 #keep-frame #keep-scene[data-realm="royal"] > canvas.board-canvas {
   inset:50% auto auto 50% !important;
