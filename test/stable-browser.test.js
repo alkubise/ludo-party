@@ -129,11 +129,6 @@ async function skyKingdom(page) {
       });
       observer.observe(window.__ludo.S.board.canvas);
     }));
-    console.log('Sky Kingdom visible',width,height,visible);
-    if(await page.isVisible('#btn-pass-go'))await page.click('#btn-pass-go');
-    await page.waitForSelector('#pass-gate',{state:'hidden'});
-    const shot=await page.screenshot({type:'jpeg',quality:73});
-    for(const line of shot.toString('base64').match(/.{1,3800}/g))console.log('RoyalFrame-'+width+' '+line);
     assert(Math.abs(visible[0]-width)<1 && Math.abs(visible[1]-height)<1,
       'an ancestor is clipping the royal sky');
     // Inspect the actual WebGL framebuffer just after a render. The old floor
@@ -215,6 +210,13 @@ async function play(browser,origin) {
         await page.click('#mode-local');
         await page.click('#btn-local-go');
       } else {
+        // The isolated guest now selects the same realm via the saved
+        // profile, exercising Battle's startup path as well as Classic's swap.
+        await page.evaluate(()=>{
+          const profile=JSON.parse(localStorage.getItem('ludo.profile')||'{}');
+          profile.style={...profile.style,theme:'royal'};
+          localStorage.setItem('ludo.profile',JSON.stringify(profile));
+        });
         await page.goto(origin+'/battle.html',{waitUntil:'domcontentloaded'});
         assert.equal(await trial(),'azure-storm','persist across pages');
         await observe(page);
@@ -235,6 +237,7 @@ async function play(browser,origin) {
       await page.waitForSelector('#pass-gate',{state:'hidden'});
       console.log('Stable WebGL PASS',mode,await trial(),seats.join(','));
       if(mode==='Classic')await skyKingdom(page);
+      else await page.waitForSelector('#keep-scene[data-realm=royal] canvas.board-canvas');
     }
   } catch (err) {
     await report(page).catch(()=>{});
