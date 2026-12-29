@@ -83,8 +83,6 @@ async function interact(page) {
   for(const item of ['.st-panel','.st-header','.st-label','.st-nav','.st-view']){
     assert(!await page.isVisible('#cx-stable '+item));
   }
-  const shot=await page.locator('#cx-stable canvas').screenshot({type:'jpeg',quality:73});
-  for(const row of shot.toString('base64').match(/.{1,4000}/g)) console.log('FeedingFrame '+row);
   const carrot=await center('.st-carrot');
   await page.mouse.move(...carrot);
   await page.mouse.down();

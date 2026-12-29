@@ -46,7 +46,8 @@ export function horseCare(stage, model, camera, pivot, rest, tr, focusFood) {
     model.updateWorldMatrix(true,true);
     model.traverse(m=>{if(m.isSkinnedMesh)m.boundingSphere=null;});
     const hit=ray.intersectObject(model,true)[0];
-    if(!hit)return null;
+    // The projected lip is just below the mesh silhouette at some angles.
+    if(!hit)return p.distanceTo(mouth())<20 ? 'nose' : null;
     const spot=model.worldToLocal(hit.point.clone());
     if(hit.point.distanceTo(head.getWorldPosition(new V()))<.235 || spot.y>.62)
       return p.distanceTo(mouth())<28 ? 'nose':'pet';
@@ -120,7 +121,7 @@ export function horseCare(stage, model, camera, pivot, rest, tr, focusFood) {
     const zone=id?null:part(p);
     gesture={pointer:e.pointerId,from:p,zone,angle:pivot.rotation.y,id};
     if(id)basket.pick(id);
-    else if(zone&&!reaction)react(zone);
+    else gesture.held=0;
     target=p;
   }
   function move(e) {
@@ -202,6 +203,11 @@ export function horseCare(stage, model, camera, pivot, rest, tr, focusFood) {
     if(angle)b.quaternion.premultiply(q.setFromAxisAngle(axis.normalize().applyQuaternion(q),angle));
   }
   function update(dt){
+    // A horizontal swipe should rotate a running horse without stopping its clip.
+    if(gesture?.zone && gesture.mode!=='turn' && !reaction){
+      gesture.held+=dt;
+      if(gesture.held>.16 || gesture.mode==='stroke')react(gesture.zone);
+    }
     const delta=target?target.clone().sub(mouth()):null;
     const follow=1-Math.exp(-10*dt);
     yaw+=((delta?clamp(delta.x/canvas.clientWidth,-.5,.5)*.44:0)-yaw)*follow;
