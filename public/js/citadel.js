@@ -1,4 +1,4 @@
-import {createWorld} from './living-worlds.js?v=8.17.12&dragon=1&ocean=light7-20261226-220535-863&sky=2';
+import {createWorld} from './living-worlds.js?v=8.17.12&dragon=1&ocean=light7-20261226-220535-863&sky=3';
 import * as T from '/vendor/three.module.js';
 
 const W = 941, H = 1672;
@@ -935,7 +935,7 @@ export async function install(b) {
       const slope=Math.min(.88,.033/scale*(1-.15*wide));
       cam.position.set(0,.075+d*slope,d*Math.sqrt(1-slope*slope));
       cam.fov=2*Math.atan(1/(2*d*scale))*180/Math.PI;
-      cam.setViewOffset(w,h,0,(.5-axis-.043*wide)*h,w,h);
+      cam.setViewOffset(w,h,0,(.5-axis-.032*wide)*h,w,h);
       cam.aspect=aspect*(1+.077*(1-wide));
     }
     cam.lookAt(0,.075,0);

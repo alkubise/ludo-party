@@ -1724,7 +1724,9 @@ export function createWorld(b,id) {
       const occupied=Object.values(b.tokens).some(piece=>piece.pos===L.FINISH);
       const target=occupied ? .46 : 1;
       scale=motion.matches?target:T.MathUtils.lerp(scale,target,.26);
-      centre.scale.setScalar(scale);
+      // A low lens can hide the far lane behind the central spire.
+      const lens=sky?1-.58*T.MathUtils.smoothstep(b.canvas.width/b.canvas.height||1,.68,1.55):1;
+      centre.scale.setScalar(scale*lens);
       surface.uniforms.time.value=t;
       if(sky)surface.uniforms.aspect.value=b.canvas.width/b.canvas.height||1;
       if(motion.matches)surface.uniforms.strike.value.z=-100;

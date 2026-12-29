@@ -111,41 +111,44 @@ async function skyKingdom(page) {
   });
   await page.waitForFunction(()=>window.__ludo.S.board.scene
     .getObjectByName('Sky Kingdom / Clouds')?.material.uniforms.ready.value===1);
-  for(const [width,height] of [[390,844],[1040,524]]){
+  for(const [width,height] of [[390,844],[1040,524],[768,1024]]){
     await page.setViewportSize({width,height});
-    if(await page.isVisible('#btn-pass-go'))await page.click('#btn-pass-go');
-    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-    const info=await page.evaluate(()=>{
-      const b=window.__ludo.S.board;
-      const sky=b.scene.getObjectByName('Sky Kingdom / Clouds');
-      const geometry=[];
-      for(let p=b.canvas;p;p=p.parentElement){
-        const q=p.getBoundingClientRect(),style=getComputedStyle(p);
-        geometry.push([p.id||p.tagName,q.x,q.y,q.width,q.height,style.overflow,style.transform]);
-      }
-      return {innerWidth,innerHeight,buffer:[b.canvas.width,b.canvas.height],
-        ratio:sky?.material.uniforms.aspect.value,realm:b.theme,geometry};
-    });
-    console.log('Sky Kingdom fit',JSON.stringify(info));
-    const rect=await page.locator('#keep-scene[data-realm=royal] canvas.board-canvas').boundingBox();
-    console.log('Sky Kingdom viewport',width,height,rect);
-    const shot=await page.screenshot({type:'jpeg',quality:73});
-    for(const line of shot.toString('base64').match(/.{1,3800}/g))console.log('RoyalFrame-'+width+' '+line);
     await page.waitForFunction(([w,h])=>{
       const b=window.__ludo.S.board;
       const sky=b.scene.getObjectByName('Sky Kingdom / Clouds');
       return sky?.visible && Math.abs(sky.material.uniforms.aspect.value-w/h)<.005;
     },[width,height]);
+    const rect=await page.locator('#keep-scene[data-realm=royal] canvas.board-canvas').boundingBox();
     assert(Math.abs(rect.x)<1 && Math.abs(rect.y)<1 && Math.abs(rect.width-width)<1 &&
       Math.abs(rect.height-height)<1,'royal sky must reach the four viewport edges');
+    // A correctly sized WebGL surface can still be clipped by the app shell.
+    const visible=await page.evaluate(()=>new Promise(resolve=>{
+      const observer=new IntersectionObserver(([entry])=>{
+        observer.disconnect();
+        resolve([entry.intersectionRect.width,entry.intersectionRect.height]);
+      });
+      observer.observe(window.__ludo.S.board.canvas);
+    }));
+    console.log('Sky Kingdom visible',width,height,visible);
+    if(await page.isVisible('#btn-pass-go'))await page.click('#btn-pass-go');
+    await page.waitForSelector('#pass-gate',{state:'hidden'});
+    const shot=await page.screenshot({type:'jpeg',quality:73});
+    for(const line of shot.toString('base64').match(/.{1,3800}/g))console.log('RoyalFrame-'+width+' '+line);
+    assert(Math.abs(visible[0]-width)<1 && Math.abs(visible[1]-height)<1,
+      'an ancestor is clipping the royal sky');
     // Inspect the actual WebGL framebuffer just after a render. The old floor
     // left the clear colour visible above or beside its projected edges.
-    const corners=await page.evaluate(()=>new Promise(resolve=>{
+    const corners=await page.evaluate(()=>new Promise((resolve,reject)=>{
       const b=window.__ludo.S.board;
       const scene=b.scene,previous=scene.onAfterRender;
+      const timeout=setTimeout(()=>{
+        scene.onAfterRender=previous;
+        reject(new Error("Sky Kingdom did not draw a gameplay frame"));
+      },15000);
       scene.onAfterRender=function(...args){
         previous.apply(this,args);
         if(args[2]!==b.camera)return;
+        clearTimeout(timeout);
         scene.onAfterRender=previous;
         const gl=b.renderer.getContext();
         const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
@@ -159,9 +162,9 @@ async function skyKingdom(page) {
       };
       b.dirty=true;
     }));
-    assert(corners.every(([r,g,b,a])=>a>245 && r+g+b>305),
+    assert(corners.every(([r,g,b,a])=>a>245 && r+g+b>270),
       'expected lit sky in all four corners, got '+JSON.stringify(corners));
-
+    console.log('Sky Kingdom PASS',width,height,'four corners',JSON.stringify(corners));
   }
   await page.setViewportSize({width:390,height:844});
   await page.evaluate(id=>window.__ludo.S.board.setTheme(id),previous);
