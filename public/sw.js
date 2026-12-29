@@ -8,7 +8,7 @@
 var VERSION = '8.17.12';
 var V = 'ludo-shell-throne-clock2-online1-audio1-ambient2-steel1-four-kingdoms-store3-' + VERSION;
 /* CX_SW_NETWORK_FIRST_1111 */
-V += '-fresh-code-1111-stable4-sky8';
+V += '-fresh-code-1111-stable4-sky9';
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
 // The boot screen stylesheet is versioned on its own so a loading-screen
 // redesign reaches returning visitors without a full release bump.
@@ -30,8 +30,8 @@ var SHELL = [
   '/js/matchmaking.js?v=8.17.12&online=1','/css/matchmaking.css?v=8.17.12&online=1','/js/memory.js?v=8.17.12&clock=2&audio=1','/css/memory.css?v=8.17.12',
   '/js/player-card.js' + A, '/js/wallet.js' + A, '/js/progress.js' + A, '/js/app.js' + A + '-market2&clock=2&online=1&audio=1&ambient=2&type=20261226-095743&island=1&stable=2', '/js/menu.js' + A,
   '/js/citadel.js?v=8.17.12&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863',
-  '/js/living-worlds.js?v=8.17.12&dragon=1&ocean=light7-20261226-220535-863&sky=8',
-  '/js/sky-kingdom.js?v=4',
+  '/js/living-worlds.js?v=8.17.12&dragon=1&ocean=light7-20261226-220535-863&sky=9',
+  '/js/sky-kingdom.js?v=5',
   '/css/citadel.css?v=8.17.12&ocean=light7-20261226-220535-863',
   '/js/board3d.js?v=8.17.12&ride=2&island=1&ocean=light7-20261226-220535-863&stable=2',
   '/vendor/three.module.js', '/vendor/three.core.js',

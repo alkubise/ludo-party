@@ -9,7 +9,7 @@ function randomStream(seed){
 
 // One linear, mipmapped data texture for all ten islands. The terrain still
 // renders with its vertex colours while the request is pending or offline.
-function terrainMaterial(T,own,time,low,invalidate){
+function terrainMaterial(T,own,time,wind,low,invalidate){
   const mat=own(new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,
     emissive:0x080b15,specular:0x0a0f17,shininess:6}));
   const relief={value:null},ready={value:0};
@@ -26,20 +26,38 @@ function terrainMaterial(T,own,time,low,invalidate){
   }
   mat.userData.terrain=relief;
   mat.userData.terrainReady=ready;
-  const varying='varying vec3 terrainP, terrainN, cover;\n';
+  mat.userData.wind=wind;
+  const varying='varying vec3 terrainP, terrainN, cover; varying vec2 windLight; uniform vec3 skyWind;\n';
   mat.onBeforeCompile=shader=>{
     shader.uniforms.gardenTime=time;
+    shader.uniforms.skyWind=wind;
     shader.uniforms.terrainMap=relief;
     shader.uniforms.terrainReady=ready;
-    shader.vertexShader=varying+'uniform float gardenTime; attribute float bend; attribute vec3 habitat;\n'+
+    shader.vertexShader=varying+'uniform float gardenTime; attribute float bend; attribute vec4 habitat;\n'+
       shader.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
         terrainP=position;
         terrainN=normal;
-        cover=habitat;
-        float pulse=sin(1.55*gardenTime+position.x*2.2+position.z)
-          +.33*sin(gardenTime*3.5+position.z*4.7);
-        transformed.xz+=vec2(pulse*.76,.49*cos(gardenTime*1.78+position.x))*bend;`);
+        cover=habitat.xyz;
+        // Camps rotate with the board, the outer islands stay in world space.
+        // Evaluate the wave in world space, then rotate the offset back.
+        vec2 site=(modelMatrix*vec4(position,1.)).xz;
+        float wave=1.86*gardenTime-dot(site,vec2(1.09,.47));
+        windLight=vec2(wave,0.);
+        if(bend>0. && skyWind.z>0.){
+          float lag=habitat.w;
+          float surge=.5+.5*sin(wave-1.22*lag);
+          float flutter=sin(6.3*gardenTime-dot(site,vec2(4.4,2.3))-lag);
+          float side=sin(wave*.67+site.y*.87-lag);
+          float pressure=.12+.72*surge+.13*flutter*(1.-lag);
+          vec2 push=(skyWind.xy*pressure+vec2(-skyWind.y,skyWind.x)*side*.21)*skyWind.z;
+          vec3 local=vec3(push.x,0.,push.y)*mat3(modelMatrix);
+          transformed.xz+=local.xz*bend;
+          // Grass tips dip under load, suspended ivy rises in the same gust.
+          float hanging=step(.49,lag)*(1.-step(.91,lag));
+          transformed.y+=(hanging-.55)*.31*bend*dot(push,push);
+          windLight.y=(surge-.4)*skyWind.z*min(1.,bend*20.);
+        }`);
     shader.fragmentShader=varying+'uniform sampler2D terrainMap; uniform float terrainReady;\n'+
       shader.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
@@ -59,7 +77,10 @@ function terrainMaterial(T,own,time,low,invalidate){
         float tuft=top.g-.53;
         vec3 blades=mix(vec3(1.07,1.22,1.05),vec3(.34,.69,.78),smoothstep(.24,.74,wet));
         blades*=max(.33,1.+1.36*tuft+.39*(broad.x-.53));
-        diffuseColor.rgb*=mix(vec3(1.),blades,grass);
+        // Moving glints connect the short grass between the visible tufts.
+        float sweep=sin(windLight.x+1.65*(wet-.5));
+        blades*=1.+skyWind.z*(sweep*.091+.074*max(0.,sweep));
+        diffuseColor.rgb*=mix(vec3(1.),blades,grass)*(1.+windLight.y*.23);
         float fissure=1.-smoothstep(.13,.45,relief.r);
         float minerals=clamp(.29+1.41*relief.r-.17*fissure,.19,1.54);
         vec3 stone=diffuseColor.rgb*minerals*mix(vec3(1.18,1.03,.92),vec3(.72,.87,1.09),wet);
@@ -84,9 +105,10 @@ function terrainMaterial(T,own,time,low,invalidate){
   return mat;
 }
 
-// Grass, bedrock, moss suitability. Unmarked geometry includes flowers,
-// flexible blades, ivy, roots and crystals, which retain their own colours.
+// RGB weights select grass, bedrock and moss. Alpha encodes response delay
+// from quick blades to slower boughs. Bend is maximum travel in game units.
 const meadow=[255,0,0],ledge=[0,255,255],stone=[0,255,0],other=[0,0,0];
+const bladeMask=[0,0,0,22],bloomMask=[0,0,0,79],ivyMask=[0,0,0,174],treeMask=[0,0,0,255];
 
 function terrainBatch(T,own,parent,mat,label){
   const coords=[],rgb=[],wind=[],habitat=[],indices=[];
@@ -95,7 +117,7 @@ function terrainBatch(T,own,parent,mat,label){
     coords.push(x,y,z);
     color.setHex(tint);
     rgb.push(color.r*gain,color.g*gain,color.b*gain);
-    habitat.push(mask[0],mask[1],mask[2]);
+    habitat.push(mask[0],mask[1],mask[2],mask[3]||0);
     wind.push(bend);
     return wind.length-1;
   }
@@ -106,10 +128,11 @@ function terrainBatch(T,own,parent,mat,label){
     g.setAttribute('position',new T.Float32BufferAttribute(coords,3));
     g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
     g.setAttribute('bend',new T.Float32BufferAttribute(wind,1));
-    g.setAttribute('habitat',new T.Uint8BufferAttribute(habitat,3,true));
+    g.setAttribute('habitat',new T.Uint8BufferAttribute(habitat,4,true));
     g.setIndex(indices);
     g.computeVertexNormals();
     g.computeBoundingSphere();
+    g.boundingSphere.radius+=.24; // includes the longest hanging shoots
     const mesh=new T.Mesh(g,mat);
     mesh.name='Sky Kingdom / '+label;
     mesh.receiveShadow=true;
@@ -118,6 +141,52 @@ function terrainBatch(T,own,parent,mat,label){
     coords.length=rgb.length=wind.length=habitat.length=indices.length=0;
   }
   return {vertex,triangle,quad,finish};
+}
+
+// A tapered trunk and overlapping fans of foliage. Root and lower trunk
+// remain fixed. The upper canopy has the longest lever arm.
+function cypress(batch,rng,x,y,z,scale,low){
+  const {vertex,quad,triangle}=batch;
+  const height=(.84+.54*rng())*scale;
+  const width=(.175+.056*rng())*scale;
+  const count=low?6:9,angle=rng()*TAU;
+  const lean=.043*(rng()-.5)*height;
+  function point(a,r,t,color,light){
+    const flex=Math.max(0,(t-.17)/.83);
+    const xyz=polar(x+lean*t,y+height*t,z,width*r,a);
+    return vertex(xyz,color,light,.142*height*flex*flex,treeMask);
+  }
+  const roots=[],trunk=[];
+  for(let k=0;k<count;k++){
+    const a=k*TAU/count;
+    roots.push(point(a,.24,-.042,0x563823,.86));
+    trunk.push(point(a,.15,.28,0xad7645,1));
+  }
+  for(let k=0;k<count;k++){
+    const j=(k+1)%count;
+    quad(roots[k],roots[j],trunk[j],trunk[k]);
+  }
+  const tiers=low?2:3;
+  for(let layer=0;layer<tiers;layer++){
+    const f=layer/(tiers-1);
+    const base=.15+.39*f,r=1-.36*f;
+    const inner=point(0,0,base+.06,0x133f2a,.82);
+    const tip=point(0,0,.59+.41*f,0x93bf47,.98+.23*f);
+    const ring=[],ridge=[];
+    for(let k=0;k<count;k++){
+      const a=k*TAU/count+angle+layer*.76;
+      const size=r*(.83+.23*rng());
+      ring.push(point(a,size,base+.072*rng(),0x185637,.78+.45*f));
+      ridge.push(point(a+.12,size*.83,base+.135+.034*rng(),
+        k%2?0x378338:0x548e32,.77+.31*f+.16*rng()));
+    }
+    for(let k=0;k<count;k++){
+      const j=(k+1)%count;
+      triangle(inner,ring[j],ring[k]);
+      quad(ring[k],ring[j],ridge[j],ridge[k]);
+      triangle(ridge[k],ridge[j],tip);
+    }
+  }
 }
 
 function garden(T,batch,rng,X,Y,Z,radius,accent,low){
@@ -196,31 +265,83 @@ function garden(T,batch,rng,X,Y,Z,radius,accent,low){
     if(i%7===0)spur(a,1.03,-1.34,.125,.87+rng()*.36,.24,0x51bad6);
   }
 
-  // Tuft roots remain stationary. Higher blades and blooms occupy only the
-  // perimeter outside the four horse stands.
+  // Keep the clipping margin for the full swing of a leaf in any direction,
+  // including at quarter turns. Short grass still fits below the hooves.
+  function plant(p,color,light,travel,kind){
+    if(near){
+      const edge=Math.min(Math.abs(p[0]),Math.abs(p[2]))-1.50;
+      const stand=Math.hypot(p[0]-X,p[2]-Z)-2.05;
+      const clearance=p[1]>.03?Math.min(edge,stand):edge;
+      travel=Math.min(travel,.89*Math.max(0,clearance));
+    }
+    return v(p,color,light,travel,kind);
+  }
   const tufts=near?(low?320:670):(low?45:99);
   for(let i=0;i<tufts;i++){
     const a=rng()*TAU;
     const fringe=!near||i%3!==0;
     const r=fringe?2.23+.29*rng():2.21*Math.sqrt(rng());
-    const h=fringe?.088+.154*rng():.014+.013*rng();
+    const h=fringe?.10+.157*rng():.014+.013*rng();
     const grass=pick([0x709b29,0xa1bb38,0x87a731,0x608f28,0x88b644]);
     const root=pos(r,-.014,a);
     for(let j=0;j<(fringe?3:2);j++){
       const t=a+2.39*j;
-      const left=polar(...root,.025*unit,t);
-      const right=polar(...root,-.025*unit,t);
-      const tip=pos(r+.053*sin(t),h*(.62+.38*rng()),a+.034*cos(t));
-      tri(v(left,0x375b1d),v(right,0x456625),v(tip,grass,1.25,h*.19*unit));
+      const left=v(polar(...root,.026*unit,t),0x375b1d,1,0,bladeMask);
+      const right=v(polar(...root,-.026*unit,t),0x456625,1,0,bladeMask);
+      const height=h*(.62+.38*rng());
+      const end=pos(r+.053*sin(t),height,a+.034*cos(t));
+      const travel=height*.39*unit;
+      const tip=plant(end,grass,1.43,travel,bladeMask);
+      if(near&&fringe&&!low){
+        // The middle follows only part of the tip displacement, producing
+        // a curved blade without changing the short underfoot grass.
+        const mid=pos(r+.015*sin(t),height*.56,a+.011*cos(t));
+        const ml=plant(polar(...mid,.016,t),grass,.91,travel*.28,bladeMask);
+        const mr=plant(polar(...mid,-.016,t),grass,.73,travel*.28,bladeMask);
+        quad(left,right,mr,ml);
+        tri(ml,mr,tip);
+      }else tri(left,right,tip);
     }
     if(near&&fringe&&i%9===1&&!clear(a)){
-      const flower=pick([accent,0xffce51,0xfff7d8,0xff9298]);
-      const centre=v(pos(r,h+.054,a),0xffdd61,1.3,.02);
-      const [x,y,z]=pos(r,h+.022,a);
+      const flower=pick([accent,0xffce51,0xfff7d8,0xff839f]);
+      const [x,y,z]=pos(r,h+.038,a);
+      const travel=Math.min(.073,h*.31);
+      const centre=plant([x,y,z],0xffc53b,1.3,travel,bloomMask);
+      const stalk=plant([x+.015,y,z],0x82a438,.94,travel,bloomMask);
+      quad(v(root,0x425a28,1,0,bloomMask),
+        v(polar(...root,.016,PI*.5),0x617c2a,1,0,bloomMask),stalk,centre);
       for(let j=0;j<5;j++){
-        const t=TAU*j/5;
-        tri(centre,v(polar(x,y,z,.078,t),flower,1.25,.02),
-          v(polar(x,y+.036,z,.096,t+.9),flower,1.13,.02));
+        const t=a+TAU*j/5;
+        const petal=(da,rise,radius,light)=>plant(polar(x,y+rise,z,radius,t+da),
+          flower,light,travel,bloomMask);
+        const l=petal(-.55,.014,.074,1.08),m=petal(0,.039,.112,1.48);
+        const r=petal(.55,.019,.074,1.19);
+        tri(centre,l,m);tri(centre,m,r);
+      }
+    }
+  }
+
+  // Fans of lance-shaped leaves break up the gold rim. Keep the random
+  // stream local so the location of rocks, ivy and flowers stays stable.
+  if(near){
+    const leaves=randomStream(Math.floor(seed*1e6));
+    const clusters=low?12:20;
+    for(let i=0;i<clusters;i++){
+      const a=(i+.28+.37*leaves())*TAU/clusters;
+      if(clear(a))continue;
+      const root=pos(2.438,-.048,a);
+      const base=v(root,0x224e21,1,0,bloomMask);
+      for(let j=0;j<(low?5:8);j++){
+        const u=a+(leaves()-.5)*3.37,h=.113+.174*leaves();
+        const out=.118+.226*leaves();
+        const green=j%3===0?0x99bd42:j%3===1?0x368441:0x5caa3c;
+        const mid=polar(root[0],Y+h*.71,root[2],out*.45,u);
+        const l=plant(polar(...mid,.069,u+PI/2),green,.82,.021,bloomMask);
+        const r=plant(polar(...mid,-.069,u+PI/2),green,.61,.021,bloomMask);
+        const ridge=plant([mid[0],mid[1]+.041,mid[2]],green,1.21,.021,bloomMask);
+        const end=plant(polar(root[0],Y+h,root[2],out,u),green,1.43,h*.29,bloomMask);
+        tri(base,ridge,l);tri(base,r,ridge);
+        tri(ridge,end,l);tri(ridge,r,end);
       }
     }
   }
@@ -256,15 +377,16 @@ function garden(T,batch,rng,X,Y,Z,radius,accent,low){
         // Shorten the inward-facing branches near the tracks. Keep the full
         // drape on open edges, including its maximum wind displacement.
         const dist=2.48+Math.min(1,5*f)*(.32+.12*sin(3*f+b)-trim)-.052*f;
-        const anchor=pos(dist,y,angle),flex=f*.068*unit;
-        const a0=v(anchor,0x3f6529,1,flex),a1=v(pos(dist,y,angle+.012),0x819638,1,flex);
+        const anchor=pos(dist,y,angle),flex=f*f*(.068+.078*len)*unit;
+        const leaf=(p,c,gain,travel=flex)=>plant(p,c,gain,travel,ivyMask);
+        const a0=leaf(anchor,0x3f6529,1),a1=leaf(pos(dist,y,angle+.012),0x819638,1);
         if(last)quad(last[0],a0,a1,last[1]);
         last=[a0,a1];
         const side=k%2?-1:1,span=(.134+.075*rng())*(1-.39*f);
         const blade=pick([0x419246,0x74ad32,0x3d7832,0x6c9d28,0x8cad35]);
-        const lo=v(pos(dist+.07,y-span,angle+.013*side),blade,.74,flex);
-        const hi=v(pos(dist+.121,y-span*.28,angle+.054*side),blade,1.23,flex);
-        const end=v(pos(dist+.16,y-1.3*span,angle+side*span*.46),blade,1.4,flex+.017);
+        const lo=leaf(pos(dist+.07,y-span,angle+.013*side),blade,.74);
+        const hi=leaf(pos(dist+.121,y-span*.28,angle+.054*side),blade,1.23);
+        const end=leaf(pos(dist+.16,y-1.3*span,angle+side*span*.46),blade,1.4,flex+.028*unit);
         tri(a0,lo,hi);tri(hi,lo,end);
       }
     }
@@ -482,7 +604,8 @@ function rigidShapes(T,own){
 }
 
 export function createSkyGardens(T,{own,board,vista,time,low,invalidate}){
-  const material=terrainMaterial(T,own,time,low,invalidate);
+  const wind={value:new T.Vector3()};
+  const material=terrainMaterial(T,own,time,wind,low,invalidate);
   const home=terrainBatch(T,own,board,material,'Gardens');
   const distant=terrainBatch(T,own,vista,material,'Palace cliffs');
   const cloth=own(new T.PlaneGeometry(.74,1.12,12,7));
@@ -490,6 +613,13 @@ export function createSkyGardens(T,{own,board,vista,time,low,invalidate}){
   let id=0,lastSlope,crownScale=1;
   return {
     combine:rigidShapes(T,own),
+    updateWind(){
+      const t=time.value;
+      if(!t){wind.value.set(0,0,0);return;}
+      const heading=.41+.19*sin(t*.38)+.066*sin(t*.93);
+      const force=.71+.19*sin(t*.82)+.1*cos(t*1.93);
+      wind.value.set(cos(heading),sin(heading),force*Math.min(1,t*1.5));
+    },
     fitCrown(centre,camera){
       // The rear lane starts at z=-1.5. Keep each rotating vertex below
       // the ray to the inner lip at tile height, even at its furthest yaw.
@@ -514,7 +644,12 @@ export function createSkyGardens(T,{own,board,vista,time,low,invalidate}){
       garden(T,home,randomStream(1531+id++),x,-.015,z,2.57,colour,low);
     },
     palace(x,y,z,r){
-      garden(T,distant,randomStream(3521+id++),x,y+.11*r,z,1.46*r,null,low);
+      const ground=y+.11*r;
+      garden(T,distant,randomStream(3521+id++),x,ground,z,1.46*r,null,low);
+      const trees=randomStream(40319+id);
+      for(const side of [-1,1])for(let k=0;k<3;k++){
+        cypress(distant,trees,x+side*(1.23-.22*k)*r,ground,z-(.12+.375*k)*r,r,low);
+      }
     },
     flag(parent,c){banner(T,own,parent,time,cloth,c,++id);},
     waterfall(origin,w,h){

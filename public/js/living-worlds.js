@@ -1,7 +1,7 @@
 // Royal Memory scenery. The match, its projection and all picking of riders
 // belong to Board3D. Only the local player sees these cosmetic interactions.
 import * as T from '/vendor/three.module.js';
-import {createSkyGardens} from './sky-kingdom.js?v=4';
+import {createSkyGardens} from './sky-kingdom.js?v=5';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
 const gold=0xf6ad36, bronze=0x804023, brass=0xffda76, ink=0x14172c, cream=0xffeed2;
@@ -1587,15 +1587,6 @@ export function createWorld(b,id) {
         }
         citadel.updateMatrix();
         sites.push(citadel.matrix);
-        for(const sign of [-1,1]){
-          for(let k=0;k<3;k++){
-            const x=sign*(1.23-.22*k),z=-.12-.375*k;
-            const h=.56+.31*sin(j+k+1);
-            drum(citadel,0x78542c,x,.235,z,.053,.285,1,6);
-            gem(citadel,0x185d3d,x,.24+h*.32,z,.184,h*.535,.195);
-            gem(citadel,0x589a37,x,.26+h*.57,z,.14,h*.49,.148);
-          }
-        }
         // Fountains flank the central palace. The moving jets have a common
         // origin at water level so the base never leaves the basin.
         if(j===1){
@@ -1928,7 +1919,10 @@ export function createWorld(b,id) {
       scale=motion.matches?target:T.MathUtils.lerp(scale,target,.26);
       centre.scale.setScalar(scale*(sky?gardens.fitCrown(centre,b.camera):1));
       surface.uniforms.time.value=t;
-      if(sky)surface.uniforms.aspect.value=b.canvas.width/b.canvas.height||1;
+      if(sky){
+        gardens.updateWind();
+        surface.uniforms.aspect.value=b.canvas.width/b.canvas.height||1;
+      }
       if(motion.matches)surface.uniforms.strike.value.z=-100;
       for(const step of steps)step(t,motion.matches?0:pulse,age);
     },

@@ -81,6 +81,9 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
     assert(turf && cliffs);
     assert.equal(turf.material,cliffs.material,'all ten islands share a single terrain material');
     const {terrainReady,terrain}=turf.material.userData;
+    const breeze=turf.material.userData.wind.value;
+    assert(Math.abs(Math.hypot(breeze.x,breeze.y)-1)<1e-6);
+    assert(breeze.z>0 && breeze.z<=1);
     assert.equal(terrainReady.value,0,'render from vertex colours until delivery');
     const maps=images.filter(image=>image.src.includes('/sky-terrain-'));
     assert.equal(maps.length,1);
@@ -98,14 +101,28 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
     for(const mesh of [turf,cliffs]){
       const {habitat,position,bend}=mesh.geometry.attributes;
       assert(habitat.normalized && habitat.array instanceof Uint8Array);
+      assert.equal(habitat.itemSize,4);
       assert.equal(habitat.count,position.count);
-      const types=new Set();
+      const types=new Set(),pinned=new Set(),moving=new Set();
+      let crowns=0;
       for(let i=0;i<habitat.count;i++){
         const grass=habitat.getX(i),rock=habitat.getY(i),moss=habitat.getZ(i);
+        const lag=habitat.getW(i),travel=bend.getX(i);
         assert(grass+rock<=1 && moss<=rock);
-        if(bend.getX(i)>0)assert.equal(grass+rock,0,'wind-blown leaves are not terrain');
+        if(travel>0){
+          assert.equal(grass+rock,0,'wind-blown leaves are not terrain');
+          assert(lag>0 && travel<.23,'motion must fit inside the culling margin');
+          moving.add(lag);
+        }else if(lag>0)pinned.add(lag);
+        if(lag===1){
+          assert.equal(mesh,cliffs,'trees must stay in the background');
+          if(travel>.1)crowns++;
+        }
         types.add(grass+rock*2+moss*4);
       }
+      assert(moving.size>=3,'expected individual grass, ivy and flower or tree responses');
+      assert.deepEqual(moving,pinned,'each group must include fixed roots and flexible tips');
+      if(mesh===cliffs)assert(crowns>0,'the treetops must move');
       assert.deepEqual(types,new Set([0,1,2,6]),'foliage, grass, bare stone and mossy ledges');
     }
     assert(sky.getObjectByName('Sky Kingdom / Flight'));
@@ -145,6 +162,7 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
       const r=Math.hypot(x-4.5,z-4.5);
       const wind=bend.getX(i);
       assert(Math.min(x,z)-1.1*wind>1.48,'terrain must stay outside the legal paths');
+      if(y>.03)assert(r-wind>=2.05,'keep swaying foliage away from the horse stands');
       if(r<2.05)assert(y<.03,'keep the horse stands clear');
       if(y>0)assert(y<.36,'flowers must stay below the riders');
     }
@@ -184,6 +202,10 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
   world.frame(false);assert.ok(board.visible&&sky.visible);
   motion.matches=true;world.frame(false);
   assert.equal(ground.material.uniforms.time.value,0);
+  if(id==='royal'){
+    const wind=board.getObjectByName('Sky Kingdom / Gardens').material.userData.wind.value;
+    assert.equal(wind.length(),0,'reduced motion disables all gusts');
+  }
   motion.matches=false;
   world.dispose();
   for(const layer of [tokenGroup,fxGroup]) assert.ok(layer.scale.distanceTo(new T.Vector3(1,1,1))<1e-6);
