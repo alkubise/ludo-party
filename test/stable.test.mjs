@@ -150,6 +150,20 @@ for (const id of ids){
   }
  }
  for (const name of ['spear','bow','arrow','swing'])assert(cues.includes(name));
+ // A standard opponent may still be loading its rig on a scaled map.
+ const group=new T.Group(), other=make('blue',1);
+ root.add(group);group.add(other.g);group.scale.setScalar(1.08);
+ other.g.position.set(3,0,4);
+ const shield=new T.Group();shield.name='Shield';shield.position.set(.24,.8,0);other.g.add(shield);
+ for(const blocked of [false,true]){
+   let hit;
+   board.burst=point=>{hit=point.clone();};
+   await Battle.prototype.spear.call(board,{blocked,kind:'spear'},a,other);
+   assert(Math.abs(hit.z-(4+(blocked?.15:0))*1.08)<1e-5);
+   assert(Math.abs(hit.x-(3+(blocked?.24:0))*1.08)<1e-5);
+   totalShots++;
+ }
+ group.removeFromParent();
  rig.dispose();d.royal.pose('Attack',.61);valid(d.royal.tip());d.royal.dispose();
  const late=make();board.tokens.red0=late;const pending=attach(board,late);board.tokens.red0=null;await pending;assert(!late.royal);
  console.log('PASS',id,totalClips,totalShots);

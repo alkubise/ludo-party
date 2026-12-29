@@ -5,6 +5,9 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const os=require('node:os');
 process.env.CROWNIX_ROYAL_REWARDS='1';
+// This suite tests paid checkout, including the 450-gem board. Disable
+// development-only free boards before shop.js loads its catalog.
+process.env.CROWNIX_FREE_ISLANDS='0';
 process.env.CROWNIX_SEASON_START='2026-12-01';
 const {createShop}=require('../shop');
 

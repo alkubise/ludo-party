@@ -10,7 +10,17 @@ test('default royal catalog, prices, and cosmetic-only checkout',async t=>{
  const r=await run(key,'read');
  assert.equal(r.royalPaymentsEnabled,false);
  assert.equal(r.daily.currency,'gold');
- assert.equal(r.royalCatalog.length,11);
+ assert.deepEqual(r.royalCatalog.map(item=>item.id).sort(),[
+  'royal-crimson-card','royal-gold-frame','dragon-horse','dragon-rider','dragon-card',
+  'dragon-frame','dragon-armor','dragon-sword','dragon-board','four-kingdoms',
+  'dragon-victory','dragon-entrance'
+ ].sort());
+ assert.ok(r.royalCatalog.every(item=>item.cosmeticOnly));
+ const free=process.env.NODE_ENV!=='production'&&process.env.CROWNIX_FREE_ISLANDS!=='0';
+ for (const item of r.royalCatalog.filter(item=>item.category==='board')) {
+  assert.equal(item.price,free?0:450);
+  if(free) assert.ok((await run(key,'royal-equip',item.id)).ok);
+ }
  for(const id of ['dragon-entrance','dragon-victory']){
   assert.equal((await run(key,'royal-equip',id)).error,'LOCKED');
   assert.ok((await run(key,'royal-buy',id)).ok);

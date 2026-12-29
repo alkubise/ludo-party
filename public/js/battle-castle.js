@@ -15,6 +15,14 @@ function stow(joint){
 function socket(root,joint,offset){
   return root.worldToLocal(joint.localToWorld(offset));
 }
+// Both riders can fight each other. Resolve the target through its parent
+// transform so scaled maps leave the impact on the shield or chest.
+function impactPoint(root,enemy,blocked){
+  if(enemy.royal?.impact)return root.worldToLocal(enemy.royal.impact(blocked));
+  const joint=enemy.g.getObjectByName(blocked?'Shield':'Knight');
+  if(joint)return socket(root,joint,new V(0,blocked?.016:.34,.15));
+  return socket(root,enemy.g,new V(0,blocked?.88:1.02,0));
+}
 // Sample first so recoil never integrates over the device's frame count.
 function impactPose(pawn,t,blocked,heavy){
   const rig=pawn.royal;
@@ -386,8 +394,7 @@ export class Board3D extends Classic {
           const knight=enemy.g.getObjectByName('Knight');
           if(knight&&!enemy.royal?.trial)knight.rotation.x+=.45*release;
         }
-        const joint=enemy.g.getObjectByName(e.blocked?'Shield':'Knight');
-        const contact=enemy.royal?.impact?this.root.worldToLocal(enemy.royal.impact(e.blocked)):joint?socket(this.root,joint,new V(0,e.blocked?.016:.32,.15)):b.clone().setY(1);
+        const contact=impactPoint(this.root,enemy,e.blocked);
         own.royal?.aim(this.root.localToWorld(contact.clone()),smooth((time-.18)/.22)*(1-smooth(release*3)));
         if(own.royal)trail.position.copy(this.root.worldToLocal(own.royal.edge(.61)));
         this.shot(own,enemy,contact,time);
@@ -416,9 +423,7 @@ export class Board3D extends Classic {
     const name=bow?'Bow_Shoot':thrust?'Spear_Thrust':'Spear_Throw';
     const release=events.get(name)/duration(name);
     const source=model.getObjectByName(bow?'Arrow':'Spear');
-    const mark=()=>enemy.royal?.impact
-      ? this.root.worldToLocal(enemy.royal.impact(e.blocked))
-      : enemy.g.position.clone().setY(e.blocked?.88:1.02);
+    const mark=()=>impactPoint(this.root,enemy,e.blocked);
     const center=()=>this.root.worldToLocal(new T.Box3().setFromObject(source,true).getCenter(new V()));
     let projectile,launched=false,start,direction,hit=mark();
     const facing=Math.atan2(delta.x,delta.z);
@@ -534,8 +539,7 @@ export class Board3D extends Classic {
         launched=t>0;
       }
       if(e.blocked)enemy.royal?.block(smooth(t*1.4),false);
-      const mark=enemy.g.getObjectByName(e.blocked?'Shield':'Knight');
-      if(mark)hit.copy(socket(this.root,mark,new V(0,e.blocked?.016:.34,.15)));
+      hit.copy(impactPoint(this.root,enemy,e.blocked));
       cord.forEach((line,i)=>{
         const v=new V(0,i?.6:-.6,pull);
         line.position.set(0,v.y/2,-pull/2);
@@ -596,8 +600,7 @@ export class Board3D extends Classic {
           if(released)this._sound('spear');
         }else owner.royal?.recover(smooth(flight*1.8),3);
         if(e.blocked)enemy.royal?.block(smooth(flight*1.5),false);
-        const joint=enemy.g.getObjectByName(e.blocked?'Shield':'Knight');
-        if(joint)hit.copy(socket(this.root,joint,new V(0,e.blocked?.016:.34,.15)));
+        hit.copy(impactPoint(this.root,enemy,e.blocked));
         const arc=Math.min(3,start.distanceTo(hit)*.56);
         const tangent=hit.clone().sub(start);tangent.y+=arc*(1-2*flight);
         tangent.normalize().lerp(up,.89*(1-cast)).normalize();
