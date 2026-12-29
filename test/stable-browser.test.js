@@ -18,6 +18,7 @@ async function observe(page) {
     const after = T.Mesh.prototype.onAfterRender;
     const frames = window.mountFrames = {};
     const pending = new WeakMap();
+    window.bites = 0;
     T.Mesh.prototype.onBeforeRender = function(...args) {
       before?.apply(this,args);
       if (this.name !== 'Pony_Body' && this.name !== 'Knight_Body_1') return;
@@ -27,6 +28,7 @@ async function observe(page) {
         if (node.userData?.ludo?.cavalry) seat = node.userData.ludo;
       }
       const prefix = seat ? seat.c + seat.i : 'stable';
+      if(!seat && this.morphTargetInfluences?.[0]>.7)window.bites++;
       const seen = frames[prefix] ||= {};
       if (seen[this.name] === id || pending.has(this)) return;
       const gl = args[0].getContext();
@@ -70,26 +72,37 @@ async function interact(page) {
   };
   const state=()=>page.locator('#cx-stable .st-care').getAttribute('data-reaction');
   const done=()=>page.waitForSelector('#cx-stable .st-care[data-reaction]',{state:'detached'});
-  const apple=await center('.st-apple');
-  await page.mouse.move(...apple);
-  await page.mouse.down();
-  const [x,y]=await center('.st-mouth');
-  await page.mouse.move(apple[0],apple[1]+55);
-  await page.mouse.up();
-  assert.equal(await state(),null,'missing the muzzle cancels feeding');
-  await page.touchscreen.tap(x+10,y-26);
+  const stage=await page.locator('#cx-stable canvas').boundingBox();
+  const start=Date.now();
+  await page.touchscreen.tap(stage.x+stage.width*.323,stage.y+stage.height*.75-stage.width*.44);
   assert(['pet','nose'].includes(await state()),'the skinned head responds to touch');
   await done();
-  await page.mouse.move(...await center('.st-carrot'));
+  assert(Date.now()-start>4800,'touch response lasts through the full gesture');
+  await page.click('#cx-stable .st-feed');
+  await page.waitForSelector('#cx-stable.st-feeding .st-treats');
+  for(const item of ['.st-panel','.st-header','.st-label','.st-nav','.st-view']){
+    assert(!await page.isVisible('#cx-stable '+item));
+  }
+  const shot=await page.locator('#cx-stable canvas').screenshot({type:'jpeg',quality:73});
+  for(const row of shot.toString('base64').match(/.{1,4000}/g)) console.log('FeedingFrame '+row);
+  const carrot=await center('.st-carrot');
+  await page.mouse.move(...carrot);
   await page.mouse.down();
-  await page.mouse.move(...await center('.st-mouth'),{steps:4});
+  await page.mouse.move(340,carrot[1]-100,{steps:3});
   await page.mouse.up();
-  assert.equal(await state(),'eat');
+  await page.waitForSelector('.st-care[data-reaction=throw]');
+  await page.waitForSelector('.st-care[data-reaction=eat]');
   await done();
-  await page.touchscreen.tap(...apple);
-  assert.equal(await state(),'eat');
+  assert(await page.evaluate(()=>window.bites>0),'the lip moves after catching an off-target toss');
+  await page.touchscreen.tap(...await center('.st-apple'));
+  await page.waitForSelector('.st-care[data-reaction=eat]');
   await done();
-  console.log('Stable care PASS touch, missed drop, carrot drag and apple tap');
+  await page.touchscreen.tap(...await center('.st-pear'));
+  await page.waitForSelector('.st-care[data-reaction=eat]');
+  await page.click('#cx-stable .st-return');
+  await page.waitForSelector('#cx-stable .st-panel');
+  assert.equal(await state(),null);
+  console.log('Stable care PASS long pet, first toss catch, lip movement, all three foods, exit mid-meal');
 }
 async function play(browser,origin) {
   const page = await browser.newPage({ viewport: {width:390,height:844}, isMobile:true, hasTouch:true });

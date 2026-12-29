@@ -1,4 +1,4 @@
-import { horseCare } from './stable-care.js';
+import { horseCare } from './stable-care.js?care=2';
 import * as T from '/vendor/three.module.js';
 import { acquireMount, disposeTree, prepareRide } from './stable-models.js?stable=2';
 
@@ -81,16 +81,16 @@ function showroom(canvas) {
   room.mapping = T.EquirectangularReflectionMapping;
   scene.environment = room;
   scene.environmentIntensity = .78;
-  let zoom = 1;
+  let zoom = 1, feeding = false;
   function fit() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!(w && h)) return;
     renderer.setPixelRatio(window.devicePixelRatio || 1);
     renderer.setSize(w, h, false);
-    const span = Math.max(1.56, 1.45*h/w)/zoom;
+    const span = feeding ? Math.max(1.68,1.19*h/w) : Math.max(1.56, 1.45*h/w)/zoom;
     // Preserve the contact point on the floor in portrait and landscape.
-    camera.top = span * .75 - .39;
-    camera.bottom = -span * .25 - .39;
+    camera.top = span * (feeding ? .65 : .75) - .39;
+    camera.bottom = -span * (feeding ? .35 : .25) - .39;
     camera.right = span * w / h / 2;
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
@@ -99,9 +99,10 @@ function showroom(canvas) {
   observer.observe(canvas);
   fit();
   const magnify = value => { zoom = T.MathUtils.clamp(value,.8,1.48); fit(); };
-  canvas.onwheel = e => { e.preventDefault(); magnify(zoom - e.deltaY*.001); };
+  canvas.onwheel = e => { e.preventDefault(); if(!feeding) magnify(zoom - e.deltaY*.001); };
   return {
     pivot, camera,
+    focusFood(value) { feeding=value; fit(); },
     zoom: step => magnify(zoom + step),
     draw: () => renderer.render(scene, camera),
     dispose() {
@@ -142,7 +143,7 @@ export function openStable({ trial, equip }) {
   title('.st-plus','تكبير','Zoom in');
   title('.st-minus','تصغير','Zoom out');
   $('#stable-title').textContent = tr('الإسطبل الملكي','Royal Stable');
-  $('.st-label span').textContent = tr('المس الحصان أو اسحب الطعام لفمه • اسحب أفقيًا للتدوير','Pet or drag food to the mouth • Swipe to turn');
+  $('.st-label span').textContent = tr('المس الحصان لملاطفته • اسحب أفقيًا للتدوير','Touch to pet • Swipe to turn');
   const loading = $('.st-load'), retry = $('.st-load button'), use = $('.st-equip');
   const remove = $('.st-remove');
   remove.textContent = tr('إلغاء التجهيز','Unequip');
@@ -241,7 +242,7 @@ export function openStable({ trial, equip }) {
       view.pivot.visible = true;
       care = horseCare($('.st-stage'), asset.model, view.camera, view.pivot, () => {
         if (action !== 0) { action = 0; elapsed = 0; refresh(); }
-      }, tr);
+      }, tr, view.focusFood);
       loading.hidden = true;
       refresh();
     } catch (err) {
@@ -258,7 +259,9 @@ export function openStable({ trial, equip }) {
       if (!paused) elapsed += dt;
       care?.restore();
       const name = moves[action][0];
-      current.sample(name, elapsed / current.duration(name) % 1);
+      const playful = care?.playful();
+      if (playful) current.sample('Idle_Playful', playful.time, playful.weight);
+      else current.sample(name, elapsed / current.duration(name) % 1);
       care?.update(dt);
     }
     last = now;

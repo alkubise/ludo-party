@@ -39,7 +39,7 @@
     opening = true;
     button.setAttribute('aria-busy', 'true');
     try {
-      const { openStable } = await import('./stable.js?stable=3');
+      const { openStable } = await import('./stable.js?stable=4');
       openStable({ trial, equip });
     } catch (error) {
       console.warn('Stable', error);

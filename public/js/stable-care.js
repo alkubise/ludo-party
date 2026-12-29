@@ -1,23 +1,25 @@
 // Preview only. A horse's mixer, shared geometry and mounted animations stay intact.
 import * as T from '/vendor/three.module.js';
 
-const foods = {
-  carrot: '<path fill="#76c844" d="M29 17Q22 1 31 4L33 11Q38 -1 42 5L37 12Q50 9 45 16L33 20Z"/><path fill="#ff9029" d="M5 42Q16 10 26 12Q37 13 36 23Q33 32 8 44Z"/><path stroke="#ffd077" stroke-width="3" d="M18 18l6 4M12 29l5 3M28 26l4 2"/>',
-  apple: '<path fill="#83c842" d="M23 13Q26 1 40 4Q35 15 23 13Z"/><path stroke="#b47136" stroke-width="4" d="M24 19Q23 8 17 5"/><path fill="#ed4345" d="M24 16C5 5 0 28 13 42Q17 46 24 43Q32 46 36 41C49 23 41 6 24 16Z"/><path fill="none" stroke="#ffa499" stroke-width="4" stroke-linecap="round" d="M12 28Q12 22 17 21"/>'
-};
-const icon = id => '<svg viewBox="0 0 48 48" aria-hidden="true">'+foods[id]+'</svg>';
+import { createBasket } from './stable-basket.js';
+const ease=x=>T.MathUtils.smoothstep(x,0,1);
+const pulse=(t,a,b,c,d)=>ease((t-a)/(b-a))*(1-ease((t-c)/(d-c)));
 const clamp = T.MathUtils.clamp;
 const V = T.Vector3;
 
-export function horseCare(stage, model, camera, pivot, rest, tr) {
+export function horseCare(stage, model, camera, pivot, rest, tr, focusFood) {
   const canvas = stage.querySelector('canvas');
   const hint = stage.querySelector('.st-label span');
   const initial = hint.textContent;
   const controls = document.createElement('div');
   controls.className = 'st-care';
-  controls.innerHTML = '<div class="st-treats"></div><i class="st-mouth" hidden></i><i class="st-food" hidden></i>';
+  const dialog=stage.closest('dialog');
+  controls.innerHTML='<button class="st-feed"></button><button class="st-return" hidden></button><div class="st-treats" hidden></div>';
   stage.append(controls);
-  const tray = controls.firstChild, ring = tray.nextSibling, food = controls.lastChild;
+  const [feed,back,tray]=controls.children;
+  feed.textContent=tr('إطعام','Feed');
+  back.textContent=tr('رجوع','Back');
+  let basket, previousAngle;
   const events = new AbortController();
   const on = (el,type,fn) => el.addEventListener(type,fn,{signal:events.signal});
   const bone = key => model.getObjectByName('Pony_'+key);
@@ -53,9 +55,39 @@ export function horseCare(stage, model, camera, pivot, rest, tr) {
   const position=(el,p)=>{el.style.left=p.x+'px';el.style.top=p.y+'px';};
   let gesture, reaction, target, yaw=0, pitch=0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function feeding(value){
+    finish();
+    dialog.classList.toggle('st-feeding',value);
+    feed.hidden=value;
+    back.hidden=tray.hidden=!value;
+    if(value){
+      rest();
+      previousAngle=pivot.rotation.y;
+      pivot.rotation.y=-.74;
+      controls.querySelectorAll('.st-heart').forEach(el=>el.remove());
+      basket=createBasket(pivot.parent,camera,canvas);
+    } else {
+      pivot.rotation.y=previousAngle;
+      basket.dispose();basket=null;
+    }
+    focusFood(value);
+    layout();
+    (value?back:feed).focus({preventScroll:true});
+  }
+  function layout(){
+    if(!basket)return;
+    const size=basket.layout();
+    if(size)tray.style.setProperty('--size',size);
+  }
+  const resize=new ResizeObserver(layout);
+  resize.observe(canvas);
+  on(feed,'click',()=>feeding(true));
+  on(back,'click',()=>feeding(false));
+  on(dialog,'cancel',e=>{if(basket){e.preventDefault();feeding(false);}});
   function finish() {
     target=reaction=gesture=null;
-    ring.hidden=food.hidden=true;
+    basket?.reset();
+    tray.inert=false;
     hint.textContent=initial;
     delete controls.dataset.reaction;
   }
@@ -69,48 +101,38 @@ export function horseCare(stage, model, camera, pivot, rest, tr) {
     el.animate([{opacity:0},{opacity:1,offset:.2},{opacity:0,transform:reduced?'none':'translateY(-48px) scale(1.3)'}],
       {duration:950}).onfinish=()=>el.remove();
   }
-  function react(kind,id) {
-    finish();
+  function react(kind) {
+    rest();
     controls.dataset.reaction=kind;
     reaction={kind,t:0};
-    if(id) {
-      food.innerHTML=icon(id);
-      food.hidden=false;
-      position(food,mouth());
-      food.style.transform='translate(-50%,-50%)';
-      hint.textContent=tr('صحة وعافية!','Enjoy your treat!');
-    } else {
-      hint.textContent=kind==='nose'?tr('شمّ يدك!','A curious sniff!'):tr('أحبّ لمستك!','Your horse loves that!');
-      heart();
-    }
+    hint.textContent=kind==='nose'?tr('شمّ يدك!','A curious sniff!'):tr('أحبّ لمستك!','Your horse loves that!');
+  }
+  function toss(){
+    gesture=target=null;
+    reaction={kind:'throw',t:0};
+    controls.dataset.reaction='throw';
+    tray.inert=true;
   }
   function down(e,id) {
-    if(!e.isPrimary || e.button!==0 || gesture || reaction?.kind==='eat')return;
+    if(!e.isPrimary || e.button!==0 || gesture || (basket && (!id || reaction)))return;
     const p=point(e);
     e.currentTarget.setPointerCapture(e.pointerId);
-    finish();
-    gesture={pointer:e.pointerId,from:p,zone:id?null:part(p),angle:pivot.rotation.y,id};
-    if(id){
-      rest();
-      food.innerHTML=icon(id);
-      food.hidden=ring.hidden=false;
-      food.style.transform='translate(-50%,-50%)';
-      position(food,p);
-      position(ring,mouth());
-      hint.textContent=tr('قرّب الطعام من فمه','Bring the treat to the muzzle');
-    }
+    const zone=id?null:part(p);
+    gesture={pointer:e.pointerId,from:p,zone,angle:pivot.rotation.y,id};
+    if(id)basket.pick(id);
+    else if(zone&&!reaction)react(zone);
     target=p;
   }
   function move(e) {
     const p=point(e);
     if(!gesture){
-      if(e.pointerType==='mouse' && !reaction)target=p;
+      if(e.pointerType==='mouse' && !reaction && !basket)target=p;
       return;
     }
     if(gesture.pointer!==e.pointerId)return;
     const g=gesture, dx=p.x-g.from.x;
     if(p.distanceTo(g.from)>9)g.moved=true;
-    if(g.id)position(food,p);
+    if(g.id)basket.drag(p);
     else if(g.moved&&!g.mode)g.mode=g.zone==='pet'&&Math.abs(p.y-g.from.y)>Math.abs(dx)?'stroke':'turn';
     if(g.mode==='turn')pivot.rotation.y=g.angle+5*dx/canvas.clientWidth;
     target=g.mode==='turn'?null:p;
@@ -118,11 +140,10 @@ export function horseCare(stage, model, camera, pivot, rest, tr) {
   function up(e) {
     const g=gesture;
     if(!g || g.pointer!==e.pointerId)return;
-    const p=point(e);
-    finish();
-    if(g.id){
-      if(!g.moved || p.distanceTo(mouth())<48)react('eat',g.id);
-    } else if(g.zone && g.mode!=='turn')react(g.zone);
+    if(g.id){toss();return;}
+    gesture=target=null;
+    if(g.mode==='turn'){finish();return;}
+    if(g.zone && !reaction)react(g.zone);
   }
   function bind(el,id) {
     on(el,'pointerdown',e=>down(e,id));
@@ -134,20 +155,34 @@ export function horseCare(stage, model, camera, pivot, rest, tr) {
   }
   bind(canvas);
   on(canvas,'pointerleave',()=>{if(!gesture)target=null;});
-  for(const id in foods){
+  for(const [id,ar,en] of [['apple','تفاحة','Apple'],['carrot','جزرة','Carrot'],['pear','كمثرى','Pear']]){
     const b=document.createElement('button');
     b.type='button';
     b.className='st-'+id;
-    b.innerHTML=icon(id);
-    b.title=id==='apple'?tr('أطعمه تفاحة','Feed apple'):tr('أطعمه جزرة','Feed carrot');
-    b.setAttribute('aria-label',b.title);
+    b.setAttribute('aria-label',tr('ارمِ '+ar,'Toss '+en));
     tray.append(b);
     bind(b,id);
     on(b,'click',e=>{
-      if(e.detail===0 && !gesture && reaction?.kind!=='eat'){rest();react('eat',id);}
+      if(e.detail===0 && basket && !gesture && !reaction){basket.pick(id);toss();}
     });
   }
 
+  // A preview-only lower lip morph. Only the measured soft underside of
+  // the muzzle moves. All source vertices and shared gear remain untouched.
+  const source=body.geometry;
+  const geometry=source.clone();
+  const pos=geometry.attributes.position;
+  const offsets=new Float32Array(pos.count*3);
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+    const w=ease((z-.30)/.07)*ease((.585-y)/.027)*ease((y-.515)/.022)*ease((.083-Math.abs(x))/.032);
+    offsets[3*i+1]=-.009*w;
+    offsets[3*i+2]=-.003*w;
+  }
+  geometry.morphTargetsRelative=true;
+  geometry.morphAttributes.position=[new T.BufferAttribute(offsets,3)];
+  body.geometry=geometry;
+  body.updateMorphTargets();
   // Restore the exact mixer pose before its next sample, even when paused.
   const joints=[neck,head,...ears,...tail];
   const base=joints.map(b=>b.quaternion.clone()), lid=blink.position.clone();
@@ -156,6 +191,7 @@ export function horseCare(stage, model, camera, pivot, rest, tr) {
     if(!applied)return;
     joints.forEach((b,i)=>b.quaternion.copy(base[i]));
     blink.position.copy(lid);
+    body.morphTargetInfluences[0]=0;
     applied=false;
   }
   const axis=new V(), q=new T.Quaternion();
@@ -174,33 +210,69 @@ export function horseCare(stage, model, camera, pivot, rest, tr) {
     joints.forEach((b,i)=>base[i].copy(b.quaternion));
     lid.copy(blink.position);
     applied=true;
-    const kind=reaction?.kind, eat=kind==='eat', stroke=gesture?.mode==='stroke';
     const t=reaction?(reaction.t+=dt):0;
-    const u=clamp(t/(eat?1.65:1.25),0,1);
-    const wave=stroke?.85:Math.sin(Math.PI*u);
-    const chew=Math.sin(6*Math.PI*u);
-    const nod=eat?.14+.095*chew:kind==='nose'?-.09+.08*chew:kind==='hoof'?-.16:.13;
-    const gain=reduced?.25:1;
-    tilt(neck,gain*(pitch*.38+nod*wave*.32),gain*yaw*.35,0);
-    tilt(head,gain*(pitch*.62+nod*wave*.68),gain*yaw*.65,gain*wave*(kind==='pet'?.11:.035));
-    ears.forEach((b,i)=>tilt(b,gain*wave*.15*Math.sin(13*t+i),0,0));
-    tail.forEach((b,i)=>tilt(b,0,gain*wave*.22*Math.sin(10*t-i*.52),0));
-    if(stroke||kind==='pet'||eat){
-      const closed=clamp(wave*1.65,0,1);
-      blink.position.lerp(new V(0,.0697276,-.0103911),closed);
+    if(reaction?.kind==='throw' && t>=.74){
+      reaction.kind='eat';
+      controls.dataset.reaction='eat';
     }
-    if(gesture?.id){
-      position(ring,mouth());
-      ring.classList.toggle('near',target.distanceTo(mouth())<48);
+    const kind=reaction?.kind, meal=kind==='eat'||kind==='throw';
+    const stroke=gesture?.mode==='stroke';
+    const gain=reduced?.32:1;
+    let nod=0,turn=0,roll=0,eyes=0;
+    const envelope=pulse(t,0,.58,4.2,5.6);
+    const beats=Math.sin(t*3.9);
+    if(meal){
+      const bite=t-.74;
+      const chomp=pulse(bite,-.18,.02,2.38,2.72)*(.5+.5*Math.cos(2*Math.PI*bite/.65));
+      body.morphTargetInfluences[0]=chomp;
+      nod=-.20*pulse(t,0,.49,.64,1.08)+.26*pulse(t,.73,1.29,2.92,3.75)
+         +.065*chomp-.12*pulse(t,3.51,3.97,4.26,4.94);
+      turn=.18*pulse(t,0,.6,1.25,2.95);
+      roll=.045*beats*envelope;
+      eyes=pulse(t,1.13,1.27,1.44,1.65)+pulse(t,3.41,3.55,3.82,4.09);
+    } else if(kind==='pet'||stroke){
+      nod=.28*pulse(t,0,.84,3.46,4.9)-.13*pulse(t,3.94,4.55,4.73,5.6);
+      turn=.32*envelope;
+      roll=.24*pulse(t,.18,1.12,2.66,4.6)+.048*beats*envelope;
+      eyes=pulse(t,.43,.76,2.22,2.75)+pulse(t,3.35,3.54,3.81,4.07);
+    } else if(kind==='nose'){
+      nod=(-.15+.1*Math.sin(t*7))*pulse(t,0,.55,2.1,2.68)+.18*pulse(t,2.45,3.3,4,5.5);
+      turn=(.29+.13*beats)*envelope;
+      roll=.17*Math.sin(t*3)*envelope;
+      eyes=pulse(t,2.32,2.49,2.66,2.9);
+    } else if(kind){
+      nod=(-.23+.084*beats)*envelope;
+      turn=(kind==='hoof'?.24:-.27)*envelope;
+      roll=.14*Math.sin(t*2.1)*envelope;
+      eyes=pulse(t,3.1,3.31,3.55,3.81);
     }
-    if(eat){
-      position(food,mouth());
-      food.style.transform='translate(-50%,-50%) scale('+Math.max(0,1-Math.floor(u*3.4)/3)+')';
-      if(u>.8 && !reaction.liked){reaction.liked=true;heart();}
+    tilt(neck,gain*(pitch*.38+nod*.44),gain*(yaw*.35+turn*.45),0);
+    tilt(head,gain*(pitch*.62+nod*.56),gain*(yaw*.65+turn*.55),gain*roll);
+    ears.forEach((b,i)=>tilt(b,gain*envelope*(.18+.18*Math.sin(9*t+i*2)),0,0));
+    tail.forEach((b,i)=>tilt(b,0,gain*envelope*.29*Math.sin(5*t-i*.57),0));
+    blink.position.lerp(new V(0,.0697276,-.0103911),eyes);
+    if(meal){
+      const contact=head.localToWorld(lip.clone());
+      basket.animate(contact,clamp(t/.74,0,1),t-.74,reduced);
     }
-    if(u===1)finish();
+    if(reaction && t>(meal?3.74:1.3) && !reaction.liked){reaction.liked=true;heart();}
+    if(reaction && t>=(meal?5:5.6)){
+      // Keep an unfinished stroke or rotation alive until the finger lifts.
+      const held=gesture;
+      finish();
+      gesture=held;
+    }
   }
-  return {restore,update,reset:finish,dispose(){
-    events.abort();restore();finish();controls.remove();
+  function playful(){
+    if(!reaction||reduced||!['hoof','pat'].includes(reaction.kind))return null;
+    const t=reaction.t;
+    return {time:Math.min(t/5.6,1),weight:pulse(t,0,.65,4.6,5.58)};
+  }
+  return {restore,update,playful,reset:finish,dispose(){
+    events.abort();resize.disconnect();restore();finish();
+    if(basket){basket.dispose();dialog.classList.remove('st-feeding');}
+    body.geometry=source;
+    geometry.dispose();
+    controls.remove();
   }};
 }
