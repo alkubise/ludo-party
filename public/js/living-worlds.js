@@ -1,7 +1,7 @@
 // Royal Memory scenery. The match, its projection and all picking of riders
 // belong to Board3D. Only the local player sees these cosmetic interactions.
 import * as T from '/vendor/three.module.js';
-import {createSkyGardens} from './sky-kingdom.js?v=3';
+import {createSkyGardens} from './sky-kingdom.js?v=4';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
 const gold=0xf6ad36, bronze=0x804023, brass=0xffda76, ink=0x14172c, cream=0xffeed2;
@@ -1926,9 +1926,7 @@ export function createWorld(b,id) {
       const occupied=Object.values(b.tokens).some(piece=>piece.pos===L.FINISH);
       const target=occupied ? .46 : 1;
       scale=motion.matches?target:T.MathUtils.lerp(scale,target,.26);
-      // A low lens can hide the far lane behind the central spire.
-      const lens=sky?1-.58*T.MathUtils.smoothstep(b.canvas.width/b.canvas.height||1,.68,1.55):1;
-      centre.scale.setScalar(scale*Math.sqrt(lens));
+      centre.scale.setScalar(scale*(sky?gardens.fitCrown(centre,b.camera):1));
       surface.uniforms.time.value=t;
       if(sky)surface.uniforms.aspect.value=b.canvas.width/b.canvas.height||1;
       if(motion.matches)surface.uniforms.strike.value.z=-100;

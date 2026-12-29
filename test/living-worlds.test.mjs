@@ -109,7 +109,27 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
       assert.deepEqual(types,new Set([0,1,2,6]),'foliage, grass, bare stone and mossy ledges');
     }
     assert(sky.getObjectByName('Sky Kingdom / Flight'));
-    assert(sky.getObjectByName('Sky Kingdom / Diadem'));
+    const crown=sky.getObjectsByProperty('name','Sky Kingdom / Diadem');
+    assert.equal(crown.length,2);
+    const initial=camera.position.clone();
+    // Cast each vertex's farthest point over a full revolution onto the
+    // tile plane. A single still frame can miss the tips of the crown.
+    for(const [eyeY,eyeZ] of [[11.58,29.86],[26,38],[64,34]]){
+      camera.position.set(0,eyeY,eyeZ);
+      world.frame(false);
+      const scale=crown[0].parent.scale.x;
+      assert(scale>.43 && scale<=1,'the crown must remain visible');
+      for(const m of crown){
+        const p=m.geometry.attributes.position;
+        for(let i=0;i<p.count;i++){
+          const h=p.getY(i)*scale,r=scale*Math.hypot(p.getX(i),p.getZ(i));
+          const depth=r+(eyeZ+r)*(h-.04)/(eyeY-h);
+          assert(depth<1.5,'the spinning diadem must clear the entire rear lane');
+        }
+      }
+    }
+    camera.position.copy(initial);
+    world.frame(false);
     const palaces=sky.getObjectsByProperty('name','Sky Kingdom / Palaces');
     assert.equal(palaces.length,2,'stone and illuminated windows are each shared across islands');
     assert(palaces.every(m=>m.count===6));

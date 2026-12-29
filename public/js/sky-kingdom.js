@@ -487,9 +487,29 @@ export function createSkyGardens(T,{own,board,vista,time,low,invalidate}){
   const distant=terrainBatch(T,own,vista,material,'Palace cliffs');
   const cloth=own(new T.PlaneGeometry(.74,1.12,12,7));
   const falls=[];
-  let id=0;
+  let id=0,lastSlope,crownScale=1;
   return {
     combine:rigidShapes(T,own),
+    fitCrown(centre,camera){
+      // The rear lane starts at z=-1.5. Keep each rotating vertex below
+      // the ray to the inner lip at tile height, even at its furthest yaw.
+      const eye=camera.position;
+      const slope=(eye.y-.04)/(eye.z+1.48);
+      if(slope!==lastSlope){
+        lastSlope=slope;
+        let rise=0;
+        for(const mesh of centre.children){
+          if(!mesh.isMesh)continue;
+          const p=mesh.geometry.attributes.position;
+          for(let i=0;i<p.count;i++){
+            const radius=Math.hypot(p.getX(i),p.getZ(i));
+            rise=Math.max(rise,p.getY(i)+slope*radius);
+          }
+        }
+        crownScale=rise>0?Math.min(1,(.04+1.48*slope)/rise):1;
+      }
+      return crownScale;
+    },
     camp(x,z,colour){
       garden(T,home,randomStream(1531+id++),x,-.015,z,2.57,colour,low);
     },
