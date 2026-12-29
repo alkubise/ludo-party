@@ -159,16 +159,40 @@ async function skyKingdom(page) {
     }));
     assert(corners.every(([r,g,b,a])=>a>245 && r+g+b>270),
       'expected lit sky in all four corners, got '+JSON.stringify(corners));
-    const stats=await page.evaluate(()=>{
+    const stats=await page.evaluate(async ()=>{
+      const T=await import('/vendor/three.module.js');
       const board=window.__ludo.S.board;
       const gl=board.renderer.getContext();
       const programs=board.renderer.info.programs;
-      return {triangles:board.renderer.info.render.triangles,draws:board.renderer.info.render.calls,
+      // A mesh can be outside a path and still hide it at a shallow angle.
+      // Check the sight lines from the live camera with no changes to play.
+      const props=[],blocked=[];
+      const garden=board.scene.getObjectByName('Sky Kingdom / Gardens');
+      board.scene.traverseVisible(o=>{
+        if(o.isMesh&&/^Sky Kingdom \/ (Colonnade|Diadem|Pavilion|Flagpole|Standard)$/.test(o.name))props.push(o);
+      });
+      const cells=[...window.Ludo.TRACK,...Object.values(window.Ludo.LANES).flat()];
+      const eye=board.camera.getWorldPosition(new T.Vector3());
+      const ray=new T.Raycaster();
+      for(const [x,z] of cells){
+        const tile=garden.localToWorld(new T.Vector3(x-7,.078,z-7));
+        ray.far=eye.distanceTo(tile);
+        ray.set(eye,tile.sub(eye).normalize());
+        const hits=[];
+        // Decorative cloth opts out of normal game picking.
+        for(const m of props)T.Mesh.prototype.raycast.call(m,ray,hits);
+        if(hits.length)blocked.push([x,z,hits[0].object.name]);
+      }
+      return {cells:cells.length,props:props.length,blocked,
+        triangles:board.renderer.info.render.triangles,draws:board.renderer.info.render.calls,
         failed:programs.filter(p=>!gl.getProgramParameter(p.program,gl.LINK_STATUS)).length,
-        gardens:!!board.scene.getObjectByName('Sky Kingdom / Gardens')};
+        palaces:board.scene.getObjectByName('Sky Kingdom / Palaces')?.count};
     });
     console.log('Sky scenery',width,stats);
-    assert(stats.gardens && stats.failed===0,'all royal materials linked');
+    assert.equal(stats.failed,0,'all royal materials linked');
+    assert.equal(stats.palaces,6);
+    assert(stats.cells===72&&stats.props>=16,'expected the entire board and all four camps');
+    assert.deepEqual(stats.blocked,[],'no pavilion, standard or crown obscures a tile centre');
     if(await page.isVisible('#btn-pass-go'))await page.click('#btn-pass-go');
     await page.waitForSelector('#pass-gate',{state:'hidden'});
     const shot=await page.screenshot({type:'jpeg',quality:84});

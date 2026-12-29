@@ -900,8 +900,8 @@ export function createWorld(b,id) {
     const d=group(p,x,y,z);d.scale.setScalar(r);
     drum(d,cream,0,.15,0,1,.3);drum(d,gold,0,.34,0,.94,.08);
     orbit(8,.77,(a,b)=>{
-      drum(d,cream,a,1.03,b,.107,1.39);
-      drum(d,gold,a,1.63,b,.16,.18);
+      drum(d,cream,a,1.03,b,.107,1.39,1,sky?14:28);
+      drum(d,gold,a,1.63,b,.16,.18,1,sky?14:28);
     });
     if(sky){
       // Reuse one arched recess for every facade, alternating gold lintels
@@ -1141,7 +1141,31 @@ export function createWorld(b,id) {
     }
     if(pirate){palm(decor,-2.09,-1.29,.77);palm(decor,2.06,-1.29,.69)}
     if(sky){
-      dome(decor,0,0,-2.02,.52);
+      // With a low camera the nearest domes would project over the middle
+      // lanes. Put the two foreground pavilions and standards on the outside
+      // of the island, in screen-facing coordinates after each board turn.
+      const pavilion=group(decor),standard=group(decor);
+      pavilion.userData.skyAssembly='Pavilion';
+      standard.userData.skyAssembly='Flagpole';
+      dome(pavilion,0,0,0,.52);
+      flag(standard,teams[c],0,0);
+      move(pavilion,()=>{
+        const yaw=b.root.rotation.y;
+        const fore=z*cos(yaw)-x*sin(yaw)>0;
+        const side=x*cos(yaw)+z*sin(yaw)<0?-1:1;
+        const open=fore&&b.canvas.width/b.canvas.height>.57;
+        pavilion.scale.setScalar(open?.74:1);
+        if(open){
+          pavilion.position.set(2.23*side,0,-.35);
+          standard.position.set(2.43*side,0,.66);
+          standard.scale.x=side;
+        }else{
+          pavilion.position.set(0,0,-2.02);
+          standard.position.set(-1.95,0,-1.97);
+          standard.scale.x=1;
+        }
+      });
+      movable.add(standard); // repositioned with the pavilion
       for(const sign of [-1,1]){
         // Small clipped topiary behind the stands leaves the feet exposed.
         for(let j=0;j<4;j++){
@@ -1187,7 +1211,7 @@ export function createWorld(b,id) {
       box(decor,ink,0,.29,-1.4,.47,.65,.085);
       ball(decor,gold,0,1.45,-2,.092);
     }
-    if(!sea&&!clock)flag(decor,teams[c],sky||lava?-1.95:-.4,-1.97);
+    if(!sky&&!sea&&!clock)flag(decor,teams[c],lava?-1.95:-.4,-1.97);
     if(clock){
       for(const side of [-1,1])lamp(decor,side*2.2,.12,-1.17,.68);
       for(let i=0;i<3;i++)gem(decor,brass,(i-1)*.22,.12,2.44,.16,.14,i===1?.36:.24);
@@ -1535,6 +1559,13 @@ export function createWorld(b,id) {
       }
     }
     move(drift,t=>{drift.position.y=.087*sin(t*.81);});
+    // Reuse the three domes on each palace island with a single draw per
+    // material. Their gardens, fountains and spillways stay independent.
+    const palace=new T.Group(),sites=[];
+    palace.userData.skyAssembly='Palace';
+    dome(palace,0,0,0,.8);
+    for(const sign of [-1,1])dome(palace,sign*.88,.04,.49,.388);
+    batch(palace);
     for(const side of [-1,1]){
       for(let j=0;j<3;j++){
         const x=side*(2.29+2.77*j),z=-10.63+1.39*(j%2)+side*.5;
@@ -1551,9 +1582,9 @@ export function createWorld(b,id) {
             if(k%2===0)bar(vista,bronze,p(u,0),p(u,.31),.019);
           }
         }
-        dome(citadel,0,0,0,.8);
+        citadel.updateMatrix();
+        sites.push(citadel.matrix);
         for(const sign of [-1,1]){
-          dome(citadel,sign*.88,.04,.49,.388);
           for(let k=0;k<3;k++){
             const x=sign*(1.23-.22*k),z=-.12-.375*k;
             const h=.56+.31*sin(j+k+1);
@@ -1591,6 +1622,15 @@ export function createWorld(b,id) {
         blimp.position.set(side*(4.33+2.86*sin(t*.153+side*.74)+p),1.72+.16*sin(t*.54+side),-8.6+.42*cos(t*.34));
         blimp.rotation.z=.058*sin(t*.71+side);
       });
+    }
+    for(const part of palace.children){
+      if(!part.isMesh)continue;
+      const copies=own(new T.InstancedMesh(part.geometry,part.material,sites.length));
+      copies.name='Sky Kingdom / Palaces';
+      copies.castShadow=part.castShadow;
+      copies.receiveShadow=part.receiveShadow;
+      sites.forEach((m,i)=>copies.setMatrixAt(i,m));
+      vista.add(copies);
     }
     centre.userData.skyAssembly='Diadem';
     // Small royal diadem on a fixed central landing. Never move a legal cell.
