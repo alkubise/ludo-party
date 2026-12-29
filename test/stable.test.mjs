@@ -67,17 +67,21 @@ globalThis.createImageBitmap = async blob => {
   return {width:1024,height:1024,close(){}};
 };
 const builtinFetch = fetch;
+let rideRequests=0;
 globalThis.fetch = (input, options) => {
   const url = new URL(typeof input === 'string' ? input : input.url,'https://test.invalid');
   if (url.protocol === 'blob:') return builtinFetch(url,options);
   assert.equal(url.origin,'https://test.invalid');
+  if(url.pathname.endsWith('/ride.json.gz.bin') && ++rideRequests===1) {
+    return Promise.resolve(new Response('interrupted',{status:503}));
+  }
   return Promise.resolve(new Response(file(url.pathname.slice(1))));
 };
 globalThis.Request = class extends Request {
   constructor(url,opts) { super(new URL(url,'https://test.invalid'),opts); }
 };
 await import('/js/palette.js');
-const {acquireMount}=await import('/js/stable-models.js');
+const {acquireMount,prepareRide}=await import('/js/stable-models.js?stable=2');
 const T=await import('/vendor/three.module.js');
 const {createKnightPawn}=await import('/js/board3d.js');
 const {Board3D:Battle}=await import('/js/battle-castle.js');
@@ -85,6 +89,24 @@ const {attach}=await import('/js/red-knight.js');
 const {Vector3:V}=T;
 const make=(c='red',i=0)=>createKnightPawn(T,c,i,{},(_,color)=>new T.MeshBasicMaterial({color}),{pos:2,finish:56});
 const valid=vec=>assert(vec.toArray().every(Number.isFinite));
+// Even when the shared manifest fetch fails, every pawn gets the selected
+// horse on retry. Exercise a non-red online seat as well as a local one.
+{
+ const players=[0,1,2,3].map(i=>make('blue',i));
+ const owner={tokens:Object.fromEntries(players.map((p,i)=>['blue'+i,p])),skins:{blue:{trialMount:'onyx'}}};
+ await Promise.all(players.map(p=>attach(owner,p)));
+ assert.equal(rideRequests,2,'one interrupted load and one shared retry');
+ assert(players.every(p=>p.royal?.trial==='onyx'));
+ players.forEach(p=>p.royal.dispose());
+ prepareRide('rose-dawn');
+ prepareRide('azure-storm');
+ const ride=await acquireMount('azure-storm',true);
+ assert(ride.model.getObjectByName('Knight_Body_1'));
+ ride.dispose();
+ prepareRide('pearl');
+ prepareRide(null);
+ console.log('PASS interrupted load, shared retry and cancelled preloads');
+}
 let totalClips=0,totalShots=0;
 for (const id of ids){
  const solo=await acquireMount(id);
@@ -112,6 +134,7 @@ for (const id of ids){
    shot:(_a,_d,v)=>valid(v),burst:v=>valid(v),effect:()=>{},wound:()=>{},_placeAt:()=>{},_hoofTrail:valid,
    mountedShot:Battle.prototype.mountedShot
  };
+ prepareRide(id);
  await Promise.all([attach(board,a),attach(board,d)]);
  assert.equal(a.royal?.trial,id);assert.equal(d.royal?.trial,id);
  const rig=a.royal,unit=rig.asset.model,twin=d.royal.asset.model;

@@ -11,13 +11,15 @@ const { spawn } = require('node:child_process');
 const { chromium } = require('playwright-core');
 
 async function observe(page) {
-  // Count actual WebGL draw callbacks, not downloaded files or DOM labels.
+  // Require visible fragments of both meshes in the board's depth buffer.
   await page.evaluate(async () => {
     const T = await import('/vendor/three.module.js');
-    const original = T.Mesh.prototype.onAfterRender;
+    const before = T.Mesh.prototype.onBeforeRender;
+    const after = T.Mesh.prototype.onAfterRender;
     const frames = window.mountFrames = {};
-    T.Mesh.prototype.onAfterRender = function(...args) {
-      original?.apply(this,args);
+    const pending = new WeakMap();
+    T.Mesh.prototype.onBeforeRender = function(...args) {
+      before?.apply(this,args);
       if (this.name !== 'Pony_Body' && this.name !== 'Knight_Body_1') return;
       let id = 'preview', seat;
       for (let node = this; node; node = node.parent) {
@@ -25,18 +27,37 @@ async function observe(page) {
         if (node.userData?.ludo?.cavalry) seat = node.userData.ludo;
       }
       const prefix = seat ? seat.c + seat.i : 'stable';
-      (frames[prefix] ||= {})[this.name] = id;
+      const seen = frames[prefix] ||= {};
+      if (seen[this.name] === id || pending.has(this)) return;
+      const gl = args[0].getContext();
+      const query = gl.createQuery();
+      gl.beginQuery(gl.ANY_SAMPLES_PASSED,query);
+      pending.set(this,{gl,query,seen,id});
+    };
+    T.Mesh.prototype.onAfterRender = function(...args) {
+      const entry = pending.get(this);
+      if (entry && !entry.ended) {
+        entry.ended = true;
+        const {gl,query,seen,id} = entry;
+        gl.endQuery(gl.ANY_SAMPLES_PASSED);
+        const check = () => {
+          if (gl.isContextLost()) return;
+          if (!gl.getQueryParameter(query,gl.QUERY_RESULT_AVAILABLE)) return requestAnimationFrame(check);
+          if (gl.getQueryParameter(query,gl.QUERY_RESULT)) seen[this.name] = id;
+          gl.deleteQuery(query);
+          pending.delete(this);
+        };
+        requestAnimationFrame(check);
+      }
+      after?.apply(this,args);
     };
   });
 }
 async function report(page) {
   const state = await page.evaluate(() => {
-    const s = window.__ludo?.S;
     return {
       screen: document.body.dataset.screen, page:document.querySelector('#king')?.dataset.page,
-      stable: window.CrownixStable?.trial(), seat: s?.me?.color,
-      kind: s?.board?.constructor.name, style: s?.board?.skins?.[s?.me?.color]?.trialMount,
-      tokens: Object.entries(s?.board?.tokens || {}).map(([k,p]) => [k,p.royal?.trial || !!p.royal]),
+      stable: window.CrownixStable?.trial(),
       frames:window.mountFrames
     };
   });
@@ -104,13 +125,21 @@ async function play(browser,origin) {
       await report(page);
       const seats=await page.evaluate(()=>Object.keys(window.mountFrames).filter(k=>k!=='stable').sort());
       assert.deepEqual(seats,['red0','red1','red2','red3'],'other seats retain their own cosmetics');
-      if (await page.isVisible('#btn-pass-go')) await page.click('#btn-pass-go');
       const canvas=page.locator('canvas.board-canvas').first();
       const bounds=await canvas.boundingBox();
       assert(bounds?.width>200 && bounds.height>200,'visible mobile map');
-      // Inspect only a generated fixture's map, with no accounts or saved data.
-      const shot=await canvas.screenshot({type:'jpeg',quality:76});
-      for(const row of shot.toString('base64').match(/.{1,4000}/g)) console.log('BoardFrame-'+mode+' '+row);
+      if (await page.isVisible('#btn-pass-go')) await page.click('#btn-pass-go');
+      await page.waitForSelector('#pass-gate',{state:'hidden'});
+      if(mode==='Classic') {
+        // Inspect only the freshly generated fixture's board.
+        for (let n=0;n<3;n++) {
+          if(await page.isVisible('#btn-pass-go')) await page.click('#btn-pass-go');
+          const shot=await page.screenshot({type:'jpeg',quality:80,clip:bounds});
+          if (await page.isVisible('#btn-pass-go')) continue;
+          for(const row of shot.toString('base64').match(/.{1,4000}/g)) console.log('BoardFrame-'+mode+' '+row);
+          break;
+        }
+      }
       console.log('Stable WebGL PASS',mode);
     }
   } catch (err) {
@@ -128,7 +157,7 @@ async function run() {
   await new Promise(resolve=>portProbe.close(resolve));
   let browser;
   const child=spawn(process.execPath,['server.js'],{cwd:path.resolve(__dirname,'..'),
-    env:{PATH:process.env.PATH,PORT:String(port),LUDO_SHOP_DIR:dir,LUDO_FAST:'1',ROYAL_MEMORY:'1'},
+    env:{PATH:process.env.PATH,PORT:String(port),LUDO_SHOP_DIR:dir,ROYAL_MEMORY:'1'},
     stdio:['ignore','pipe','inherit']});
   try {
     await once(child.stdout,'data');
