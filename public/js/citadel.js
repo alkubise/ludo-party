@@ -1,4 +1,4 @@
-import {createWorld} from './living-worlds.js?v=8.17.12&dragon=1&ocean=light7-20261226-220535-863';
+import {createWorld} from './living-worlds.js?v=8.17.12&dragon=1&ocean=light7-20261226-220535-863&sky=1';
 import * as T from '/vendor/three.module.js';
 
 const W = 941, H = 1672;
@@ -894,13 +894,65 @@ export async function install(b) {
     }
   }
 
+  // The normal board and duel share these lamps. Reuse their shadow map,
+  // and restore the exact light state even if the renderer throws.
+  const [sun,fill]=b.scene.children.filter(o=>o.isDirectionalLight);
+  const sunPos=new T.Vector3(),sunTint=new T.Color(),fillTint=new T.Color();
+  function renderTable(r,cam){
+    if(scene.dataset.realm!=='royal'||!sun||!fill)return r.render(b.scene,cam);
+    sunPos.copy(sun.position);
+    sunTint.copy(sun.color);
+    fillTint.copy(fill.color);
+    const power=fill.intensity;
+    try{
+      sun.position.set(-11,18,-9);
+      sun.color.setHex(0xffdda6);
+      fill.color.setHex(0xe0eeff);
+      fill.intensity=1.28;
+      r.render(b.scene,cam);
+    }finally{
+      sun.position.copy(sunPos);
+      sun.color.copy(sunTint);
+      fill.color.copy(fillTint);
+      fill.intensity=power;
+    }
+  }
+
+  function fitSky(cam){
+    // Preserve the portrait projection within the HUD. In landscape the
+    // available width allows a lower viewpoint over the floating islands.
+    const aspect=w/h, portraitAspect=W/H, axis=700/H;
+    if(aspect<=portraitAspect){
+      const d=73, slope=.88, fy=54*d/slope*scene.clientHeight/H;
+      cam.position.set(0,.075+d*slope,d*Math.sqrt(1-slope*slope));
+      cam.fov=2*Math.atan(h/(2*fy))*180/Math.PI;
+      cam.setViewOffset(w,h,0,(.5-axis)*scene.clientHeight,w,h);
+      cam.aspect=aspect*fy/(57*d*scene.clientWidth/W);
+    }else{
+      const wide=T.MathUtils.smoothstep(aspect,portraitAspect,1.65);
+      const d=73-41*wide;
+      const scale=Math.min(.084,54/(.88*H)+.05*(aspect-portraitAspect));
+      const slope=Math.min(.88,.033/scale);
+      cam.position.set(0,.075+d*slope,d*Math.sqrt(1-slope*slope));
+      cam.fov=2*Math.atan(1/(2*d*scale))*180/Math.PI;
+      cam.setViewOffset(w,h,0,(.5-axis)*h,w,h);
+      cam.aspect=aspect*(1+.077*(1-wide));
+    }
+    cam.lookAt(0,.075,0);
+    cam.updateProjectionMatrix();
+  }
+
   const api=b.castle={
     active:false, refresh:toggle,
     resize(){
-      w=scene.clientWidth; h=scene.clientHeight;
+      const sky=scene.dataset.realm==='royal';
+      const view=sky?frame:scene;
+      w=view.clientWidth; h=view.clientHeight;
       if(!w||!h)return;
       /* CX_OCEAN_AA_4 20261226-215647-299 */
-      const cxBaseDpr=world&&!b.low?Math.min(window.devicePixelRatio||1,2,Math.sqrt((island&&world===island?1800000:1080000)/(w*h))):originalDpr;
+      const cxBaseDpr=sky&&!b.low
+        ? Math.min(window.devicePixelRatio||1,2,Math.max(1,Math.sqrt(2100000/(w*h))))
+        : world&&!b.low?Math.min(window.devicePixelRatio||1,2,Math.sqrt((island&&world===island?1800000:1080000)/(w*h))):originalDpr;
       const cxOcean=!!world&&!island&&scene.dataset.realm==='ocean';
       /* CX_OCEAN_QUALITY_8 */
       const cxQualityParams=new URLSearchParams(location.search);
@@ -965,6 +1017,10 @@ export async function install(b) {
       }else delete scene.dataset.oceanAa;
       if(island&&world===island&&islandCamera){
         islandCamera(b.camera,w,h);
+        b.cine.aspect=w/h;b.cine.updateProjectionMatrix();b.dirty=true;return;
+      }
+      if(sky){
+        fitSky(b.camera);
         b.cine.aspect=w/h;b.cine.updateProjectionMatrix();b.dirty=true;return;
       }
       // Long lens, with the optical axis passing through the board, above screen centre.
@@ -1065,7 +1121,7 @@ export async function install(b) {
             cxProbe.programs=info.programs?.length||0;
 
           }else{
-            r.render(b.scene,cam);
+            renderTable(r,cam);
           }
         }
       } finally {
@@ -1097,7 +1153,8 @@ export async function install(b) {
       if(!shown){b.die.visible=true;b.die.quaternion.copy(b._dieFaceQuat(5));}
       r.autoClear=false;
       r.clearDepth();
-      r.setViewport(331*w/W,(H-1495-135)*h/H,270*w/W,270*h/H);
+      const uw=scene.clientWidth,uh=scene.clientHeight;
+      r.setViewport((w-uw)/2+331*uw/W,(h-uh)/2+(H-1495-135)*uh/H,270*uw/W,270*uh/H);
       r.render(cup,lens);
       r.setViewport(0,0,w,h);r.autoClear=true;
       b.die.visible=shown;
@@ -1165,7 +1222,7 @@ export async function install(b) {
     for(const id of ['pods','dice','status','btn-g-chat'])observer.observe($(id),{attributes:true,childList:true,characterData:true,subtree:true});
     window.addEventListener("portrait-ready",cards);
     window.addEventListener("royal-board-change",cards);
-    resizeObserver.observe(scene);api.resize();sync();
+    resizeObserver.observe(scene);resizeObserver.observe(frame);api.resize();sync();
     frame.addEventListener('pointerdown',cxPowerWake,true);
     frame.addEventListener('keydown',cxPowerWake,true);
     document.addEventListener('visibilitychange',cxPowerVisibility);

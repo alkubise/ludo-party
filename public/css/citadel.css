@@ -18,6 +18,15 @@
   transform:none !important; background:transparent !important; border:none !important;
   box-shadow:none !important; filter:none !important; z-index:1 !important;
 }
+/* The printed controls keep their design aspect. Only the 3D world fills
+   the window, including the area outside the portrait panel on desktop. */
+#keep-frame:has(#keep-scene[data-realm="royal"]) { overflow:hidden }
+#keep-frame #keep-scene[data-realm="royal"] { overflow:visible }
+#keep-frame #keep-scene[data-realm="royal"] > canvas.board-canvas {
+  inset:50% auto auto 50% !important;
+  transform:translate(-50%,-50%) !important;
+  width:100vw !important; height:100vh !important; height:100dvh !important;
+}
 #keep-scene > canvas:first-child { z-index:0 !important; pointer-events:none }
 #keep-scene > button {
   all:unset; position:absolute; transform:translate(-50%,-50%); border-radius:50%;

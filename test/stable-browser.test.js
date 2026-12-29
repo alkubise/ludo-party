@@ -102,6 +102,34 @@ async function interact(page) {
   assert.equal(await state(),null);
   console.log('Stable care PASS long pet, first toss catch, lip movement, all three foods, exit mid-meal');
 }
+async function skyKingdom(page) {
+  const previous=await page.evaluate(()=>{
+    const b=window.__ludo.S.board;
+    const id=b.theme;
+    b.setTheme('royal');
+    return id;
+  });
+  await page.waitForFunction(()=>window.__ludo.S.board.scene
+    .getObjectByName('Sky Kingdom / Clouds')?.material.uniforms.ready.value===1);
+  for(const [width,height] of [[390,844],[1040,524]]){
+    await page.setViewportSize({width,height});
+    if(await page.isVisible('#btn-pass-go'))await page.click('#btn-pass-go');
+    await page.waitForFunction(([w,h])=>{
+      const b=window.__ludo.S.board;
+      const sky=b.scene.getObjectByName('Sky Kingdom / Clouds');
+      return sky?.visible && Math.abs(sky.material.uniforms.aspect.value-w/h)<.005;
+    },[width,height]);
+    const rect=await page.locator('#keep-scene[data-realm=royal] canvas.board-canvas').boundingBox();
+    console.log('Sky Kingdom viewport',width,height,rect);
+    const shot=await page.screenshot({type:'jpeg',quality:73});
+    for(const line of shot.toString('base64').match(/.{1,3800}/g))console.log('RoyalFrame-'+width+' '+line);
+    assert(Math.abs(rect.x)<1 && Math.abs(rect.y)<1 && Math.abs(rect.width-width)<1 &&
+      Math.abs(rect.height-height)<1,'royal sky must reach the four viewport edges');
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(id=>window.__ludo.S.board.setTheme(id),previous);
+  await page.waitForFunction(id=>document.querySelector('#keep-scene').dataset.realm===id,previous);
+}
 async function play(browser,origin) {
   const page = await browser.newPage({ viewport: {width:390,height:844}, isMobile:true, hasTouch:true });
   page.setDefaultTimeout(30000);
@@ -112,7 +140,7 @@ async function play(browser,origin) {
     }
   });
   try {
-    await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
+    await page.goto(origin+'/?debug=1',{waitUntil:'domcontentloaded'});
     await page.click('#k-guest');
     await page.click('#cx-stable-entry');
     await page.waitForSelector('#cx-stable .st-list button');
@@ -166,6 +194,7 @@ async function play(browser,origin) {
       if (await page.isVisible('#btn-pass-go')) await page.click('#btn-pass-go');
       await page.waitForSelector('#pass-gate',{state:'hidden'});
       console.log('Stable WebGL PASS',mode,await trial(),seats.join(','));
+      if(mode==='Classic')await skyKingdom(page);
     }
   } catch (err) {
     await report(page).catch(()=>{});

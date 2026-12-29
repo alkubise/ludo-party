@@ -13,7 +13,130 @@ const palettes={
   wood:[0xc6a89d,0x56404b,0x332432]
 };
 
-// Water, cloud banks, currents, hot basalt and midnight enamel, in world units.
+// Sky Kingdom uses the far depth of the entire viewport. This leaves the
+// board projection, depth buffer and the world-space picking plane independent.
+function royalSky(b,own,disposed){
+  const uniforms={
+    time:{value:0},strike:{value:new T.Vector3(0,0,-100)},
+    aspect:{value:1},ready:{value:0},cloudMap:{value:null}
+  };
+  if(typeof document.createElementNS==='function'){
+    const texture=own(new T.TextureLoader().load('/assets/realms/sky-light-v1.webp',()=>{
+      if(disposed()||b.disposed)return;
+      uniforms.ready.value=1;
+      b.dirty=true;
+    }));
+    // Raw linear lighting data. The untextured sky is visible while loading.
+    texture.wrapS=T.RepeatWrapping;
+    uniforms.cloudMap.value=texture;
+  }
+  return new T.ShaderMaterial({
+    uniforms,depthWrite:false,toneMapped:false,
+    vertexShader:`
+      varying vec2 screenUV;
+      void main(){
+        screenUV=uv;
+        gl_Position=vec4(uv*2.-1.,1.,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 screenUV;
+      uniform float aspect, time, ready;
+      uniform sampler2D cloudMap;
+
+      // The texture stores premultiplied sun and depth through a cloud volume.
+      // Tint each depth layer separately to retain warm rims and cool interiors.
+      vec3 bank(vec3 sky, vec2 uv, float haze, float warm) {
+        vec3 s=texture2D(cloudMap,uv).rgb;
+        float opacity=s.g;
+        float lit=clamp(s.r/max(.01,opacity),0.,1.);
+        float depth=s.b/max(.01,opacity);
+        vec3 ambient=mix(vec3(.265,.384,.642),vec3(.68,.54,.64),warm);
+        vec3 rim=mix(vec3(1.03,1.01,.99),vec3(1.12,.92,.665),warm);
+        vec3 col=mix(ambient,rim,smoothstep(.03,1.,lit));
+        col+=vec3(.1,.05,.02)*pow(lit,3.)*warm;
+        col=mix(col,sky,clamp(haze+.26*depth,0.,.9));
+        return mix(sky,col,opacity*ready);
+      }
+
+      void main(){
+        vec2 uv=screenUV;
+        float wide=smoothstep(.62,1.58,aspect);
+        float horizon=mix(.775,.735,wide);
+        float y=uv.y-horizon;
+        vec2 sun=vec2(.233,horizon+mix(.063,.103,wide));
+        vec2 rel=(uv-sun)*vec2(aspect,1.);
+        float radius=mix(.027,.046,wide)*min(aspect,1.);
+        float d=length(rel);
+        float glowDist=d/max(.54,min(aspect,1.));
+        float warmth=exp(-glowDist*1.65);
+        float breeze=time*.002;
+        vec3 blue=mix(vec3(.55,.794,.937),vec3(.104,.393,.70),
+                      smoothstep(.02,.283,y));
+        vec3 glow=mix(vec3(1.,.655,.489),vec3(1.,.883,.643),warmth);
+        vec3 sky=mix(glow,blue,smoothstep(.0,.147,y));
+        sky=mix(sky,vec3(.25,.553,.84),smoothstep(0.,.43,-y));
+        // Wind streaks in the upper sky.
+        float x=(uv.x-.5)*max(.675,aspect);
+        vec3 veil=texture2D(cloudMap,vec2(x*.73+.4-breeze,y*3.+.056*sin(x*8.)+.068)).rgb;
+        sky+=vec3(.17,.14,.12)*veil.r*ready*smoothstep(.038,.19,y);
+        sky+=vec3(.13,.065,.027)*exp(-glowDist*5.);
+
+        // Different cloud heights, scales and speeds for aerial perspective.
+        float tower=abs(uv.x-.5)*mix(1.16,2.,wide);
+        sky=bank(sky,vec2(x*.85+.225-breeze*.31,y*3.2+.54),.54,warmth);
+        sky=bank(sky,vec2(x*.604+.79-breeze*.6,y*1.84+.782-.235*tower*tower),.27,warmth);
+        sky=bank(sky,vec2(x*.4+.105-breeze,y*1.34+.998-.17*tower*tower),.13,warmth);
+        sky=bank(sky,vec2(x*.57+.515-breeze*1.65,uv.y*1.54+.055),.07,.72*warmth);
+        sky=bank(sky,vec2(x*.33+.23-breeze*2.4,uv.y*.985+.464-.115*tower*tower),.02,.53*warmth);
+
+        float a=atan(rel.x,max(.0001,-rel.y));
+        float beam=.55+.24*sin(17.*a+time*.015)+.13*sin(39.*a)+.08*sin(73.*a);
+        sky+=vec3(1.,.708,.35)*beam*smoothstep(0.,.15,-rel.y)*exp(-glowDist*2.85)*.255;
+        sky+=vec3(.46,.182,.049)*exp(-glowDist*8.)+vec3(.28,.192,.075)*exp(-glowDist*22.);
+        float disc=1.-smoothstep(radius-.0018,radius+.0018,d);
+        sky=mix(sky,vec3(1.,1.,.917),disc);
+        sky*=1.-.22*(1.-smoothstep(0.,.25,uv.y));
+        gl_FragColor=vec4(sky,1.);
+      }`
+  });
+}
+
+// All eight cascades share one transparent draw and the sky's motion clock.
+function royalWater(time){
+  return new T.ShaderMaterial({
+    uniforms:{time},transparent:true,depthWrite:false,side:T.DoubleSide,
+    forceSinglePass:true,toneMapped:false,
+    vertexShader:`
+      varying vec2 vWater;
+      varying float phase;
+      void main(){
+        vWater=uv;
+        phase=instanceMatrix[3].x*3.7;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      uniform float time;
+      varying vec2 vWater;
+      varying float phase;
+      void main(){
+        float v=1.-vWater.y;
+        float u=vWater.x+.012*sin(11.*v+time*2.+phase);
+        float flow=v*22.-time*18.+phase;
+        float lane=.5+.5*sin(u*47.+sin(u*24.+flow*.36)*1.8);
+        float lace=.5+.5*sin(flow+sin(u*37.)*3.+sin(76.*u)*2.);
+        float streaks=pow(lane,4.)*(.2+.8*lace);
+        float mist=smoothstep(.52,1.,v);
+        float edge=smoothstep(0.,.1+.17*mist,min(u,1.-u));
+        vec3 water=mix(vec3(.12,.59,.78),vec3(.48,.87,.96),.27+.4*lane+.32*lace);
+        float foam=.24*(1.-edge)+.65*streaks+.8*mist+.38*(1.-smoothstep(.02,.28,v));
+        water=mix(water,vec3(.955,.99,1.),clamp(foam,0.,1.));
+        float alpha=edge*(1.-smoothstep(.57,.985,v+.054*sin(49.*u)))*(.83+.17*lace);
+        gl_FragColor=vec4(water,alpha);
+      }`
+  });
+}
+
+// Water, currents, hot basalt and midnight enamel, in world units.
 function horizon(mode) {
   return new T.ShaderMaterial({
     uniforms:{time:{value:0},strike:{value:new T.Vector3(0,0,-100)},cxShipPose:{value:new T.Vector3(.09,-9.18,.13)}},
@@ -102,14 +225,6 @@ function horizon(mode) {
           c+=vec3(.095,.45,.53)*ray*light*(.6+.35*m);
           c+=vec3(.21,.63,.67)*pow(light,8.)*smoothstep(.54,.83,fine);
           c+=vec3(.013,.169,.24)*exp(-abs(length(abs(p)-4.5)-2.85)*2.);
-        #elif REALM == 2
-          vec2 drift=p*.36+vec2(t*.045,0.);
-          float billow=.57*noise(drift)+.27*noise(drift*2.3+n*.64)+.11*m+.05*fine;
-          float cloud=smoothstep(.27,.78,billow);
-          c=mix(vec3(1.,.64,.47),vec3(.33,.51,.86),smoothstep(-14.,1.,p.y));
-          c=mix(c,vec3(.59,.59,.79),smoothstep(.21,.43,billow)*.68);
-          c=mix(c,vec3(1.,.966,.93),cloud);
-          c+=vec3(.52,.43,.19)*exp(-length(p+vec2(0.,12.))*.43);
         #elif REALM == 3
           c=vec3(.056,.102,.21)*(.52+n+.44*m)+vec3(.12,.19,.32)*pow(n,3.);
           c+=vec3(.56,.29,.08)*exp(-abs(length(p)-12.)*25.);
@@ -375,9 +490,14 @@ export function createWorld(b,id) {
     for(const m of remove)m.removeFromParent();
   }
 
-  const surface=own(horizon(['ocean','neon','royal','desert','wood','classic','dragon-board'].indexOf(id)));
+  const surface=own(sky?royalSky(b,own,()=>cxOceanDisposed):horizon(['ocean','neon','royal','desert','wood','classic','dragon-board'].indexOf(id)));
   const floor=add(vista,new T.Mesh(own(new T.PlaneGeometry(46,62)),surface),0,pirate?-.44:-3.4,0);
   floor.rotation.x=-PI/2;
+  if(sky){
+    floor.frustumCulled=false;
+    floor.renderOrder=100;
+    floor.name='Sky Kingdom / Clouds';
+  }
   const s=new T.Shape();
   s.moveTo(-.35,-.434);s.lineTo(.35,-.434);s.quadraticCurveTo(.434,-.434,.434,-.35);
   s.lineTo(.434,.35);s.quadraticCurveTo(.434,.434,.35,.434);
@@ -749,6 +869,7 @@ export function createWorld(b,id) {
     }
     drum(d,gold,0,2.97,0,.14,.66,0);ball(d,brass,0,2.78,0,.16);
   }
+  const skyWater=sky?own(royalWater(surface.uniforms.time)):null;
   function falls(p,x,y,z,h,w){
     const fall=group(p,x,y,z);
     const waterfall=form('cascade',()=>{
@@ -760,6 +881,10 @@ export function createWorld(b,id) {
       g.computeVertexNormals();return g;
     });
     const curtain=part(fall,waterfall,0x6ab4d3,0,0,0,w,h,1,true);
+    if(skyWater){
+      curtain.material=skyWater;
+      return;
+    }
     const mist=group(fall);
     for(let i=0;i<25;i++){
       const u=(rand()-.5)*w;
@@ -1331,8 +1456,6 @@ export function createWorld(b,id) {
       for(const sign of [-1,1])gem(blimp,gold,side*.72,sign*.17,sign*.14,.18,.124,.176);
       move(blimp,(t,p)=>blimp.position.set(side*(2.55+sin(t*.63)+p),1.55,-8.28+.25*sin(t)));
     }
-    glow(vista,0xffb955,0,.07,-10.32,2.47);
-    ball(vista,0xffec9b,0,0,-10.32,.38,.38,.38,true);
     dome(centre,0,0,0,.73);
     for(let i=0;i<4;i++)dome(centre,.69*cos(i*PI/2),0,.69*sin(i*PI/2),.247);
     move(centre,(t,p)=>centre.rotation.y=.08*sin(t*.81)+p*.9);
@@ -1601,6 +1724,7 @@ export function createWorld(b,id) {
       scale=motion.matches?target:T.MathUtils.lerp(scale,target,.26);
       centre.scale.setScalar(scale);
       surface.uniforms.time.value=t;
+      if(sky)surface.uniforms.aspect.value=b.canvas.width/b.canvas.height||1;
       if(motion.matches)surface.uniforms.strike.value.z=-100;
       for(const step of steps)step(t,motion.matches?0:pulse,age);
     },
