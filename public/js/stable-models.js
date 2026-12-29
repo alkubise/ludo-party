@@ -64,10 +64,9 @@ export function disposeTree(root) {
   sources.forEach(source => source?.close?.());
 }
 
-// One decode per active style. Independent bones and clocks, shared geometry
-// and materials. In particular, a pending load can outlive a previous board.
-export async function acquireMount(id, mounted = false) {
-  const kind = mounted ? 'ride' : 'horse';
+// Share the pending decode as well as the finished geometry and textures.
+// A short-lived preload holds a reference, never an extra animated clone.
+async function retain(kind, id) {
   const key = kind + ':' + id;
   let entry = leases.get(key);
   if (!entry) {
@@ -81,6 +80,39 @@ export async function acquireMount(id, mounted = false) {
     if (leases.get(key) === entry) leases.delete(key);
     throw err;
   }
+  function release() {
+    if (--entry.count === 0) {
+      leases.delete(key);
+      disposeTree(gltf.scene);
+    }
+  }
+  return { gltf, release };
+}
+
+let prepared;
+export function prepareRide(id) {
+  if (prepared?.id === id) return;
+  if (prepared) {
+    clearTimeout(prepared.expire);
+    prepared.release?.();
+    prepared = null;
+  }
+  if (!id) return;
+  const ticket = prepared = { id };
+  ticket.expire = setTimeout(() => prepareRide(null), 45000);
+  retain('ride', id).then(({release}) => {
+    if (prepared === ticket) ticket.release = release;
+    else release();
+  }).catch(() => {
+    // The board can request a fresh copy after an interrupted preload.
+    if (prepared === ticket) prepareRide(null);
+  });
+}
+
+// Independent bones and clocks. A load can outlive a previous board.
+export async function acquireMount(id, mounted = false) {
+  const { gltf, release } = await retain(mounted ? 'ride' : 'horse', id);
+  if (mounted && prepared?.id === id) prepareRide(null);
   const model = clone(gltf.scene);
   // Keep all source tracks intact. The board owns displacement. Measure
   // cycle length from the exported root channel before removing its travel.
@@ -127,10 +159,7 @@ export async function acquireMount(id, mounted = false) {
     const rigs = new Set();
     model.traverse(o => { if (o.skeleton) rigs.add(o.skeleton); });
     rigs.forEach(r => r.dispose());
-    if (--entry.count === 0) {
-      leases.delete(key);
-      disposeTree(gltf.scene);
-    }
+    release();
   }
   return { model, sample, duration, lengths, events: gltf.events, dispose };
 }

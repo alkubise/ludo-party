@@ -449,12 +449,15 @@
 
   function skinsFromState(st) {
     var m = {};
+    // pass() changes myColor on every local turn. The chosen mount stays
+    // with the seat that created the match, including on a resumed board.
+    const seat = st?.local ? (st.host || me?.color || myColor) : myColor;
     var players = st?.players||[];
     players.forEach(function (p) {
       if (!p) return;
       var def = (window.CAT && window.CAT.DEFAULT_SKIN) || { pawn: 'classic', finish: 'glossy', dice: 'ivory', frame: 'none' };
       m[p.color] = Object.assign({}, def, p.skin||{});
-      if (p && !p.ghost && p.color === myColor) {
+      if (!p.ghost && p.color === seat) {
         const mount = window.CrownixStable?.trial();
         if (mount) m[p.color].trialMount = mount;
       }
@@ -477,7 +480,7 @@
     if (boardLoading) return boardLoading;
     boardLoading = ensureDep('/js/palette.js?v=8.17.12', function(){ return !!window.LudoPalette; })
       .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.12', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.17.12&arena=3&audio=1&ride=2&steel=1&stable=1'); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.17.12&arena=3&audio=1&ride=2&steel=1&stable=2'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -537,7 +540,12 @@
   }
 
   function ensureBoard(st) {
-    if (board) return Promise.resolve(board);
+    if (board) {
+      const skins = skinsFromState(st || lastState);
+      const changed = COLORS.some(c => board.skins?.[c]?.trialMount !== skins[c]?.trialMount);
+      if (changed && !st?.scene && !board.busy) board.setSkins?.(skins);
+      return Promise.resolve(board);
+    }
     var host = $('board-frame');
     if (!host) return Promise.resolve(null);
     host.innerHTML = '';

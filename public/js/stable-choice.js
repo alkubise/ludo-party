@@ -16,7 +16,22 @@
       return true;
     } catch { memoryOnly = true; return false; }
   }
-  window.CrownixStable = { trial, equip };
+  function status(failed) {
+    const box = document.getElementById('toasts');
+    if (!box) return;
+    box.querySelector('[data-ride-status]')?.remove();
+    const msg = document.createElement('div');
+    const en = document.documentElement.lang.startsWith('en');
+    msg.className = 'toast';
+    msg.dataset.rideStatus = failed ? 'error' : 'loading';
+    msg.setAttribute('role', 'status');
+    msg.textContent = failed
+      ? (en ? 'Horse unavailable. Your choice is saved. Reload to retry.' : 'تعذّر تحميل الحصان. اختيارك محفوظ، أعد تحميل الصفحة للمحاولة مجددًا.')
+      : (en ? 'Loading your horse and rider…' : 'جارٍ تحميل حصانك مع الفارس…');
+    box.append(msg);
+    setTimeout(() => msg.remove(), failed ? 5000 : 2500);
+  }
+  window.CrownixStable = { trial, equip, status };
   let opening = false;
   document.addEventListener('click', async e => {
     const button = e.target.closest('[data-open-stable]');
@@ -24,7 +39,7 @@
     opening = true;
     button.setAttribute('aria-busy', 'true');
     try {
-      const { openStable } = await import('./stable.js');
+      const { openStable } = await import('./stable.js?stable=2');
       openStable({ trial, equip });
     } catch (error) {
       console.warn('Stable', error);

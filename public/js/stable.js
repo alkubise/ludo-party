@@ -1,5 +1,5 @@
 import * as T from '/vendor/three.module.js';
-import { acquireMount, disposeTree } from './stable-models.js';
+import { acquireMount, disposeTree, prepareRide } from './stable-models.js?stable=2';
 
 // Order follows the contact sheet rendered from the original horse meshes.
 const horses = [
@@ -139,7 +139,8 @@ export function openStable({ trial, equip }) {
     '<div class="st-load" role="status"><span></span><button hidden></button></div>',
     '<div class="st-label"><strong aria-live="polite"></strong><span></span></div></div>',
     '<div class="st-panel"><div class="st-moves"></div><div class="st-list"></div>',
-    '<button class="st-equip"></button><p class="st-note" role="status"></p></div>'
+    '<div class="st-actions"><button class="st-equip"></button><button class="st-remove" hidden></button></div>',
+    '<p class="st-note" role="status"></p></div>'
   ].join('');
   const $ = sel => dialog.querySelector(sel);
   const title = (sel, ar, english) => $(sel).setAttribute('aria-label',tr(ar, english));
@@ -151,6 +152,9 @@ export function openStable({ trial, equip }) {
   $('#stable-title').textContent = tr('الإسطبل الملكي','Royal Stable');
   $('.st-label span').textContent = tr('اسحب لتدوير الحصان','Drag to turn the horse');
   const loading = $('.st-load'), retry = $('.st-load button'), use = $('.st-equip');
+  const remove = $('.st-remove');
+  remove.textContent = tr('إلغاء التجهيز','Unequip');
+  let saved = true;
   retry.textContent = tr('إعادة المحاولة','Retry');
   let index = Math.max(0, horses.findIndex(row => row[0] === trial()));
   let current, view, frame, last, elapsed = 0, action = 0, closed = false, ticket = 0;
@@ -178,7 +182,7 @@ export function openStable({ trial, equip }) {
     refresh();
   });
   movesUI.forEach((b,i) => { b.textContent = label(moves[i]); });
-  const portraits = buttons(horses, '.st-list', select);
+  const portraits = buttons(horses, '.st-list', choose);
   portraits.forEach((b,i) => {
     const pic = document.createElement('i');
     pic.style.backgroundPosition = (i%5)*25+'% '+Math.floor(i/5)*100/3+'%';
@@ -194,16 +198,25 @@ export function openStable({ trial, equip }) {
       b.setAttribute('aria-pressed', i === index);
       b.toggleAttribute('data-used', id === horses[i][0]);
     });
-    use.disabled = !current && !chosen;
-    use.textContent = chosen ? tr('إلغاء التجربة على الخريطة','Remove from map') : tr('جرّبه مع الفارس على الخريطة','Try with rider on the map');
-    $('.st-note').textContent = chosen ? tr('مجهّز للكلاسيك والباتل على هذا الجهاز','Equipped for Classic and Battle on this device')
-      : tr('تجربة مجانية على هذا الجهاز، دون شراء','Free preview on this device. No purchase.');
+    remove.hidden = !id;
+    use.textContent = chosen ? tr('تأكيد والعودة','Confirm & return') : tr('تجهيز مع الفارس والعودة','Equip with rider & return');
+    $('.st-note').textContent = !saved ? tr('تعذّر الحفظ على الجهاز. التغيير متاح في هذه الصفحة فقط.','Storage unavailable. Change applies to this page only.')
+      : chosen ? tr('مجهّز مع الفارس للكلاسيك والباتل على هذا الجهاز','Equipped with rider for Classic and Battle on this device')
+      : tr('اختر حصانًا لتجهيزه مجانًا على هذا الجهاز','Select a horse to equip it for free on this device');
   }
   function showError(err) {
     loading.hidden = retry.hidden = false;
     $('.st-load span').textContent = view ? tr('تعذّر تحميل الحصان.','Unable to load this horse.')
       : tr('يتطلب العرض دعم WebGL 2.','WebGL 2 is required.');
     console.warn('Stable preview', err);
+  }
+  // Persist the tap before starting a preview. Opening, retrying and late
+  // loader completions must never write an older choice over the user's tap.
+  function choose(i) {
+    const next = (i + horses.length) % horses.length;
+    saved = equip(horses[next][0]);
+    if (next === index) refresh();
+    else select(next);
   }
   // Coalesce rapid taps. Never decode the whole herd into GPU memory.
   let busy = false;
@@ -251,18 +264,20 @@ export function openStable({ trial, equip }) {
     view.draw();
     frame = requestAnimationFrame(tick);
   }
-  $('.st-prev').onclick = () => select(index-1);
-  $('.st-next').onclick = () => select(index+1);
+  $('.st-prev').onclick = () => choose(index-1);
+  $('.st-next').onclick = () => choose(index+1);
   $('.st-minus').onclick = () => view?.zoom(-.15);
   $('.st-plus').onclick = () => view?.zoom(.15);
   $('.st-toggle').onclick = () => pause(!paused);
   retry.onclick = () => select(index);
   $('.st-close').onclick = () => dialog.close();
   use.onclick = () => {
-    const id = horses[index][0];
-    const saved = equip(trial() === id ? null : id);
+    choose(index);
+    if (saved) dialog.close();
+  };
+  remove.onclick = () => {
+    saved = equip(null);
     refresh();
-    if (!saved) $('.st-note').textContent = tr('تعذّر حفظ الاختيار على الجهاز.','Could not save on this device.');
   };
   dialog.onclose = () => {
     closed = true;
@@ -270,6 +285,7 @@ export function openStable({ trial, equip }) {
     current?.dispose();
     view?.dispose();
     dialog.remove();
+    prepareRide(trial());
   };
   document.body.append(dialog);
   dialog.showModal();

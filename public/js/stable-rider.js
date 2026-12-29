@@ -1,6 +1,6 @@
 import * as T from '/vendor/three.module.js';
 import { walk, mountedDuel, quickClash } from './cavalry-motion.js?v=8.17.0&ride=2&stable=1';
-import { acquireMount } from './stable-models.js';
+import { acquireMount } from './stable-models.js?stable=2';
 
 const V = T.Vector3;
 const unit = q => T.MathUtils.clamp(q, 0, 1);
@@ -11,7 +11,14 @@ const aliases = {
 };
 
 export async function attachMount(owner, pawn, poses, id) {
-  const asset = await acquireMount(id, true);
+  let asset;
+  try { asset = await acquireMount(id, true); }
+  catch {
+    // A switch between pages or networks can interrupt the first request.
+    await new Promise(resolve => setTimeout(resolve, 700));
+    if (owner.disposed || owner.tokens[pawn.c + pawn.i] !== pawn || pawn.royal) return;
+    asset = await acquireMount(id, true);
+  }
   if (owner.disposed || owner.tokens[pawn.c + pawn.i] !== pawn || pawn.royal) {
     asset.dispose();
     return;

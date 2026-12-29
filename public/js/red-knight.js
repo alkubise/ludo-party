@@ -18,13 +18,20 @@ function load() {
 export async function attach(owner, pawn, poses) {
   const trial = (owner.skins ?? owner.board?.skins)?.[pawn.c]?.trialMount;
   if (trial) {
+    const active = () => !owner.disposed && owner.tokens[pawn.c + pawn.i] === pawn && !pawn.royal;
+    // One message for the seat, even though all four pawns share the load.
+    const notify = failed => {
+      if (pawn.i === 0 && active()) window.CrownixStable?.status?.(failed);
+    };
+    const timer = pawn.i === 0 && setTimeout(() => notify(false), 1500);
     try {
-      const { attachMount } = await import('./stable-rider.js');
+      const { attachMount } = await import('./stable-rider.js?stable=2');
       return await attachMount(owner, pawn, poses, trial);
     } catch (error) {
+      if (!active()) return;
+      notify(true);
       console.warn('Stable mount unavailable. Restoring equipped knight.', error);
-      if (owner.disposed || owner.tokens[pawn.c + pawn.i] !== pawn) return;
-    }
+    } finally { if (timer) clearTimeout(timer); }
   }
   const gltf = await load();
   if (owner.disposed || owner.tokens[pawn.c + pawn.i] !== pawn || pawn.royal) return;
