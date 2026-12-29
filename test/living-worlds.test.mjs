@@ -41,7 +41,15 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
     shadowMap:{enabled:true,type:T.PCFShadowMap}
   };
   const tokenGroup=new T.Group(),fxGroup=new T.Group();
-  const world=createWorld({low,scene,root,camera,canvas,tokens,renderer,tokenGroup,fxGroup},id);
+  const images=[];
+  if(id==='royal')document.createElementNS=()=>{
+    const image=new EventTarget();
+    images.push(image);
+    return image;
+  };
+  const boardState={low,scene,root,camera,canvas,tokens,renderer,tokenGroup,fxGroup};
+  const world=createWorld(boardState,id);
+  delete document.createElementNS;
   const board=root.children[0],sky=scene.children[1];
   assert.deepEqual(tokenGroup.scale.toArray(),board.scale.toArray(),"mounted pieces follow board scale");
   assert.deepEqual(fxGroup.scale.toArray(),board.scale.toArray(),"projectiles follow board scale");
@@ -65,13 +73,28 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
       assert(outer.every(p=>p.z>0));
     }
   }
+  const resources=new Set();
   if(id==='royal'){
     // Check the actual geometry, including the lower-cost vegetation path.
     const turf=board.getObjectByName('Sky Kingdom / Gardens');
     const cliffs=sky.getObjectByName('Sky Kingdom / Palace cliffs');
     assert(turf && cliffs);
     assert.equal(turf.material,cliffs.material,'all ten islands share a single terrain material');
-    assert.equal(turf.material.userData.terrainReady.value,0,'untextured render while offline');
+    const {terrainReady,terrain}=turf.material.userData;
+    assert.equal(terrainReady.value,0,'render from vertex colours until delivery');
+    const maps=images.filter(image=>image.src.includes('/sky-terrain-'));
+    assert.equal(maps.length,1);
+    boardState.dirty=false;
+    maps[0].dispatchEvent(new Event(low?'error':'load'));
+    if(low){
+      assert.equal(terrainReady.value,0,'missing texture must preserve the fallback');
+      assert.equal(terrain.value,null);
+    }else{
+      assert.equal(terrainReady.value,1);
+      assert.equal(terrain.value.image,maps[0]);
+      assert(boardState.dirty,'redraw when terrain arrives');
+      resources.add(terrain.value);
+    }
     for(const mesh of [turf,cliffs]){
       const {habitat,position,bend}=mesh.geometry.attributes;
       assert(habitat.normalized && habitat.array instanceof Uint8Array);
@@ -116,7 +139,6 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
   }else assert(!scene.getObjectByName('Sky Kingdom / Gardens'));
   // Check generated vertices too. A bad sail or cliff can have a finite
   // transform but still poison bounds and ray intersections with NaN.
-  const resources=new Set();
   scene.traverse(o=>{
     if(!o.isMesh)return;
     if(!resources.has(o.geometry)){

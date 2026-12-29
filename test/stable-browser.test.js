@@ -175,7 +175,11 @@ async function skyKingdom(page) {
       const relief=map.image.width===320 && map.image.height===320 &&
         map.wrapS===T.RepeatWrapping && map.wrapT===T.RepeatWrapping &&
         map.colorSpace===T.NoColorSpace && map.generateMipmaps &&
-        !!board.renderer.properties.get(map).__webglTexture;
+        programs.some(({program})=>{
+          const ready=gl.getUniformLocation(program,'terrainReady');
+          return ready!==null && gl.getUniform(program,ready)===1 &&
+            gl.getUniformLocation(program,'terrainMap')!==null;
+        });
       board.scene.traverseVisible(o=>{
         if(o.isMesh&&/^Sky Kingdom \/ (Colonnade|Diadem|Pavilion|Flagpole|Standard)$/.test(o.name))props.push(o);
       });
@@ -203,10 +207,6 @@ async function skyKingdom(page) {
     assert.equal(stats.palaces,6);
     assert(stats.cells===72&&stats.props>=16,'expected the entire board and all four camps');
     assert.deepEqual(stats.blocked,[],'no pavilion, standard or crown obscures the five tile samples');
-    if(await page.isVisible('#btn-pass-go'))await page.click('#btn-pass-go');
-    await page.waitForSelector('#pass-gate',{state:'hidden'});
-    const shot=await page.screenshot({type:'jpeg',quality:90});
-    for(const line of shot.toString('base64').match(/.{1,3800}/g))console.log('Island-'+width+' '+line);
     console.log('Sky Kingdom PASS',width,height,'four corners',JSON.stringify(corners));
   }
   await page.setViewportSize({width:390,height:844});
