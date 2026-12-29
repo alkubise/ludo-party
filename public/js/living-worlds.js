@@ -1,7 +1,7 @@
 // Royal Memory scenery. The match, its projection and all picking of riders
 // belong to Board3D. Only the local player sees these cosmetic interactions.
 import * as T from '/vendor/three.module.js';
-import {createSkyGardens} from './sky-kingdom.js?v=2';
+import {createSkyGardens} from './sky-kingdom.js?v=3';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
 const gold=0xf6ad36, bronze=0x804023, brass=0xffda76, ink=0x14172c, cream=0xffeed2;
@@ -522,7 +522,10 @@ export function createWorld(b,id) {
   }
 
   const surface=own(sky?royalSky(b,own,()=>cxOceanDisposed):horizon(['ocean','neon','royal','desert','wood','classic','dragon-board'].indexOf(id)));
-  const gardens=sky?createSkyGardens(T,{own,board,vista,time:surface.uniforms.time,low:b.low}):null;
+  const gardens=sky?createSkyGardens(T,{
+    own,board,vista,time:surface.uniforms.time,low:b.low,
+    invalidate:()=>{if(!cxOceanDisposed&&!b.disposed)b.dirty=true;}
+  }):null;
   const floor=add(vista,new T.Mesh(own(new T.PlaneGeometry(46,62)),surface),0,pirate?-.44:-3.4,0);
   floor.rotation.x=-PI/2;
   if(sky){

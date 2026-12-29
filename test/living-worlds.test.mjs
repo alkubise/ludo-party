@@ -68,7 +68,23 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
   if(id==='royal'){
     // Check the actual geometry, including the lower-cost vegetation path.
     const turf=board.getObjectByName('Sky Kingdom / Gardens');
-    assert(turf && sky.getObjectByName('Sky Kingdom / Palace cliffs'));
+    const cliffs=sky.getObjectByName('Sky Kingdom / Palace cliffs');
+    assert(turf && cliffs);
+    assert.equal(turf.material,cliffs.material,'all ten islands share a single terrain material');
+    assert.equal(turf.material.userData.terrainReady.value,0,'untextured render while offline');
+    for(const mesh of [turf,cliffs]){
+      const {habitat,position,bend}=mesh.geometry.attributes;
+      assert(habitat.normalized && habitat.array instanceof Uint8Array);
+      assert.equal(habitat.count,position.count);
+      const types=new Set();
+      for(let i=0;i<habitat.count;i++){
+        const grass=habitat.getX(i),rock=habitat.getY(i),moss=habitat.getZ(i);
+        assert(grass+rock<=1 && moss<=rock);
+        if(bend.getX(i)>0)assert.equal(grass+rock,0,'wind-blown leaves are not terrain');
+        types.add(grass+rock*2+moss*4);
+      }
+      assert.deepEqual(types,new Set([0,1,2,6]),'foliage, grass, bare stone and mossy ledges');
+    }
     assert(sky.getObjectByName('Sky Kingdom / Flight'));
     assert(sky.getObjectByName('Sky Kingdom / Diadem'));
     const palaces=sky.getObjectsByProperty('name','Sky Kingdom / Palaces');

@@ -7,13 +7,95 @@ function randomStream(seed){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 }
 
-function terrainBatch(T,own,parent,time,label){
-  const coords=[],rgb=[],wind=[],indices=[];
+// One linear, mipmapped data texture for all ten islands. The terrain still
+// renders with its vertex colours while the request is pending or offline.
+function terrainMaterial(T,own,time,low,invalidate){
+  const mat=own(new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,
+    emissive:0x080b15,specular:0x0a0f17,shininess:6}));
+  const relief={value:null},ready={value:0};
+  if(typeof document.createElementNS==='function'){
+    const tex=own(new T.TextureLoader().load('/assets/realms/sky-terrain-v1.webp',map=>{
+      relief.value=map;
+      ready.value=1;
+      invalidate();
+    }));
+    tex.name='Sky Kingdom / Stone and grass';
+    tex.wrapS=tex.wrapT=T.RepeatWrapping;
+    tex.colorSpace=T.NoColorSpace;
+    tex.anisotropy=low?2:4;
+  }
+  mat.userData.terrain=relief;
+  mat.userData.terrainReady=ready;
+  const varying='varying vec3 terrainP, terrainN, cover;\n';
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.gardenTime=time;
+    shader.uniforms.terrainMap=relief;
+    shader.uniforms.terrainReady=ready;
+    shader.vertexShader=varying+'uniform float gardenTime; attribute float bend; attribute vec3 habitat;\n'+
+      shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        terrainP=position;
+        terrainN=normal;
+        cover=habitat;
+        float pulse=sin(1.55*gardenTime+position.x*2.2+position.z)
+          +.33*sin(gardenTime*3.5+position.z*4.7);
+        transformed.xz+=vec2(pulse*.76,.49*cos(gardenTime*1.78+position.x))*bend;`);
+    shader.fragmentShader=varying+'uniform sampler2D terrainMap; uniform float terrainReady;\n'+
+      shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        // Project in resting island space so rotation never moves the grain.
+        // Three planes avoid stretched cliffs and seams at the moss line.
+        vec3 p=terrainP;
+        vec3 w=terrainN*terrainN;
+        w*=w;
+        w/=max(.0001,dot(w,vec3(1.)));
+        vec3 top=texture2D(terrainMap,p.xz*.316).rgb;
+        vec3 relief=texture2D(terrainMap,p.zy*.371).rgb*w.x
+                   +top*w.y+texture2D(terrainMap,p.xy*.371).rgb*w.z;
+        vec2 broad=texture2D(terrainMap,mat2(.116,.071,-.071,.116)*p.xz+.31).gb;
+        float wet=.49*relief.b+.51*broad.y;
+        float grass=cover.x*terrainReady;
+        float rock=cover.y*terrainReady;
+        float tuft=top.g-.53;
+        vec3 blades=mix(vec3(1.07,1.22,1.05),vec3(.34,.69,.78),smoothstep(.24,.74,wet));
+        blades*=max(.33,1.+1.36*tuft+.39*(broad.x-.53));
+        diffuseColor.rgb*=mix(vec3(1.),blades,grass);
+        float fissure=1.-smoothstep(.13,.45,relief.r);
+        float minerals=clamp(.29+1.41*relief.r-.17*fissure,.19,1.54);
+        vec3 stone=diffuseColor.rgb*minerals*mix(vec3(1.18,1.03,.92),vec3(.72,.87,1.09),wet);
+        float moss=cover.z*smoothstep(.38,.66,wet+.1*fissure);
+        vec3 lichen=mix(vec3(.054,.112,.034),vec3(.26,.41,.051),relief.g);
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(stone,lichen*minerals,moss),rock);
+        float height=rock*.045*relief.r+grass*.009*tuft;`)
+      .replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        // Surface gradient in view space. Strength fades as the mip level
+        // increases. Neither the mesh nor the picking surface is displaced.
+        vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+        vec3 across=cross(dy,normal),along=cross(normal,dx);
+        float det=dot(dx,across);
+        vec3 slope=(dFdx(height)*across+dFdy(height)*along)*sign(det)/max(.00001,abs(det));
+        normal=normalize(normal-slope*inversesqrt(1.+3.*dot(slope,slope)));`)
+      .replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        totalEmissiveRadiance+=(vec3(.018,.021,.04)+.21*diffuseColor.rgb)
+          *(1.-smoothstep(-1.35,-.16,terrainP.y))*(1.-.69*rock*fissure);`);
+  };
+  return mat;
+}
+
+// Grass, bedrock, moss suitability. Unmarked geometry includes flowers,
+// flexible blades, ivy, roots and crystals, which retain their own colours.
+const meadow=[255,0,0],ledge=[0,255,255],stone=[0,255,0],other=[0,0,0];
+
+function terrainBatch(T,own,parent,mat,label){
+  const coords=[],rgb=[],wind=[],habitat=[],indices=[];
   const color=new T.Color();
-  function vertex([x,y,z],tint,gain=1,bend=0){
+  function vertex([x,y,z],tint,gain=1,bend=0,mask=other){
     coords.push(x,y,z);
     color.setHex(tint);
     rgb.push(color.r*gain,color.g*gain,color.b*gain);
+    habitat.push(mask[0],mask[1],mask[2]);
     wind.push(bend);
     return wind.length-1;
   }
@@ -24,43 +106,16 @@ function terrainBatch(T,own,parent,time,label){
     g.setAttribute('position',new T.Float32BufferAttribute(coords,3));
     g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
     g.setAttribute('bend',new T.Float32BufferAttribute(wind,1));
+    g.setAttribute('habitat',new T.Uint8BufferAttribute(habitat,3,true));
     g.setIndex(indices);
     g.computeVertexNormals();
     g.computeBoundingSphere();
-    const mat=own(new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,
-      emissive:0x080b15,specular:0x0a0f17,shininess:6}));
-    mat.onBeforeCompile=shader=>{
-      shader.uniforms.gardenTime=time;
-      shader.vertexShader='uniform float gardenTime; attribute float bend; varying vec3 terrainP;\n'+
-        shader.vertexShader.replace('#include <begin_vertex>',`
-          #include <begin_vertex>
-          terrainP=position;
-          float pulse=sin(1.55*gardenTime+position.x*2.2+position.z)
-            +.33*sin(gardenTime*3.5+position.z*4.7);
-          transformed.xz+=vec2(pulse*.76,.49*cos(gardenTime*1.78+position.x))*bend;`);
-      shader.fragmentShader='varying vec3 terrainP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-        #include <color_fragment>
-        vec3 p=terrainP;
-        // Fine weathering attenuates below pixel size. No crawling grain.
-        vec2 q=vec2(p.x+.47*p.z,p.y+.1*sin(p.z*3.+p.x*2.));
-        float fade=1.-smoothstep(.014,.09,length(fwidth(p)));
-        float strata=sin(q.y*23.+sin(q.x*5.)+.8*sin(46.*q.y+q.x));
-        float turf=sin(p.z*14.+cos(p.x*7.))*sin(p.x*11.+sin(p.z*8.));
-        float seam=smoothstep(.70,.99,strata)*.19;
-        diffuseColor.rgb*=1.+fade*mix(-seam,.105*turf,smoothstep(-.26,-.01,p.y));`)
-        .replace('#include <emissivemap_fragment>',`
-        #include <emissivemap_fragment>
-        // Soft reflected skylight under the shelves. Keep the crest sunlit.
-        totalEmissiveRadiance+=(vec3(.018,.021,.04)+.21*diffuseColor.rgb)
-          *(1.-smoothstep(-1.35,-.16,terrainP.y));`);
-    };
     const mesh=new T.Mesh(g,mat);
     mesh.name='Sky Kingdom / '+label;
     mesh.receiveShadow=true;
     mesh.raycast=()=>{};
     parent.add(mesh);
-    // The material callback needs only the clock, not the construction arrays.
-    coords.length=rgb.length=wind.length=indices.length=0;
+    coords.length=rgb.length=wind.length=habitat.length=indices.length=0;
   }
   return {vertex,triangle,quad,finish};
 }
@@ -82,7 +137,7 @@ function garden(T,batch,rng,X,Y,Z,radius,accent,low){
   });
   // A continuous irregular core with deep load-bearing shelves. The highest
   // surface sits below the existing feet, selection discs and tile shoulders.
-  const hub=v([X,Y,Z],0x80a83d);
+  const hub=v([X,Y,Z],0x80a83d,1,0,meadow);
   let previous;
   const sections=[
     [1.54,0,0,0x85af40],[2.31,0,0,0x709a2f],[2.56,-.014,0,0x568628],
@@ -98,7 +153,7 @@ function garden(T,batch,rng,X,Y,Z,radius,accent,low){
       const h=y+rough*(.44*d+.3*j+.3*sin(5*a+seed+k));
       const p=pos(radial,h,a+.02*k);
       const c=k===3?pick(moss):base;
-      return v(p,c,.94+.19*j+.16*d);
+      return v(p,c,.94+.19*j+.16*d,0,k<3?meadow:k<=5?ledge:stone);
     });
     ring.forEach((p,i)=>{
       const j=(i+1)%n;
@@ -107,7 +162,7 @@ function garden(T,batch,rng,X,Y,Z,radius,accent,low){
     });
     previous=ring;
   }
-  const keel=v(pos(.2,-2.84,seed),0x4a3b50);
+  const keel=v(pos(.2,-2.84,seed),0x4a3b50,1,0,stone);
   previous.forEach((p,i)=>tri(p,keel,previous[(i+1)%n]));
 
   // Bevelled individual rock faces, with a different fracture line per block.
@@ -120,7 +175,8 @@ function garden(T,batch,rng,X,Y,Z,radius,accent,low){
       for(let j=0;j<sides;j++){
         const t=j*TAU/sides;
         const p=pos(r+depth*f*cos(t)-curve*k,top-length*(k+.045*sin(t+a)),a+width*f*sin(t)/r);
-        line.push(v(p,base,shade*(.82+.31*rng())));
+        const mask=base===0x51bad6?other:top>-.46&&k<.61?ledge:stone;
+        line.push(v(p,base,shade*(.82+.31*rng()),0,mask));
       }
       if(last){
         for(let j=0;j<sides;j++){
@@ -425,9 +481,10 @@ function rigidShapes(T,own){
   };
 }
 
-export function createSkyGardens(T,{own,board,vista,time,low}){
-  const home=terrainBatch(T,own,board,time,'Gardens');
-  const distant=terrainBatch(T,own,vista,time,'Palace cliffs');
+export function createSkyGardens(T,{own,board,vista,time,low,invalidate}){
+  const material=terrainMaterial(T,own,time,low,invalidate);
+  const home=terrainBatch(T,own,board,material,'Gardens');
+  const distant=terrainBatch(T,own,vista,material,'Palace cliffs');
   const cloth=own(new T.PlaneGeometry(.74,1.12,12,7));
   const falls=[];
   let id=0;
