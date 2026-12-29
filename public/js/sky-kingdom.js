@@ -1,0 +1,374 @@
+// World-space scenery for Sky Kingdom. No game-state or token dependencies.
+// Static triangles for all four camps are combined, as are the six outer isles.
+// The same motion clock drives wind, cloth, wildlife and spray.
+const {sin,cos,PI}=Math, TAU=2*PI;
+const polar=(x,y,z,r,a)=>[x+r*sin(a),y,z+r*cos(a)];
+function randomStream(seed){
+  return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+}
+
+function terrainBatch(T,own,parent,time,label){
+  const coords=[],rgb=[],wind=[],indices=[];
+  const color=new T.Color();
+  function vertex([x,y,z],tint,gain=1,bend=0){
+    coords.push(x,y,z);
+    color.setHex(tint);
+    rgb.push(color.r*gain,color.g*gain,color.b*gain);
+    wind.push(bend);
+    return wind.length-1;
+  }
+  function triangle(a,b,c){indices.push(a,b,c);}
+  function quad(a,b,c,d){indices.push(a,b,c,c,d,a);}
+  function finish(){
+    const g=own(new T.BufferGeometry());
+    g.setAttribute('position',new T.Float32BufferAttribute(coords,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+    g.setAttribute('bend',new T.Float32BufferAttribute(wind,1));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    const mat=own(new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,
+      emissive:0x080b15,specular:0x0a0f17,shininess:6}));
+    mat.onBeforeCompile=shader=>{
+      shader.uniforms.gardenTime=time;
+      shader.vertexShader='uniform float gardenTime; attribute float bend; varying vec3 terrainP;\n'+
+        shader.vertexShader.replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          terrainP=position;
+          float pulse=sin(1.55*gardenTime+position.x*2.2+position.z)
+            +.33*sin(gardenTime*3.5+position.z*4.7);
+          transformed.xz+=vec2(pulse*.76,.49*cos(gardenTime*1.78+position.x))*bend;`);
+      shader.fragmentShader='varying vec3 terrainP;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec3 p=terrainP;
+        // Fine weathering attenuates below pixel size. No crawling grain.
+        vec2 q=vec2(p.x+.47*p.z,p.y+.1*sin(p.z*3.+p.x*2.));
+        float fade=1.-smoothstep(.014,.09,length(fwidth(p)));
+        float strata=sin(q.y*23.+sin(q.x*5.)+.8*sin(46.*q.y+q.x));
+        float turf=sin(p.z*14.+cos(p.x*7.))*sin(p.x*11.+sin(p.z*8.));
+        float seam=smoothstep(.70,.99,strata)*.19;
+        diffuseColor.rgb*=1.+fade*mix(-seam,.105*turf,smoothstep(-.26,-.01,p.y));`);
+    };
+    const mesh=new T.Mesh(g,mat);
+    mesh.name='Sky Kingdom / '+label;
+    mesh.receiveShadow=true;
+    mesh.raycast=()=>{};
+    parent.add(mesh);
+    // The material callback needs only the clock, not the construction arrays.
+    coords.length=rgb.length=wind.length=indices.length=0;
+  }
+  return {vertex,triangle,quad,finish};
+}
+
+function garden(batch,rng,X,Y,Z,radius,accent,low){
+  const near=accent!==null, unit=radius/2.57;
+  const {vertex:v,quad,triangle:tri}=batch;
+  const n=near?64:32, seed=rng()*TAU;
+  const pos=(r,y,a)=>polar(X,Y+y*unit,Z,r*unit,a);
+  const tint=[0x665864,0x947d74,0x776775,0x928079,0xb69376,0x746276];
+  const pick=a=>a[Math.floor(rng()*a.length)];
+  const band=(a)=>.52*sin(3*a+seed)+.27*sin(7*a+seed)+.21*cos(13*a-seed);
+  // Leave the four possible front spillways clear during each quarter turn.
+  const clear=a=>near?Math.abs(sin(a*2))<.39:cos(a+.32)>.945;
+  const moss=[0x385833,0x597f2b,0x729538,0x4e8033];
+  const edge=Array.from({length:n},(_,i)=>{
+    const a=i*TAU/n;
+    return {a,d:band(a),j:rng()-.5,lip:clear(a)?-.08:.07+.09*band(a)};
+  });
+  // A continuous irregular core with deep load-bearing shelves. The highest
+  // surface sits below the existing feet, selection discs and tile shoulders.
+  const hub=v([X,Y,Z],0x80a83d);
+  let previous;
+  const sections=[
+    [1.54,0,0,0x85af40],[2.31,0,0,0x709a2f],[2.56,-.014,0,0x568628],
+    [2.56,-.14,.09,0x455e2c],[2.49,-.26,.17,0x635042],
+    [2.47,-.54,.25,0x91796e],[2.15,-.81,.34,0x695963],
+    [2.04,-1.04,.34,0x836c70],[1.48,-1.44,.54,0x594958],
+    [.95,-1.86,.5,0x504358],[.42,-2.34,.29,0x3e354d]
+  ];
+  for(let k=0;k<sections.length;k++){
+    const [r,y,rough,base]=sections[k];
+    const ring=edge.map(({a,d,j,lip})=>{
+      const radial=k<2?r:r+lip+rough*(d+.46*j);
+      const h=y+rough*(.44*d+.3*j+.3*sin(5*a+seed+k));
+      const p=pos(radial,h,a+.02*k);
+      const c=k===3?pick(moss):base;
+      return v(p,c,.94+.19*j+.16*d);
+    });
+    ring.forEach((p,i)=>{
+      const j=(i+1)%n;
+      if(!previous)tri(hub,p,ring[j]);
+      else quad(previous[i],ring[i],ring[j],previous[j]);
+    });
+    previous=ring;
+  }
+  const keel=v(pos(.2,-2.84,seed),0x4a3b50);
+  previous.forEach((p,i)=>tri(p,keel,previous[(i+1)%n]));
+
+  // Bevelled individual rock faces, with a different fracture line per block.
+  function spur(a,r,top,width,length,depth,base){
+    const curve=.08+rng()*.32;
+    let last;
+    const sides=5;
+    for(const [k,f,shade] of [[0,.65,1.24],[.16,1,1],[.61,.85,.76],[1,.18,.45]]){
+      const line=[];
+      for(let j=0;j<sides;j++){
+        const t=j*TAU/sides;
+        const p=pos(r+depth*f*cos(t)-curve*k,top-length*(k+.045*sin(t+a)),a+width*f*sin(t)/r);
+        line.push(v(p,base,shade*(.82+.31*rng())));
+      }
+      if(last){
+        for(let j=0;j<sides;j++){
+          const next=(j+1)%sides;
+          quad(last[j],line[j],line[next],last[next]);
+        }
+      }else for(let j=1;j<sides-1;j++)tri(line[0],line[j],line[j+1]);
+      last=line;
+    }
+    for(let j=1;j<sides-1;j++)tri(last[0],last[j+1],last[j]);
+  }
+  for(let i=0;i<(near?30:17);i++){
+    const a=TAU*i/(near?30:17)+.08*seed;
+    if(!clear(a))spur(a,2.37+.095*band(a),-.12-rng()*.3,.19+.27*rng(),.49+1.03*rng(),.19+.21*rng(),pick(tint));
+    if(i%2===0)spur(a,1.57+.28*band(a),-.69,.28+.32*rng(),.95+1.12*rng(),.31+.18*rng(),pick(tint));
+    if(near&&i%3===0&&!clear(a))spur(a,2.48,.135*rng(),.09+.105*rng(),.25,.155,pick(tint));
+    if(i%7===0)spur(a,1.03,-1.34,.125,.87+rng()*.36,.24,0x51bad6);
+  }
+
+  // Tuft roots remain stationary. Higher blades and blooms occupy only the
+  // perimeter outside the four horse stands.
+  const tufts=near?(low?320:670):(low?45:99);
+  for(let i=0;i<tufts;i++){
+    const a=rng()*TAU;
+    const fringe=!near||i%3!==0;
+    const r=fringe?2.23+.29*rng():2.21*Math.sqrt(rng());
+    const h=fringe?.088+.154*rng():.014+.013*rng();
+    const grass=pick([0x709b29,0xa1bb38,0x87a731,0x608f28,0x88b644]);
+    const root=pos(r,-.014,a);
+    for(let j=0;j<(fringe?3:2);j++){
+      const t=a+2.39*j;
+      const left=polar(...root,.025*unit,t);
+      const right=polar(...root,-.025*unit,t);
+      const tip=pos(r+.053*sin(t),h*(.62+.38*rng()),a+.034*cos(t));
+      tri(v(left,0x375b1d),v(right,0x456625),v(tip,grass,1.25,h*.19*unit));
+    }
+    if(near&&fringe&&i%9===0&&!clear(a)){
+      const flower=pick([accent,0xffce51,0xfff7d8,0xff9298]);
+      const centre=v(pos(r,h+.054,a),0xffdd61,1.3,.02);
+      const [x,y,z]=pos(r,h+.022,a);
+      for(let j=0;j<5;j++){
+        const t=TAU*j/5;
+        tri(centre,v(polar(x,y,z,.067,t),flower,1.25,.02),
+          v(polar(x,y+.036,z,.081,t+.9),flower,1.13,.02));
+      }
+    }
+  }
+
+  // Ivy grows in irregular curtains from the moss line. Each pair of leaves
+  // shares its stem joint, and the unsupported tips sway more than the roots.
+  const groups=near?22:11;
+  for(let i=0;i<groups;i++){
+    const a=TAU*(i+rng()*.65)/groups;
+    if(clear(a))continue;
+    const size=.6+.83*rng();
+    for(let l=0;l<(near?3:2);l++){
+      const b=a+.057*(l-1),len=size*(l===1?1:.57+.25*rng());
+      const count=(low?4:6)+Math.floor(len*3);
+      let last;
+      for(let k=0;k<=count;k++){
+        const f=k/count, y=.034-len*f;
+        const angle=b+.027*sin(f*6+i)*f;
+        const dist=2.48+Math.min(1,5*f)*(.32+.12*sin(3*f+b))-.052*f;
+        const anchor=pos(dist,y,angle),flex=f*.068*unit;
+        const a0=v(anchor,0x3f6529,1,flex),a1=v(pos(dist,y,angle+.012),0x819638,1,flex);
+        if(last)quad(last[0],a0,a1,last[1]);
+        last=[a0,a1];
+        const side=k%2?-1:1,span=(.105+.06*rng())*(1-.47*f);
+        const blade=pick([0x419246,0x74ad32,0x3d7832,0x6c9d28,0x8cad35]);
+        const lo=v(pos(dist+.07,y-span,angle+.013*side),blade,.74,flex);
+        const hi=v(pos(dist+.121,y-span*.28,angle+.043*side),blade,1.08,flex);
+        const end=v(pos(dist+.16,y-1.3*span,angle+side*span*.46),blade,1.4,flex+.017);
+        tri(a0,lo,hi);tri(hi,lo,end);
+      }
+    }
+  }
+}
+
+// One set of camera-facing quads covers the foam, falling droplets and mist
+// at all eight waterfalls. Origins are measured from their actual meshes.
+function spray(T,own,parent,time,falls,low){
+  const per=low?13:28;
+  const g=own(new T.PlaneGeometry(1,1));
+  const mat=own(new T.ShaderMaterial({
+    uniforms:{time},transparent:true,depthWrite:false,toneMapped:false,
+    vertexShader:`
+      uniform float time;
+      varying vec2 p;
+      varying vec2 strength;
+      void main(){
+        float n=float(gl_InstanceID);
+        float seed=fract(n*.618034);
+        float q=fract(n*.3817+.143);
+        float age=fract(time*(.64+q*.57)+n*.236079);
+        float fog=step(.78,q);
+        float foam=1.-step(.28,q);
+        float arc=sin(3.141593*age);
+        float f=mix(age,.86+.095*age,fog)*(1.-foam);
+        float w=instanceMatrix[0][0];
+        vec3 source=instanceMatrix[3].xyz;
+        vec3 offset=vec3((seed-.5)*w*(.96+1.3*f)+.1*sin(n+age*6.)*f,
+          -instanceMatrix[1][1]*f*f+.075*arc,.035+.68*f*instanceMatrix[2][2]+.11*arc);
+        vec4 view=modelViewMatrix*vec4(source+offset,1.);
+        float size=mix(.022+.036*seed,.53+.56*seed,fog)+.11*foam;
+        view.xy+=position.xy*size*instanceMatrix[2][2]*vec2(1.+fog,.72+2.4*f*(1.-fog));
+        p=uv*2.-1.;
+        strength=vec2(arc*(.79-.64*fog),fog);
+        gl_Position=projectionMatrix*view;
+      }`,
+    fragmentShader:`
+      varying vec2 p;
+      varying vec2 strength;
+      uniform float time;
+      void main(){
+        float mist=1.-smoothstep(.02,1.,dot(p,p));
+        float arc=smoothstep(.69,.89,sin(.24*time))*strength.y;
+        vec3 prismatic=.77+.23*cos(vec3(.3,2.4,4.6)+length(p+vec2(.0,.7))*6.);
+        gl_FragColor=vec4(mix(vec3(.91,.985,1.),prismatic,arc),mist*strength.x);
+      }`
+  }));
+  const mist=own(new T.InstancedMesh(g,mat,per*falls.length));
+  const m=new T.Matrix4();
+  falls.forEach(({point,h,w,k},i)=>{
+    m.makeScale(w*k,h*k,k).setPosition(point);
+    for(let j=0;j<per;j++)mist.setMatrixAt(i*per+j,m);
+  });
+  mist.raycast=()=>{};
+  mist.frustumCulled=false;
+  mist.name='Sky Kingdom / Spray';
+  mist.renderOrder=3;
+  parent.add(mist);
+}
+
+// One articulated flock, including the two sets of butterflies above the
+// remote gardens. Geometry always remains behind the back row of the board.
+function wildlife(T,own,parent,time,low){
+  const pos=[],colors=[],hinges=[],origins=[];
+  const rand=randomStream(9912);
+  for(let i=0;i<(low?10:19);i++){
+    const bird=i<7;
+    const side=i%2?1:-1;
+    const x=bird?(i-3)*.53:side*(3.4+rand()*4.9);
+    const y=bird?1.23+.15*Math.abs(i-3):.4+rand()*.74;
+    const z=bird?-11-.23*i:-8-rand();
+    const r=bird?.34+.08*rand():.061+.031*rand();
+    const c=new T.Color(bird?0xfff7de:i%3?0xffbf3e:0x64edff);
+    const vert=(a,b,d,tint)=>{
+      pos.push(a*r,b*r,d*r);colors.push(tint*c.r,tint*c.g,tint*c.b);
+      origins.push(x,y,z);hinges.push(i,bird?1:0);
+    };
+    for(const sign of [-1,1]){
+      vert(0,0,-.24,.66);vert(.43*sign,.18,-.16,.96);vert(sign,.03,.25,.88);
+      vert(0,0,-.24,.72);vert(sign,.03,.25,1);vert(0,0,.25,.96);
+    }
+    vert(0,0,-.52,.66);vert(.13,0,.33,.93);vert(-.13,0,.33,.96);
+  }
+  const geo=own(new T.BufferGeometry());
+  for(const [name,v,count] of [['position',pos,3],['color',colors,3],['origin',origins,3],['wing',hinges,2]])
+    geo.setAttribute(name,new T.Float32BufferAttribute(v,count));
+  geo.computeVertexNormals();
+  const material=own(new T.ShaderMaterial({
+    vertexColors:true,side:T.DoubleSide,uniforms:{time},toneMapped:false,
+    vertexShader:`
+      uniform float time;
+      attribute vec3 origin;
+      attribute vec2 wing;
+      varying vec3 c;
+      void main(){
+        float f=time*mix(11.,3.8,wing.y)+wing.x;
+        float angle=sin(f)*mix(1.27,.69,wing.y);
+        vec3 p=position;
+        p.y+=abs(position.x)*sin(angle);
+        p.x*=cos(angle);
+        vec3 centre=origin;
+        centre.x+=mix(.34*sin(f*.18),6.8*sin(time*.115),wing.y);
+        centre.y+=mix(.19*cos(f*.35),.31*sin(time*.47+wing.x*.18),wing.y);
+        centre.z+=mix(.18*cos(f*.23),.86*cos(time*.115),wing.y);
+        c=color;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(centre+p,1.);
+      }`,
+    fragmentShader:`varying vec3 c; void main(){gl_FragColor=vec4(c,1.);}`
+  }));
+  const flock=new T.Mesh(geo,material);
+  flock.name='Sky Kingdom / Flight';
+  flock.frustumCulled=false;
+  flock.raycast=()=>{};
+  parent.add(flock);
+}
+
+// The top seam is fixed to the crossbar. Folds increase towards the free hem.
+function banner(T,own,parent,time,cloth,colour,phase){
+  const mat=own(new T.ShaderMaterial({
+    side:T.DoubleSide,toneMapped:false,
+    uniforms:{time,ink:{value:new T.Color(colour).convertLinearToSRGB()},phase:{value:phase}},
+    vertexShader:`
+      varying vec2 clothUV;
+      uniform float time,phase;
+      varying float light;
+      void main(){
+        vec3 p=position;
+        float a=uv.x*5.2+time*2.4+phase+uv.y*2.;
+        p.z+=pow(1.-uv.y,1.4)*(.16*sin(a)+.052*sin(2.*a));
+        p.x+=.061*(1.-uv.y)*cos(time*1.8+phase);
+        p.y+=.205*max(0.,1.-abs(2.*uv.x-1.))*(1.-uv.y);
+        light=.91+.17*cos(a);
+        clothUV=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 clothUV;
+      varying float light;
+      uniform vec3 ink;
+      void main(){
+        vec2 p=abs(clothUV-.5);
+        float rim=step(.451,max(p.x,p.y));
+        float x=p.x*3.4;
+        float h=clothUV.y;
+        float crown=step(.44,h)*step(h,.69-.133*sin(3.14159*x))*step(x,.91+.56*(h-.57));
+        float band=step(.38,h)*step(h,.415)*step(x,.86);
+        vec3 gold=mix(vec3(.96,.59,.12),vec3(1.,.96,.55),h);
+        gl_FragColor=vec4(mix(ink,gold,max(rim,crown+band))*light,1.);
+      }`
+  }));
+  const m=new T.Mesh(cloth,mat);
+  m.name='Sky Kingdom / Standard';
+  m.position.set(.39,-.56,0);
+  m.raycast=()=>{};
+  parent.add(m);
+}
+
+export function createSkyGardens(T,{own,board,vista,time,low}){
+  const home=terrainBatch(T,own,board,time,'Gardens');
+  const distant=terrainBatch(T,own,vista,time,'Palace cliffs');
+  const cloth=own(new T.PlaneGeometry(.74,1.12,12,7));
+  const falls=[];
+  let id=0;
+  return {
+    camp(x,z,colour){
+      garden(home,randomStream(1531+id++),x,-.015,z,2.57,colour,low);
+    },
+    palace(x,y,z,r){
+      garden(distant,randomStream(3521+id++),x,y+.11*r,z,1.46*r,null,low);
+    },
+    flag(parent,c){banner(T,own,parent,time,cloth,c,++id);},
+    waterfall(origin,w,h){
+      const point=origin.getWorldPosition(new T.Vector3());
+      const k=origin.getWorldScale(new T.Vector3()).y;
+      falls.push({point,w,h,k});
+    },
+    finish(){
+      home.finish();distant.finish();
+      spray(T,own,vista,time,falls,low);
+      wildlife(T,own,vista,time,low);
+    }
+  };
+}

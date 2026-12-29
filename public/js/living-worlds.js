@@ -1,6 +1,7 @@
 // Royal Memory scenery. The match, its projection and all picking of riders
 // belong to Board3D. Only the local player sees these cosmetic interactions.
 import * as T from '/vendor/three.module.js';
+import {createSkyGardens} from './sky-kingdom.js?v=1';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
 const gold=0xf6ad36, bronze=0x804023, brass=0xffda76, ink=0x14172c, cream=0xffeed2;
@@ -123,7 +124,8 @@ function royalWater(time){
       void main(){
         float v=1.-vWater.y;
         float u=vWater.x+.012*sin(11.*v+time*2.+phase);
-        float flow=v*22.-time*18.+phase;
+        // The sheet follows y = -h*v*v. Linear phase in v gives acceleration.
+        float flow=v*22.-time*18.+phase+.33*sin(phase+2.*time+v*8.);
         float lane=.5+.5*sin(u*47.+sin(u*24.+flow*.36)*1.8);
         float lace=.5+.5*sin(flow+sin(u*37.)*3.+sin(76.*u)*2.);
         float streaks=pow(lane,4.)*(.2+.8*lace);
@@ -132,7 +134,9 @@ function royalWater(time){
         vec3 water=mix(vec3(.12,.59,.78),vec3(.48,.87,.96),.27+.4*lane+.32*lace);
         float foam=.24*(1.-edge)+.65*streaks+.8*mist+.38*(1.-smoothstep(.02,.28,v));
         water=mix(water,vec3(.955,.99,1.),clamp(foam,0.,1.));
-        float alpha=edge*(1.-smoothstep(.57,.985,v+.054*sin(49.*u)))*(.83+.17*lace);
+        float glint=pow(max(0.,cos(9.*v+7.*u-time*3.+phase)),12.)*lane;
+        water+=vec3(.24,.14,.042)*glint;
+        float alpha=edge*(1.-smoothstep(.57,.985,v+.054*sin(49.*u)))*(.74+.22*lace);
         gl_FragColor=vec4(water,alpha);
       }`
   });
@@ -330,6 +334,22 @@ export function createWorld(b,id) {
       'diffuseColor.rgb+=vec3(.82,.47,.095)*halo*focusPoint.w;'
     ].join('\n'));
   };
+  if(sky){
+    const baseShader=satin.onBeforeCompile;
+    satin.customProgramCacheKey=()=> 'sky-marble-1';
+    satin.onBeforeCompile=shader=>{
+      baseShader(shader);
+      shader.fragmentShader=shader.fragmentShader.replace('float marble=sin(',`
+        // Filter the original high-frequency grain on the ivory stone.
+        grit=mix(.5,grit,.48*(1.-smoothstep(.3,1.4,length(fwidth(rp*74.)))));
+        float marble=sin(`).replace('float halo=1.-smoothstep(',`
+        float pale=step(.58,diffuseColor.g)*step(.43,diffuseColor.b);
+        float trace=rp.x*2.2+rp.y*1.9+.8*sin(3.2*rp.y)+.48*sin(5.*rp.x-2.*rp.y)+.05*grit;
+        float vein=1.-smoothstep(.01,.075+fwidth(trace),abs(sin(trace)));
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.77,.71,.67),pale*vein*.63);
+        float halo=1.-smoothstep(`);
+    };
+  }
   /* CX_OCEAN_GRAIN_3 20261226-215303-743 */
   const cxOceanSatin=pirate?own(satin.clone()):null;
   /* CX_OCEAN_LIGHT_7 20261226-220535-863 */
@@ -493,6 +513,7 @@ export function createWorld(b,id) {
   }
 
   const surface=own(sky?royalSky(b,own,()=>cxOceanDisposed):horizon(['ocean','neon','royal','desert','wood','classic','dragon-board'].indexOf(id)));
+  const gardens=sky?createSkyGardens(T,{own,board,vista,time:surface.uniforms.time,low:b.low}):null;
   const floor=add(vista,new T.Mesh(own(new T.PlaneGeometry(46,62)),surface),0,pirate?-.44:-3.4,0);
   floor.rotation.x=-PI/2;
   if(sky){
@@ -587,6 +608,12 @@ export function createWorld(b,id) {
     bar(pole,bronze,[-.115,1.53,0],[.84,1.53,0],.033);
     for(const a of [-.115,.84])ball(pole,gold,a,1.53,0,.067);
     const cloth=group(pole,0,1.54,0);
+    if(sky){
+      gardens.flag(cloth,c);
+      cloth.rotation.order='YXZ';cloth.rotation.x=-.68;
+      move(cloth,(t,p)=>cloth.rotation.y=.094*sin(t*1.68+x)+.25*p);
+      return;
+    }
     const g=form('banner',()=>{
       const s=new T.Shape();
       s.moveTo(.02,0);s.lineTo(.76,0);s.lineTo(.76,-1.12);
@@ -863,10 +890,37 @@ export function createWorld(b,id) {
       drum(d,cream,a,1.03,b,.107,1.39);
       drum(d,gold,a,1.63,b,.16,.18);
     });
+    if(sky){
+      // Reuse one arched recess for every facade, alternating gold lintels
+      // and lit glass. Small cupolas keep only the balcony and cornice.
+      drum(d,0x344479,0,1.02,0,.511,1.32,1,16);
+      drum(d,cream,0,.535,0,.91,.19,1,16);
+      drum(d,brass,0,.67,0,.954,.067,1,16);
+      if(r>.4){
+        const windowArch=form('sky-window',()=>{
+          const outline=new T.Shape();
+          outline.moveTo(-.18,0);outline.lineTo(.18,0);outline.lineTo(.18,.55);
+          outline.quadraticCurveTo(.18,.753,0,.878);
+          outline.quadraticCurveTo(-.18,.753,-.18,.55);outline.closePath();
+          return new T.ShapeGeometry(outline,4);
+        });
+        orbit(8,.548,(x,z,a,i)=>{
+          const bay=group(d,x,0,z);
+          bay.rotation.y=a+PI/8;
+          bay.position.set(.545*sin(bay.rotation.y),0,.545*cos(bay.rotation.y));
+          part(bay,windowArch,gold,0,.672,0);
+          part(bay,windowArch,i%3?0xffd27f:0xffae65,0,.72,.014,.72,.84,1,true);
+          box(bay,bronze,0,1.008,.031,.024,.662,.025);
+          box(bay,cream,0,1.22,.033,.295,.035,.026);
+        });
+      }
+    }
     drum(d,brass,0,1.82,0,1,.22);
     ball(d,0x134fa6,0,1.95,0,.9,.84,.9);
     for(let i=0;i<4;i++){
-      const arch=ring(d,gold,0,1.95,0,.89,.038);
+      const arch=sky
+        ?part(d,form('dome-rib',()=>new T.TorusGeometry(.89,.037,4,16,PI)),gold,0,1.95,0)
+        :ring(d,gold,0,1.95,0,.89,.038);
       arch.rotation.set(0,i*PI/4,0);
     }
     drum(d,gold,0,2.97,0,.14,.66,0);ball(d,brass,0,2.78,0,.16);
@@ -884,6 +938,13 @@ export function createWorld(b,id) {
     });
     const curtain=part(fall,waterfall,0x6ab4d3,0,0,0,w,h,1,true);
     if(skyWater){
+      gardens.waterfall(fall,w,h);
+      // A spring and a recessed gold sluice feed the curtain at the lip.
+      ball(fall,0x54c3cd,0,.027,-.053,w*.49,.058,.196,true);
+      for(const side of [-1,1]){
+        bar(fall,bronze,[side*w*.48,.049,-.21],[side*w*.48,.031,.081],.042);
+        gem(fall,0xbdeef7,side*w*.37,.039,.043,.073,.051,.071,true);
+      }
       curtain.material=skyWater;
       return;
     }
@@ -929,8 +990,12 @@ export function createWorld(b,id) {
     const sag=u=>.12-.209*sin(u*PI);
     for(let j=0;j<=10;j++){
       const u=j/10,v=(u-.5)*length;
-      const plank=box(g,throne?cream:sky?0x69ccff:lava?0x493139:j%2?0xb87b44:0xd09859,0,sag(u),v,.87,.111,.177);
+      const plank=box(g,throne?cream:sky?j%2?0xeee1bf:0xf9f3d8:lava?0x493139:j%2?0xb87b44:0xd09859,0,sag(u),v,.87,.111,.177);
       plank.rotation.x=.28*cos(u*PI);
+      if(sky){
+        box(g,0x3055a2,0,sag(u)+.063,v,.388,.016,.174).rotation.x=plank.rotation.x;
+        if(j%3===2)gem(g,brass,0,sag(u)+.081,v,.073,.022,.075);
+      }
       for(const side of [-1,1]){
         if(j%5===0){
           drum(g,throne?gold:sky?cream:bronze,side*.422,sag(u)+.116,v,.078,.62);
@@ -977,12 +1042,14 @@ export function createWorld(b,id) {
     // board coordinates while tall decorations occupy the back of each camp.
     const decor=group(island);
     move(decor,()=>decor.rotation.y=-b.root.rotation.y);
-    if(sky||lava||sea){
+    if(sky){
+      gardens.camp(x,z,tint);
+    }else if(lava||sea){
       orbit(23,1.91,(x,z,a,i)=>{
         const s=.43+rand()*.49;
         gem(island,rock,x,-1.03,z,s,1.02+rand()*.14,s);
       });
-      drum(island,rock,0,-1.53,0,sky?.38:1.79,2.84,sky?6.5:1.4,15);
+      drum(island,rock,0,-1.53,0,1.79,2.84,1.4,15);
     }
     if(clock)gear(island,0,-.65,0,2.62,(x*z>0?1:-1)*.14);
     if(pirate){
@@ -1003,9 +1070,9 @@ export function createWorld(b,id) {
         return g;
       });
       part(island,beach,0xf2ce91,0,-.313,0);
-    }else{
+    }else if(!sky){
       drum(island,rock,0,-.42,0,2.56,.64,1.02,36);
-      drum(island,throne?new T.Color(tint).multiplyScalar(.44).getHex():sky?0x69963c:lava?0x483844:tint,0,-.101,0,2.57,.17,1,40);
+      drum(island,throne?new T.Color(tint).multiplyScalar(.44).getHex():lava?0x483844:tint,0,-.101,0,2.57,.17,1,40);
     }
     if(!pirate)ring(island,lava?0x715051:gold,0,-.01,0,2.51,.077);
     if(clock||sea)ring(island,brass,0,-.01,0,2.21,.024);
@@ -1023,7 +1090,7 @@ export function createWorld(b,id) {
           box(island,sky?cream:rock,x,.048,z,.26,.38,.25).rotation.y=a;
           box(island,lava?0x7e6260:gold,x,.25,z,.28,.074,.29).rotation.y=a;
         }
-        if(sky&&i%3===1)for(let j=0;j<5;j++)ball(island,j%2?0xff86b5:0xf34e7f,x+rand()*.32-.16,rand()*.24,z+rand()*.23,.098);
+        if(sky&&i%2===0)gem(island,brass,x,.32,z,.072,.112,.072);
       }else{
         box(island,0x99aab9,x,-.035,z,.55,.26,.29).rotation.y=a;
         if(i%3===0)for(let j=-2;j<=2;j++){
@@ -1062,10 +1129,11 @@ export function createWorld(b,id) {
     if(sky){
       dome(decor,0,0,-2.02,.52);
       for(const sign of [-1,1]){
-        for(let j=0;j<7;j++){
-          const x=(2.28-.216*j)*sign, z=-2.13+.21*(6-j);
-          ball(decor,0x306827,x,.079,z,.21,.21,.21);
-          ball(decor,j%2?0xff7191:0xffc2e3,x,.25,z,.123);
+        // Small clipped topiary behind the stands leaves the feet exposed.
+        for(let j=0;j<4;j++){
+          const x=(1.91-.29*j)*sign, z=-1.37-.21*j;
+          gem(decor,0x316133,x,.048,z,.24,.23,.21);
+          gem(decor,0x739937,x,.165,z,.165,.16,.14);
         }
         drum(decor,cream,2.16*sign,.46,.85,.115,.91);
         gem(decor,brass,2.16*sign,1,.85,.153,.24,.153);
@@ -1442,25 +1510,53 @@ export function createWorld(b,id) {
         const x=side*(2.29+2.77*j),z=-10.63+1.39*(j%2)+side*.5;
         const citadel=group(vista,x,-.37,z);
         citadel.scale.setScalar([.658,1.08,.79][j]);
-        drum(citadel,rock,0,-1.5,0,.19,2.87,8,11);
-        for(let k=0;k<9;k++)gem(citadel,0x686382,sin(k*.72),-.44,cos(k*.72),.43,.65+rand()*.92,.399);
-        if(j<2)bar(vista,cream,[x,-.3,z],[x+2.7*side,-.32,z+(j===0?1.39:-1.39)],.102);
-        drum(citadel,0x7ea53a,0,0,0,1.46,.27);
+        gardens.palace(x,-.37,z,citadel.scale.x);
+        if(j<2){
+          const dz=j===0?1.39:-1.39;
+          const p=(u,h)=>[x+side*2.77*u,-.27-.36*sin(PI*u)+h,z+dz*u];
+          for(let k=0;k<9;k++){
+            const u=k/9,v=(k+1)/9;
+            bar(vista,cream,p(u,0),p(v,0),.103);
+            bar(vista,gold,p(u,.29),p(v,.29),.021);
+            if(k%2===0)bar(vista,bronze,p(u,0),p(u,.31),.019);
+          }
+        }
         dome(citadel,0,0,0,.8);
         for(const sign of [-1,1])dome(citadel,sign*.88,.04,.49,.388);
-        falls(citadel,-.45,0,1.28,3.18,.35);
+        falls(citadel,-.45,.109,1.37,3.32,.39);
       }
-      falls(vista,side*4.6,-.13,7,3.35,.62);
+      falls(vista,side*4.6,-.044,7.09,3.33,.69);
       const blimp=group(vista);
       ball(blimp,0xefbc76,0,0,0,.78,.36,.37);
       for(const i of [-1,1])ring(blimp,bronze,i*.35,0,0,.332,.031).rotation.set(0,PI/2,0);
       box(blimp,bronze,0,-.27,.34,.43,.25,.28);
       for(const sign of [-1,1])gem(blimp,gold,side*.72,sign*.17,sign*.14,.18,.124,.176);
-      move(blimp,(t,p)=>blimp.position.set(side*(2.55+sin(t*.63)+p),1.55,-8.28+.25*sin(t)));
+      for(const k of [-1,1])bar(blimp,bronze,[k*.36,0,0],[k*.19,-.41,.23],.014);
+      move(blimp,(t,p)=>{
+        blimp.position.set(side*(4.33+2.86*sin(t*.153+side*.74)+p),1.72+.16*sin(t*.54+side),-8.6+.42*cos(t*.34));
+        blimp.rotation.z=.058*sin(t*.71+side);
+      });
     }
-    dome(centre,0,0,0,.73);
-    for(let i=0;i<4;i++)dome(centre,.69*cos(i*PI/2),0,.69*sin(i*PI/2),.247);
-    move(centre,(t,p)=>centre.rotation.y=.08*sin(t*.81)+p*.9);
+    // Small royal diadem on a fixed central landing. Never move a legal cell.
+    drum(vista,0x224ba3,0,.017,0,1.228,.054,1,32);
+    ring(vista,brass,0,.052,0,1.09,.026);
+    orbit(12,.983,(x,z,a)=>gem(vista,gold,x,.063,z,.048,.025,.084).rotation.y=a);
+    drum(centre,bronze,0,.156,0,.668,.234,1.13,32);
+    ball(centre,0x982540,0,.295,0,.67,.385,.67);
+    ring(centre,brass,0,.304,0,.732,.055);
+    ring(centre,gold,0,.104,0,.695,.059);
+    orbit(8,.736,(x,z,a,i)=>{
+      const point=group(centre,x,.18,z);
+      point.rotation.y=a;
+      const peak=i%2?.42:.626;
+      gem(point,gold,0,peak*.46,0,.334,peak*.69,.112);
+      gem(point,i%2?0x00c9d8:0xef2040,0,.159,.10,.077,.128,.058,true);
+      ball(point,brass,0,peak*1.13,0,.074);
+      if(i%2===0)bar(point,brass,[0,peak*.8,0],[0,.661,-.736],.037);
+    });
+    gem(centre,0x60e7ff,0,.954,0,.144,.212,.144,true);
+    move(centre,(t,p)=>centre.rotation.y=.23*t+p*.89);
+    gardens.finish();
   }
 
   if(clock){
@@ -1726,7 +1822,7 @@ export function createWorld(b,id) {
       scale=motion.matches?target:T.MathUtils.lerp(scale,target,.26);
       // A low lens can hide the far lane behind the central spire.
       const lens=sky?1-.58*T.MathUtils.smoothstep(b.canvas.width/b.canvas.height||1,.68,1.55):1;
-      centre.scale.setScalar(scale*lens);
+      centre.scale.setScalar(scale*Math.sqrt(lens));
       surface.uniforms.time.value=t;
       if(sky)surface.uniforms.aspect.value=b.canvas.width/b.canvas.height||1;
       if(motion.matches)surface.uniforms.strike.value.z=-100;

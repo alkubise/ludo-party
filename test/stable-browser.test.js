@@ -159,6 +159,20 @@ async function skyKingdom(page) {
     }));
     assert(corners.every(([r,g,b,a])=>a>245 && r+g+b>270),
       'expected lit sky in all four corners, got '+JSON.stringify(corners));
+    const stats=await page.evaluate(()=>{
+      const board=window.__ludo.S.board;
+      const gl=board.renderer.getContext();
+      const programs=board.renderer.info.programs;
+      return {triangles:board.renderer.info.render.triangles,draws:board.renderer.info.render.calls,
+        failed:programs.filter(p=>!gl.getProgramParameter(p.program,gl.LINK_STATUS)).length,
+        gardens:!!board.scene.getObjectByName('Sky Kingdom / Gardens')};
+    });
+    console.log('Sky scenery',width,stats);
+    assert(stats.gardens && stats.failed===0,'all royal materials linked');
+    if(await page.isVisible('#btn-pass-go'))await page.click('#btn-pass-go');
+    await page.waitForSelector('#pass-gate',{state:'hidden'});
+    const shot=await page.screenshot({type:'jpeg',quality:84});
+    for(const line of shot.toString('base64').match(/.{1,3800}/g))console.log('Island-'+width+' '+line);
     console.log('Sky Kingdom PASS',width,height,'four corners',JSON.stringify(corners));
   }
   await page.setViewportSize({width:390,height:844});

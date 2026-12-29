@@ -12,7 +12,10 @@ const motion={matches:false};
 globalThis.matchMedia=()=>motion;
 const src=await readFile(new URL('../public/js/living-worlds.js',import.meta.url),'utf8');
 const three=new URL('../node_modules/three/build/three.module.js',import.meta.url);
-const code=src.replace('/vendor/three.module.js',three.href);
+const garden=await readFile(new URL('../public/js/sky-kingdom.js',import.meta.url),'utf8');
+const gardenModule='data:text/javascript;base64,'+Buffer.from(garden).toString('base64');
+const code=src.replace('/vendor/three.module.js',three.href)
+  .replace(/\.\/sky-kingdom\.js\?v=\d+/,gardenModule);
 const {createWorld}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const expected=[...Ludo.TRACK,...Object.values(Ludo.LANES).flat()].map(([x,z])=>[x-7,z-7]).sort();
 assert.equal(expected.length,72);
