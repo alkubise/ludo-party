@@ -174,14 +174,15 @@ async function skyKingdom(page) {
       const cells=[...window.Ludo.TRACK,...Object.values(window.Ludo.LANES).flat()];
       const eye=board.camera.getWorldPosition(new T.Vector3());
       const ray=new T.Raycaster();
-      for(const [x,z] of cells){
-        const tile=garden.localToWorld(new T.Vector3(x-7,.078,z-7));
+      const samples=[[0,0],[-.36,-.36],[.36,-.36],[-.36,.36],[.36,.36]];
+      for(const [x,z] of cells)for(const [dx,dz] of samples){
+        const tile=garden.localToWorld(new T.Vector3(x-7+dx,.078,z-7+dz));
         ray.far=eye.distanceTo(tile);
         ray.set(eye,tile.sub(eye).normalize());
         const hits=[];
         // Decorative cloth opts out of normal game picking.
         for(const m of props)T.Mesh.prototype.raycast.call(m,ray,hits);
-        if(hits.length)blocked.push([x,z,hits[0].object.name]);
+        if(hits.length)blocked.push([x,z,dx,dz,hits[0].object.name]);
       }
       return {cells:cells.length,props:props.length,blocked,
         triangles:board.renderer.info.render.triangles,draws:board.renderer.info.render.calls,
@@ -192,11 +193,7 @@ async function skyKingdom(page) {
     assert.equal(stats.failed,0,'all royal materials linked');
     assert.equal(stats.palaces,6);
     assert(stats.cells===72&&stats.props>=16,'expected the entire board and all four camps');
-    assert.deepEqual(stats.blocked,[],'no pavilion, standard or crown obscures a tile centre');
-    if(await page.isVisible('#btn-pass-go'))await page.click('#btn-pass-go');
-    await page.waitForSelector('#pass-gate',{state:'hidden'});
-    const shot=await page.screenshot({type:'jpeg',quality:84});
-    for(const line of shot.toString('base64').match(/.{1,3800}/g))console.log('Island-'+width+' '+line);
+    assert.deepEqual(stats.blocked,[],'no pavilion, standard or crown obscures the five tile samples');
     console.log('Sky Kingdom PASS',width,height,'four corners',JSON.stringify(corners));
   }
   await page.setViewportSize({width:390,height:844});

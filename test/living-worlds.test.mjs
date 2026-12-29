@@ -26,6 +26,7 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
   scene.add(root);
   let handler;
   const canvas={
+    width:low?1040:390,height:low?524:844,
     addEventListener(e,f){assert.equal(e,'pointerdown');handler=f},
     removeEventListener(e,f){assert.equal(handler,f);handler=null},
     getBoundingClientRect(){return {width:400,height:800,left:0,top:0}}
@@ -56,6 +57,13 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
     root.rotation.y=-k*Math.PI/2;
     world.frame(false);scene.updateMatrixWorld();
     scene.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
+    if(id==='royal'){
+      const poles=board.getObjectsByProperty('name','Sky Kingdom / Flagpole');
+      assert.equal(poles.length,4);
+      const outer=poles.map(m=>m.getWorldPosition(new T.Vector3())).filter(p=>Math.abs(p.x)>6.8);
+      assert.equal(outer.length,low?2:0,'the two foreground flags move outwards in landscape');
+      assert(outer.every(p=>p.z>0));
+    }
   }
   if(id==='royal'){
     // Check the actual geometry, including the lower-cost vegetation path.
@@ -63,6 +71,13 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
     assert(turf && sky.getObjectByName('Sky Kingdom / Palace cliffs'));
     assert(sky.getObjectByName('Sky Kingdom / Flight'));
     assert(sky.getObjectByName('Sky Kingdom / Diadem'));
+    const palaces=sky.getObjectsByProperty('name','Sky Kingdom / Palaces');
+    assert.equal(palaces.length,2,'stone and illuminated windows are each shared across islands');
+    assert(palaces.every(m=>m.count===6));
+    const clock=sky.getObjectByName('Sky Kingdom / Clouds').material.uniforms.time;
+    for(const effect of ['Flight','Spray','Standard']){
+      assert.equal(scene.getObjectByName('Sky Kingdom / '+effect).material.uniforms.time,clock);
+    }
     assert.equal(sky.getObjectByName('Sky Kingdom / Spray').count,8*(low?13:28));
     const pos=turf.geometry.attributes.position,bend=turf.geometry.attributes.bend;
     assert.equal(pos.count,bend.count);
