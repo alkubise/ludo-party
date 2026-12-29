@@ -207,12 +207,6 @@ async function skyKingdom(page) {
     assert.equal(stats.palaces,6);
     assert(stats.cells===72&&stats.props>=16,'expected the entire board and all four camps');
     assert.deepEqual(stats.blocked,[],'no pavilion, standard or crown obscures the five tile samples');
-    if(width!==390){
-      if(await page.isVisible('#btn-pass-go'))await page.click('#btn-pass-go');
-      await page.waitForSelector('#pass-gate',{state:'hidden'});
-      const shot=await page.screenshot({type:'jpeg',quality:91});
-      for(const line of shot.toString('base64').match(/.{1,3800}/g))console.log('Island-'+width+' '+line);
-    }
     console.log('Sky Kingdom PASS',width,height,'four corners',JSON.stringify(corners));
   }
   await page.setViewportSize({width:390,height:844});
