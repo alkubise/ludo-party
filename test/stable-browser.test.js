@@ -234,7 +234,9 @@ async function skyKingdom(page) {
         map.colorSpace===T.NoColorSpace && map.generateMipmaps &&
         programs.some(({program})=>{
           const ready=gl.getUniformLocation(program,'terrainReady');
-          return ready!==null && gl.getUniform(program,ready)===1 &&
+          const wind=gl.getUniformLocation(program,'skyWind');
+          return ready!==null && wind!==null && gl.getUniform(program,wind)[2]>0 &&
+            gl.getUniform(program,ready)===1 &&
             gl.getUniformLocation(program,'terrainMap')!==null;
         });
       board.scene.traverseVisible(o=>{
@@ -260,14 +262,10 @@ async function skyKingdom(page) {
     });
     console.log('Sky scenery',width,stats);
     assert.equal(stats.failed,0,'all royal materials linked');
-    assert(stats.relief,'expected a repeating linear stone and grass texture on the GPU');
+    assert(stats.relief,'expected active gusts and a repeating linear terrain texture on the GPU');
     assert.equal(stats.palaces,6);
     assert(stats.cells===72&&stats.props>=16,'expected the entire board and all four camps');
     assert.deepEqual(stats.blocked,[],'no pavilion, standard or crown obscures the five tile samples');
-    if(await page.isVisible('#btn-pass-go'))await page.click('#btn-pass-go');
-    await page.waitForSelector('#pass-gate',{state:'hidden'});
-    const shot=await page.screenshot({type:'jpeg',quality:90});
-    for(const line of shot.toString('base64').match(/.{1,3800}/g))console.log('Island-'+width+' '+line);
     if(width===1040)await checkGardenWind(page);
     console.log('Sky Kingdom PASS',width,height,'four corners',JSON.stringify(corners));
   }
