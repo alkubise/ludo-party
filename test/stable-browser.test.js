@@ -72,10 +72,6 @@ async function play(browser,origin) {
       console.log('Game console',msg.text().slice(0,235));
     }
   });
-  page.on('response',r=>{
-    const p=new URL(r.url()).pathname;
-    if (p.startsWith('/assets/stable/') || /red-knight|stable-|board3d|battle-castle/.test(p)) console.log(r.status(),p);
-  });
   try {
     await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
     await page.click('#k-guest');
@@ -96,7 +92,6 @@ async function play(browser,origin) {
     await page.waitForFunction(()=>window.mountFrames.stable?.Pony_Body === 'preview');
     assert.equal(await trial(),'azure-storm');
     assert.equal(await page.evaluate(()=>window.mountFrames.stable.Knight_Body_1),undefined);
-    await report(page);
     await page.click('#cx-stable .st-close');
     await page.waitForSelector('#cx-stable',{state:'detached'});
     assert.equal(await trial(),'azure-storm','back must preserve the last selection');
@@ -122,7 +117,6 @@ async function play(browser,origin) {
         const frame=window.mountFrames['red'+i];
         return frame?.Pony_Body==='azure-storm' && frame.Knight_Body_1==='azure-storm';
       }),null,{timeout:45000});
-      await report(page);
       const seats=await page.evaluate(()=>Object.keys(window.mountFrames).filter(k=>k!=='stable').sort());
       assert.deepEqual(seats,['red0','red1','red2','red3'],'other seats retain their own cosmetics');
       const canvas=page.locator('canvas.board-canvas').first();
@@ -130,17 +124,7 @@ async function play(browser,origin) {
       assert(bounds?.width>200 && bounds.height>200,'visible mobile map');
       if (await page.isVisible('#btn-pass-go')) await page.click('#btn-pass-go');
       await page.waitForSelector('#pass-gate',{state:'hidden'});
-      if(mode==='Classic') {
-        // Inspect only the freshly generated fixture's board.
-        for (let n=0;n<3;n++) {
-          if(await page.isVisible('#btn-pass-go')) await page.click('#btn-pass-go');
-          const shot=await page.screenshot({type:'jpeg',quality:80,clip:bounds});
-          if (await page.isVisible('#btn-pass-go')) continue;
-          for(const row of shot.toString('base64').match(/.{1,4000}/g)) console.log('BoardFrame-'+mode+' '+row);
-          break;
-        }
-      }
-      console.log('Stable WebGL PASS',mode);
+      console.log('Stable WebGL PASS',mode,await trial(),seats.join(','));
     }
   } catch (err) {
     await report(page).catch(()=>{});
