@@ -5,7 +5,9 @@ import * as T from 'three';
 import Ludo from '../shared/ludo.js';
 import catalog from '../shared/catalog.js';
 
-globalThis.window={Ludo};
+globalThis.window=Object.assign(new EventTarget(),{Ludo});
+globalThis.document={hidden:false};
+globalThis.location=new URL("https://test.invalid/");
 const motion={matches:false};
 globalThis.matchMedia=()=>motion;
 const src=await readFile(new URL('../public/js/living-worlds.js',import.meta.url),'utf8');
@@ -25,8 +27,19 @@ for(const id of [...catalog.THEMES,'dragon-board']){
     getBoundingClientRect(){return {width:400,height:800,left:0,top:0}}
   };
   const tokens={red0:{pos:-1}};
-  const world=createWorld({scene,root,camera,canvas,tokens},id);
+  // The ocean reads renderer diagnostics during construction even in
+  // this CPU-only scene test. Keep the production quality path enabled.
+  const renderer={
+    getContext:()=>({getContextAttributes:()=>({antialias:true}),getParameter:()=>4,SAMPLES:0x80a9}),
+    getRenderTarget:()=>null,
+    getPixelRatio:()=>1,
+    shadowMap:{enabled:true,type:T.PCFShadowMap}
+  };
+  const tokenGroup=new T.Group(),fxGroup=new T.Group();
+  const world=createWorld({scene,root,camera,canvas,tokens,renderer,tokenGroup,fxGroup},id);
   const board=root.children[0],sky=scene.children[1];
+  assert.deepEqual(tokenGroup.scale.toArray(),board.scale.toArray(),"mounted pieces follow board scale");
+  assert.deepEqual(fxGroup.scale.toArray(),board.scale.toArray(),"projectiles follow board scale");
   const cells=board.children.find(m=>m.isInstancedMesh&&m.geometry.type==='ExtrudeGeometry');
   assert.equal(cells.count,144); // a foundation and a tile at every legal coordinate
   const coords=[],v=new T.Matrix4();
@@ -68,6 +81,7 @@ for(const id of [...catalog.THEMES,'dragon-board']){
   assert.equal(ground.material.uniforms.time.value,0);
   motion.matches=false;
   world.dispose();
+  for(const layer of [tokenGroup,fxGroup]) assert.ok(layer.scale.distanceTo(new T.Vector3(1,1,1))<1e-6);
   assert.equal(resources.size,0,'all GPU allocations released on map change');
   assert.equal(handler,null);assert.equal(root.children.length,0);assert.deepEqual(scene.children,[root]);
   console.log(id,'72 cells, four orientations, input, duel and disposal passed');
