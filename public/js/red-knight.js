@@ -16,6 +16,16 @@ function load() {
 }
 
 export async function attach(owner, pawn, poses) {
+  const trial = (owner.skins ?? owner.board?.skins)?.[pawn.c]?.trialMount;
+  if (trial) {
+    try {
+      const { attachMount } = await import('./stable-rider.js');
+      return await attachMount(owner, pawn, poses, trial);
+    } catch (error) {
+      console.warn('Stable mount unavailable. Restoring equipped knight.', error);
+      if (owner.disposed || owner.tokens[pawn.c + pawn.i] !== pawn) return;
+    }
+  }
   const gltf = await load();
   if (owner.disposed || owner.tokens[pawn.c + pawn.i] !== pawn || pawn.royal) return;
 

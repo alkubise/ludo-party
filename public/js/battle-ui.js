@@ -454,6 +454,10 @@
       if (!p) return;
       var def = (window.CAT && window.CAT.DEFAULT_SKIN) || { pawn: 'classic', finish: 'glossy', dice: 'ivory', frame: 'none' };
       m[p.color] = Object.assign({}, def, p.skin||{});
+      if (p && !p.ghost && p.color === myColor) {
+        const mount = window.CrownixStable?.trial();
+        if (mount) m[p.color].trialMount = mount;
+      }
     });
     return m;
   }
@@ -473,7 +477,7 @@
     if (boardLoading) return boardLoading;
     boardLoading = ensureDep('/js/palette.js?v=8.17.12', function(){ return !!window.LudoPalette; })
       .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.12', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.17.12&arena=3&audio=1&ride=2&steel=1'); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.17.12&arena=3&audio=1&ride=2&steel=1&stable=1'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;

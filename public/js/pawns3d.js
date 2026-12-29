@@ -372,7 +372,7 @@ export class Pawns3D {
       p.ownMaterials = owned;
       this.tokens[k] = p;
       if (!ghost) {
-        import('/js/red-knight.js?v=8.17.12').then(m => m.attach(this, p))
+        import('/js/red-knight.js?v=8.17.12&stable=1').then(m => m.attach(this, p))
           .catch(() => { /* The existing knight stays playable. */ });
       }
     });

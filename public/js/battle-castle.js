@@ -1,5 +1,5 @@
 // Battle reuses Classic's renderer, animation clock, picking, yard and duel camera.
-import {Board3D as Classic} from './board3d.js?v=8.17.12&arena=3&ride=2';
+import {Board3D as Classic} from './board3d.js?v=8.17.12&arena=3&ride=2&stable=1';
 import * as T from '/vendor/three.module.js';
 const V=T.Vector3;
 const unit=x=>Math.min(1,Math.max(0,x));
@@ -24,6 +24,7 @@ function impactPose(pawn,t,blocked,heavy){
   else rig.pose('Hit',.67*smooth(t));
   rig.locked=true;
   rig.recoil(t,false);
+  if(rig.trial)return;
   const mount=pawn.g.getObjectByName('Mount');
   if(mount)mount.rotation.x-=(heavy?.19:.085)*pulse;
   const guard=pawn.g.getObjectByName('Shield');
@@ -383,10 +384,10 @@ export class Board3D extends Classic {
           // A seated stagger keeps the rider over the saddle until settlement.
           impactPose(enemy,release,false,true);
           const knight=enemy.g.getObjectByName('Knight');
-          if(knight)knight.rotation.x+=.45*release;
+          if(knight&&!enemy.royal?.trial)knight.rotation.x+=.45*release;
         }
         const joint=enemy.g.getObjectByName(e.blocked?'Shield':'Knight');
-        const contact=joint?socket(this.root,joint,new V(0,e.blocked?.016:.32,.15)):b.clone().setY(1);
+        const contact=enemy.royal?.impact?this.root.worldToLocal(enemy.royal.impact(e.blocked)):joint?socket(this.root,joint,new V(0,e.blocked?.016:.32,.15)):b.clone().setY(1);
         own.royal?.aim(this.root.localToWorld(contact.clone()),smooth((time-.18)/.22)*(1-smooth(release*3)));
         if(own.royal)trail.position.copy(this.root.worldToLocal(own.royal.edge(.61)));
         this.shot(own,enemy,contact,time);
@@ -405,10 +406,91 @@ export class Board3D extends Classic {
       own.royal?.finish();enemy.royal?.finish();
     }
   }
+  // Re-target the baked launch to the actual board cell. The release frame
+  // and projectile come from the mount, combat timing remains server-owned.
+  async mountedShot(e,owner,enemy,bow){
+    const rig=owner.royal, {model,duration,events}=rig.asset;
+    const yaw=owner.g.rotation.y;
+    const delta=enemy.g.position.clone().sub(owner.g.position).setY(0);
+    const thrust=!bow && delta.length()<=1.28;
+    const name=bow?'Bow_Shoot':thrust?'Spear_Thrust':'Spear_Throw';
+    const release=events.get(name)/duration(name);
+    const source=model.getObjectByName(bow?'Arrow':'Spear');
+    const mark=()=>enemy.royal?.impact
+      ? this.root.worldToLocal(enemy.royal.impact(e.blocked))
+      : enemy.g.position.clone().setY(e.blocked?.88:1.02);
+    const center=()=>this.root.worldToLocal(new T.Box3().setFromObject(source,true).getCenter(new V()));
+    let projectile,launched=false,start,direction,hit=mark();
+    const facing=Math.atan2(delta.x,delta.z);
+    rig.locked=true;
+    try{
+      // The archer fires across the horse's shoulder. Read the real shot
+      // direction in the rig instead of assuming that all weapons point +Z.
+      owner.g.rotation.y=0;
+      rig.play(name,release);
+      const origin=center();
+      rig.play(name,release+.035);
+      const axis=center().sub(origin);
+      const turn=facing-yaw-(thrust?0:Math.atan2(axis.x,axis.z));
+      const offset=Math.atan2(Math.sin(turn),Math.cos(turn));
+      const cue=bow?.45:.5;
+      await this._tween(bow?990:1270,(_,p)=>{
+        if(this.disposed || owner.royal!==rig)return;
+        const flight=unit((p-cue)/(1-cue));
+        owner.g.rotation.y=yaw+offset*smooth(p/.31);
+        if(!launched && p>=cue){
+          launched=true;
+          rig.play(name,release);
+          this._sound(bow?'bow':'spear');
+          if(bow)this._sound('arrow');
+          if(!thrust){
+            start=center();
+            direction=axis.clone().applyAxisAngle(new V(0,1,0),owner.g.rotation.y).normalize();
+            projectile=new T.Group();
+            const copy=source.clone();
+            // Copy the visible launch matrix once. Geometry and textures
+            // stay owned by the rig, never disposed as transient effects.
+            const local=this.root.matrixWorld.clone().invert().multiply(source.matrixWorld);
+            local.decompose(copy.position,copy.quaternion,copy.scale);
+            copy.position.sub(start);
+            projectile.add(copy);
+            this.root.add(projectile);
+          }
+        }
+        rig.play(name,p<cue?release*p/cue:release+(1-release)*flight);
+        if(e.blocked)enemy.royal?.block(smooth(p*1.6),false);
+        hit=mark();
+        if(projectile){
+          source.visible=false;
+          const arc=Math.min(bow?2:3,start.distanceTo(hit)*.46);
+          const tangent=hit.clone().sub(start);
+          tangent.y+=arc*(1-2*flight);
+          tangent.normalize();
+          projectile.position.lerpVectors(start,hit,flight)
+            .addScaledVector(tangent,-(bow?.17:.45)*flight);
+          projectile.position.y+=arc*flight*(1-flight);
+          projectile.quaternion.setFromUnitVectors(direction,tangent);
+        }
+        this.shot(owner,enemy,projectile?.position||center(),p*.84);
+      });
+      if(this.disposed||owner.royal!==rig)return;
+      if(!e.blocked)this._sound('impact');
+      this._shake(.045,170);
+      this.flights.push(this.burst(hit,'sparks'));
+    }finally{
+      projectile?.removeFromParent();
+      owner.g.rotation.y=yaw;
+      if(owner.royal===rig)rig.finish();
+      enemy.royal?.finish();
+    }
+    if(e.blocked)return this.effect('shield',enemy.g.position,enemy.g.position,enemy,true);
+    await this.wound(e,enemy);
+  }
   async shoot(e,from,dest,enemy){
     if(this._reduce||this.disposed)return;
     const dir=dest.clone().sub(from).setY(0).normalize();
     const owner=this.tokens[e.color+e.piece],rig=owner.royal;
+    if(rig?.trial)return this.mountedShot(e,owner,enemy,true);
     const angle=owner.g.rotation.y,offset=Math.atan2(dir.x,dir.z)-angle;
     const hand=owner.g.getObjectByName('Shield');
     const restoreSword=stow(owner.g.getObjectByName('Sword'));
@@ -491,6 +573,7 @@ export class Board3D extends Classic {
     }finally{enemy.royal?.finish();}
   }
   async spear(e,owner,enemy){
+    if(owner.royal?.trial)return this.mountedShot(e,owner,enemy,false);
     const lance=new T.Group();this.effects.add(lance);
     mesh(lance,new T.CylinderGeometry(.026,.035,1.48,8),0x86472a,new V(),1,true);
     mesh(lance,new T.OctahedronGeometry(1),0xe1f5ff,new V(0,.89,0),1,true).scale.set(.096,.25,.048);

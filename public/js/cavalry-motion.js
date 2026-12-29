@@ -404,3 +404,6 @@ async function quickClash(layer,a,d) {
   d.parrying=false;
   if(d.royal===D)D.finish();
 }
+
+// Both rigs use the same board path, camera, clocks and hit callbacks.
+export { walk, mountedDuel, quickClash };
