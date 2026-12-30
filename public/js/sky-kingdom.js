@@ -393,54 +393,193 @@ function garden(T,batch,rng,X,Y,Z,radius,accent,low){
   }
 }
 
-// One set of camera-facing quads covers the foam, falling droplets and mist
-// at all eight waterfalls. Origins are measured from their actual meshes.
-function spray(T,own,parent,time,falls,low){
-  const per=low?13:28;
-  const g=own(new T.PlaneGeometry(1,1));
+// One curved surface per spring. Flight is measured in fractions of the
+// fall time, so constant scrolling speed produces accelerating water.
+// Negative flight spans the feeder just upstream from the lip.
+function cascadeGeometry(T,low){
+  const nx=low?13:22,ny=low?14:21,feed=3;
+  const g=new T.PlaneGeometry(1,1,nx,ny+feed);
+  const {position,uv}=g.attributes;
+  for(let row=0;row<=ny+feed;row++){
+    const flight=(row-feed)/ny;
+    const t=Math.max(0,flight);
+    const width=.88-.11*sin(PI*t)+.34*t*t;
+    for(let i=0;i<=nx;i++){
+      const k=row*(nx+1)+i,u=i/nx;
+      // The narrow crest opens into a wider, scalloped veil downstream.
+      const ridge=.037*sin(5*TAU*u)+.019*sin(9*TAU*u+.7);
+      const z=row<feed?.24*(row/feed-1):.73*t+ridge*Math.min(1,5*t);
+      position.setXYZ(k,(u-.5)*width,-t*t,z);
+      uv.setXY(k,u,flight);
+    }
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+function cascades(T,own,parent,uniforms,falls,low){
+  const geometry=own(cascadeGeometry(T,low));
   const mat=own(new T.ShaderMaterial({
-    uniforms:{time},transparent:true,depthWrite:false,toneMapped:false,
+    uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,
+    forceSinglePass:true,toneMapped:false,
     vertexShader:`
       uniform float time;
-      varying vec2 p;
-      varying vec2 strength;
+      uniform vec3 skyWind;
+      uniform vec2 sun;
+      varying vec2 sheet;
+      varying vec3 lighting;
+      varying float phase;
       void main(){
-        float n=float(gl_InstanceID);
-        float seed=fract(n*.618034);
-        float q=fract(n*.3817+.143);
-        float age=fract(time*(.64+q*.57)+n*.236079);
-        float fog=step(.78,q);
-        float foam=1.-step(.28,q);
-        float arc=sin(3.141593*age);
-        float f=mix(age,.86+.095*age,fog)*(1.-foam);
-        float w=instanceMatrix[0][0];
+        sheet=uv;
+        float f=max(0.,uv.y);
+        float h=instanceMatrix[1][1];
+        vec3 origin=instanceMatrix[3].xyz;
+        phase=origin.x*2.31+origin.z*.73;
+        float flow=f*16.-time*14.+phase;
+        vec3 p=position;
+        p.x+=f*(.053*sin(flow*.61)+.024*sin(flow+uv.x*9.));
+        p.z+=f*(.054*sin(25.*uv.x+flow*.48)+.027*cos(flow*1.27));
+        vec3 local=(instanceMatrix*vec4(p,1.)).xyz;
+        local.xz+=skyWind.xy*skyWind.z*(.055*h*f*f);
+        vec4 clip=projectionMatrix*modelViewMatrix*vec4(local,1.);
+        // Aim the highlight at the same sun the player sees in the sky.
+        lighting=normalize(vec3(sun-(clip.xy/clip.w*.5+.5),.34));
+        gl_Position=clip;
+      }`,
+    fragmentShader:`
+      uniform float time,textureReady;
+      uniform sampler2D detail;
+      varying vec2 sheet;
+      varying vec3 lighting;
+      varying float phase;
+      void main(){
+        float f=sheet.y,t=max(0.,f);
+        float u=sheet.x;
+        float age=f-time*.89;
+        // Two advected scales of the existing, seamless linear data texture.
+        vec3 eddy=texture2D(detail,vec2(.74*u,.68*age)+phase*.17).rgb;
+        vec3 fine=texture2D(detail,vec2(1.78*u+eddy.b*.062,1.94*age)+phase*.31).rgb;
+        eddy=mix(vec3(.5),eddy,textureReady);
+        fine=mix(vec3(.5),fine,textureReady);
+        float drift=sin(14.*age+phase+2.6*eddy.b);
+        float stream=u+.034*drift+.089*(eddy.b-.5);
+        float strand=sin(30.*stream+2.2*eddy.r+phase);
+        float fineLine=sin(stream*67.+3.7*fine.b+phase);
+        float detailWeight=1.-smoothstep(.032,.116,fwidth(u));
+        float ridge=.5+.31*strand+.19*fineLine*detailWeight;
+        float crest=1.-smoothstep(.005,.115,abs(f-.043+.065*(eddy.r-.5)));
+        float edge=smoothstep(0.,.087+.09*t,min(u,1.-u)+t*.058*(fine.b-.62));
+        float split=smoothstep(.21,.94,t)*(1.-smoothstep(.13,.39,ridge+.19*(eddy.b-.5)));
+        float white=smoothstep(.59,.94,ridge+.46*(fine.g-.46)+.42*(eddy.b-.5));
+        float aeration=smoothstep(.37,.91,t);
+        float foam=clamp(.68*crest+.21*(1.-edge)+.67*white+.39*aeration,0.,1.);
+        vec3 water=mix(vec3(.028,.44,.62),vec3(.30,.86,.90),
+                       clamp(.16+.52*eddy.b+.35*ridge,0.,1.));
+        water=mix(water,vec3(.90,.99,1.),foam);
+        vec3 ripple=normalize(vec3(.95*strand+.45*(fine.b-.5),.7*drift+.37*crest,.90));
+        float reflection=pow(max(0.,dot(ripple,lighting)),18.);
+        water+=vec3(.54,.36,.125)*reflection*(.42+.58*eddy.r);
+        float fade=1.-smoothstep(.63,.985,t+.125*(fine.b-.5)+.064*(1.-ridge));
+        float alpha=edge*fade*(1.-.84*split)*(.60+.25*ridge+.13*foam);
+        gl_FragColor=vec4(water,alpha);
+      }`
+  }));
+  const sheets=own(new T.InstancedMesh(geometry,mat,falls.length));
+  const matrix=new T.Matrix4();
+  falls.forEach(({point,k,w,h},i)=>{
+    sheets.setMatrixAt(i,matrix.makeScale(k*w,k*h,k).setPosition(point));
+  });
+  sheets.name='Sky Kingdom / Cascades';
+  sheets.frustumCulled=false;
+  sheets.raycast=()=>{};
+  sheets.renderOrder=2;
+  parent.add(sheets);
+}
+
+// One additional draw covers the foam at the crest, ballistic droplets and
+// mist rolling into the clouds. All offsets start at the same measured lip.
+function spray(T,own,parent,uniforms,falls,low){
+  const per=low?24:48;
+  const g=own(new T.PlaneGeometry(1,1));
+  const seeds=[],rng=randomStream(52219);
+  const mat=own(new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,toneMapped:false,
+    vertexShader:`
+      uniform float time;
+      uniform vec3 skyWind;
+      attribute vec4 particle;
+      varying vec2 p;
+      varying vec3 style;
+      void main(){
         vec3 source=instanceMatrix[3].xyz;
-        vec3 offset=vec3((seed-.5)*w*(.96+1.3*f)+.1*sin(n+age*6.)*f,
-          -instanceMatrix[1][1]*f*f+.075*arc,.035+.68*f*instanceMatrix[2][2]+.11*arc);
+        float w=instanceMatrix[0][0],h=instanceMatrix[1][1],k=instanceMatrix[2][2];
+        float u=particle.x-.5,seed=particle.y;
+        float kind=particle.w;
+        float speed=kind<.5?1.48:(kind<1.5?.95:.38);
+        float age=fract(particle.z+time*speed*(.76+.53*seed));
+        float life=sin(3.141593*age);
+        vec2 gust=skyWind.xy*skyWind.z;
+        vec3 offset;
+        vec2 size;
+        float opacity;
+        if(kind<.5){
+          // Rolling beads follow the top of the sheet before breaking away.
+          float t=age*.19;
+          offset=vec3(w*u*.88,-h*t*t+k*(.027+.081*life),k*(.027+.75*t));
+          size=vec2(w*(.19+.22*seed),k*(.083+.075*seed))*(.58+.68*life);
+          opacity=.86*life;
+        }else if(kind<1.5){
+          float t=age*(.69+.31*seed);
+          float lift=(.44+.89*seed)*k;
+          offset=vec3(u*w*(.84+1.44*t),lift*t-h*t*t,k*(.048+.89*t));
+          offset.xz+=gust*.13*h*t*t;
+          size=k*(.031+.038*seed)*vec2(1.,1.+t*2.15);
+          opacity=.94*life;
+        }else{
+          float t=.69+.25*age+.035*seed;
+          offset=vec3(w*u*(1.67+age),-h*t*t,k*(.22+.73*t));
+          offset.xz+=gust*h*(.075+.145*age);
+          size=k*(.61+.63*age+.27*seed)*vec2(1.18,.88);
+          opacity=.24*life;
+        }
         vec4 view=modelViewMatrix*vec4(source+offset,1.);
-        float size=mix(.022+.036*seed,.53+.56*seed,fog)+.11*foam;
-        view.xy+=position.xy*size*instanceMatrix[2][2]*vec2(1.+fog,.72+2.4*f*(1.-fog));
+        view.xy+=position.xy*size;
         p=uv*2.-1.;
-        strength=vec2(arc*(.79-.64*fog),fog);
+        style=vec3(opacity,kind,seed);
         gl_Position=projectionMatrix*view;
       }`,
     fragmentShader:`
-      varying vec2 p;
-      varying vec2 strength;
       uniform float time;
+      varying vec2 p;
+      varying vec3 style;
       void main(){
-        float mist=1.-smoothstep(.02,1.,dot(p,p));
-        float arc=smoothstep(.69,.89,sin(.24*time))*strength.y;
-        vec3 prismatic=.77+.23*cos(vec3(.3,2.4,4.6)+length(p+vec2(.0,.7))*6.);
-        gl_FragColor=vec4(mix(vec3(.91,.985,1.),prismatic,arc),mist*strength.x);
+        float radius=dot(p,p);
+        float alpha=style.x*(1.-smoothstep(.016,1.,radius));
+        vec3 col=mix(vec3(.75,.93,1.),vec3(1.,.997,.94),1.-smoothstep(.0,.53,radius));
+        if(style.y>1.5){
+          // A faint, intermittent spectrum in the spray, below the board.
+          float arc=length(p+vec2(0.,1.25));
+          float bow=(1.-smoothstep(.025,.28,abs(arc-1.19)))*smoothstep(.69,.97,sin(.27*time));
+          col=mix(vec3(.84,.957,1.),.77+.23*cos(vec3(.1,2.25,4.4)+arc*15.),bow);
+        }else{
+          col+=vec3(.11,.072,.015)*style.z;
+        }
+        gl_FragColor=vec4(col,alpha);
       }`
   }));
   const mist=own(new T.InstancedMesh(g,mat,per*falls.length));
   const m=new T.Matrix4();
   falls.forEach(({point,h,w,k},i)=>{
     m.makeScale(w*k,h*k,k).setPosition(point);
-    for(let j=0;j<per;j++)mist.setMatrixAt(i*per+j,m);
+    for(let j=0;j<per;j++){
+      // Stratify each type across the entire outlet, even on low settings.
+      const lane=j%8;
+      const kind=lane<3?0:lane<7?1:2;
+      seeds.push((Math.floor(j/8)+rng())*8/per,rng(),rng(),kind);
+      mist.setMatrixAt(i*per+j,m);
+    }
   });
+  g.setAttribute('particle',new T.InstancedBufferAttribute(new Float32Array(seeds),4));
   mist.raycast=()=>{};
   mist.frustumCulled=false;
   mist.name='Sky Kingdom / Spray';
@@ -603,7 +742,7 @@ function rigidShapes(T,own){
   };
 }
 
-export function createSkyGardens(T,{own,board,vista,time,low,invalidate}){
+export function createSkyGardens(T,{own,board,vista,time,sun,low,invalidate}){
   const wind={value:new T.Vector3()};
   const material=terrainMaterial(T,own,time,wind,low,invalidate);
   const home=terrainBatch(T,own,board,material,'Gardens');
@@ -659,7 +798,10 @@ export function createSkyGardens(T,{own,board,vista,time,low,invalidate}){
     },
     finish(){
       home.finish();distant.finish();
-      spray(T,own,vista,time,falls,low);
+      const water={time,sun,skyWind:wind,detail:material.userData.terrain,
+        textureReady:material.userData.terrainReady};
+      cascades(T,own,vista,water,falls,low);
+      spray(T,own,vista,water,falls,low);
       wildlife(T,own,vista,time,low);
     }
   };

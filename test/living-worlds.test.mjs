@@ -151,10 +151,44 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
     assert.equal(palaces.length,2,'stone and illuminated windows are each shared across islands');
     assert(palaces.every(m=>m.count===6));
     const clock=sky.getObjectByName('Sky Kingdom / Clouds').material.uniforms.time;
-    for(const effect of ['Flight','Spray','Standard']){
+    for(const effect of ['Flight','Spray','Standard','Cascades']){
       assert.equal(scene.getObjectByName('Sky Kingdom / '+effect).material.uniforms.time,clock);
     }
-    assert.equal(sky.getObjectByName('Sky Kingdom / Spray').count,8*(low?13:28));
+    const falls=sky.getObjectByName('Sky Kingdom / Cascades');
+    const spray=sky.getObjectByName('Sky Kingdom / Spray');
+    const per=low?24:48;
+    assert.equal(falls.count,8);
+    assert.equal(spray.count,8*per);
+    const sun=sky.getObjectByName('Sky Kingdom / Clouds').material.uniforms.sun;
+    assert.equal(falls.material.uniforms.sun,sun);
+    assert(Math.abs(sun.value.x-(low?.164:.488))<.001);
+    assert.equal(falls.material.uniforms.detail,terrain);
+    for(const layer of [falls,spray]){
+      assert.equal(layer.material.uniforms.skyWind.value,breeze);
+      assert(layer.material.transparent && !layer.material.depthWrite && layer.material.depthTest);
+    }
+    const {position:water,uv}=falls.geometry.attributes;
+    for(let i=0;i<water.count;i++){
+      const t=Math.max(0,uv.getY(i));
+      assert(Math.abs(water.getY(i)+t*t)<1e-6,'ballistic fall after the fixed lip');
+    }
+    const outlet=new T.Matrix4(),drop=new T.Matrix4(),sources=new Set();
+    const particles=spray.geometry.attributes.particle;
+    for(let i=0;i<falls.count;i++){
+      falls.getMatrixAt(i,outlet);
+      const [x,y,z]=outlet.elements.slice(12);
+      sources.add([x,y,z].join(','));
+      assert(y<0 && Math.abs(x)>1.5 && Math.abs(z)>7,'outlets outside the playing surface');
+      const types=new Set();
+      for(let j=0;j<per;j++){
+        const index=i*per+j;
+        spray.getMatrixAt(index,drop);
+        assert(drop.equals(outlet),'particle and curtain must share the same source');
+        types.add(particles.getW(index));
+      }
+      assert.deepEqual(types,new Set([0,1,2]),'foam, droplets and mist at every source');
+    }
+    assert.equal(sources.size,8);
     const pos=turf.geometry.attributes.position,bend=turf.geometry.attributes.bend;
     assert.equal(pos.count,bend.count);
     for(let i=0;i<pos.count;i++){

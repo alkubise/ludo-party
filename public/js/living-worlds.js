@@ -1,7 +1,7 @@
 // Royal Memory scenery. The match, its projection and all picking of riders
 // belong to Board3D. Only the local player sees these cosmetic interactions.
 import * as T from '/vendor/three.module.js';
-import {createSkyGardens} from './sky-kingdom.js?v=5';
+import {createSkyGardens} from './sky-kingdom.js?v=6';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
 const gold=0xf6ad36, bronze=0x804023, brass=0xffda76, ink=0x14172c, cream=0xffeed2;
@@ -19,7 +19,7 @@ const palettes={
 function royalSky(b,own,disposed){
   const uniforms={
     time:{value:0},strike:{value:new T.Vector3(0,0,-100)},
-    aspect:{value:1},ready:{value:0},cloudMap:{value:null}
+    sun:{value:new T.Vector2(.488,.844)},aspect:{value:1},ready:{value:0},cloudMap:{value:null}
   };
   if(typeof document.createElementNS==='function'){
     const texture=own(new T.TextureLoader().load('/assets/realms/sky-light-v1.webp',()=>{
@@ -42,6 +42,7 @@ function royalSky(b,own,disposed){
     fragmentShader:`
       varying vec2 screenUV;
       uniform float aspect, time, ready;
+      uniform vec2 sun;
       uniform sampler2D cloudMap;
 
       // The texture stores premultiplied sun and depth through a cloud volume.
@@ -64,9 +65,6 @@ function royalSky(b,own,disposed){
         float wide=smoothstep(.62,1.58,aspect);
         float horizon=mix(.775,.735,wide);
         float y=uv.y-horizon;
-        // Between the two towers on phones, in open sky on wide screens.
-        vec2 sun=vec2(mix(.488,.164,smoothstep(.97,1.65,aspect)),
-                      horizon+mix(.069,.103,wide));
         vec2 rel=(uv-sun)*vec2(aspect,1.);
         float radius=mix(.027,.046,wide)*min(aspect,1.);
         float d=length(rel);
@@ -100,44 +98,6 @@ function royalSky(b,own,disposed){
         sky=mix(sky,vec3(1.,1.,.917),disc);
         sky*=1.-.22*(1.-smoothstep(0.,.25,uv.y));
         gl_FragColor=vec4(sky,1.);
-      }`
-  });
-}
-
-// All eight cascades share one transparent draw and the sky's motion clock.
-function royalWater(time){
-  return new T.ShaderMaterial({
-    uniforms:{time},transparent:true,depthWrite:false,side:T.DoubleSide,
-    forceSinglePass:true,toneMapped:false,
-    vertexShader:`
-      varying vec2 vWater;
-      varying float phase;
-      void main(){
-        vWater=uv;
-        phase=instanceMatrix[3].x*3.7;
-        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
-      }`,
-    fragmentShader:`
-      uniform float time;
-      varying vec2 vWater;
-      varying float phase;
-      void main(){
-        float v=1.-vWater.y;
-        float u=vWater.x+.012*sin(11.*v+time*2.+phase);
-        // The sheet follows y = -h*v*v. Linear phase in v gives acceleration.
-        float flow=v*22.-time*18.+phase+.33*sin(phase+2.*time+v*8.);
-        float lane=.5+.5*sin(u*47.+sin(u*24.+flow*.36)*1.8);
-        float lace=.5+.5*sin(flow+sin(u*37.)*3.+sin(76.*u)*2.);
-        float streaks=pow(lane,4.)*(.2+.8*lace);
-        float mist=smoothstep(.52,1.,v);
-        float edge=smoothstep(0.,.1+.17*mist,min(u,1.-u));
-        vec3 water=mix(vec3(.12,.59,.78),vec3(.48,.87,.96),.27+.4*lane+.32*lace);
-        float foam=.24*(1.-edge)+.65*streaks+.8*mist+.38*(1.-smoothstep(.02,.28,v));
-        water=mix(water,vec3(.955,.99,1.),clamp(foam,0.,1.));
-        float glint=pow(max(0.,cos(9.*v+7.*u-time*3.+phase)),12.)*lane;
-        water+=vec3(.24,.14,.042)*glint;
-        float alpha=edge*(1.-smoothstep(.57,.985,v+.054*sin(49.*u)))*(.74+.22*lace);
-        gl_FragColor=vec4(water,alpha);
       }`
   });
 }
@@ -523,7 +483,7 @@ export function createWorld(b,id) {
 
   const surface=own(sky?royalSky(b,own,()=>cxOceanDisposed):horizon(['ocean','neon','royal','desert','wood','classic','dragon-board'].indexOf(id)));
   const gardens=sky?createSkyGardens(T,{
-    own,board,vista,time:surface.uniforms.time,low:b.low,
+    own,board,vista,time:surface.uniforms.time,sun:surface.uniforms.sun,low:b.low,
     invalidate:()=>{if(!cxOceanDisposed&&!b.disposed)b.dirty=true;}
   }):null;
   const floor=add(vista,new T.Mesh(own(new T.PlaneGeometry(46,62)),surface),0,pirate?-.44:-3.4,0);
@@ -941,9 +901,17 @@ export function createWorld(b,id) {
     }
     drum(d,gold,0,2.97,0,.14,.66,0);ball(d,brass,0,2.78,0,.16);
   }
-  const skyWater=sky?own(royalWater(surface.uniforms.time)):null;
   function falls(p,x,y,z,h,w){
     const fall=group(p,x,y,z);
+    if(sky){
+      // Brass cheeks frame the transition from spring to open water.
+      gardens.waterfall(fall,w,h);
+      for(const side of [-1,1]){
+        bar(fall,bronze,[side*w*.48,.049,-.21],[side*w*.48,.031,.081],.042);
+        gem(fall,0xbdeef7,side*w*.42,.039,.043,.053,.035,.055,true);
+      }
+      return;
+    }
     const waterfall=form('cascade',()=>{
       const g=new T.PlaneGeometry(1,1,12,14),pos=g.attributes.position;
       for(let i=0;i<pos.count;i++){
@@ -953,17 +921,6 @@ export function createWorld(b,id) {
       g.computeVertexNormals();return g;
     });
     const curtain=part(fall,waterfall,0x6ab4d3,0,0,0,w,h,1,true);
-    if(skyWater){
-      gardens.waterfall(fall,w,h);
-      // A spring and a recessed gold sluice feed the curtain at the lip.
-      ball(fall,0x54c3cd,0,.027,-.053,w*.49,.058,.196,true);
-      for(const side of [-1,1]){
-        bar(fall,bronze,[side*w*.48,.049,-.21],[side*w*.48,.031,.081],.042);
-        gem(fall,0xbdeef7,side*w*.37,.039,.043,.073,.051,.071,true);
-      }
-      curtain.material=skyWater;
-      return;
-    }
     const mist=group(fall);
     for(let i=0;i<25;i++){
       const u=(rand()-.5)*w;
@@ -1601,9 +1558,9 @@ export function createWorld(b,id) {
           });
           move(jets,t=>{jets.scale.y=1+.13*sin(2.7*t+side);});
         }
-        falls(citadel,-.45,.109,1.37,3.32,.39);
+        falls(citadel,-.45,.135,1.37,3.32,.48);
       }
-      falls(vista,side*4.6,-.044,7.09,3.33,.69);
+      falls(vista,side*4.6,-.018,7.09,3.33,.85);
       const blimp=group(vista);
       blimp.userData.skyAssembly='Airship';
       ball(blimp,0xefbc76,0,0,0,.78,.36,.37);
@@ -1921,7 +1878,11 @@ export function createWorld(b,id) {
       surface.uniforms.time.value=t;
       if(sky){
         gardens.updateWind();
-        surface.uniforms.aspect.value=b.canvas.width/b.canvas.height||1;
+        // Keep the cloud bank and the water glints aligned on rotation.
+        const a=b.canvas.width/b.canvas.height||1;
+        const wide=T.MathUtils.smoothstep(a,.62,1.58);
+        surface.uniforms.aspect.value=a;
+        surface.uniforms.sun.value.set(.488-.324*T.MathUtils.smoothstep(a,.97,1.65),.844-.006*wide);
       }
       if(motion.matches)surface.uniforms.strike.value.z=-100;
       for(const step of steps)step(t,motion.matches?0:pulse,age);
