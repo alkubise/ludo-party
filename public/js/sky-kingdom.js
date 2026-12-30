@@ -7,9 +7,68 @@ function randomStream(seed){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 }
 
+// Sample the same upper cloud layer over every receiver. Project in world
+// space so rotating the board does not drag the cloud shadows along with it.
+const sunlightGLSL=`
+  uniform sampler2D sunMap;
+  uniform float sunReady, sunDrift;
+  uniform vec3 sunKey;
+  float lightThrough(vec3 site){
+    vec2 upper=site.xz+(5.2-site.y)*sunKey.xz/sunKey.y;
+    float u=.43+dot(upper,vec2(.032,.009))-sunDrift;
+    float v=.32+.144*sin(.22*upper.y-.074*upper.x-sunDrift*3.);
+    float flux=texture2D(sunMap,vec2(u,v),1.45).r;
+    return mix(.75,smoothstep(.46,.91,flux),sunReady);
+  }
+`;
+
+// Only the two architectural assemblies get a polished finish. Keep the
+// marble and the pre-existing Phong shadow lookup. No cube camera or bloom.
+function polishFacade(mat,base,light){
+  mat.name='Sky Kingdom / Glazed domes';
+  mat.customProgramCacheKey=()=> 'sky-palace-1';
+  mat.userData.daylight=light;
+  mat.onBeforeCompile=shader=>{
+    base(shader);
+    Object.assign(shader.uniforms,light);
+    // Classify the original linear paint once per vertex, before lighting,
+    // marble grain and selection effects. Windows keep their unlit material.
+    shader.vertexShader='varying vec2 enamel;\n'+shader.vertexShader.replace(
+      '#include <color_vertex>',`
+        #include <color_vertex>
+        float blue=step(.26,color.b)*step(color.r*3.,color.b);
+        float gold=step(.18,color.r)*step(color.b*2.1,color.g)*step(color.g*1.16,color.r);
+        enamel=vec2(blue,gold);`);
+    shader.fragmentShader=sunlightGLSL+'varying vec2 enamel;\n'+shader.fragmentShader.replace(
+      '#include <opaque_fragment>',`
+        float lightGap=lightThrough(worldPt);
+        outgoingLight*=mix(vec3(.69,.74,.85),vec3(1.09,1.028,.95),lightGap);
+        vec3 eye=normalize(vViewPosition);
+        vec3 reflection=normalize(reflect(-eye,normal)*mat3(viewMatrix));
+        float grazing=1.-clamp(dot(normal,eye),0.,1.);
+        float fresnel=.10+.90*grazing*grazing*grazing;
+        // Reflect a moving band of bright clouds below the blue vault.
+        vec2 skyUV=vec2(.42+.31*reflection.x-.17*reflection.z-sunDrift,.57+.33*reflection.y);
+        vec2 skyLight=texture2D(sunMap,skyUV,1.4).rg*sunReady;
+        vec3 vault=mix(vec3(.056,.135,.31),vec3(.24,.55,1.),clamp(reflection.y,0.,1.));
+        vault=mix(vault,vec3(1.,.87,.64)*(.2+.8*skyLight.r),skyLight.g);
+        float horizon=1.-smoothstep(.015,.28,abs(reflection.y-.17));
+        float alignment=clamp(dot(reflection,normalize(sunKey)),0.,1.);
+        // Broaden a subpixel highlight instead of flashing a white pixel.
+        float spread=.049+min(.19,.45*fwidth(alignment));
+        float glint=(1.-smoothstep(0.,spread,1.-alignment))*(.049/spread);
+        vec3 sunColour=vec3(1.,.709,.316)*(.24+.76*lightGap);
+        vec3 glaze=vault*(.086+.53*fresnel)+vec3(.022,.058,.117)*horizon;
+        vec3 metal=vec3(1.,.63,.16)*(.055+.33*horizon+.32*fresnel+.21*skyLight.r);
+        outgoingLight+=enamel.x*(glaze+1.34*glint*sunColour)
+                      +enamel.y*(metal+2.04*glint*sunColour);
+        #include <opaque_fragment>`);
+  };
+}
+
 // One linear, mipmapped data texture for all ten islands. The terrain still
 // renders with its vertex colours while the request is pending or offline.
-function terrainMaterial(T,own,time,wind,low,invalidate){
+function terrainMaterial(T,own,time,wind,low,invalidate,light,sites){
   const mat=own(new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,
     emissive:0x080b15,specular:0x0a0f17,shininess:6}));
   const relief={value:null},ready={value:0};
@@ -27,13 +86,18 @@ function terrainMaterial(T,own,time,wind,low,invalidate){
   mat.userData.terrain=relief;
   mat.userData.terrainReady=ready;
   mat.userData.wind=wind;
-  const varying='varying vec3 terrainP, terrainN, cover; varying vec2 windLight; uniform vec3 skyWind;\n';
+  mat.userData.daylight=light;
+  mat.userData.sites=sites;
+  mat.customProgramCacheKey=()=>low?'sky-turf-soft':'sky-turf-shadow';
+  const varying='varying vec3 terrainP, terrainN, cover, gardenWorld; varying vec2 fromTower; varying vec2 windLight; uniform vec3 skyWind;\n';
   mat.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,light);
+    shader.uniforms.palaceSite={value:sites};
     shader.uniforms.gardenTime=time;
     shader.uniforms.skyWind=wind;
     shader.uniforms.terrainMap=relief;
     shader.uniforms.terrainReady=ready;
-    shader.vertexShader=varying+'uniform float gardenTime; attribute float bend; attribute vec4 habitat;\n'+
+    shader.vertexShader=varying+'uniform vec3 palaceSite[10]; attribute float siteID; uniform float gardenTime; attribute float bend; attribute vec4 habitat;\n'+
       shader.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
         terrainP=position;
@@ -41,7 +105,10 @@ function terrainMaterial(T,own,time,wind,low,invalidate){
         cover=habitat.xyz;
         // Camps rotate with the board, the outer islands stay in world space.
         // Evaluate the wave in world space, then rotate the offset back.
-        vec2 site=(modelMatrix*vec4(position,1.)).xz;
+        gardenWorld=(modelMatrix*vec4(position,1.)).xyz;
+        vec2 site=gardenWorld.xz;
+        vec3 tower=palaceSite[int(siteID)];
+        fromTower=(site-tower.xy)/max(.01,tower.z);
         float wave=1.86*gardenTime-dot(site,vec2(1.09,.47));
         windLight=vec2(wave,0.);
         if(bend>0. && skyWind.z>0.){
@@ -58,7 +125,7 @@ function terrainMaterial(T,own,time,wind,low,invalidate){
           transformed.y+=(hanging-.55)*.31*bend*dot(push,push);
           windLight.y=(surge-.4)*skyWind.z*min(1.,bend*20.);
         }`);
-    shader.fragmentShader=varying+'uniform sampler2D terrainMap; uniform float terrainReady;\n'+
+    shader.fragmentShader=sunlightGLSL+varying+'uniform sampler2D terrainMap; uniform float terrainReady;\n'+
       shader.fragmentShader.replace('#include <color_fragment>',`
         #include <color_fragment>
         // Project in resting island space so rotation never moves the grain.
@@ -100,7 +167,20 @@ function terrainMaterial(T,own,time,wind,low,invalidate){
       .replace('#include <emissivemap_fragment>',`
         #include <emissivemap_fragment>
         totalEmissiveRadiance+=(vec3(.018,.021,.04)+.21*diffuseColor.rgb)
-          *(1.-smoothstep(-1.35,-.16,terrainP.y))*(1.-.69*rock*fissure);`);
+          *(1.-smoothstep(-1.35,-.16,terrainP.y))*(1.-.69*rock*fissure);`)
+      .replace('#include <opaque_fragment>',`
+        // The wider penumbra belongs to the raised dome. The small contact
+        // shadow pins its foot to the grass, including without a shadow map.
+        vec2 away=-sunKey.xz/sunKey.y;
+        float shadowReach=clamp(dot(fromTower,away)/max(.01,dot(away,away)),0.,2.25);
+        float separation=length(fromTower-away*shadowReach);
+        float penumbra=1.-smoothstep(.48,1.09+.24*shadowReach,separation);
+        float contact=1.-smoothstep(.79,1.39,length(fromTower));
+        float towerShade=max(contact*.42,penumbra*${low?'.41':'.17'});
+        float openness=lightThrough(gardenWorld);
+        outgoingLight*=mix(vec3(.61,.72,.86),vec3(1.13,1.053,.94),openness);
+        outgoingLight*=1.-vec3(1.,.97,.72)*towerShade*cover.x;
+        #include <opaque_fragment>`);
   };
   return mat;
 }
@@ -111,10 +191,12 @@ const meadow=[255,0,0],ledge=[0,255,255],stone=[0,255,0],other=[0,0,0];
 const bladeMask=[0,0,0,22],bloomMask=[0,0,0,79],ivyMask=[0,0,0,174],treeMask=[0,0,0,255];
 
 function terrainBatch(T,own,parent,mat,label){
-  const coords=[],rgb=[],wind=[],habitat=[],indices=[];
+  const coords=[],rgb=[],wind=[],habitat=[],indices=[],siteIDs=[];
+  let siteIndex=0;
   const color=new T.Color();
   function vertex([x,y,z],tint,gain=1,bend=0,mask=other){
     coords.push(x,y,z);
+    siteIDs.push(siteIndex);
     color.setHex(tint);
     rgb.push(color.r*gain,color.g*gain,color.b*gain);
     habitat.push(mask[0],mask[1],mask[2],mask[3]||0);
@@ -127,6 +209,7 @@ function terrainBatch(T,own,parent,mat,label){
     const g=own(new T.BufferGeometry());
     g.setAttribute('position',new T.Float32BufferAttribute(coords,3));
     g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+    g.setAttribute('siteID',new T.Uint8BufferAttribute(siteIDs,1));
     g.setAttribute('bend',new T.Float32BufferAttribute(wind,1));
     g.setAttribute('habitat',new T.Uint8BufferAttribute(habitat,4,true));
     g.setIndex(indices);
@@ -138,9 +221,9 @@ function terrainBatch(T,own,parent,mat,label){
     mesh.receiveShadow=true;
     mesh.raycast=()=>{};
     parent.add(mesh);
-    coords.length=rgb.length=wind.length=habitat.length=indices.length=0;
+    coords.length=rgb.length=wind.length=habitat.length=indices.length=siteIDs.length=0;
   }
-  return {vertex,triangle,quad,finish};
+  return {vertex,triangle,quad,finish,site(index){siteIndex=index;}};
 }
 
 // A tapered trunk and overlapping fans of foliage. Root and lower trunk
@@ -810,7 +893,7 @@ function banner(T,own,parent,time,cloth,colour,phase){
 // Repeat the entire colonnade as a prefab. Its many small columns, roof
 // ribs and mullions have fixed transforms in the parent's local space.
 // Keep lit and unlit surfaces distinct, and skip articulated descendants.
-function rigidShapes(T,own){
+function rigidShapes(T,own,light){
   const cache=new Map(),materials=new Map();
   const matrix=new T.Matrix4(),normal=new T.Matrix3(),p=new T.Vector3(),c=new T.Color();
   function join(parts,inv){
@@ -844,14 +927,17 @@ function rigidShapes(T,own){
     if(!cache.has(name)){
       const set=[];
       for(const src of new Set(parts.map(p=>p.material))){
-        if(!materials.has(src)){
+        const facade=src.isMeshPhongMaterial&&(name==='Palace'||name==='Pavilion');
+        const key=facade?'facade':src;
+        if(!materials.has(key)){
           const mat=own(src.clone());
           mat.vertexColors=true;
           mat.customProgramCacheKey=src.customProgramCacheKey;
           mat.onBeforeCompile=src.onBeforeCompile;
-          materials.set(src,mat);
+          if(facade)polishFacade(mat,src.onBeforeCompile,light);
+          materials.set(key,mat);
         }
-        set.push([join(parts.filter(p=>p.material===src),inv),materials.get(src)]);
+        set.push([join(parts.filter(p=>p.material===src),inv),materials.get(key)]);
       }
       cache.set(name,set);
     }
@@ -865,16 +951,19 @@ function rigidShapes(T,own){
   };
 }
 
-export function createSkyGardens(T,{own,board,vista,time,sun,low,invalidate}){
+export function createSkyGardens(T,{own,board,vista,sky,low,invalidate}){
+  const {time,sun,sunKey,sunDrift}=sky;
+  const light={sunKey,sunDrift,sunReady:sky.ready,sunMap:sky.cloudMap};
+  const sites=[];
   const wind={value:new T.Vector3()};
-  const material=terrainMaterial(T,own,time,wind,low,invalidate);
+  const material=terrainMaterial(T,own,time,wind,low,invalidate,light,sites);
   const home=terrainBatch(T,own,board,material,'Gardens');
   const distant=terrainBatch(T,own,vista,material,'Palace cliffs');
   const cloth=own(new T.PlaneGeometry(.74,1.12,12,7));
   const falls=[];
   let id=0,lastSlope,crownScale=1;
   return {
-    combine:rigidShapes(T,own),
+    combine:rigidShapes(T,own,light),
     updateWind(){
       const t=time.value;
       if(!t){wind.value.set(0,0,0);return;}
@@ -903,9 +992,13 @@ export function createSkyGardens(T,{own,board,vista,time,sun,low,invalidate}){
       return crownScale;
     },
     camp(x,z,colour){
+      const anchor=new T.Vector3(x,z,1);
+      home.site(sites.push(anchor)-1);
       garden(T,home,randomStream(1531+id++),x,-.015,z,2.57,colour,low);
+      return anchor;
     },
-    palace(x,y,z,r){
+    palace(x,y,z,r,domeRadius){
+      distant.site(sites.push(new T.Vector3(x,z,r*domeRadius))-1);
       const ground=y+.11*r;
       garden(T,distant,randomStream(3521+id++),x,ground,z,1.46*r,null,low);
       const trees=randomStream(40319+id);

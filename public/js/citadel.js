@@ -1,4 +1,4 @@
-import {createWorld} from './living-worlds.js?v=8.17.12&dragon=1&ocean=light7-20261226-220535-863&sky=11';
+import {createWorld} from './living-worlds.js?v=8.17.12&dragon=1&ocean=light7-20261226-220535-863&sky=12';
 import * as T from '/vendor/three.module.js';
 
 const W = 941, H = 1672;
@@ -899,13 +899,13 @@ export async function install(b) {
   const [sun,fill]=b.scene.children.filter(o=>o.isDirectionalLight);
   const sunPos=new T.Vector3(),sunTint=new T.Color(),fillTint=new T.Color();
   function renderTable(r,cam){
-    if(scene.dataset.realm!=='royal'||!sun||!fill)return r.render(b.scene,cam);
+    if(scene.dataset.realm!=='royal'||!sun||!fill||!world?.sunPosition)return r.render(b.scene,cam);
     sunPos.copy(sun.position);
     sunTint.copy(sun.color);
     fillTint.copy(fill.color);
     const power=fill.intensity;
     try{
-      sun.position.set(-11,18,-9);
+      sun.position.copy(world.sunPosition);
       sun.color.setHex(0xffdda6);
       fill.color.setHex(0xe0eeff);
       fill.intensity=1.28;

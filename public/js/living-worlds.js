@@ -1,7 +1,7 @@
 // Royal Memory scenery. The match, its projection and all picking of riders
 // belong to Board3D. Only the local player sees these cosmetic interactions.
 import * as T from '/vendor/three.module.js';
-import {createSkyGardens} from './sky-kingdom.js?v=7';
+import {createSkyGardens} from './sky-kingdom.js?v=8';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
 const gold=0xf6ad36, bronze=0x804023, brass=0xffda76, ink=0x14172c, cream=0xffeed2;
@@ -19,7 +19,8 @@ const palettes={
 function royalSky(b,own,disposed){
   const uniforms={
     time:{value:0},strike:{value:new T.Vector3(0,0,-100)},
-    sun:{value:new T.Vector2(.488,.844)},aspect:{value:1},ready:{value:0},cloudMap:{value:null}
+    sun:{value:new T.Vector2(.488,.844)},aspect:{value:1},ready:{value:0},cloudMap:{value:null},
+    sunKey:{value:new T.Vector3(-1.2,18,-9)},sunDrift:{value:0}
   };
   if(typeof document.createElementNS==='function'){
     const texture=own(new T.TextureLoader().load('/assets/realms/sky-light-v1.webp',()=>{
@@ -41,7 +42,7 @@ function royalSky(b,own,disposed){
       }`,
     fragmentShader:`
       varying vec2 screenUV;
-      uniform float aspect, time, ready;
+      uniform float aspect, time, ready, sunDrift;
       uniform vec2 sun;
       uniform sampler2D cloudMap;
 
@@ -90,12 +91,25 @@ function royalSky(b,own,disposed){
         sky=bank(sky,vec2(x*.57+.515-breeze*1.65,uv.y*1.54+.055),.07,.72*warmth);
         sky=bank(sky,vec2(x*.33+.23-breeze*2.4,uv.y*.985+.464-.115*tower*tower),.02,.53*warmth);
 
-        float a=atan(rel.x,max(.0001,-rel.y));
-        float beam=.55+.24*sin(17.*a+time*.015)+.13*sin(39.*a)+.08*sin(73.*a);
-        sky+=vec3(1.,.708,.35)*beam*smoothstep(0.,.15,-rel.y)*exp(-glowDist*2.85)*.255;
-        sky+=vec3(.46,.182,.049)*exp(-glowDist*8.)+vec3(.28,.192,.075)*exp(-glowDist*22.);
-        float disc=1.-smoothstep(radius-.0018,radius+.0018,d);
-        sky=mix(sky,vec3(1.,1.,.917),disc);
+        // Sample two wind-driven layers along the ray angle. Filtering the
+        // light field keeps thin gaps soft as they cross the solar disc.
+        vec2 axis=rel/max(d,.0001);
+        float az=axis.x*.39;
+        float passage=texture2D(cloudMap,vec2(.43+az-sunDrift,.329+.052*axis.y),2.4).r;
+        float dust=texture2D(cloudMap,vec2(.151+az*1.67-sunDrift*1.34,.196),1.6).r;
+        float shaft=smoothstep(.642,.955,passage*.71+dust*.29);
+        float cone=smoothstep(.065,.6,-axis.y)*smoothstep(1.08,3.,d/radius)
+                  *(1.-smoothstep(.32,1.05,glowDist))*ready;
+        float depth=exp(-glowDist*2.16);
+        sky*=1.-vec3(.21,.18,.096)*(1.-shaft)*cone*depth;
+        sky+=vec3(1.,.746,.407)*shaft*cone*depth*.248;
+        // Preserve the white core and amber rim without washing the horizon.
+        sky+=vec3(.36,.126,.028)*exp(-glowDist*6.8);
+        float halo=exp(-max(0.,d/radius-1.)*1.92);
+        sky=mix(sky,vec3(1.,.82,.462),.83*halo);
+        float edge=max(.00025,fwidth(d));
+        float disc=1.-smoothstep(radius-edge,radius+edge,d);
+        sky=mix(sky,mix(vec3(1.,1.,.951),vec3(1.,.937,.702),smoothstep(.53,1.,d/radius)),disc);
         sky*=1.-.22*(1.-smoothstep(0.,.25,uv.y));
         gl_FragColor=vec4(sky,1.);
       }`
@@ -483,7 +497,7 @@ export function createWorld(b,id) {
 
   const surface=own(sky?royalSky(b,own,()=>cxOceanDisposed):horizon(['ocean','neon','royal','desert','wood','classic','dragon-board'].indexOf(id)));
   const gardens=sky?createSkyGardens(T,{
-    own,board,vista,time:surface.uniforms.time,sun:surface.uniforms.sun,low:b.low,
+    own,board,vista,sky:surface.uniforms,low:b.low,
     invalidate:()=>{if(!cxOceanDisposed&&!b.disposed)b.dirty=true;}
   }):null;
   const floor=add(vista,new T.Mesh(own(new T.PlaneGeometry(46,62)),surface),0,pirate?-.44:-3.4,0);
@@ -1014,10 +1028,11 @@ export function createWorld(b,id) {
     // Face the player at every quarter turn. The land and the riders stay in
     // board coordinates while tall decorations occupy the back of each camp.
     const decor=group(island);
+    let anchor;
     move(decor,()=>decor.rotation.y=-b.root.rotation.y);
     if(sky){
       decor.userData.skyAssembly='Colonnade';
-      gardens.camp(x,z,tint);
+      anchor=gardens.camp(x,z,tint);
     }else if(lava||sea){
       orbit(23,1.91,(x,z,a,i)=>{
         const s=.43+rand()*.49;
@@ -1107,7 +1122,8 @@ export function createWorld(b,id) {
       const pavilion=group(decor),standard=group(decor);
       pavilion.userData.skyAssembly='Pavilion';
       standard.userData.skyAssembly='Flagpole';
-      dome(pavilion,0,0,0,.52);
+      const domeRadius=.52;
+      dome(pavilion,0,0,0,domeRadius);
       flag(standard,teams[c],0,0);
       move(pavilion,()=>{
         const yaw=b.root.rotation.y;
@@ -1124,6 +1140,9 @@ export function createWorld(b,id) {
           standard.position.set(-1.95,0,-1.97);
           standard.scale.x=1;
         }
+        // decor cancels the board yaw, so its offset is in world axes.
+        anchor.set(x*cos(yaw)+z*sin(yaw)+pavilion.position.x,
+          z*cos(yaw)-x*sin(yaw)+pavilion.position.z,domeRadius*pavilion.scale.x);
       });
       movable.add(standard); // repositioned with the pavilion
       for(const sign of [-1,1]){
@@ -1523,7 +1542,8 @@ export function createWorld(b,id) {
     // material. Their gardens, fountains and spillways stay independent.
     const palace=new T.Group(),sites=[];
     palace.userData.skyAssembly='Palace';
-    dome(palace,0,0,0,.8);
+    const palaceRadius=.8;
+    dome(palace,0,0,0,palaceRadius);
     for(const sign of [-1,1])dome(palace,sign*.88,.04,.49,.388);
     batch(palace);
     for(const side of [-1,1]){
@@ -1531,7 +1551,7 @@ export function createWorld(b,id) {
         const x=side*(2.29+2.77*j),z=-10.63+1.39*(j%2)+side*.5;
         const citadel=group(vista,x,-.37,z);
         citadel.scale.setScalar([.658,1.08,.79][j]);
-        gardens.palace(x,-.37,z,citadel.scale.x);
+        gardens.palace(x,-.37,z,citadel.scale.x,palaceRadius);
         if(j<2){
           const dz=j===0?1.39:-1.39;
           const p=(u,h)=>[x+side*2.77*u,-.27-.36*sin(PI*u)+h,z+dz*u];
@@ -1858,6 +1878,7 @@ export function createWorld(b,id) {
   if(cxP7)window.addEventListener('crownix:ocean-light',cxToggleSun);
   else if(pirate)console.info('[CROWNIX] P7 low mode: bypass');
   return {
+    sunPosition:sky?surface.uniforms.sunKey.value:null,
     frame(cine){
       if(cxOceanDisposed)return;
       vista.visible=board.visible=!cine;
@@ -1882,7 +1903,10 @@ export function createWorld(b,id) {
         const a=b.canvas.width/b.canvas.height||1;
         const wide=T.MathUtils.smoothstep(a,.62,1.58);
         surface.uniforms.aspect.value=a;
-        surface.uniforms.sun.value.set(.488-.324*T.MathUtils.smoothstep(a,.97,1.65),.844-.006*wide);
+        const west=T.MathUtils.smoothstep(a,.97,1.65);
+        surface.uniforms.sun.value.set(.488-.324*west,.844-.006*wide);
+        surface.uniforms.sunKey.value.set(-1.2-9.8*west,18,-9);
+        surface.uniforms.sunDrift.value=t*.0043;
       }
       if(motion.matches)surface.uniforms.strike.value.z=-100;
       for(const step of steps)step(t,motion.matches?0:pulse,age);

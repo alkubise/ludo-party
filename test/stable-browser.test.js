@@ -108,22 +108,25 @@ async function checkSkyMotion(page) {
   const results=await page.evaluate(async ()=>{
     const T=await import('/vendor/three.module.js');
     const {renderer,scene}=window.__ludo.S.board;
-    const time=scene.getObjectByName('Sky Kingdom / Clouds').material.uniforms.time;
+    const {time,sunDrift}=scene.getObjectByName('Sky Kingdom / Clouds').material.uniforms;
     const wind=scene.getObjectByName('Sky Kingdom / Gardens').material.userData.wind.value;
-    const saved={time:time.value,wind:wind.clone(),target:renderer.getRenderTarget()};
+    const saved={time:time.value,drift:sunDrift.value,wind:wind.clone(),target:renderer.getRenderTarget()};
     const frame=new T.WebGLRenderTarget(240,160);
     const sample=new T.Scene();
     sample.add(new T.HemisphereLight(0xffffff,0x7792aa,2));
     const results=[];
     try{
       renderer.setRenderTarget(frame);
-      for(const [name,x,y,z,w,flows] of [
-        ['Gardens',-4.5,-.3,4.5,3.3],['Palace cliffs',5.06,.44,-8.74,1.85],
+      for(const [name,x,y,z,w,flows,lit] of [
+        ['Gardens',-4.5,-.3,4.5,3.3,false,true],['Palace cliffs',5.06,.44,-8.74,1.85,false,true],
         ['Cascades',4.6,-1.54,7.48,3.15,true],['Spray',4.6,-1.54,7.48,3.15,true],
-        ['Cumulus',-8,-2.6,-3.55,4.6,true]
+        ['Cumulus',-8,-2.6,-3.55,4.6,true],
+        ['Clouds',0,0,0,4,false,true],['Palaces',5.06,.85,-8.74,2.46,false,true]
       ]){
-        const src=scene.getObjectByName('Sky Kingdom / '+name);
+        const src=scene.getObjectsByProperty('name','Sky Kingdom / '+name)
+          .find(o=>name!=='Palaces'||o.material.isMeshPhongMaterial);
         const mesh=src.isInstancedMesh?src.clone():new T.Mesh(src.geometry,src.material);
+        mesh.frustumCulled=false;
         sample.add(mesh);
         const cam=new T.OrthographicCamera(-w,w,w*2/3,-w*2/3,.01,30);
         cam.position.set(x,y+2,z+6);
@@ -143,25 +146,44 @@ async function checkSkyMotion(page) {
           }
           return count;
         }
-        wind.set(.96,.28,.96);
-        const windy=pixels(.85);
-        const moving=changed(windy,pixels(2.4));
-        wind.set(0,0,0);
-        const calm=pixels(.85);
-        results.push({name,flows,moving,drift:changed(windy,calm),
-          noWind:changed(calm,pixels(2.4)),still:changed(pixels(0),pixels(0))});
+        if(name!=='Clouds'&&name!=='Palaces'){
+          wind.set(.96,.28,.96);
+          const windy=pixels(.85);
+          const moving=changed(windy,pixels(2.4));
+          wind.set(0,0,0);
+          const calm=pixels(.85);
+          results.push({name,flows,moving,drift:changed(windy,calm),
+            noWind:changed(calm,pixels(2.4)),still:changed(pixels(0),pixels(0))});
+        }
+        if(lit){
+          // Keep the camera, wind, main sky, foliage and water clocks fixed.
+          wind.set(0,0,0);
+          sunDrift.value=.008;
+          const start=pixels(0);
+          sunDrift.value=.096;
+          const sunlight=changed(start,pixels(0));
+          sunDrift.value=.008;
+          results.push({name,sunlight,still:changed(start,pixels(0))});
+          sunDrift.value=saved.drift;
+        }
         sample.remove(mesh);
         if(mesh.isInstancedMesh)mesh.dispose();
       }
     }finally{
       renderer.setRenderTarget(saved.target);
       time.value=saved.time;
+      sunDrift.value=saved.drift;
       wind.copy(saved.wind);
       frame.dispose();
     }
     return results;
   });
   for(const row of results){
+    if(row.sunlight!==undefined){
+      console.log('Sky lighting pixels',row.name,row.sunlight,row.still);
+      assert(row.sunlight>30 && row.still===0,row.name+' responds to passing sunlight and returns to rest');
+      continue;
+    }
     console.log('Sky motion pixels',row.name,row.moving,row.drift,row.noWind,row.still);
     assert(row.moving>30 && row.drift>30 && row.still===0,row.name+' responds to wind and freezes at a fixed time');
     assert(row.flows?row.noWind>30:row.noWind===0,row.name+' behaves correctly in still air');
@@ -202,7 +224,7 @@ async function skyKingdom(page) {
       'an ancestor is clipping the royal sky');
     // Inspect the actual WebGL framebuffer just after a render. The old floor
     // left the clear colour visible above or beside its projected edges.
-    const corners=await page.evaluate(()=>new Promise((resolve,reject)=>{
+    const {corners,capture}=await page.evaluate(()=>new Promise((resolve,reject)=>{
       const b=window.__ludo.S.board;
       const scene=b.scene,previous=scene.onAfterRender;
       const timeout=setTimeout(()=>{
@@ -222,10 +244,11 @@ async function skyKingdom(page) {
           gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
           pixels.push(Array.from(pixel));
         }
-        resolve(pixels);
+        resolve({corners:pixels,capture:b.renderer.domElement.toDataURL('image/jpeg',.93).split(',')[1]});
       };
       b.dirty=true;
     }));
+    for(const line of capture.match(/.{1,3800}/g))console.log('Island-'+width+' '+line);
     assert(corners.every(([r,g,b,a])=>a>245 && r+g+b>270),
       'expected lit sky in all four corners, got '+JSON.stringify(corners));
     const stats=await page.evaluate(async ()=>{

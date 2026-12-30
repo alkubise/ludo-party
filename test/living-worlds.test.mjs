@@ -90,6 +90,18 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
     world.frame(false);scene.updateMatrixWorld();
     scene.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
     if(id==='royal'){
+      const turf=board.getObjectByName('Sky Kingdom / Gardens');
+      const sites=turf.material.userData.sites;
+      assert.equal(sites.length,10);
+      const pavilions=board.getObjectsByProperty('name','Sky Kingdom / Pavilion')
+        .filter(o=>o.material.isMeshPhongMaterial);
+      assert.equal(pavilions.length,4);
+      for(const mesh of pavilions){
+        const p=mesh.getWorldPosition(new T.Vector3());
+        const radius=mesh.getWorldScale(new T.Vector3()).x*.52;
+        assert(sites.slice(0,4).some(s=>Math.hypot(s.x-p.x,s.y-p.z,s.z-radius)<1e-5),
+          'the shadow follows the resized pavilion on every quarter turn');
+      }
       const poles=board.getObjectsByProperty('name','Sky Kingdom / Flagpole');
       assert.equal(poles.length,4);
       const outer=poles.map(m=>m.getWorldPosition(new T.Vector3())).filter(p=>Math.abs(p.x)>6.8);
@@ -142,7 +154,9 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
       resources.add(terrain.value);
     }
     for(const mesh of [turf,cliffs]){
-      const {habitat,position,bend}=mesh.geometry.attributes;
+      const {habitat,position,bend,siteID}=mesh.geometry.attributes;
+      assert.equal(siteID.count,position.count);
+      assert.deepEqual(new Set(siteID.array),new Set(mesh===turf?[0,1,2,3]:[4,5,6,7,8,9]));
       assert(habitat.normalized && habitat.array instanceof Uint8Array);
       assert.equal(habitat.itemSize,4);
       assert.equal(habitat.count,position.count);
@@ -193,6 +207,27 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
     const palaces=sky.getObjectsByProperty('name','Sky Kingdom / Palaces');
     assert.equal(palaces.length,2,'stone and illuminated windows are each shared across islands');
     assert(palaces.every(m=>m.count===6));
+    const daylight=turf.material.userData.daylight;
+    const skyUniforms=sky.getObjectByName('Sky Kingdom / Clouds').material.uniforms;
+    assert.equal(daylight.sunKey.value,world.sunPosition);
+    assert.equal(daylight.sunDrift,skyUniforms.sunDrift);
+    assert.equal(daylight.sunMap,skyUniforms.cloudMap);
+    assert.deepEqual(world.sunPosition.toArray(),[low?-11:-1.2,18,-9]);
+    assert(daylight.sunDrift.value>0);
+    const stone=palaces.find(m=>m.material.isMeshPhongMaterial);
+    for(let i=0;i<stone.count;i++){
+      stone.getMatrixAt(i,v);
+      const site=turf.material.userData.sites[i+4],a=v.elements;
+      assert(Math.hypot(site.x-a[12],site.y-a[14],site.z-a[0]*.8)<1e-5);
+    }
+    let polished=0;
+    scene.traverse(m=>{
+      if(!m.isMesh||m.material.name!=='Sky Kingdom / Glazed domes')return;
+      assert(m.material.isMeshPhongMaterial && m.material.userData.daylight===daylight);
+      assert(['Sky Kingdom / Palaces','Sky Kingdom / Pavilion'].includes(m.name));
+      polished+=m.isInstancedMesh?m.count:1;
+    });
+    assert.equal(polished,10,'six palaces and four pavilions, excluding their windows');
     const clock=sky.getObjectByName('Sky Kingdom / Clouds').material.uniforms.time;
     for(const effect of ['Flight','Spray','Standard','Cascades','Cumulus']){
       assert.equal(scene.getObjectByName('Sky Kingdom / '+effect).material.uniforms.time,clock);
@@ -254,7 +289,10 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
     });
     console.log('Royal scenery budget', {low,meshes,triangles});
     assert(meshes<=60 && triangles<=205000,'scenery budget excludes riders and UI');
-  }else assert(!scene.getObjectByName('Sky Kingdom / Gardens'));
+  }else{
+    assert(!scene.getObjectByName('Sky Kingdom / Gardens'));
+    assert.equal(world.sunPosition,null);
+  }
   // Check generated vertices too. A bad sail or cliff can have a finite
   // transform but still poison bounds and ray intersections with NaN.
   scene.traverse(o=>{
@@ -285,6 +323,7 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
   if(id==='royal'){
     const wind=board.getObjectByName('Sky Kingdom / Gardens').material.userData.wind.value;
     assert.equal(wind.length(),0,'reduced motion disables all gusts');
+    assert.equal(ground.material.uniforms.sunDrift.value,0,'reduced motion freezes the sunlight');
   }
   motion.matches=false;
   world.dispose();
