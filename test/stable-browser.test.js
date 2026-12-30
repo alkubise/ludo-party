@@ -224,7 +224,7 @@ async function skyKingdom(page) {
       'an ancestor is clipping the royal sky');
     // Inspect the actual WebGL framebuffer just after a render. The old floor
     // left the clear colour visible above or beside its projected edges.
-    const {corners,capture}=await page.evaluate(()=>new Promise((resolve,reject)=>{
+    const corners=await page.evaluate(()=>new Promise((resolve,reject)=>{
       const b=window.__ludo.S.board;
       const scene=b.scene,previous=scene.onAfterRender;
       const timeout=setTimeout(()=>{
@@ -244,11 +244,10 @@ async function skyKingdom(page) {
           gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
           pixels.push(Array.from(pixel));
         }
-        resolve({corners:pixels,capture:b.renderer.domElement.toDataURL('image/jpeg',.93).split(',')[1]});
+        resolve(pixels);
       };
       b.dirty=true;
     }));
-    for(const line of capture.match(/.{1,3800}/g))console.log('Island-'+width+' '+line);
     assert(corners.every(([r,g,b,a])=>a>245 && r+g+b>270),
       'expected lit sky in all four corners, got '+JSON.stringify(corners));
     const stats=await page.evaluate(async ()=>{
