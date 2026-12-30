@@ -57,7 +57,7 @@
       cards.replaceChildren();actions.replaceChildren();
     }
     function reset(){
-      epoch++;lock=false;erase();state=null;playing=false;host.hidden=true;
+      epoch++;lock=false;erase();state=null;playing=false;host.hidden=true;readySince=0;
       clearTimeout(noticeTimer);feedback.textContent='';
     }
     function notice(text,bad){
@@ -75,6 +75,42 @@
       if(visible)bar.value=Math.max(0,ms/state.duration);
     }
     setInterval(updateClock,100);
+    // CX_P08R2_READY_GATE
+    let readySince=0;
+    function classicReady(){
+      if(!socket.connected||document.hidden)return false;
+      const screen=document.getElementById('screen-game');
+      if(!screen||!screen.getClientRects().length)return false;
+      const rect=screen.getBoundingClientRect();
+      if(rect.width<1||rect.height<1)return false;
+      const canvas=screen.querySelector('canvas.board-canvas, canvas[data-cx-gpu-state]');
+      if(canvas){
+        const r=canvas.getBoundingClientRect();
+        if(canvas.dataset.cxGpuState!=='ready'||r.width<1||r.height<1)return false;
+        const scene=document.getElementById('keep-scene');
+        if(!scene||!scene.dataset.realm)return false;
+        const selected=window.RoyalMemory?.boardSkin?.();
+        if(selected==='four-kingdoms'&&scene.dataset.realm!==selected)return false;
+        if(screen.querySelector('[data-island-error]'))return false;
+      }else{
+        if(!/(?:\?|&)webgl=0(?:&|$)/.test(location.search))return false;
+        const svg=screen.querySelector('#board');
+        if(!svg||!svg.getClientRects().length)return false;
+      }
+      return true;
+    }
+    function tryClassicReveal(){
+      if(battle||practice||!state||lock||!socket.connected||
+         state.scene||state.phase!=='INITIALIZE')return;
+      if(state.cycleId===1){
+        if(!classicReady()){readySince=0;return;}
+        if(!readySince){readySince=performance.now();return;}
+        if(performance.now()-readySince<350)return;
+      }
+      send('reveal');
+    }
+    if(!battle&&!practice)setInterval(tryClassicReveal,250);
+
     function draw(){
       const s=state;if(!s)return;
       host.hidden=false;
@@ -103,7 +139,12 @@
             back.setAttribute('aria-hidden','true');back.append(card(skin()));cards.append(back);
           }
         }
-        actions.append(btn(tr('ابدأ الحفظ','Memorize')+' · '+s.duration/1000+'s',()=>send('reveal'),'rm-wide'));
+         // CX_P08_INSTANT_MEMORY
+        if (!battle && !practice) {
+          queueMicrotask(tryClassicReveal);
+        } else {
+          actions.append(btn(tr('ابدأ الحفظ','Memorize')+' · '+s.duration/1000+'s',()=>send('reveal'),'rm-wide'));
+        }
       }else{
         for(let i=0;i<6;i++){
           const used=s.used.includes(i),b=btn('',()=>send('card',{slot:i}),'rm-slot');

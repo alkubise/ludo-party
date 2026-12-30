@@ -955,7 +955,12 @@ function schedule(r) {
       const m=r.memory, now=Date.now();
       if(m.clockTurn!==m.turnId){
         m.clockTurn=m.turnId;
-        m.clockEnd=now+r.settings.timer*1000+m.view(r.turn).remaining;
+        const initial=m.view(r.turn);
+        // CX_P08R2_READY_GATE
+        const loading=initial.cycleId===1 &&
+          initial.phase==='INITIALIZE';
+        m.clockEnd=now+(loading?30000:
+          r.settings.timer*1000+initial.remaining);
       }
       ms=Math.max(0,m.clockEnd-now);
     }
@@ -964,7 +969,7 @@ function schedule(r) {
       if (r.phase !== 'playing' || !q || automated(q)) return;
       if(r.local)return autoStep(r);
       q.strikes++;
-      if (q.strikes >= 2) { q.auto = true; notice(r, 'autopilot', q); }
+      q.auto = false; // CX_P07_CLASSIC_R2
       autoStep(r);
     });
     r.deadline = Date.now() + ms;
