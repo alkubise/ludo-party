@@ -815,7 +815,7 @@ export class Board3D {
     this.turnRing = this._turnRing();
     if (this.viewport.id === "screen-game") {
       const arena = document.body.classList.contains('arena');
-      const castleModule = arena ? '/js/citadel.js?v=8.17.56&arena=3&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863' : '/js/citadel.js?v=8.17.56&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863';
+      const castleModule = arena ? '/js/citadel.js?v=8.17.61&arena=3&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863' : '/js/citadel.js?v=8.17.61&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863';
       import(castleModule).then(m => m.install(this)).catch(error => {
         if (arena && !this.disposed) {
           console.warn('Battle castle initialization failed', error);
@@ -2781,7 +2781,7 @@ export class Board3D {
     p.shadow = shadow;
     p.g.position.y = BASE_Y;
     p.g.rotation.x = 0;
-    import('/js/red-knight.js?v=8.17.18&ride=2&stable=2').then(m => m.attach(this, p, DUEL_POSE))
+    import('/js/red-knight.js?v=8.17.61&ride=2&stable=2').then(m => m.attach(this, p, DUEL_POSE))
       .catch(() => { /* Keep the procedural knight when offline. */ });
     return p;
   }

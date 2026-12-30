@@ -1,4 +1,4 @@
-import {createWorld} from './living-worlds.js?v=8.17.56&dragon=1&ocean=light7-20261226-220535-863&sky=14';
+import {createWorld} from './living-worlds.js?v=8.17.61&dragon=1&ocean=light7-20261226-220535-863&sky=14';
 import * as T from '/vendor/three.module.js';
 
 const W = 941, H = 1672;
@@ -175,7 +175,7 @@ export async function install(b) {
     try{
       if(enable){
         
-        const module=await import('./four-kingdoms.js?v=8.17.56&island=ao-v66-20261226-210946');
+        const module=await import('./four-kingdoms.js?v=8.17.61&island=ao-v66-20261226-210946');
         next=await module.createIslandWorld(b);
 
         if(!next || next.kind!==requested){
@@ -705,7 +705,7 @@ export async function install(b) {
     if(cine||elapsed>=1||reduced.matches){if(activeCue)stopFlight();return}
     if(activeCue!==cue){
       stopFlight();activeCue=cue;
-      import('./dragon-effects.js?v=8.17.18').then(({flight})=>{
+      import('./dragon-effects.js?v=8.17.61').then(({flight})=>{
         if(activeCue===cue&&api.active&&!b.disposed)effect=flight(b.scene,cue.kind,cue.color);
       }).catch(()=>{});
     }
@@ -1077,24 +1077,28 @@ export async function install(b) {
         console.info('[CROWNIX] Ocean P4',scene.dataset.oceanAa);
       }else delete scene.dataset.oceanAa;
       if(island&&world===island&&islandCamera){
+        window._cx3dEnabled=false;
         islandCamera(b.camera,w,h);
         b.cine.aspect=w/h;b.cine.updateProjectionMatrix();b.dirty=true;return;
       }
       if(sky){
+        window._cx3dEnabled=false;
         fitSky(b.camera);
         b.cine.aspect=w/h;b.cine.updateProjectionMatrix();b.dirty=true;return;
       }
       // Long lens, with the optical axis passing through the board, above screen centre.
       const cam=b.camera;
       if(w>h){
+        window._cx3dEnabled=true;
         const cxC=window._cx3dCam||(window._cx3dCam={yaw:0,pitch:0.66,dist:17.5});
         if(!window._cx3dCtrl&&b.renderer?.domElement){
           window._cx3dCtrl=true;
           const el=b.renderer.domElement;
           let drag=false,lx=0,ly=0;
-          el.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;});
+          el.addEventListener('pointerdown',e=>{if(!window._cx3dEnabled||b.disposed||document.body.classList.contains('cx-landscape-map'))return;drag=true;lx=e.clientX;ly=e.clientY;});
           window.addEventListener('pointermove',e=>{
             if(!drag)return;
+            if(!window._cx3dEnabled||b.disposed||document.body.classList.contains('cx-landscape-map')){drag=false;return;}
             cxC.yaw-=(e.clientX-lx)*0.006;
             cxC.pitch=Math.max(0.35,Math.min(1.38,cxC.pitch+(e.clientY-ly)*0.006));
             lx=e.clientX;ly=e.clientY;
@@ -1104,6 +1108,7 @@ export async function install(b) {
           });
           window.addEventListener('pointerup',()=>{drag=false;});
           el.addEventListener('wheel',e=>{
+            if(!window._cx3dEnabled||b.disposed||document.body.classList.contains('cx-landscape-map'))return;
             cxC.dist=Math.max(10,Math.min(30,cxC.dist+(e.deltaY>0?1.1:-1.1)));
             const r=Math.cos(cxC.pitch)*cxC.dist;
             cam.position.set(Math.sin(cxC.yaw)*r,.075+Math.sin(cxC.pitch)*cxC.dist,Math.cos(cxC.yaw)*r);
@@ -1119,6 +1124,7 @@ export async function install(b) {
         cam.lookAt(0,.075,0);
         cam.updateProjectionMatrix();
       }else{
+        window._cx3dEnabled=false;
         const d=73, slope=.88, fy=(world?54:50)*d/slope;
         cam.position.set(0,.075+d*slope,d*Math.sqrt(1-slope*slope));cam.lookAt(0,.075,0);
         cam.fov=2*Math.atan(H/(2*fy))*180/Math.PI;

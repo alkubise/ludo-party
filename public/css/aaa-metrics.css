@@ -392,20 +392,11 @@ html body .ba-modal select {
 html body .rotate-lock-overlay {
   display: none !important;
 }
+/* CX_ROTATE_LOCK_FIX_V1: landscape lock is handled by crownix-landscape-lock.js */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   html body .rotate-lock-overlay {
-    display: flex !important;
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 99999 !important;
-    background: #1a050b !important;
-    color: #fff4c8 !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
-    font-size: 18px !important;
-    font-weight: 700 !important;
+    display: none !important;
+    pointer-events: none !important;
   }
 }
 

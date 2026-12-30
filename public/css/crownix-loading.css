@@ -1,160 +1,76 @@
-/* CROWNIX - loading artwork only. The native menu is untouched. */
-#cx-loading,#cx-loading-veil {display:none!important}
-html.cx-native-menu body[data-screen="menu"] #king[open][data-page="load"] {
- position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;
- height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;
- padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;
- overflow:hidden!important;transform:none!important;background:#8dabbd!important;
-}
-html.cx-native-menu #king[open][data-page="load"]::backdrop {background:#8dabbd!important}
-html.cx-native-menu #king[open][data-page="load"] :is(#k-load,#k-home,.k-scene,#cx-native),
-html.cx-native-menu #king[open][data-page="load"]::before,
-html.cx-native-menu #king[open][data-page="load"]::after {display:none!important;visibility:hidden!important;pointer-events:none!important}
-html.cx-native-menu body[data-screen="menu"] #king[open][data-page="load"] #cx-loading {
- display:block!important;visibility:visible!important;position:absolute!important;inset:0!important;
- overflow:hidden;isolation:isolate;direction:ltr;z-index:30;
- background-color:#8dabbd;background-size:cover;background-position:center;
- user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y;
-}
-#cx-loading-fit {position:absolute;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);container-type:size;display:grid;place-items:center}
-#cx-loading-board {position:relative;width:min(100cqw,56.25cqh);aspect-ratio:9/16;container-type:inline-size;isolation:isolate;overflow:hidden;--px:0px;--py:0px}
-#king #cx-loading .cx-load-art {position:absolute;transform:translate(-50%,-50%);pointer-events:none;margin:0;padding:0;border:0}
-#king #cx-loading .cx-load-art img {display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:fill!important;pointer-events:none;border:0!important;border-radius:0!important;margin:0!important;padding:0!important}
-#king #cx-loading .cx-load-rail {position:absolute;z-index:9;left:20.75%;top:87.15%;width:60.2%;height:1.45%;border-radius:999px;overflow:hidden;background:#17110b99;box-shadow:inset 0 2px 4px #0009}
-#cx-loading-fill {position:absolute;inset:0;background:linear-gradient(180deg,#fff5b6 0%,#ffe378 26%,#e9ad24 54%,#b96709 100%);box-shadow:inset 0 1px 2px #fff7bc;transform:scaleX(0);transform-origin:left center;transition:transform .24s cubic-bezier(.2,.7,.3,1);border-radius:inherit;overflow:hidden}
-#cx-loading-fill::after {content:"";position:absolute;inset:0;width:30%;background:linear-gradient(90deg,transparent,#fff9dcaa,transparent);animation:cx-loading-sweep 1.8s ease-in-out infinite}
-#cx-loading-label {position:absolute;z-index:10;left:50.85%;top:82.65%;transform:translate(-50%,-50%);display:flex;align-items:baseline;gap:.32em;justify-content:center;white-space:nowrap;color:#fff3c6;font:900 5.1cqw/1.15 Arial,Tahoma,sans-serif;letter-spacing:.015em;text-shadow:0 2px 2px #503112,0 0 6px #2b2344,1px 1px #503112,-1px -1px #503112}
-#cx-loading-dots {display:inline-flex;align-items:center;gap:.09em;direction:ltr}
-#cx-loading-dots span {font:inherit;animation:cx-loading-dot 1.15s infinite both}
-#cx-loading-dots span:nth-child(2){animation-delay:.16s}
-#cx-loading-dots span:nth-child(3){animation-delay:.32s}
-#cx-loading-board .cx-load-mote {position:absolute;z-index:7;width:.38%;aspect-ratio:1;background:#fff9d7;border-radius:50%;box-shadow:0 0 8px 2px #ffca57;pointer-events:none;animation:cx-loading-mote 3.4s linear infinite;opacity:0}
-#cx-loading[data-active="true"] #cx-loading-board {animation:cx-loading-open .65s cubic-bezier(.16,.7,.33,1) both}
-#cx-loading[data-active="true"] .cx-load-dragon-blue img{animation:cx-loading-blue 4.8s ease-in-out infinite}
-#cx-loading[data-active="true"] .cx-load-dragon-red img{animation:cx-loading-red 5.2s ease-in-out infinite}
-#cx-loading[data-active="true"] .cx-load-memory img{animation:cx-loading-cards 3.6s ease-in-out infinite}
-#cx-loading[data-active="true"] .cx-load-logo img{animation:cx-loading-logo .9s cubic-bezier(.18,.74,.25,1) both}
-#cx-loading[data-active="true"] .cx-load-island img{animation:cx-loading-island 5.8s ease-in-out infinite}
-#cx-loading[data-active="false"] *,#cx-loading[data-paused="true"] * {animation-play-state:paused!important}
-html.cx-native-menu #king[open]:not([data-page="load"]) #cx-loading-veil[data-reveal="true"] {display:block!important;position:absolute;inset:0;z-index:200;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#fff3c2b0,#071327 95%);animation:cx-loading-exit .54s ease-out both}
-@keyframes cx-loading-open {from{opacity:.22;transform:scale(1.035)}to{opacity:1;transform:scale(1)}}
-@keyframes cx-loading-logo {from{opacity:0;transform:translateY(-8%) scale(.92);filter:brightness(1.28)}to{opacity:1;transform:none;filter:none}}
-@keyframes cx-loading-blue {0%,100%{transform:translate(var(--px),var(--py))}50%{transform:translate(calc(var(--px) - 1%),calc(var(--py) - 3%)) rotate(-1.4deg)}}
-@keyframes cx-loading-red {0%,100%{transform:translate(var(--px),var(--py))}50%{transform:translate(calc(var(--px) + 1%),calc(var(--py) - 2.4%)) rotate(1.2deg)}}
-@keyframes cx-loading-cards {0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4%)}}
-@keyframes cx-loading-island {0%,100%{transform:translateY(0)}50%{transform:translateY(-.65%)}}
-@keyframes cx-loading-dot {0%,80%,100%{opacity:.4;transform:translateY(0)}40%{opacity:1;transform:translateY(-.12em)}}
-@keyframes cx-loading-mote {0%{opacity:0;transform:translate(0,0)}25%{opacity:.8}100%{opacity:0;transform:translate(9px,-30px)}}
-@keyframes cx-loading-sweep {0%{transform:translateX(-125%)}100%{transform:translateX(445%)}}
-@keyframes cx-loading-exit {0%{opacity:.88}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){
- #cx-loading *,#cx-loading *::before,#cx-loading *::after,#cx-loading-veil{animation:none!important;transition:none!important}
- #cx-loading .cx-load-mote,#cx-loading-veil {display:none!important}
+/* CROWNIX - White Horse Loading Screen (Clean Unified V4) */
+html.cx-native-menu #boot {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
-#king #cx-loading{background-image:url('/studio-preview/assets/images/25cfd772120294d49909a597cee80a945392c6f079a1412bc33e9a5250851df0.webp')}
-#cx-load-art-background{left:50.067352%;top:50.067354%;width:100.130000%;height:100.130000%;z-index:0}
-#cx-load-art-island{left:50.000000%;top:50.067354%;width:75.607389%;height:53.179000%;z-index:1}
-#cx-load-art-dragon-blue{left:28.703704%;top:27.500000%;width:42.588741%;height:17.967125%;z-index:2}
-#cx-load-art-dragon-red{left:75.289620%;top:29.156266%;width:50.440296%;height:21.279500%;z-index:3}
-#cx-load-art-memory{left:51.666750%;top:65.000000%;width:78.930370%;height:24.974063%;z-index:4}
-#cx-load-art-logo{left:49.998074%;top:12.170547%;width:55.205926%;height:17.467500%;z-index:5}
-#cx-load-art-frame{left:50.850056%;top:87.916667%;width:80.564148%;height:11.329333%;z-index:6}
-#cx-load-mote-0{left:17%;top:45%;animation-delay:-0.00s}
-#cx-load-mote-1{left:46%;top:52%;animation-delay:-0.43s}
-#cx-load-mote-2{left:75%;top:59%;animation-delay:-0.86s}
-#cx-load-mote-3{left:37%;top:66%;animation-delay:-1.29s}
-#cx-load-mote-4{left:66%;top:45%;animation-delay:-1.72s}
-#cx-load-mote-5{left:28%;top:52%;animation-delay:-2.15s}
-#cx-load-mote-6{left:57%;top:59%;animation-delay:-2.58s}
-#cx-load-mote-7{left:19%;top:66%;animation-delay:-3.01s}
+#cx-loading,
+#cx-loading-veil {
+  display: none !important;
+}
 
-/* CROWNIX LOADING CINEMATIC V2 - only the dedicated loading screen. */
-@font-face {
- font-family:"Crownix Loading Arabic";src:url("/assets/crownix-loading/font-ar.woff") format("woff");
- font-style:normal;font-weight:700;font-display:swap;
-}
-@font-face {
- font-family:"Crownix Loading Latin";src:url("/assets/crownix-loading/font-en.woff") format("woff");
- font-style:normal;font-weight:700;font-display:swap;
-}
-#cx-loading #cx-loading-version {
- position:absolute;z-index:15;top:calc(env(safe-area-inset-top,0px) + 15px);
- left:calc(env(safe-area-inset-left,0px) + 17px);direction:ltr;
- color:#fff6d8;font:700 clamp(13px,2.9vmin,19px)/1.3 "Crownix Loading Latin",Arial,sans-serif;
- letter-spacing:.025em;text-shadow:0 2px 3px #152744,0 0 4px #152744;
- pointer-events:none;
-}
-#cx-loading #cx-loading-label {
- gap:.17em;line-height:1.2;font-size:5.4cqw;font-weight:700;
- font-family:"Crownix Loading Arabic","Crownix Loading Latin",Tahoma,Arial,sans-serif;
- color:#fff0a5;-webkit-text-stroke:.067em #513315;paint-order:stroke fill;
- text-shadow:0 .09em 0 #8b4d0e,0 .15em .06em #321e12,0 .02em .12em #fff2c5;
-}
-#cx-loading #cx-loading-label:lang(en) {
- font-family:"Crownix Loading Latin","Crownix Loading Arabic",Arial,sans-serif;
- letter-spacing:.025em;
-}
-#cx-loading #cx-loading-dots {font-family:"Crownix Loading Latin",Arial,sans-serif;gap:.03em}
-#cx-loading #cx-loading-dots span {animation-duration:1.45s}
-#cx-loading #cx-loading-dots span:nth-child(2){animation-delay:.21s}
-#cx-loading #cx-loading-dots span:nth-child(3){animation-delay:.42s}
-#cx-loading #cx-loading-fill {transition-duration:.46s}
-#cx-loading #cx-loading-fill::after {animation-duration:2.4s}
-#cx-loading[data-active="true"] #cx-loading-board {animation-duration:.85s}
-#cx-loading[data-active="true"] .cx-load-dragon-blue img{animation-duration:6.4s}
-#cx-loading[data-active="true"] .cx-load-dragon-red img{animation-duration:6.8s}
-#cx-loading[data-active="true"] .cx-load-memory img{animation-duration:4.8s}
-#cx-loading[data-active="true"] .cx-load-logo img{animation-duration:1.15s}
-#cx-loading[data-active="true"] .cx-load-island img{animation-duration:7.2s}
-#cx-loading #cx-loading-board .cx-load-mote {animation-duration:4.7s}
-/* Black entrance covers the entire dialog, including letterbox area, then lifts. */
-#cx-loading::before {
- content:"";position:absolute;inset:0;z-index:100;background:#000;
- pointer-events:none;opacity:1;
-}
-#cx-loading[data-active="true"]::before {animation:cx-loading-from-black .82s ease-in-out both}
-#cx-loading[data-active="true"][data-exit="true"]::before {animation:cx-loading-to-black .32s ease-in-out both}
-html.cx-native-menu #king[open]:not([data-page="load"]) #cx-loading-veil[data-reveal="true"] {
- background:#000!important;
- animation:cx-loading-menu-reveal .68s cubic-bezier(.33,0,.4,1) both!important;
-}
-@keyframes cx-loading-from-black {0%,19%{opacity:1}100%{opacity:0}}
-@keyframes cx-loading-to-black {0%{opacity:0}100%{opacity:1}}
-@keyframes cx-loading-menu-reveal {0%,13%{opacity:1}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){
- #cx-loading::before,#cx-loading[data-active="true"][data-exit="true"]::before{animation:none!important;opacity:0!important}
- html.cx-native-menu #king[open]:not([data-page="load"]) #cx-loading-veil[data-reveal="true"] {display:none!important;animation:none!important}
- #cx-loading #cx-loading-fill{transition:none!important}
-}
-html.cx-native-menu body[data-screen="menu"]:has(#king[data-page="load"]:not([open])):not(:has(.modal:not([hidden]))) {background:#000!important}
-html.cx-native-menu #king[open][data-page="load"]::backdrop {background:#000!important}
-
-/* CX_WHITE_HORSE_LOADING_V1 */
-#king[data-page="load"] {
+html.cx-native-menu body[data-screen="menu"]:has(#king[data-page="load"]:not([open])):not(:has(.modal:not([hidden]))) {
   background: #ffffff !important;
 }
-#cx-loading {
+
+html.cx-native-menu body[data-screen="menu"] #king[open][data-page="load"] {
   position: fixed !important;
   inset: 0 !important;
-  background: #ffffff !important;
+  margin: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
   overflow: hidden !important;
+  transform: none !important;
+  background: #ffffff !important;
+}
+
+html.cx-native-menu #king[open][data-page="load"]::backdrop {
+  background: #ffffff !important;
+}
+
+html.cx-native-menu #king[open][data-page="load"] :is(#k-load, #k-home, .k-scene, #cx-native, .cx-load-art, .cx-load-mote, .cx-load-rail, #cx-loading-progress, #cx-loading-label),
+html.cx-native-menu #king[open][data-page="load"]::before,
+html.cx-native-menu #king[open][data-page="load"]::after {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html.cx-native-menu body[data-screen="menu"] #king[open][data-page="load"] #cx-loading {
+  display: block !important;
+  visibility: visible !important;
+  position: fixed !important;
+  inset: 0 !important;
+  overflow: hidden !important;
+  isolation: isolate;
+  direction: ltr;
   z-index: 9999 !important;
+  background: #ffffff !important;
+  user-select: none;
+  -webkit-user-select: none;
   transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
+
 #cx-loading[data-active="false"] {
   display: none !important;
 }
+
 #cx-loading[data-exit="true"] {
   opacity: 0 !important;
   transform: translateX(-6vw) scale(1.03) !important;
   pointer-events: none !important;
 }
 
-/* إخفاء جميع صور ومؤثرات شاشة التحميل القديمة */
-#cx-loading .cx-load-art,
-#cx-loading .cx-load-mote {
-  display: none !important;
+#cx-loading[data-paused="true"] * {
+  animation-play-state: paused !important;
 }
 
 #cx-loading-fit,
@@ -167,252 +83,84 @@ html.cx-native-menu #king[open][data-page="load"]::backdrop {background:#000!imp
   max-height: none !important;
   background: #ffffff !important;
   transform: none !important;
+  overflow: hidden !important;
+  isolation: isolate;
 }
 
-/* مسرح الحصان ثلاثي الأبعاد */
 #cx-loading-horse-stage {
   position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;
   height: 100dvh !important;
-  z-index: 2 !important;
+  z-index: 3 !important;
   pointer-events: none !important;
 }
+
 #cx-loading-horse-stage canvas {
   width: 100% !important;
   height: 100% !important;
   display: block !important;
 }
 
-/* شعار CROWNIX الأنيق في الأعلى */
-#cx-loading-brand {
+.cx-cine-bar {
   position: fixed !important;
-  top: clamp(22px, 5vh, 46px) !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  z-index: 5 !important;
-  font-family: 'Lalezar', 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
-  font-size: clamp(1.7rem, 3.8vw, 2.8rem) !important;
-  font-weight: 900 !important;
-  letter-spacing: 0.16em !important;
-  background: linear-gradient(180deg, #d4a024 0%, #8b5a0b 100%) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  color: transparent !important;
-  filter: drop-shadow(0 2px 6px rgba(139, 90, 11, 0.18)) !important;
-  user-select: none !important;
-}
-
-/* شريط التقدم الذهبي الرفيع أسفل مسار الركض (يتحرك من اليمين إلى اليسار مع الحصان) */
-#king #cx-loading .cx-load-rail {
-  position: fixed !important;
-  left: 50% !important;
-  top: auto !important;
-  bottom: clamp(46px, 9.5vh, 84px) !important;
-  transform: translateX(-50%) !important;
-  width: min(62vw, 520px) !important;
-  height: 7px !important;
-  border-radius: 999px !important;
-  background: rgba(15, 23, 42, 0.08) !important;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08) !important;
-  overflow: hidden !important;
-  z-index: 6 !important;
-}
-#cx-loading-fill {
-  width: 100% !important;
-  height: 100% !important;
-  border-radius: 999px !important;
-  transform-origin: right center !important;
-  background: linear-gradient(270deg, #8b5a0b 0%, #d4a024 55%, #facc15 100%) !important;
-  box-shadow: 0 0 14px rgba(212, 160, 36, 0.55) !important;
-  transition: transform 0.16s linear !important;
-}
-
-/* كلمة التحميل والنسبة المئوية */
-#king #cx-loading #cx-loading-label {
-  position: fixed !important;
-  left: 50% !important;
-  top: auto !important;
-  bottom: clamp(18px, 4.2vh, 42px) !important;
-  transform: translateX(-50%) !important;
-  z-index: 6 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  font-family: 'Baloo Bhaijaan 2', 'Cairo', system-ui, sans-serif !important;
-  font-size: clamp(0.95rem, 1.8vw, 1.18rem) !important;
-  font-weight: 800 !important;
-  color: #334155 !important;
-  text-shadow: none !important;
-}
-#cx-loading-pct {
-  color: #b47812 !important;
-  font-variant-numeric: tabular-nums !important;
-}
-#cx-loading-version {
-  position: fixed !important;
-  right: 16px !important;
-  bottom: 12px !important;
-  left: auto !important;
-  top: auto !important;
-  color: rgba(51, 65, 85, 0.55) !important;
-  font-size: 0.78rem !important;
-  font-weight: 700 !important;
-  z-index: 6 !important;
-}
-
-/* ستارة الانتقال السينمائي (Speed Curtain Wipe) */
-#cx-loading-veil {
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 10000 !important;
-  pointer-events: none !important;
-  opacity: 0 !important;
-  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.96) 25%, #ffffff 55%, rgba(250, 204, 21, 0.35) 85%, transparent 100%) !important;
-  transform: translateX(110%) !important;
-}
-#cx-loading-veil[data-reveal="true"] {
-  opacity: 1 !important;
-  animation: cxSpeedWipe 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
-}
-@keyframes cxSpeedWipe {
-  0%   { transform: translateX(100%); opacity: 1; }
-  55%  { transform: translateX(0%); opacity: 1; }
-  100% { transform: translateX(-115%); opacity: 0; }
-}
-
-/* CX_WHITE_HORSE_LOADING_V2 */
-/* 1. الإصدار في أعلى الشاشة في أقصى اليسار */
-#king #cx-loading #cx-loading-version,
-#cx-loading-version {
-  position: fixed !important;
-  top: max(14px, env(safe-area-inset-top)) !important;
-  left: max(18px, env(safe-area-inset-left)) !important;
-  right: auto !important;
-  bottom: auto !important;
-  margin: 0 !important;
-  padding: 4px 10px !important;
-  border-radius: 999px !important;
-  background: rgba(15, 23, 42, 0.05) !important;
-  color: #475569 !important;
-  font-family: 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
-  font-size: 0.82rem !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.04em !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: clamp(28px, 5.4vh, 44px) !important;
+  background: linear-gradient(180deg, #0b1120 0%, #111827 100%) !important;
   z-index: 20 !important;
+  pointer-events: none !important;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-/* 2. شعار CROWNIX بخط كارتوني ملكي بارز */
-#cx-loading-brand {
-  top: clamp(20px, 4.5vh, 42px) !important;
-  font-family: 'Lalezar', 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
-  font-size: clamp(2.1rem, 4.6vw, 3.3rem) !important;
-  font-weight: 900 !important;
-  letter-spacing: 0.14em !important;
-  background: linear-gradient(180deg, #f5c542 0%, #c47f0a 58%, #7c4a03 100%) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  color: transparent !important;
-  filter: drop-shadow(0 3px 0 rgba(124, 74, 3, 0.22)) drop-shadow(0 6px 14px rgba(180, 120, 18, 0.18)) !important;
+.cx-cine-bar--top {
+  top: 0 !important;
+  border-bottom: 1.5px solid rgba(212, 160, 36, 0.65) !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14) !important;
 }
 
-/* 3. شريط التحميل في المنتصف تماماً بدون أي إزاحة أو تداخل */
-#king #cx-loading .cx-load-rail,
-#cx-loading-progress {
+.cx-cine-bar--bottom {
+  bottom: 0 !important;
+  border-top: 1.5px solid rgba(212, 160, 36, 0.65) !important;
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.14) !important;
+}
+
+#cx-loading[data-exit="true"] .cx-cine-bar--top {
+  transform: translateY(-110%) !important;
+}
+
+#cx-loading[data-exit="true"] .cx-cine-bar--bottom {
+  transform: translateY(110%) !important;
+}
+
+#king #cx-loading #cx-loading-version,
+#cx-loading-version {
   position: fixed !important;
-  left: 50% !important;
+  top: 0 !important;
+  left: max(18px, env(safe-area-inset-left)) !important;
   right: auto !important;
-  top: auto !important;
-  bottom: clamp(54px, 9vh, 82px) !important;
-  transform: translateX(-50%) !important;
-  width: min(56vw, 460px) !important;
-  height: 11px !important;
-  margin: 0 !important;
-  padding: 2px !important;
-  border-radius: 999px !important;
-  background: rgba(15, 23, 42, 0.08) !important;
-  border: 1.5px solid rgba(180, 120, 18, 0.28) !important;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.08) !important;
-  overflow: hidden !important;
-  z-index: 15 !important;
-}
-#cx-loading-fill {
-  width: 100% !important;
-  height: 100% !important;
-  border-radius: 999px !important;
-  transform-origin: right center !important;
-  background: linear-gradient(270deg, #9a5b04 0%, #e09f1f 55%, #fde047 100%) !important;
-  box-shadow: 0 0 10px rgba(224, 159, 31, 0.5) !important;
-}
-
-/* 4. كلمة "تحميل" والنسبة أسفل الشريط بمسافة مريحة وخط كارتوني نظيف */
-#king #cx-loading #cx-loading-label,
-#cx-loading-label {
-  position: fixed !important;
-  left: 50% !important;
-  right: auto !important;
-  top: auto !important;
-  bottom: clamp(18px, 3.2vh, 36px) !important;
-  transform: translateX(-50%) !important;
+  bottom: auto !important;
+  height: clamp(28px, 5.4vh, 44px) !important;
   margin: 0 !important;
   padding: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
-  justify-content: center !important;
-  gap: 10px !important;
-  white-space: nowrap !important;
-  font-family: 'Baloo Bhaijaan 2', 'Lalezar', system-ui, sans-serif !important;
-  font-size: clamp(1.05rem, 1.9vw, 1.3rem) !important;
-  font-weight: 800 !important;
-  color: #1e293b !important;
-  line-height: 1 !important;
-  z-index: 15 !important;
-}
-#cx-loading-pct {
-  color: #b47812 !important;
-  font-weight: 900 !important;
-  font-variant-numeric: tabular-nums !important;
-}
-
-/* CX_WHITE_HORSE_LOADING_V3 */
-/* 1. حذف شريط التحميل وكلمة التحميل بالكامل */
-#king #cx-loading .cx-load-rail,
-#cx-loading-progress,
-#king #cx-loading #cx-loading-label,
-#cx-loading-label {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-}
-
-/* 2. رقم الإصدار واضح وحاد تماماً في أعلى أقصى اليسار بدون أي تشوش */
-#king #cx-loading #cx-loading-version,
-#cx-loading-version {
-  position: fixed !important;
-  top: max(14px, env(safe-area-inset-top)) !important;
-  left: max(18px, env(safe-area-inset-left)) !important;
-  right: auto !important;
-  bottom: auto !important;
-  margin: 0 !important;
-  padding: 0 !important;
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  filter: none !important;
-  backdrop-filter: none !important;
-  transform: none !important;
-  color: #334155 !important;
+  color: rgba(248, 224, 152, 0.92) !important;
   font-family: ui-monospace, 'Segoe UI', system-ui, sans-serif !important;
-  font-size: 13px !important;
+  font-size: 12.5px !important;
   font-weight: 700 !important;
   line-height: 1 !important;
-  letter-spacing: 0.04em !important;
+  letter-spacing: 0.06em !important;
+  direction: ltr;
+  pointer-events: none;
   -webkit-font-smoothing: antialiased !important;
   text-rendering: geometricPrecision !important;
-  z-index: 25 !important;
+  z-index: 26 !important;
 }
 
-/* 3. الشعار الملكي في المنتصف خلف الحصان (ينكشف من اليمين إلى اليسار كأنه يُكتب) */
 #cx-loading-brand {
   position: fixed !important;
   top: 50% !important;
@@ -420,6 +168,7 @@ html.cx-native-menu #king[open][data-page="load"]::backdrop {background:#000!imp
   transform: translate(-50%, -52%) !important;
   z-index: 1 !important;
   white-space: nowrap !important;
+  overflow: hidden !important;
   font-family: 'Cinzel Decorative', 'Cinzel', Georgia, serif !important;
   font-size: clamp(3.2rem, 9.5vw, 7.6rem) !important;
   font-weight: 900 !important;
@@ -438,60 +187,6 @@ html.cx-native-menu #king[open][data-page="load"]::backdrop {background:#000!imp
   pointer-events: none !important;
 }
 
-/* مسرح الحصان فوق الشعار مباشرة حتى يعبر الحصان أمام الكلمات ويكشفها خلفه */
-#cx-loading-horse-stage {
-  z-index: 3 !important;
-}
-
-/* CX_WHITE_HORSE_LOADING_V4_AAA */
-/* 1. الأشرطة السينمائية العلوية والسفلية مع خط ذهبي ملكي */
-.cx-cine-bar {
-  position: fixed !important;
-  left: 0 !important;
-  right: 0 !important;
-  height: clamp(28px, 5.4vh, 44px) !important;
-  background: linear-gradient(180deg, #0b1120 0%, #111827 100%) !important;
-  z-index: 20 !important;
-  pointer-events: none !important;
-  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-.cx-cine-bar--top {
-  top: 0 !important;
-  border-bottom: 1.5px solid rgba(212, 160, 36, 0.65) !important;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14) !important;
-}
-.cx-cine-bar--bottom {
-  bottom: 0 !important;
-  border-top: 1.5px solid rgba(212, 160, 36, 0.65) !important;
-  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.14) !important;
-}
-#cx-loading[data-exit="true"] .cx-cine-bar--top {
-  transform: translateY(-110%) !important;
-}
-#cx-loading[data-exit="true"] .cx-cine-bar--bottom {
-  transform: translateY(110%) !important;
-}
-
-/* 2. رقم الإصدار حاد وواضح داخل الشريط العلوي أقصى اليسار */
-#king #cx-loading #cx-loading-version,
-#cx-loading-version {
-  top: 0 !important;
-  left: max(18px, env(safe-area-inset-left)) !important;
-  height: clamp(28px, 5.4vh, 44px) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  color: rgba(248, 224, 152, 0.92) !important;
-  font-family: ui-monospace, 'Segoe UI', system-ui, sans-serif !important;
-  font-size: 12.5px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.06em !important;
-  z-index: 26 !important;
-}
-
-/* 3. لمعة معدنية تمر فوق شعار CROWNIX فور اكتمال انكشافه */
-#cx-loading-brand {
-  overflow: hidden !important;
-}
 #cx-loading-brand::after {
   content: "" !important;
   position: absolute !important;
@@ -502,17 +197,18 @@ html.cx-native-menu #king[open][data-page="load"]::backdrop {background:#000!imp
   pointer-events: none !important;
   opacity: 0 !important;
 }
+
 #cx-loading-brand.is-glinting::after {
   opacity: 1 !important;
   animation: cxLogoGlint 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
+
 @keyframes cxLogoGlint {
   0%   { transform: translateX(-120%) skewX(-22deg); opacity: 0; }
   20%  { opacity: 0.95; }
   100% { transform: translateX(380%) skewX(-22deg); opacity: 0; }
 }
 
-/* 4. العنوان الفرعي الأنيق أسفل الشعار */
 #cx-loading-subtitle {
   position: fixed !important;
   top: calc(50% + clamp(38px, 6.8vh, 66px)) !important;
@@ -530,12 +226,12 @@ html.cx-native-menu #king[open][data-page="load"]::backdrop {background:#000!imp
   user-select: none !important;
   white-space: nowrap !important;
 }
+
 #cx-loading-subtitle.is-shown {
   opacity: 0.92 !important;
   transform: translate(-50%, 0) !important;
 }
 
-/* 5. ومضة ذهبية ناعمة لحظة الخروج */
 #cx-loading-flash {
   position: fixed !important;
   inset: 0 !important;
@@ -545,6 +241,46 @@ html.cx-native-menu #king[open][data-page="load"]::backdrop {background:#000!imp
   background: radial-gradient(circle at 35% 55%, rgba(254, 243, 199, 0.85), rgba(255, 255, 255, 0.95) 65%) !important;
   transition: opacity 0.26s ease !important;
 }
+
 #cx-loading-flash.is-on {
   opacity: 1 !important;
+}
+
+/* ستارة الانتقال البيضاء الذهبية (دون أي تعارض مع طبقة سوداء قديمة) */
+html.cx-native-menu #king[open] #cx-loading-veil[data-reveal="true"] {
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10000 !important;
+  pointer-events: none !important;
+  opacity: 1 !important;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.96) 25%, #ffffff 55%, rgba(250, 204, 21, 0.35) 85%, transparent 100%) !important;
+  animation: cxSpeedWipe 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+
+@keyframes cxSpeedWipe {
+  0%   { transform: translateX(100%); opacity: 1; }
+  55%  { transform: translateX(0%); opacity: 1; }
+  100% { transform: translateX(-115%); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #cx-loading *,
+  #cx-loading *::before,
+  #cx-loading *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  #cx-loading-brand {
+    clip-path: none !important;
+    -webkit-clip-path: none !important;
+  }
+  #cx-loading-subtitle {
+    opacity: 0.92 !important;
+    transform: translate(-50%, 0) !important;
+  }
+  #cx-loading-flash,
+  html.cx-native-menu #king[open] #cx-loading-veil[data-reveal="true"] {
+    display: none !important;
+  }
 }

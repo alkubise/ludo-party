@@ -1,0 +1,1018 @@
+/* === CROWNIX UNIFIED CLASSIC & LOBBY LANDSCAPE === */
+:root {
+  --cx-ch-gold: #d4a644;
+  --cx-ch-gold-hi: #ffe58f;
+  --cx-ch-gold-dim: rgba(212, 166, 68, 0.42);
+  --cx-ch-panel-bg: linear-gradient(180deg, rgba(16, 25, 42, 0.94) 0%, rgba(10, 15, 23, 0.97) 100%);
+  --cx-ch-card-bg: linear-gradient(180deg, rgba(28, 42, 68, 0.92) 0%, rgba(16, 25, 42, 0.96) 100%);
+  --cx-ch-gold-btn: linear-gradient(180deg, #ffe791 0%, #f1b83b 52%, #c98817 100%);
+  --cx-ch-bg: url('/assets/bg/citadel.webp');
+  --cx-ch-hdr-h: 58px;
+}
+
+/* إخفاء دائم للأزرار المحذوفة */
+#screen-mode.cx-ch-screen #mode-quick,
+#screen-mode.cx-ch-screen #hall-join,
+#screen-lobby.cx-ch-screen #btn-lobby-chat,
+#screen-lobby.cx-ch-screen #btn-lobby-gift {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* الشاشة النشطة تملأ العرض الكامل بدون فراغات جانبية */
+html body #app #screen-mode.cx-ch-screen.active,
+html body #app #screen-lobby.cx-ch-screen.active {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  overflow: hidden !important;
+  background: #0a101a !important;
+  box-sizing: border-box !important;
+  z-index: 25 !important;
+  font-family: 'Baloo Bhaijaan 2', 'Cairo', system-ui, sans-serif !important;
+}
+
+/* الخلفية الليلية الموحدة */
+html body #app #screen-mode.cx-ch-screen.active .mode-bg,
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-bg {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  background-position: center 40% !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+opacity: 1 !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-bg {
+  background-image: var(--cx-ch-bg) !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active::before,
+html body #app #screen-lobby.cx-ch-screen.active::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  background: radial-gradient(circle at 50% 25%, rgba(16, 26, 46, 0.25) 0%, rgba(8, 12, 20, 0.72) 100%) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-frame {
+  position: relative !important;
+  z-index: 2 !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ====== الشريط العلوي الموحّد ====== */
+html body #app #screen-mode.cx-ch-screen.active .mm-top,
+html body #app #screen-lobby.cx-ch-screen.active > header.bar {
+  position: relative !important;
+  z-index: 10 !important;
+  flex: 0 0 var(--cx-ch-hdr-h) !important;
+  height: var(--cx-ch-hdr-h) !important;
+  min-height: var(--cx-ch-hdr-h) !important;
+  max-height: var(--cx-ch-hdr-h) !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 18px !important;
+  display: grid !important;
+  grid-template-columns: 52px minmax(0, 1fr) 52px !important;
+  align-items: center !important;
+  gap: 8px !important;
+  background: linear-gradient(180deg, rgba(16, 25, 42, 0.94) 0%, rgba(10, 16, 28, 0.92) 100%) !important;
+  border: 0 !important;
+  border-bottom: 2px solid var(--cx-ch-gold) !important;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55) !important;
+  box-sizing: border-box !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-top::after,
+html body #app #screen-lobby.cx-ch-screen.active > header.bar::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 180px !important;
+  height: 3px !important;
+  background: linear-gradient(90deg, transparent, #ffe58f, transparent) !important;
+  pointer-events: none !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-title,
+html body #app #screen-mode.cx-ch-screen.active .mm-title b,
+html body #app #screen-lobby.cx-ch-screen.active > header.bar h2 {
+  grid-column: 2 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: center !important;
+  font-size: clamp(18px, 2.2vw, 24px) !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  color: #ffe58f !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  letter-spacing: 0.01em !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active > header.bar .bar-right {
+  grid-column: 3 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-back,
+html body #app #screen-lobby.cx-ch-screen.active #btn-lobby-leave,
+html body #app #screen-lobby.cx-ch-screen.active #btn-lobby-settings,
+html body #app #screen-mode.cx-ch-screen.active .cx-ch-gem-btn {
+  width: 40px !important;
+  min-width: 40px !important;
+  max-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: linear-gradient(180deg, rgba(28, 39, 60, 0.96), rgba(14, 20, 32, 0.98)) !important;
+  border: 1.5px solid var(--cx-ch-gold) !important;
+  border-radius: 10px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 160, 0.25), 0 4px 10px rgba(0, 0, 0, 0.45) !important;
+  cursor: pointer !important;
+  position: static !important;
+  transform: none !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-back,
+html body #app #screen-lobby.cx-ch-screen.active #btn-lobby-leave {
+  grid-column: 1 !important;
+  justify-self: start !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .cx-ch-gem-btn {
+  grid-column: 3 !important;
+  justify-self: end !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-back img,
+html body #app #screen-lobby.cx-ch-screen.active #btn-lobby-leave img,
+html body #app #screen-lobby.cx-ch-screen.active #btn-lobby-settings img,
+html body #app #screen-mode.cx-ch-screen.active .cx-ch-gem-btn img {
+  width: 22px !important;
+  height: 22px !important;
+  object-fit: contain !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7)) !important;
+}
+
+/* ====== الشبكة الأفقية المدمجة (32% يمين / 68% يسار) ====== */
+html body #app #screen-mode.cx-ch-screen.active .mm-body,
+html body #app #screen-lobby.cx-ch-screen.active .lobby-body {
+  position: relative !important;
+  z-index: 2 !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  width: min(1280px, 100%) !important;
+  max-width: 1280px !important;
+  margin: 0 auto !important;
+  padding: 14px 18px !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: minmax(255px, 31%) minmax(0, 1fr) !important;
+  gap: 14px !important;
+  overflow: hidden !important;
+  background: transparent !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active .lobby-body {
+  grid-template-rows: minmax(0, 1fr) auto !important;
+  grid-template-areas:
+    "side main"
+    "side actions" !important;
+  row-gap: 0 !important;
+  column-gap: 14px !important;
+}
+
+/* ====== العمود الأيمن: 3 طرق لعب + دخول بالكود ====== */
+html body #app #screen-mode.cx-ch-screen.active .mm-cards,
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-sidebar {
+  grid-column: 1 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 14px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  background: var(--cx-ch-panel-bg) !important;
+  border: 1.5px solid rgba(212, 166, 68, 0.85) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 229, 143, 0.14), 0 14px 36px rgba(0, 0, 0, 0.58) !important;
+overflow-y: auto !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-sidebar {
+  grid-area: side !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-card,
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-card {
+  position: relative !important;
+  width: 100% !important;
+  min-height: 68px !important;
+  height: auto !important;
+  flex: 1 1 0 !important;
+  max-height: 92px !important;
+  margin: 0 !important;
+  padding: 10px 14px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  background: var(--cx-ch-card-bg) !important;
+  border: 1.5px solid rgba(212, 166, 68, 0.52) !important;
+  border-radius: 13px !important;
+  color: #fff8e1 !important;
+  text-align: start !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 5px 14px rgba(0, 0, 0, 0.42) !important;
+  cursor: pointer !important;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease !important;
+}
+
+/* ترتيب البطاقات الثلاث داخل #screen-mode لمطابقة الصورة المعتمدة */
+html body #app #screen-mode.cx-ch-screen.active #btn-create { order: 1 !important; }
+html body #app #screen-mode.cx-ch-screen.active #mode-online { order: 2 !important; }
+html body #app #screen-mode.cx-ch-screen.active #mode-local { order: 3 !important; }
+
+/* البطاقة النشطة (غرفة خاصة متوهجة بالذهبي) */
+html body #app #screen-mode.cx-ch-screen.active .mm-card.cx-is-active,
+html body #app #screen-mode.cx-ch-screen.active #btn-create:not(.cx-is-muted),
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-card.cx-is-active {
+  background: var(--cx-ch-gold-btn) !important;
+  border: 1.5px solid #fff2bd !important;
+  color: #241604 !important;
+  box-shadow: 0 0 18px rgba(242, 184, 59, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 6px 16px rgba(0, 0, 0, 0.45) !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-card:hover,
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-card:hover {
+  transform: translateY(-1px) !important;
+  border-color: #ffe58f !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-ic,
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-ic {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 50% !important;
+  font-size: 21px !important;
+  background: radial-gradient(circle at 35% 30%, #9b59ff, #4e2196) !important;
+  border: 1.5px solid rgba(255, 236, 179, 0.72) !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45) !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active #mode-online .mm-ic,
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-card[data-cx-proxy="mode-online"] .cx-ch-mode-ic {
+  background: radial-gradient(circle at 35% 30%, #4da3ff, #174999) !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-ic img,
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-ic img,
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-ic svg {
+  width: 24px !important;
+  height: 24px !important;
+  object-fit: contain !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-txt,
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-txt {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  text-align: start !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-txt b,
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-txt b {
+  display: block !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  line-height: 1.18 !important;
+  color: inherit !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-txt span,
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-txt span {
+  display: block !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  opacity: 0.86 !important;
+  color: inherit !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-arrow,
+html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-arrow {
+  flex: 0 0 18px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 22px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  opacity: 0.85 !important;
+  color: currentColor !important;
+}
+
+html body #app #screen-mode.cx-ch-screen.active .mm-arrow svg {
+  width: 18px !important;
+  height: 18px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 2.6 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+/* الفاصل الذهبي وشريط إدخال كود الغرفة */
+.cx-ch-divider {
+  order: 4 !important;
+  margin-top: auto !important;
+  padding-top: 4px !important;
+  height: 1px !important;
+  width: 100% !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(212, 166, 68, 0.45) !important;
+  position: relative !important;
+}
+
+.cx-ch-join-box {
+  order: 5 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  flex: 0 0 auto !important;
+  padding-top: 4px !important;
+}
+
+.cx-ch-join-input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid rgba(212, 166, 68, 0.45) !important;
+  background: rgba(8, 12, 18, 0.90) !important;
+  color: #fff8e1 !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  font-family: inherit !important;
+  outline: none !important;
+  text-align: center !important;
+  letter-spacing: 0.06em !important;
+  box-sizing: border-box !important;
+}
+
+.cx-ch-join-input::placeholder {
+  color: rgba(214, 222, 235, 0.56) !important;
+  letter-spacing: 0 !important;
+  font-weight: 600 !important;
+}
+
+.cx-ch-join-input:focus {
+  border-color: #ffe58f !important;
+  box-shadow: 0 0 0 2px rgba(255, 229, 143, 0.18) !important;
+}
+
+.cx-ch-join-btn {
+  flex: 0 0 72px !important;
+  height: 40px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid #fff2bd !important;
+  background: var(--cx-ch-gold-btn) !important;
+  color: #1f1403 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  font-family: inherit !important;
+  cursor: pointer !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* ====== العمود الأيسر: غرفة الانتظار (الفعلي + المعاينة) ====== */
+html body #app #screen-mode.cx-ch-screen.active .cx-ch-preview {
+  grid-column: 2 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 14px 16px !important;
+  box-sizing: border-box !important;
+  background: var(--cx-ch-panel-bg) !important;
+  border: 1.5px solid rgba(212, 166, 68, 0.85) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 229, 143, 0.14), 0 14px 36px rgba(0, 0, 0, 0.58) !important;
+overflow: hidden !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active .lobby-top {
+  grid-area: main !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 14px 16px 10px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  background: var(--cx-ch-panel-bg) !important;
+  border: 1.5px solid rgba(212, 166, 68, 0.85) !important;
+  border-bottom: 0 !important;
+  border-radius: 16px 16px 0 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 229, 143, 0.14), 0 14px 36px rgba(0, 0, 0, 0.58) !important;
+overflow-y: auto !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active .lobby-actions {
+  grid-area: actions !important;
+  margin: 0 !important;
+  padding: 10px 16px !important;
+  min-height: 60px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  background: linear-gradient(180deg, rgba(14, 21, 34, 0.94) 0%, rgba(10, 14, 22, 0.98) 100%) !important;
+  border: 1.5px solid rgba(212, 166, 68, 0.85) !important;
+  border-top: 1px solid rgba(212, 166, 68, 0.30) !important;
+  border-radius: 0 0 16px 16px !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58) !important;
+position: static !important;
+}
+
+/* شريط رمز الغرفة + نسخ + مشاركة */
+html body #app #screen-lobby.cx-ch-screen.active .code-card,
+.cx-ch-code-bar {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 10px 14px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  background: linear-gradient(180deg, rgba(24, 36, 56, 0.92), rgba(13, 19, 30, 0.95)) !important;
+  border: 1px solid rgba(212, 166, 68, 0.62) !important;
+  border-radius: 13px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active .code-card .code-medallion {
+  display: none !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active .code-card > .muted.small,
+.cx-ch-code-label {
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  color: #e9d9a8 !important;
+  white-space: nowrap !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #lobby-code,
+.cx-ch-code-val {
+  flex: 0 0 auto !important;
+  min-width: 148px !important;
+  height: 44px !important;
+  margin: 0 !important;
+  padding: 0 16px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  background: rgba(8, 12, 18, 0.85) !important;
+  border: 1px solid rgba(212, 166, 68, 0.45) !important;
+  border-radius: 10px !important;
+  color: #ffe58f !important;
+  font-size: 24px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.2em !important;
+  line-height: 1 !important;
+  text-shadow: 0 2px 8px rgba(255, 213, 79, 0.25) !important;
+  cursor: pointer !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #lobby-room-title {
+  margin: 0 !important;
+  font-size: 11px !important;
+  white-space: nowrap !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active .code-card .row2,
+.cx-ch-code-btns {
+  margin-inline-start: auto !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #btn-copy,
+html body #app #screen-lobby.cx-ch-screen.active #btn-share,
+.cx-ch-pill-btn {
+  height: 40px !important;
+  min-height: 40px !important;
+  width: auto !important;
+  min-width: 92px !important;
+  margin: 0 !important;
+  padding: 0 14px !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  background: linear-gradient(180deg, rgba(31, 44, 66, 0.96), rgba(16, 23, 36, 0.98)) !important;
+  border: 1.5px solid rgba(212, 166, 68, 0.78) !important;
+  border-radius: 999px !important;
+  color: #fff8e1 !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #btn-copy img,
+html body #app #screen-lobby.cx-ch-screen.active #btn-share img,
+.cx-ch-pill-btn img {
+  width: 17px !important;
+  height: 17px !important;
+  object-fit: contain !important;
+}
+
+.cx-ch-pill-btn:disabled {
+  opacity: 0.5 !important;
+  cursor: not-allowed !important;
+}
+
+/* عدّاد المقاعد 1 / 4 */
+html body #app #screen-lobby.cx-ch-screen.active .hall-count,
+.cx-ch-counter-row {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  padding: 0 4px !important;
+  margin: 0 !important;
+  min-height: 22px !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #hall-count,
+.cx-ch-counter-val {
+  direction: ltr !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  color: #ffe58f !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* إخفاء زر #hall-bot المستقل عند نجاح حقن + روبوت داخل المقاعد الفارغة */
+html body #app #screen-lobby.cx-ch-screen.active.cx-ch-has-slot-bots #hall-bot {
+  display: none !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #hall-bot:not([hidden]) {
+  padding: 4px 12px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(212, 166, 68, 0.72) !important;
+  background: rgba(212, 166, 68, 0.14) !important;
+  color: #ffe58f !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+}
+
+/* ====== شبكة المقاعد 2×2 ====== */
+html body #app #screen-lobby.cx-ch-screen.active #lobby-slots,
+.cx-ch-preview-grid {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-rows: minmax(82px, 1fr) !important;
+  gap: 12px !important;
+  align-content: stretch !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #lobby-slots > *,
+.cx-ch-slot {
+  --cx-slot-accent: #d4a644;
+  --cx-slot-tint: rgba(22, 34, 52, 0.9);
+  position: relative !important;
+  min-height: 82px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 12px 14px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  background: linear-gradient(90deg, rgba(16, 24, 38, 0.94) 0%, var(--cx-slot-tint) 100%) !important;
+  border: 1px solid rgba(212, 166, 68, 0.45) !important;
+  border-inline-start: 4px solid var(--cx-slot-accent) !important;
+  border-radius: 13px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 16px rgba(0, 0, 0, 0.4) !important;
+  overflow: hidden !important;
+}
+
+/* ألوان المربعات الأربعة: أحمر / أخضر / أصفر / أزرق */
+html body #app #screen-lobby.cx-ch-screen.active #lobby-slots > *:nth-child(1),
+html body #app #screen-lobby.cx-ch-screen.active #lobby-slots > [data-color="red"],
+.cx-ch-slot--red {
+  --cx-slot-accent: #e54356;
+  --cx-slot-tint: rgba(118, 28, 44, 0.56);
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #lobby-slots > *:nth-child(2),
+html body #app #screen-lobby.cx-ch-screen.active #lobby-slots > [data-color="green"],
+.cx-ch-slot--green {
+  --cx-slot-accent: #24c283;
+  --cx-slot-tint: rgba(18, 78, 60, 0.56);
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #lobby-slots > *:nth-child(3),
+html body #app #screen-lobby.cx-ch-screen.active #lobby-slots > [data-color="yellow"],
+.cx-ch-slot--yellow {
+  --cx-slot-accent: #e2b12b;
+  --cx-slot-tint: rgba(102, 78, 20, 0.56);
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #lobby-slots > *:nth-child(4),
+html body #app #screen-lobby.cx-ch-screen.active #lobby-slots > [data-color="blue"],
+.cx-ch-slot--blue {
+  --cx-slot-accent: #328cf0;
+  --cx-slot-tint: rgba(20, 56, 108, 0.56);
+}
+
+/* عناصر بطاقة المعاينة */
+.cx-ch-slot-av {
+  flex: 0 0 50px !important;
+  width: 50px !important;
+  height: 50px !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: radial-gradient(circle at 35% 30%, #2a3c5c, #101724) !important;
+  border: 2px solid #e54356 !important;
+  font-size: 26px !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5) !important;
+  overflow: hidden !important;
+}
+
+.cx-ch-slot-av img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+
+.cx-ch-slot-dice {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  opacity: 0.42 !important;
+}
+
+.cx-ch-slot-dice svg {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+.cx-ch-slot-info {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 5px !important;
+}
+
+.cx-ch-slot-name {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  color: #fff8e1 !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+
+.cx-ch-slot-host {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 2px 10px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #ffe58f !important;
+  background: rgba(212, 166, 68, 0.18) !important;
+  border: 1px solid rgba(212, 166, 68, 0.72) !important;
+}
+
+.cx-ch-slot-ready {
+  margin-inline-start: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  color: #6df0b0 !important;
+  background: rgba(18, 92, 62, 0.42) !important;
+  border: 1.5px solid #24c283 !important;
+}
+
+/* زر + روبوت داخل كل مقعد فارغ */
+.cx-slot-bot-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  padding: 4px 14px !important;
+  margin-inline-start: auto !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(212, 166, 68, 0.78) !important;
+  background: rgba(14, 20, 30, 0.72) !important;
+  color: #ffe58f !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  font-family: inherit !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: background 0.14s ease, transform 0.14s ease !important;
+}
+
+.cx-slot-bot-btn:hover {
+  background: rgba(212, 166, 68, 0.24) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* ====== شريط الإطلاق السفلي ====== */
+.cx-ch-launch-bar {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin-top: auto !important;
+  padding-top: 10px !important;
+  border-top: 1px solid rgba(212, 166, 68, 0.30) !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #lobby-hint,
+.cx-ch-launch-hint {
+  flex: 1 1 auto !important;
+  margin: 0 !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  color: #f4df9e !important;
+  text-align: start !important;
+  line-height: 1.3 !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #btn-start:not([hidden]):not([style*="none"]),
+html body #app #screen-lobby.cx-ch-screen.active #btn-ready:not([hidden]):not([style*="none"]),
+.cx-ch-start-btn {
+  flex: 0 0 auto !important;
+  min-width: 176px !important;
+  width: auto !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 22px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  border-radius: 11px !important;
+  border: 1.5px solid #e6c670 !important;
+  background: linear-gradient(180deg, #bcc8d6 0%, #7d8da0 52%, #596778 100%) !important;
+  color: #10161e !important;
+  font-size: 15.5px !important;
+  font-weight: 900 !important;
+  font-family: inherit !important;
+  cursor: pointer !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 5px 14px rgba(0, 0, 0, 0.45) !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #btn-start:not([disabled]):not([hidden]):not([style*="none"]),
+html body #app #screen-lobby.cx-ch-screen.active #btn-ready:not([disabled]):not([hidden]):not([style*="none"]) {
+  background: var(--cx-ch-gold-btn) !important;
+  border-color: #fff2bd !important;
+  color: #1f1403 !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #btn-start img,
+.cx-ch-start-btn img {
+  width: 18px !important;
+  height: 18px !important;
+  object-fit: contain !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen.active #lobby-start[disabled],
+html body #app #screen-lobby.cx-ch-screen.active #btn-start[disabled] {
+  opacity: 0.72 !important;
+  cursor: not-allowed !important;
+}
+
+/* طبقة نافذة إعدادات الغرفة تبقى فوق التصميم دائماً */
+html body #app #screen-lobby.cx-ch-screen #lobby-settings-scrim {
+  z-index: 120 !important;
+}
+
+html body #app #screen-lobby.cx-ch-screen #lobby-settings-sheet {
+  z-index: 125 !important;
+}
+
+/* ====== إخفاء صريح للعناصر ذات hidden ====== */
+html body #app #screen-lobby.cx-ch-screen [hidden],
+html body #app #screen-mode.cx-ch-screen [hidden] {
+  display: none !important;
+}
+
+/* اهتزاز خفيف عند الضغط على دخول بدون كود */
+@keyframes cxChShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+.cx-ch-shake {
+  animation: cxChShake 0.3s ease !important;
+  border-color: #ff6b6b !important;
+}
+
+/* ====== التوافق مع الجوال بالعرض (Galaxy S24 Ultra وغيرها) ====== */
+@media (max-height: 500px) {
+  :root { --cx-ch-hdr-h: 46px; }
+  html body #app #screen-mode.cx-ch-screen.active .mm-body,
+  html body #app #screen-lobby.cx-ch-screen.active .lobby-body {
+    padding: 8px 12px !important;
+    gap: 10px !important;
+    grid-template-columns: minmax(225px, 31%) minmax(0, 1fr) !important;
+  }
+  html body #app #screen-mode.cx-ch-screen.active .mm-cards,
+  html body #app #screen-lobby.cx-ch-screen.active .cx-ch-sidebar,
+  html body #app #screen-mode.cx-ch-screen.active .cx-ch-preview {
+    padding: 9px 11px !important;
+    gap: 7px !important;
+  }
+  html body #app #screen-lobby.cx-ch-screen.active .lobby-top {
+    padding: 9px 11px 7px !important;
+    gap: 7px !important;
+  }
+  html body #app #screen-lobby.cx-ch-screen.active .lobby-actions {
+    min-height: 46px !important;
+    padding: 6px 12px !important;
+  }
+  html body #app #screen-mode.cx-ch-screen.active .mm-card,
+  html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-card {
+    min-height: 54px !important;
+    padding: 6px 10px !important;
+    gap: 8px !important;
+  }
+  html body #app #screen-mode.cx-ch-screen.active .mm-ic,
+  html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-ic {
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    height: 34px !important;
+  }
+  html body #app #screen-mode.cx-ch-screen.active .mm-txt b,
+  html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-txt b {
+    font-size: 13.5px !important;
+  }
+  html body #app #screen-mode.cx-ch-screen.active .mm-txt span,
+  html body #app #screen-lobby.cx-ch-screen.active .cx-ch-mode-txt span {
+    font-size: 10px !important;
+  }
+  html body #app #screen-lobby.cx-ch-screen.active .code-card,
+  .cx-ch-code-bar {
+    padding: 6px 10px !important;
+    gap: 8px !important;
+  }
+  html body #app #screen-lobby.cx-ch-screen.active #lobby-code,
+  .cx-ch-code-val {
+    min-width: 112px !important;
+    height: 34px !important;
+    font-size: 18px !important;
+  }
+  html body #app #screen-lobby.cx-ch-screen.active #btn-copy,
+  html body #app #screen-lobby.cx-ch-screen.active #btn-share,
+  .cx-ch-pill-btn {
+    height: 32px !important;
+    min-height: 32px !important;
+    min-width: 72px !important;
+    font-size: 11.5px !important;
+    padding: 0 10px !important;
+  }
+  html body #app #screen-lobby.cx-ch-screen.active #lobby-slots,
+  .cx-ch-preview-grid {
+    grid-auto-rows: minmax(58px, 1fr) !important;
+    gap: 8px !important;
+  }
+  html body #app #screen-lobby.cx-ch-screen.active #lobby-slots > *,
+  .cx-ch-slot {
+    min-height: 58px !important;
+    padding: 7px 10px !important;
+  }
+  .cx-ch-slot-av { flex: 0 0 38px !important; width: 38px !important; height: 38px !important; font-size: 20px !important; }
+  .cx-ch-join-input, .cx-ch-join-btn { height: 34px !important; font-size: 12px !important; }
+  html body #app #screen-lobby.cx-ch-screen.active #btn-start:not([hidden]):not([style*="none"]),
+  html body #app #screen-lobby.cx-ch-screen.active #btn-ready:not([hidden]):not([style*="none"]),
+  .cx-ch-start-btn {
+    height: 34px !important;
+    min-height: 34px !important;
+    min-width: 136px !important;
+    font-size: 13px !important;
+  }
+}

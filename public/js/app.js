@@ -554,7 +554,7 @@
   }
   function syncProfileUI() {
     $$('#inp-name, .name-input:not(.local-seat-name)').forEach(function (i) { if (i.value !== profile.name) i.value = profile.name; });
-    var ma = $('#menu-avatar'); if (ma) setAvatar(ma, profile.avatar, profile.color);
+    var ma = $('#menu-avatar'); if (ma) { var _lvl = ma.querySelector('#menu-level'); setAvatar(ma, profile.avatar, profile.color); if (_lvl) ma.appendChild(_lvl); }
     $$('[data-avatar-view]').forEach(function (n) { setAvatar(n, profile.avatar, profile.color); if(atelier)decorate(n,profile.style.frame); });
     var badge = $('#dev-badge');
     if (badge) badge.hidden = !profile.dev;
@@ -1185,8 +1185,8 @@ function tryRejoin() {
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.17.56&stable=2')
-      : import('/js/board3d.js?v=8.17.56&ride=2&island=1&ocean=light7-20261226-220535-863&stable=2');
+      ? import('/js/board3d-battle.js?v=8.17.61&stable=2')
+      : import('/js/board3d.js?v=8.17.61&ride=2&island=1&ocean=light7-20261226-220535-863&stable=2');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1201,13 +1201,13 @@ function tryRejoin() {
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.17.18&stable=2').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.17.61&stable=2').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.17.18').then(function (m) {
+    import('/js/pawns3d.js?v=8.17.61').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }
@@ -3043,7 +3043,7 @@ if(royalSlot()&&RoyalMemory.inventory){
     stage.textContent=localText('جارٍ تجهيز الفارس…','Loading knight…');
     armory.showModal();
     try{
-      const module=await import('./armory.js?v=8.17.18');
+      const module=await import('./armory.js?v=8.17.61');
       await module.mount(armory,session.signal,localText,shopUI,async(op,id)=>{
         const res=await request('shop:action',{op,id},{noLoader:true});
         if(res.wallet)acceptWallet(res);

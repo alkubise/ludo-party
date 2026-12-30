@@ -264,15 +264,16 @@
  }
  const start=performance.now();
  let done=0;
- const jobs=['gate','palace','login','chest','quest','store','friends','rank'].map(name=>{
+ const cxNative=document.documentElement.classList.contains('cx-native-menu');
+ const jobs=cxNative?[]:['gate','palace','login','chest','quest','store','friends','rank'].map(name=>{
    const img=new Image();img.src='/assets/king/'+name+'.webp';return img.decode();
  });
  jobs.push(account());
  if(window.CrownixNativeMenu)jobs.push(window.CrownixNativeMenu.ready);
- jobs.push(new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true})));
+ if(document.readyState==='loading')jobs.push(new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true})));
  const loaded=Promise.allSettled(jobs.map(job=>job.finally(()=>{
    const n=Math.round(100*++done/jobs.length)+'%';
-   k.querySelector('output').textContent=n;k.querySelector('#k-load b').style.width=n;
+   if(!cxNative){const outEl=k.querySelector('output'),barEl=k.querySelector('#k-load b');if(outEl)outEl.textContent=n;if(barEl)barEl.style.width=n;}
  })));
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  Promise.race([loaded,wait(6500)]).then(async()=>{

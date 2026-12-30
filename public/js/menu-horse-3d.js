@@ -434,7 +434,7 @@ if (stage && menuEl) {
 
   // تنظيم بطاقة اللاعب: الاسم بالأعلى + شريط مستوى XP تحته
   const card = menu.querySelector('.cx-profile-card, .cx-player-card, #menu-player-card');
-  if (card && !card.querySelector('.cx-profile-meta')) {
+  if (false /* CX_DISABLE_DUP_META */ && card && !card.querySelector('.cx-profile-meta')) {
     const avaEl = card.querySelector('.cx-avatar, [class*="ava"]');
     const rawText = (card.textContent || '').trim();
     const xpMatch = rawText.match(/XP\s*[:\-]?\s*(\d[\d,]*)/i);

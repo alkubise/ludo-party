@@ -88,19 +88,89 @@
 }
 
 /* بطاقة اللاعب (أعلى اليمين) */
-.cx-player-card {
-  display: inline-flex;
+#screen-menu.cx-land-menu #menu-profile-card,
+#screen-menu.cx-land-menu .cx-player-card {
+  position: relative;
+  display: flex;
+  flex-direction: row-reverse;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 8px;
+  width: clamp(270px, 24vw, 330px);
+  min-width: 270px;
+  max-width: 330px;
+  height: 76px;
+  min-height: 76px;
+  max-height: 76px;
   padding: 6px 14px 6px 10px;
-  border-radius: 999px;
-  background: rgba(15, 22, 36, 0.75);
-  border: 2px solid rgba(245, 200, 92, 0.82);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
-  color: #fff8e6;
-  direction: rtl;
-  pointer-events: auto;
-  backdrop-filter: blur(6px);
+  box-sizing: border-box;
+  overflow: visible;
+  flex-shrink: 0;
+}
+#screen-menu.cx-land-menu #menu-profile-card .cx-profile-meta { display: none !important; }
+#screen-menu.cx-land-menu #menu-profile-card .cx-player-av {
+  position: relative;
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+#screen-menu.cx-land-menu #menu-profile-card .cx-player-lvl {
+  position: absolute;
+  inset-inline-start: -4px;
+  bottom: -4px;
+  line-height: 1;
+}
+#screen-menu.cx-land-menu #menu-profile-card .cx-player-meta {
+  position: static;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 3px;
+  padding-inline-start: 6px;
+}
+#screen-menu.cx-land-menu #menu-profile-card .cx-player-meta > * {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.15;
+}
+#screen-menu.cx-land-menu #menu-profile-card .cx-profile-meta { display: none !important; }
+#screen-menu.cx-land-menu #menu-profile-card .cx-player-av {
+  position: relative;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+#screen-menu.cx-land-menu #menu-profile-card .cx-player-lvl {
+  position: absolute;
+  inset-inline-start: -2px;
+  bottom: -2px;
+  line-height: 1;
+}
+#screen-menu.cx-land-menu #menu-profile-card .cx-player-meta {
+  position: static;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+#screen-menu.cx-land-menu #menu-profile-card .cx-player-meta > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
 }
 .cx-player-av {
   position: relative;
@@ -293,8 +363,8 @@ html.cx-native-menu body #screen-menu.cx-land-menu {
   background-color: #1a2d40 !important;
   background-image:
     linear-gradient(90deg, rgba(10, 16, 28, 0.34) 0%, rgba(10, 16, 28, 0.05) 45%, rgba(10, 16, 28, 0.14) 100%),
-    url('/assets/bg/menu-terrace.webp?v=8.17.37'),
-    url('/assets/bg/menu-terrace.jpeg?v=8.17.37') !important;
+    url('/assets/bg/menu-terrace.webp?v=8.17.61'),
+    url('/assets/bg/menu-terrace.jpeg?v=8.17.61') !important;
   background-position: center center !important;
   background-size: cover !important;
   background-repeat: no-repeat !important;
@@ -540,16 +610,16 @@ html body #screen-menu.cx-land-menu > img#cx-menu-bg-img {
   display: none !important;
 }
 #screen-menu.cx-land-menu .cx-menu-btn--classic {
-  background-image: url('/assets/ui/menu/banner-classic.webp?v=8.17.37') !important;
+  background-image: url('/assets/ui/menu/banner-classic.webp?v=8.17.61') !important;
 }
 #screen-menu.cx-land-menu .cx-menu-btn--battle {
-  background-image: url('/assets/ui/menu/banner-battle.webp?v=8.17.37') !important;
+  background-image: url('/assets/ui/menu/banner-battle.webp?v=8.17.61') !important;
 }
 #screen-menu.cx-land-menu .cx-menu-btn--stable {
-  background-image: url('/assets/ui/menu/banner-stable.webp?v=8.17.37') !important;
+  background-image: url('/assets/ui/menu/banner-stable.webp?v=8.17.61') !important;
 }
 #screen-menu.cx-land-menu .cx-menu-btn--settings {
-  background-image: url('/assets/ui/menu/banner-settings.webp?v=8.17.37') !important;
+  background-image: url('/assets/ui/menu/banner-settings.webp?v=8.17.61') !important;
 }
 #screen-menu.cx-land-menu .cx-menu-btn > span:last-child {
   font-size: clamp(1.08rem, 1.9vw, 1.38rem) !important;
@@ -584,10 +654,10 @@ html body #screen-menu.cx-land-menu > img#cx-menu-bg-img {
   display: none !important;
 }
 #screen-menu.cx-land-menu .cx-pill--gold {
-  background-image: url('/assets/ui/menu/hud-gold.webp?v=8.17.37') !important;
+  background-image: url('/assets/ui/menu/hud-gold.webp?v=8.17.61') !important;
 }
 #screen-menu.cx-land-menu .cx-pill--gems {
-  background-image: url('/assets/ui/menu/hud-gems.webp?v=8.17.37') !important;
+  background-image: url('/assets/ui/menu/hud-gems.webp?v=8.17.61') !important;
 }
 
 /* إطار بطاقة اللاعب أعلى اليمين (بدون أفاتار مرسوم) */
@@ -598,7 +668,7 @@ html body #screen-menu.cx-land-menu > img#cx-menu-bg-img {
   min-height: clamp(66px, 10.5vh, 86px) !important;
   padding: 10px 16px 10px 22px !important;
   background-color: transparent !important;
-  background-image: url('/assets/ui/menu/hud-profile.webp?v=8.17.37') !important;
+  background-image: url('/assets/ui/menu/hud-profile.webp?v=8.17.61') !important;
   background-repeat: no-repeat !important;
   background-position: center center !important;
   background-size: 100% 100% !important;
@@ -729,13 +799,13 @@ html body #screen-menu.cx-land-menu > img#cx-menu-bg-img {
   display: none !important;
 }
 #screen-menu.cx-land-menu .cx-mini-tools button:nth-child(1) {
-  background-image: url('/assets/ui/menu/tool-rooms.webp?v=8.17.37') !important;
+  background-image: url('/assets/ui/menu/tool-rooms.webp?v=8.17.61') !important;
 }
 #screen-menu.cx-land-menu .cx-mini-tools button:nth-child(2) {
-  background-image: url('/assets/ui/menu/tool-sound.webp?v=8.17.37') !important;
+  background-image: url('/assets/ui/menu/tool-sound.webp?v=8.17.61') !important;
 }
 #screen-menu.cx-land-menu .cx-mini-tools button:nth-child(3) {
-  background-image: url('/assets/ui/menu/tool-help.webp?v=8.17.37') !important;
+  background-image: url('/assets/ui/menu/tool-help.webp?v=8.17.61') !important;
 }
 #screen-menu.cx-land-menu .cx-mini-tools button:hover {
   transform: translateY(-4px) scale(1.1) !important;
@@ -871,442 +941,148 @@ html body #screen-menu.cx-land-menu > img#cx-menu-bg-img {
 }
 
 /* منطقة الاسم وشريط المستوى يسار الدائرة */
-#screen-menu.cx-land-menu .cx-profile-meta {
-  position: absolute !important;
-  left: 9% !important;
-  right: 33% !important;
-  top: 50% !important;
-  transform: translateY(-50%) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-end !important;
-  justify-content: center !important;
-  gap: 5px !important;
-  min-width: 0 !important;
-}
-#screen-menu.cx-land-menu .cx-profile-meta .cx-p-name {
-  width: 100% !important;
-  text-align: right !important;
-  font-size: clamp(0.88rem, 1.3vw, 1.08rem) !important;
-  font-weight: 800 !important;
-  color: #fff9e6 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  line-height: 1.1 !important;
-}
 
 /* شريط المستوى (XP) الأنيق تحت الاسم */
-#screen-menu.cx-land-menu .cx-xp-wrap {
-  width: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 3px !important;
-}
-#screen-menu.cx-land-menu .cx-xp-track {
-  position: relative !important;
-  width: 100% !important;
-  height: 8px !important;
-  border-radius: 999px !important;
-  background: rgba(6, 12, 22, 0.85) !important;
-  border: 1px solid rgba(245, 200, 92, 0.6) !important;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8) !important;
-  overflow: hidden !important;
-}
-#screen-menu.cx-land-menu .cx-xp-fill {
-  height: 100% !important;
-  width: 0%;
-  min-width: 4px !important;
-  border-radius: 999px !important;
-  background: linear-gradient(90deg, #f59e0b 0%, #fde047 65%, #fff7b2 100%) !important;
-  box-shadow: 0 0 8px rgba(253, 224, 71, 0.65) !important;
-  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-#screen-menu.cx-land-menu .cx-xp-label {
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: center !important;
-  font-size: clamp(0.64rem, 0.92vw, 0.76rem) !important;
-  font-weight: 800 !important;
-  color: #f8d878 !important;
-  line-height: 1 !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9) !important;
-}
 
-/* CX_HUD_RAISE_V16 */
-#screen-menu.cx-land-menu .cx-top-hud {
-  top: max(4px, env(safe-area-inset-top)) !important;
-  padding-top: 2px !important;
-  margin-top: 0 !important;
-}
-#screen-menu.cx-land-menu .cx-profile-card,
-#screen-menu.cx-land-menu .cx-player-card,
-#screen-menu.cx-land-menu #menu-player-card {
-  margin-top: -4px !important;
-  cursor: pointer !important;
-}
-
-/* CX_HUD_TWEAK_V17 */
-#screen-menu.cx-land-menu .cx-top-hud {
-  top: 0px !important;
-  padding-top: 0px !important;
-  margin-top: -6px !important;
-}
-#screen-menu.cx-land-menu .cx-profile-card,
-#screen-menu.cx-land-menu .cx-player-card,
-#screen-menu.cx-land-menu #menu-player-card {
-  margin-top: -8px !important;
-}
-
-/* تقديم اسم اللاعب وشريط المستوى قليلاً للأمام (نحو اليسار بعيداً عن دائرة الأفاتار) */
-#screen-menu.cx-land-menu .cx-profile-meta {
-  right: 36% !important;
-  left: 7% !important;
-}
-#screen-menu.cx-land-menu .cx-profile-meta .cx-p-name {
-  padding-right: 6px !important;
-  transform: translateX(-6px) !important;
-}
-
-/* CX_HUD_ALIGN_V19 */
-/* 1. محاذاة الشريط العلوي بالكامل على نفس الخط الأفقي أسفل الشريط العلوي */
+/* === CX_MENU_FIXED_LAYOUT_START === */
 #screen-menu.cx-land-menu .cx-top-hud {
   position: fixed !important;
-  top: clamp(58px, 9.2vh, 80px) !important;
-  left: max(16px, env(safe-area-inset-left)) !important;
-  right: max(16px, env(safe-area-inset-right)) !important;
+  top: max(8px, env(safe-area-inset-top)) !important;
+  left: max(14px, env(safe-area-inset-left)) !important;
+  right: max(14px, env(safe-area-inset-right)) !important;
   width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
   padding: 0 !important;
   margin: 0 !important;
   display: flex !important;
-  align-items: center !important;
+  align-items: flex-start !important;
   justify-content: space-between !important;
   background: transparent !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  border: 0 !important;
   box-shadow: none !important;
+  backdrop-filter: none !important;
   pointer-events: none !important;
   z-index: 45 !important;
 }
 
-/* 2. إنزال الذهب والجواهر وموازاتهما أفقياً مع الأفاتار */
-#screen-menu.cx-land-menu .cx-pills,
-#screen-menu.cx-land-menu .cx-currencies {
-  display: flex !important;
-  align-items: center !important;
-  gap: 10px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  align-self: center !important;
-}
-
-/* 3. إعادة صورة إطار بطاقة اللاعب بدون أي دائرة أو فلتر خلفي */
-#screen-menu.cx-land-menu .cx-profile-card,
-#screen-menu.cx-land-menu .cx-player-card,
-#screen-menu.cx-land-menu #menu-player-card {
-  position: relative !important;
-  top: 0 !important;
-  margin: 0 !important;
-  background-color: transparent !important;
-  background-image: url('/assets/ui/menu/hud-profile.webp?v=8.17.37') !important;
-  background-repeat: no-repeat !important;
-  background-position: center center !important;
-  background-size: contain !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow: none !important;
-  overflow: visible !important;
+#screen-menu.cx-land-menu .cx-currencies,
+#screen-menu.cx-land-menu #menu-profile-card {
   pointer-events: auto !important;
-}
-#screen-menu.cx-land-menu .cx-profile-card::before,
-#screen-menu.cx-land-menu .cx-profile-card::after,
-#screen-menu.cx-land-menu .cx-player-card::before,
-#screen-menu.cx-land-menu .cx-player-card::after,
-#screen-menu.cx-land-menu #menu-player-card::before,
-#screen-menu.cx-land-menu #menu-player-card::after {
-  content: none !important;
-  display: none !important;
-}
-
-/* CX_CLASSIC_MODAL_FULL_V3 */
-.cx-classic-modal {
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 2147483640 !important;
-  display: grid !important;
-  place-items: center !important;
-  padding: clamp(12px, 2.8vh, 28px) clamp(16px, 3.5vw, 40px) !important;
-  opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-  transition: opacity 0.2s ease, visibility 0.2s ease !important;
-}
-.cx-classic-modal[data-open="true"] {
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-}
-.cx-classic-modal__backdrop {
-  position: fixed !important;
-  inset: 0 !important;
-  background: rgba(7, 13, 24, 0.44) !important;
-  backdrop-filter: blur(7px) saturate(1.08) !important;
-  -webkit-backdrop-filter: blur(7px) saturate(1.08) !important;
-}
-
-/* الإطار الرئيسي: يحافظ على النسبة دون مطّ حاد للزخارف */
-.cx-classic-modal__panel {
-  position: relative !important;
-  width: min(900px, 90vw) !important;
-  aspect-ratio: 4 / 3 !important;
-  max-height: min(610px, 88dvh) !important;
-  padding: clamp(28px, 4.4vh, 46px) clamp(26px, 3.6vw, 46px) clamp(22px, 3.4vh, 36px) !important;
-  background: url('/assets/ui/classic-modal/modal-frame.webp?v=8.17.48') center / 100% 100% no-repeat !important;
-  display: flex !important;
-  flex-direction: column !important;
-  justify-content: space-between !important;
-  gap: clamp(10px, 1.8vh, 18px) !important;
-  transform: scale(0.94) translateY(6px) !important;
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
-  font-family: 'Baloo Bhaijaan 2', 'Lalezar', system-ui, sans-serif !important;
-}
-.cx-classic-modal[data-open="true"] .cx-classic-modal__panel {
-  transform: scale(1) translateY(0) !important;
-}
-
-.cx-classic-modal__close {
-  position: absolute !important;
-  top: clamp(6px, 1.2vh, 14px) !important;
-  inset-inline-end: clamp(8px, 1.4vw, 18px) !important;
-  width: clamp(40px, 5vw, 54px) !important;
-  aspect-ratio: 1 / 1 !important;
-  border: 0 !important;
-  background: url('/assets/ui/classic-modal/btn-close.webp?v=8.17.48') center / contain no-repeat !important;
-  cursor: pointer !important;
-  transition: transform 0.15s ease, filter 0.15s ease !important;
-}
-.cx-classic-modal__close:hover { transform: scale(1.06) !important; filter: brightness(1.08) !important; }
-.cx-classic-modal__close:active { transform: scale(0.95) !important; }
-
-.cx-classic-modal__header { text-align: center !important; margin-top: 2px !important; }
-.cx-classic-modal__title {
+  transform: none !important;
   margin: 0 !important;
-  font-family: 'Lalezar', 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
-  font-size: clamp(1.7rem, 3.4vw, 2.55rem) !important;
-  line-height: 1.05 !important;
-  letter-spacing: 0.02em !important;
-  color: #f6cf5b !important;
-  -webkit-text-stroke: 1.2px #3b2304 !important;
-  paint-order: stroke fill !important;
-  text-shadow: 0 3px 0 #241402, 0 6px 12px rgba(0, 0, 0, 0.45) !important;
-}
-.cx-classic-modal__subtitle {
-  margin: 2px 0 0 !important;
-  font-family: 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
-  font-size: clamp(0.86rem, 1.35vw, 1.04rem) !important;
-  color: #dbeafe !important;
-  font-weight: 800 !important;
-  text-shadow: 0 2px 0 #0b1322 !important;
 }
 
-/* شبكة 2×2 بمقاسات متوازنة */
-.cx-classic-modal__grid {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: clamp(10px, 1.7vh, 16px) clamp(14px, 2.2vw, 24px) !important;
-  align-content: center !important;
-}
-
-/* 9-slice للبطاقة الكحلية لمنع تشوه الزوايا والخطوط الذهبية */
-.cx-classic-modal__card {
+/* أبعاد متناسقة لإطار hud-profile.webp بدون تفلطح */
+#screen-menu.cx-land-menu #menu-profile-card,
+#screen-menu.cx-land-menu .cx-player-card {
   position: relative !important;
   display: flex !important;
+  flex-direction: row !important;
+  direction: rtl !important;
   align-items: center !important;
+  justify-content: flex-start !important;
   gap: 14px !important;
-  height: clamp(82px, 13.5vh, 106px) !important;
-  padding: 12px 18px !important;
-  border: 14px solid transparent !important;
-  border-radius: 14px !important;
-  border-image-source: url('/assets/ui/classic-modal/card-navy.webp?v=8.17.48') !important;
-  border-image-slice: 24% 18% fill !important;
-  border-image-repeat: stretch !important;
-  background: #0e1d34 !important;
-  color: #f8fafc !important;
-  text-align: start !important;
+  width: 248px !important;
+  min-width: 248px !important;
+  max-width: 248px !important;
+  height: 86px !important;
+  min-height: 86px !important;
+  max-height: 86px !important;
+  flex: 0 0 248px !important;
+  padding: 8px 14px 8px 18px !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+  background: url('/assets/ui/menu/hud-profile.webp?v=8.17.61') center / 100% 100% no-repeat !important;
+  border: 0 !important;
+  box-shadow: none !important;
   cursor: pointer !important;
-  overflow: hidden !important;
-  transition: transform 0.15s ease, filter 0.16s ease, border-color 0.16s ease !important;
-}
-.cx-classic-modal__card:hover {
-  transform: translateY(-2px) !important;
-  filter: brightness(1.06) !important;
 }
 
-/* التمييز الذهبي: هادئ ومحصور على الزر المفعّل فقط */
-.cx-classic-modal__card:is(.is-selected, [aria-pressed="true"]) {
-  border-color: rgba(234, 179, 8, 0.72) !important;
-  box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.35), 0 4px 14px rgba(15, 23, 42, 0.45) !important;
-  filter: brightness(1.05) !important;
-}
-.cx-classic-modal__card:active {
-  transform: scale(0.985) !important;
-}
-
-.cx-classic-modal__ico {
-  flex: 0 0 auto !important;
-  width: clamp(44px, 5vw, 58px) !important;
-  height: clamp(44px, 5vw, 58px) !important;
-  background-size: contain !important;
-  background-position: center !important;
-  background-repeat: no-repeat !important;
-}
-.cx-classic-modal__ico--private { background-image: url('/assets/ui/classic-modal/ico-private.webp?v=8.17.48'); }
-.cx-classic-modal__ico--online  { background-image: url('/assets/ui/classic-modal/ico-online.webp?v=8.17.48'); }
-.cx-classic-modal__ico--bots    { background-image: url('/assets/ui/classic-modal/ico-bots.webp?v=8.17.48'); }
-.cx-classic-modal__ico--local   { background-image: url('/assets/ui/classic-modal/ico-local.webp?v=8.17.48'); }
-.cx-classic-modal__ico--key     {
-  width: clamp(24px, 2.8vw, 32px) !important;
-  height: clamp(24px, 2.8vw, 32px) !important;
-  background-image: url('/assets/ui/classic-modal/ico-key.webp?v=8.17.48');
-}
-
-.cx-classic-modal__copy {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 2px !important;
-  min-width: 0 !important;
-  flex: 1 1 auto !important;
-}
-.cx-classic-modal__copy strong {
-  font-family: 'Lalezar', 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
-  font-size: clamp(1.08rem, 1.85vw, 1.38rem) !important;
-  line-height: 1.1 !important;
-  color: #fef3c7 !important;
-  -webkit-text-stroke: 0.7px #2a1803 !important;
-  paint-order: stroke fill !important;
-  text-shadow: 0 2px 0 #0b1322 !important;
-}
-.cx-classic-modal__copy small {
-  font-family: 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
-  font-size: clamp(0.76rem, 1.12vw, 0.9rem) !important;
-  color: #cbd5e1 !important;
-  font-weight: 700 !important;
-}
-.cx-classic-modal__arrow {
-  font-size: 1.45rem !important;
-  color: #e2b84b !important;
-  opacity: 0.85 !important;
-  transform: scaleX(var(--cx-arrow-flip, 1)) !important;
-}
-.cx-classic-modal[dir="rtl"] .cx-classic-modal__arrow { --cx-arrow-flip: -1; }
-
-.cx-classic-modal__footer {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
-}
-.cx-classic-modal__join {
-  width: 100% !important;
-  height: clamp(50px, 7.6vh, 64px) !important;
-  border: 10px solid transparent !important;
-  border-radius: 12px !important;
-  border-image-source: url('/assets/ui/classic-modal/bar-join.webp?v=8.17.48') !important;
-  border-image-slice: 28% 12% fill !important;
-  border-image-repeat: stretch !important;
-  background: #0e1d34 !important;
+/* توسيط الأفاتار تماماً داخل الحلقة الذهبية اليمنى */
+#screen-menu.cx-land-menu #menu-profile-card .cx-player-av {
+  position: relative !important;
+  flex: 0 0 58px !important;
+  width: 58px !important;
+  height: 58px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 10px !important;
-  cursor: pointer !important;
-  transition: transform 0.14s ease, filter 0.15s ease !important;
+  margin: 2px 0 0 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 32px !important;
+  line-height: 1 !important;
 }
-.cx-classic-modal__join:hover { filter: brightness(1.07) !important; transform: translateY(-1px) !important; }
-.cx-classic-modal__join-label {
-  font-family: 'Lalezar', 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
-  font-size: clamp(1.08rem, 1.8vw, 1.35rem) !important;
-  color: #fef3c7 !important;
-  -webkit-text-stroke: 0.7px #2a1803 !important;
-  paint-order: stroke fill !important;
-  text-shadow: 0 2px 0 #0b1322 !important;
-}
-.cx-classic-modal__code-drawer {
-  display: flex !important;
-  gap: 10px !important;
+
+/* شارة المستوى أسفل الحلقة الذهبية */
+#screen-menu.cx-land-menu #menu-profile-card .cx-player-lvl {
+  position: absolute !important;
+  bottom: -6px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  min-width: 24px !important;
+  height: 19px !important;
+  padding: 0 6px !important;
+  display: inline-flex !important;
+  align-items: center !important;
   justify-content: center !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  color: #1b1003 !important;
+  background: linear-gradient(180deg, #ffe58f, #d4961a) !important;
+  border: 1.5px solid #fff3c4 !important;
+  border-radius: 999px !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.7) !important;
+  line-height: 1 !important;
+  z-index: 3 !important;
 }
-.cx-classic-modal__code-drawer[hidden] { display: none !important; }
-.cx-classic-modal__code-input {
-  width: min(260px, 60vw) !important;
-  padding: 8px 14px !important;
-  border-radius: 10px !important;
-  border: 1.5px solid rgba(212, 160, 36, 0.65) !important;
-  background: rgba(12, 24, 41, 0.94) !important;
-  color: #fef3c7 !important;
-  font-weight: 700 !important;
+
+/* توسيط الاسم و XP داخل المستطيل الداكن الأيسر بعيداً عن حافة الحلقة */
+#screen-menu.cx-land-menu #menu-profile-card .cx-player-meta {
+  position: static !important;
+  inset: auto !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 2px 6px 0 2px !important;
+  margin: 0 !important;
   text-align: center !important;
 }
-.cx-classic-modal__code-go {
-  padding: 8px 20px !important;
-  border-radius: 10px !important;
-  border: 0 !important;
-  background: linear-gradient(180deg, #e5b83b, #9a6209) !important;
-  color: #161006 !important;
-  font-weight: 900 !important;
-  cursor: pointer !important;
+
+#screen-menu.cx-land-menu #menu-profile-card .cx-player-meta b {
+  display: block !important;
+  width: 100% !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  color: #fff8e1 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95) !important;
 }
 
-/* CX_CLASSIC_MODAL_CARD_FRAME_V1 */
-.cx-classic-modal__card {
-  overflow: visible !important;
-  outline: 2px solid transparent !important;
-  outline-offset: -4px !important;
-}
-.cx-classic-modal__card::before {
-  content: "" !important;
-  position: absolute !important;
-  inset: 2px !important;
-  border-radius: 10px !important;
-  border: 2px solid transparent !important;
-  pointer-events: none !important;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
-}
-.cx-classic-modal__card:is(.is-selected, [aria-pressed="true"])::before {
-  border-color: rgba(245, 197, 66, 0.92) !important;
-  box-shadow: inset 0 0 12px rgba(245, 197, 66, 0.24), 0 0 10px rgba(212, 160, 36, 0.35) !important;
-}
-.cx-classic-modal__card:is(.is-selected, [aria-pressed="true"]) {
-  outline: 2px solid rgba(245, 197, 66, 0.72) !important;
-  outline-offset: 2px !important;
+#screen-menu.cx-land-menu #menu-profile-card .cx-player-meta span {
+  display: block !important;
+  width: 100% !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #f8d878 !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95) !important;
 }
 
-/* CX_CLASSIC_MODAL_THIN_SHADOW_V1 */
-.cx-classic-modal__card {
-  border: 0 !important;
-  border-radius: 0 !important;
-  border-image: none !important;
-  outline: none !important;
-  background: url('/assets/ui/classic-modal/card-navy.webp?v=8.17.50') center / 100% 100% no-repeat !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22) !important;
+#screen-menu.cx-land-menu .cx-mini-tools {
+  bottom: max(10px, env(safe-area-inset-bottom)) !important;
+  z-index: 40 !important;
 }
-.cx-classic-modal__card::before {
-  display: none !important;
-  content: none !important;
-}
-.cx-classic-modal__card:hover {
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.28) !important;
-}
-.cx-classic-modal__card:is(.is-selected, [aria-pressed="true"]) {
-  outline: 1px solid rgba(245, 197, 66, 0.55) !important;
-  outline-offset: -2px !important;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28) !important;
-}
-.cx-classic-modal__join {
-  border: 0 !important;
-  border-radius: 0 !important;
-  border-image: none !important;
-  background: url('/assets/ui/classic-modal/bar-join.webp?v=8.17.50') center / 100% 100% no-repeat !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22) !important;
-}
+/* === CX_MENU_FIXED_LAYOUT_END === */

@@ -519,70 +519,7 @@ function createIslandShadowQuality(b) {
 
   return {
     activate() {
-                document.body.classList.add('cx-landscape-map');
-                if (!document.getElementById('cx-landscape-style')) {
-                    const st = document.createElement('style');
-                    st.id = 'cx-landscape-style';
-                    st.textContent = `
-                        body.cx-landscape-map #keep-scene,
-                        body.cx-landscape-map #keep-scene[data-realm],
-                        body.cx-landscape-map #keep-frame,
-                        body.cx-landscape-map #screen-game .arena {
-                            width: 100vw !important;
-                            max-width: 100vw !important;
-                            height: 100dvh !important;
-                            max-height: 100dvh !important;
-                            aspect-ratio: auto !important;
-                        }
-                        body.cx-landscape-map #keep-scene > canvas {
-                            width: 100vw !important;
-                            height: 100dvh !important;
-                        }
-                    `;
-                    setTimeout(() => {
-                        window.dispatchEvent(new Event('resize'));
-                        b?._resize?.();
-                        if (b?.camera) {
-                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
-                            b.dirty = true;
-                        }
-                    }, 150);
-                    setTimeout(() => {
-                        window.dispatchEvent(new Event('resize'));
-                        b?._resize?.();
-                        if (b?.renderer?.domElement) {
-                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
-                            b.dirty = true;
-                        }
-                    }, 120);
-                    document.head.appendChild(st);
-                }
-                try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
-                if (!window._cxMapCtrlAttached && b?.renderer?.domElement) {
-                    window._cxMapCtrlAttached = true;
-                    const el = b.renderer.domElement;
-                    let dragging = false, lx = 0, ly = 0;
-                    el.addEventListener('pointerdown', e => {
-                        if (!document.body.classList.contains('cx-landscape-map')) return;
-                        dragging = true; lx = e.clientX; ly = e.clientY;
-                    });
-                    window.addEventListener('pointermove', e => {
-                        if (!dragging || !document.body.classList.contains('cx-landscape-map')) return;
-                        const dx = e.clientX - lx, dy = e.clientY - ly;
-                        lx = e.clientX; ly = e.clientY;
-                        _cxCam.yaw -= dx * 0.006;
-                        _cxCam.pitch = Math.max(0.45, Math.min(1.42, _cxCam.pitch + dy * 0.006));
-                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        b.dirty = true;
-                    });
-                    window.addEventListener('pointerup', () => { dragging = false; });
-                    el.addEventListener('wheel', e => {
-                        if (!document.body.classList.contains('cx-landscape-map')) return;
-                        _cxCam.zoom = Math.max(0.72, Math.min(1.55, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
-                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        b.dirty = true;
-                    }, { passive: true });
-                }
+                
       if (saved.size || b.low ||
           !b.renderer.shadowMap.enabled) return;
 
@@ -615,70 +552,7 @@ function createIslandShadowQuality(b) {
     },
 
     deactivate() {
-                document.body.classList.add('cx-landscape-map');
-                if (!document.getElementById('cx-landscape-style')) {
-                    const st = document.createElement('style');
-                    st.id = 'cx-landscape-style';
-                    st.textContent = `
-                        body.cx-landscape-map #keep-scene,
-                        body.cx-landscape-map #keep-scene[data-realm],
-                        body.cx-landscape-map #keep-frame,
-                        body.cx-landscape-map #screen-game .arena {
-                            width: 100vw !important;
-                            max-width: 100vw !important;
-                            height: 100dvh !important;
-                            max-height: 100dvh !important;
-                            aspect-ratio: auto !important;
-                        }
-                        body.cx-landscape-map #keep-scene > canvas {
-                            width: 100vw !important;
-                            height: 100dvh !important;
-                        }
-                    `;
-                    setTimeout(() => {
-                        window.dispatchEvent(new Event('resize'));
-                        b?._resize?.();
-                        if (b?.camera) {
-                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
-                            b.dirty = true;
-                        }
-                    }, 150);
-                    setTimeout(() => {
-                        window.dispatchEvent(new Event('resize'));
-                        b?._resize?.();
-                        if (b?.renderer?.domElement) {
-                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
-                            b.dirty = true;
-                        }
-                    }, 120);
-                    document.head.appendChild(st);
-                }
-                try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
-                if (!window._cxMapCtrlAttached && b?.renderer?.domElement) {
-                    window._cxMapCtrlAttached = true;
-                    const el = b.renderer.domElement;
-                    let dragging = false, lx = 0, ly = 0;
-                    el.addEventListener('pointerdown', e => {
-                        if (!document.body.classList.contains('cx-landscape-map')) return;
-                        dragging = true; lx = e.clientX; ly = e.clientY;
-                    });
-                    window.addEventListener('pointermove', e => {
-                        if (!dragging || !document.body.classList.contains('cx-landscape-map')) return;
-                        const dx = e.clientX - lx, dy = e.clientY - ly;
-                        lx = e.clientX; ly = e.clientY;
-                        _cxCam.yaw -= dx * 0.006;
-                        _cxCam.pitch = Math.max(0.45, Math.min(1.42, _cxCam.pitch + dy * 0.006));
-                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        b.dirty = true;
-                    });
-                    window.addEventListener('pointerup', () => { dragging = false; });
-                    el.addEventListener('wheel', e => {
-                        if (!document.body.classList.contains('cx-landscape-map')) return;
-                        _cxCam.zoom = Math.max(0.72, Math.min(1.55, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
-                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        b.dirty = true;
-                    }, { passive: true });
-                }
+                
       for (const [light, old] of saved) {
         update(
           light,
@@ -718,70 +592,7 @@ function createRoyalCinematicLighting(b) {
 
   return {
     activate() {
-                document.body.classList.add('cx-landscape-map');
-                if (!document.getElementById('cx-landscape-style')) {
-                    const st = document.createElement('style');
-                    st.id = 'cx-landscape-style';
-                    st.textContent = `
-                        body.cx-landscape-map #keep-scene,
-                        body.cx-landscape-map #keep-scene[data-realm],
-                        body.cx-landscape-map #keep-frame,
-                        body.cx-landscape-map #screen-game .arena {
-                            width: 100vw !important;
-                            max-width: 100vw !important;
-                            height: 100dvh !important;
-                            max-height: 100dvh !important;
-                            aspect-ratio: auto !important;
-                        }
-                        body.cx-landscape-map #keep-scene > canvas {
-                            width: 100vw !important;
-                            height: 100dvh !important;
-                        }
-                    `;
-                    setTimeout(() => {
-                        window.dispatchEvent(new Event('resize'));
-                        b?._resize?.();
-                        if (b?.camera) {
-                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
-                            b.dirty = true;
-                        }
-                    }, 150);
-                    setTimeout(() => {
-                        window.dispatchEvent(new Event('resize'));
-                        b?._resize?.();
-                        if (b?.renderer?.domElement) {
-                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
-                            b.dirty = true;
-                        }
-                    }, 120);
-                    document.head.appendChild(st);
-                }
-                try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
-                if (!window._cxMapCtrlAttached && b?.renderer?.domElement) {
-                    window._cxMapCtrlAttached = true;
-                    const el = b.renderer.domElement;
-                    let dragging = false, lx = 0, ly = 0;
-                    el.addEventListener('pointerdown', e => {
-                        if (!document.body.classList.contains('cx-landscape-map')) return;
-                        dragging = true; lx = e.clientX; ly = e.clientY;
-                    });
-                    window.addEventListener('pointermove', e => {
-                        if (!dragging || !document.body.classList.contains('cx-landscape-map')) return;
-                        const dx = e.clientX - lx, dy = e.clientY - ly;
-                        lx = e.clientX; ly = e.clientY;
-                        _cxCam.yaw -= dx * 0.006;
-                        _cxCam.pitch = Math.max(0.45, Math.min(1.42, _cxCam.pitch + dy * 0.006));
-                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        b.dirty = true;
-                    });
-                    window.addEventListener('pointerup', () => { dragging = false; });
-                    el.addEventListener('wheel', e => {
-                        if (!document.body.classList.contains('cx-landscape-map')) return;
-                        _cxCam.zoom = Math.max(0.72, Math.min(1.55, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
-                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        b.dirty = true;
-                    }, { passive: true });
-                }
+                
       if (active) return;
       active = true;
 
@@ -850,70 +661,7 @@ function createRoyalCinematicLighting(b) {
     },
 
     deactivate() {
-                document.body.classList.add('cx-landscape-map');
-                if (!document.getElementById('cx-landscape-style')) {
-                    const st = document.createElement('style');
-                    st.id = 'cx-landscape-style';
-                    st.textContent = `
-                        body.cx-landscape-map #keep-scene,
-                        body.cx-landscape-map #keep-scene[data-realm],
-                        body.cx-landscape-map #keep-frame,
-                        body.cx-landscape-map #screen-game .arena {
-                            width: 100vw !important;
-                            max-width: 100vw !important;
-                            height: 100dvh !important;
-                            max-height: 100dvh !important;
-                            aspect-ratio: auto !important;
-                        }
-                        body.cx-landscape-map #keep-scene > canvas {
-                            width: 100vw !important;
-                            height: 100dvh !important;
-                        }
-                    `;
-                    setTimeout(() => {
-                        window.dispatchEvent(new Event('resize'));
-                        b?._resize?.();
-                        if (b?.camera) {
-                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
-                            b.dirty = true;
-                        }
-                    }, 150);
-                    setTimeout(() => {
-                        window.dispatchEvent(new Event('resize'));
-                        b?._resize?.();
-                        if (b?.renderer?.domElement) {
-                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
-                            b.dirty = true;
-                        }
-                    }, 120);
-                    document.head.appendChild(st);
-                }
-                try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
-                if (!window._cxMapCtrlAttached && b?.renderer?.domElement) {
-                    window._cxMapCtrlAttached = true;
-                    const el = b.renderer.domElement;
-                    let dragging = false, lx = 0, ly = 0;
-                    el.addEventListener('pointerdown', e => {
-                        if (!document.body.classList.contains('cx-landscape-map')) return;
-                        dragging = true; lx = e.clientX; ly = e.clientY;
-                    });
-                    window.addEventListener('pointermove', e => {
-                        if (!dragging || !document.body.classList.contains('cx-landscape-map')) return;
-                        const dx = e.clientX - lx, dy = e.clientY - ly;
-                        lx = e.clientX; ly = e.clientY;
-                        _cxCam.yaw -= dx * 0.006;
-                        _cxCam.pitch = Math.max(0.45, Math.min(1.42, _cxCam.pitch + dy * 0.006));
-                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        b.dirty = true;
-                    });
-                    window.addEventListener('pointerup', () => { dragging = false; });
-                    el.addEventListener('wheel', e => {
-                        if (!document.body.classList.contains('cx-landscape-map')) return;
-                        _cxCam.zoom = Math.max(0.72, Math.min(1.55, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
-                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        b.dirty = true;
-                    }, { passive: true });
-                }
+                
       if (!active) return;
 
       for (const [light, old] of saved) {
@@ -1317,48 +1065,50 @@ let previousRotations = null;
                             height: 100dvh !important;
                         }
                     `;
-                    setTimeout(() => {
-                        window.dispatchEvent(new Event('resize'));
-                        b?._resize?.();
-                        if (b?.camera) {
-                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
-                            b.dirty = true;
-                        }
-                    }, 150);
-                    setTimeout(() => {
-                        window.dispatchEvent(new Event('resize'));
-                        b?._resize?.();
-                        if (b?.renderer?.domElement) {
-                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
-                            b.dirty = true;
-                        }
-                    }, 120);
                     document.head.appendChild(st);
                 }
+                if (window._cxMapResizeTimer) { clearTimeout(window._cxMapResizeTimer); }
+                window._cxMapResizeTimer = setTimeout(() => {
+                    window._cxMapResizeTimer = 0;
+                    if (!active || dead || !document.body.classList.contains('cx-landscape-map')) return;
+                    window.dispatchEvent(new Event('resize'));
+                    b?._resize?.();
+                    if (b?.camera) {
+                        frameCamera(b.camera, window.innerWidth, window.innerHeight);
+                        b.dirty = true;
+                    }
+                }, 140);
                 try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
+                window._cxMapCtrlTarget = { b };
                 if (!window._cxMapCtrlAttached && b?.renderer?.domElement) {
                     window._cxMapCtrlAttached = true;
                     const el = b.renderer.domElement;
                     let dragging = false, lx = 0, ly = 0;
                     el.addEventListener('pointerdown', e => {
-                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        const cur = window._cxMapCtrlTarget;
+                        if (!cur || cur.b.disposed || !document.body.classList.contains('cx-landscape-map')) return;
                         dragging = true; lx = e.clientX; ly = e.clientY;
                     });
                     window.addEventListener('pointermove', e => {
-                        if (!dragging || !document.body.classList.contains('cx-landscape-map')) return;
+                        const cur = window._cxMapCtrlTarget;
+                        if (!dragging || !cur || cur.b.disposed || !document.body.classList.contains('cx-landscape-map')) {
+                            dragging = false;
+                            return;
+                        }
                         const dx = e.clientX - lx, dy = e.clientY - ly;
                         lx = e.clientX; ly = e.clientY;
                         _cxCam.yaw -= dx * 0.006;
                         _cxCam.pitch = Math.max(0.45, Math.min(1.42, _cxCam.pitch + dy * 0.006));
-                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        b.dirty = true;
+                        frameCamera(cur.b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        cur.b.dirty = true;
                     });
                     window.addEventListener('pointerup', () => { dragging = false; });
                     el.addEventListener('wheel', e => {
-                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        const cur = window._cxMapCtrlTarget;
+                        if (!cur || cur.b.disposed || !document.body.classList.contains('cx-landscape-map')) return;
                         _cxCam.zoom = Math.max(0.72, Math.min(1.55, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
-                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        b.dirty = true;
+                        frameCamera(cur.b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        cur.b.dirty = true;
                     }, { passive: true });
                 }
                 if (dead) throw new Error('Island disposed');
@@ -1430,70 +1180,15 @@ b.root.add(root);
             },
 
             deactivate() {
-                document.body.classList.add('cx-landscape-map');
-                if (!document.getElementById('cx-landscape-style')) {
-                    const st = document.createElement('style');
-                    st.id = 'cx-landscape-style';
-                    st.textContent = `
-                        body.cx-landscape-map #keep-scene,
-                        body.cx-landscape-map #keep-scene[data-realm],
-                        body.cx-landscape-map #keep-frame,
-                        body.cx-landscape-map #screen-game .arena {
-                            width: 100vw !important;
-                            max-width: 100vw !important;
-                            height: 100dvh !important;
-                            max-height: 100dvh !important;
-                            aspect-ratio: auto !important;
-                        }
-                        body.cx-landscape-map #keep-scene > canvas {
-                            width: 100vw !important;
-                            height: 100dvh !important;
-                        }
-                    `;
-                    setTimeout(() => {
+                if (window._cxMapResizeTimer) { clearTimeout(window._cxMapResizeTimer); window._cxMapResizeTimer = 0; }
+                if (window._cxMapCtrlTarget?.b === b) window._cxMapCtrlTarget = null;
+                document.body.classList.remove('cx-landscape-map');
+                requestAnimationFrame(() => {
+                    if (!active && !document.body.classList.contains('cx-landscape-map')) {
                         window.dispatchEvent(new Event('resize'));
                         b?._resize?.();
-                        if (b?.camera) {
-                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
-                            b.dirty = true;
-                        }
-                    }, 150);
-                    setTimeout(() => {
-                        window.dispatchEvent(new Event('resize'));
-                        b?._resize?.();
-                        if (b?.renderer?.domElement) {
-                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
-                            b.dirty = true;
-                        }
-                    }, 120);
-                    document.head.appendChild(st);
-                }
-                try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
-                if (!window._cxMapCtrlAttached && b?.renderer?.domElement) {
-                    window._cxMapCtrlAttached = true;
-                    const el = b.renderer.domElement;
-                    let dragging = false, lx = 0, ly = 0;
-                    el.addEventListener('pointerdown', e => {
-                        if (!document.body.classList.contains('cx-landscape-map')) return;
-                        dragging = true; lx = e.clientX; ly = e.clientY;
-                    });
-                    window.addEventListener('pointermove', e => {
-                        if (!dragging || !document.body.classList.contains('cx-landscape-map')) return;
-                        const dx = e.clientX - lx, dy = e.clientY - ly;
-                        lx = e.clientX; ly = e.clientY;
-                        _cxCam.yaw -= dx * 0.006;
-                        _cxCam.pitch = Math.max(0.45, Math.min(1.42, _cxCam.pitch + dy * 0.006));
-                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        b.dirty = true;
-                    });
-                    window.addEventListener('pointerup', () => { dragging = false; });
-                    el.addEventListener('wheel', e => {
-                        if (!document.body.classList.contains('cx-landscape-map')) return;
-                        _cxCam.zoom = Math.max(0.72, Math.min(1.55, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
-                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        b.dirty = true;
-                    }, { passive: true });
-                }
+                    }
+                });
                 if (!active) return;
 
                 active = false;

@@ -1,7 +1,7 @@
 // Royal Memory scenery. The match, its projection and all picking of riders
 // belong to Board3D. Only the local player sees these cosmetic interactions.
 import * as T from '/vendor/three.module.js';
-import {createSkyGardens} from './sky-kingdom.js?v=8.17.56';
+import {createSkyGardens} from './sky-kingdom.js?v=8.17.61';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
 const gold=0xf6ad36, bronze=0x804023, brass=0xffda76, ink=0x14172c, cream=0xffeed2;
@@ -631,6 +631,881 @@ function magmaBubbles(own,vista,u){
   return mesh;
 }
 
+// CX_CALDERA_P114. Four separate basalt shelves in board space. Generate
+// directly into one non-indexed mesh, with flat normals along fracture planes.
+function forgeIslands(own,board,low,sky,focus){
+  const vertices=[],meta=[];
+  function camp(cx,cz,sx,sz,color){
+    const team=['red','green','blue','yellow'].indexOf(color);
+    const gate=Math.atan2(sx-cx,sz-cz),top=-.016;
+    let state=11043+team*509;
+    const random=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
+    const point=(a,r,h)=>[r*sin(a),h,r*cos(a)];
+    function tri(a,b,c,id){
+      for(const v of [a,b,c]){
+        vertices.push(cx+v[0],v[1],cz+v[2]);meta.push(v[0],v[2],team*16+id);
+      }
+    }
+    function quad(a,b,c,d,id){tri(a,b,c,id);tri(a,c,d,id)}
+    function join(row,next,id){
+      for(let i=0;i<row.length;i++){
+        const j=(i+1)%row.length;
+        quad(row[i],next[i],next[j],row[j],id+.18*random());
+      }
+    }
+    function lid(center,row,id){
+      for(let i=0;i<row.length;i++)tri(center,row[i],row[(i+1)%row.length],id);
+    }
+    // Heights and the approach vector come from the existing deck and start tile.
+    const crown=[],edge=[],breaks=[],roots=[],base=[];
+    for(let i=0;i<48;i++){
+      const a=gate+i*TAU/48,turn=a-gate;
+      const rough=T.MathUtils.smoothstep(1-cos(turn),.03,.19);
+      const r=2.51+rough*(.041*sin(7*a+team)+.06*random()-.012);
+      crown.push(point(a,r,top));
+      edge.push(point(a,r+.042,-.074-.044*random()));
+      breaks.push(point(a,r-.12+.105*random(),-.25-.26*random()));
+      roots.push(point(a,2.04+.27*random(),-1.16-.71*random()));
+      base.push(point(a,1.89+.32*random(),-3.46));
+    }
+    lid([0,top,0],crown,0);
+    join(crown,edge,1.58);join(edge,breaks,1.2);
+    join(breaks,roots,2);join(roots,base,2.1);
+    // Broken jointed basalt. Fold any projection facing the track back inside
+    // the footprint. Keep the tops flush or below the deck at the bridge.
+    function pillar(a,r,w,h,foot,tilt,n){
+      const mid=point(a,r,0),cap=[],belt=[],heel=[];
+      const phase=random()*.87;
+      const tone=.55*random();
+      for(let j=0;j<n;j++){
+        const angle=phase+TAU*j/n;
+        const u=sin(angle),v=cos(angle);
+        const scale=w*(.89+.22*random());
+        function corner(y,k,lean){
+          let x=mid[0]+u*scale*k+lean*sin(a),z=mid[2]+v*scale*k+lean*cos(a);
+          const capAxis=2.76;
+          if(x*cx<0)x=Math.sign(x)*Math.min(Math.abs(x),capAxis);
+          if(z*cz<0)z=Math.sign(z)*Math.min(Math.abs(z),capAxis);
+          const gain=Math.min(1,3.10/Math.hypot(x,z));
+          return [x*gain,y,z*gain];
+        }
+        const level=h+.29*w*(.5-random());
+        cap.push(corner(level,.76,0));
+        belt.push(corner(level-.09-.17*w*random(),1,0));
+        heel.push(corner(foot,1.12,tilt));
+      }
+      lid([mid[0],h+.035,mid[2]],cap,1.26+tone);
+      join(cap,belt,1.315+tone*.65);join(belt,heel,2.06+tone);
+    }
+    for(let i=0;i<26;i++){
+      const a=gate+(i+.5)*TAU/26;
+      const away=1-cos(a-gate),outer=sin(a)*cx+cos(a)*cz;
+      const h=away<.084?-.61:outer>.7?-.072-random()*.65:-.18-random()*.5;
+      pillar(a,2.38+random()*.19,.266+.191*random(),h,-3.44,.14-random()*.43,6);
+    }
+    for(let i=0;i<12;i++){
+      const a=gate+(i+.32)*TAU/12;
+      if(sin(a)*cx+cos(a)*cz<-.5)continue;
+      pillar(a,2.72,.21+.2*random(),-.35-1.3*random(),-3.44,.02,5);
+    }
+    // The two flanks of the entrance are open. Each bronze shoe spans only
+    // its own radial sector, so no raised band passes across a legal route.
+    const size=TAU/24;
+    for(let i=1;i<23;i++){
+      const angle=gate+size*(i+.5);
+      const a=angle-.475*size,b=angle+.475*size;
+      const height=(i%3===0 ? .105 : .043)+random()*.019;
+      const section=t=>[
+        point(t,2.19,top-.018),point(t,2.245,height),point(t,2.43,height),
+        point(t,2.488,height-.067),point(t,2.49,-.153)];
+      const left=section(a),right=section(b);
+      const bronze=i%3===0||i===1||i===22;
+      for(let j=0;j<4;j++){
+        const id=j===1?(bronze?4:3):j===3?2.16:3.56;
+        quad(left[j],left[j+1],right[j+1],right[j],id);
+      }
+      for(let j=1;j<4;j++){
+        tri(left[0],left[j+1],left[j],3.09);
+        tri(right[0],right[j],right[j+1],3.09);
+      }
+      if(bronze){
+        const peak=point(angle,2.32,height+.067);
+        const diamond=[point(angle+.067,2.32,height+.001),point(angle,2.24,height+.001),
+          point(angle-.067,2.32,height+.001),point(angle,2.393,height+.001)];
+        lid(peak,diamond,5);
+      }
+    }
+    // A short skew arch joins the opening to the outer edge of the start
+    // slab. The two ends follow their respective tangents, with no rotated
+    // rail extending over a neighbouring tile. All faces join the island batch.
+    const dx=sx-cx,dz=sz-cz,dist=Math.hypot(dx,dz);
+    const ux=dx/dist,uz=dz/dist;
+    const nx=Math.abs(dx)>Math.abs(dz)?Math.sign(dx):0;
+    const nz=nx===0?Math.sign(dz):0;
+    // Project a constant-width corridor onto the leading edge of the lane.
+    // Centring the rail on the tile itself would pinch the diagonal approach.
+    const incidence=ux*nx+uz*nz;
+    function at(w,y,t){
+      const a=2.37*ux+w*uz,b=2.37*uz-w*ux;
+      const tx=dx+(w*nz-.419*ux)/incidence;
+      const tz=dz-(w*nx+.419*uz)/incidence;
+      return [a+(tx-a)*t,y,b+(tz-b)*t];
+    }
+    const deck=t=>-.011+.05*t-.026*sin(t*PI);
+    const width=t=>.568-.09*t;
+    const curb=(side,t,offset=0)=>side*(width(t)+offset);
+    // The soffit is hollow. Its thickness increases towards the two feet.
+    function cornice(s,t){
+      const y=deck(t),h=.33+.48*(1.-sin(PI*t));
+      return [at(curb(s,t),y-.035,t),at(curb(s,t),y-.096,t),
+              at(curb(s,t,-.035),y-.15,t),at(curb(s,t,-.035),y-h+.077,t),
+              at(curb(s,t,-.015),y-h+.036,t),at(curb(s,t,-.02),y-h,t)];
+    }
+    function outside(s,a,b,c,d,kind){
+      if(s>0)quad(a,b,c,d,kind);else quad(d,c,b,a,kind);
+    }
+    for(let j=0;j<6;j++){
+      const t=j/6,u=(j+1)/6;
+      const rows=[];
+      for(const sign of [-1,1]){
+        const left=cornice(sign,t),right=cornice(sign,u);
+        for(let k=0;k<5;k++)outside(sign,left[k],right[k],right[k+1],left[k+1],
+          [10,7,6.18+(j%2)*.48,10,9][k]);
+        rows.push([left[5],right[5]]);
+      }
+      quad(rows[0][0],rows[1][0],rows[1][1],rows[0][1],7);
+      const row=(q,h)=>[-1,1].map(s=>at(curb(s,q),deck(q)+h,q));
+      const a=row(t,-.035),b=row(t+.019,0),c=row(u-.019,0),d=row(u,-.035);
+      quad(a[0],b[0],b[1],a[1],7);
+      quad(b[0],c[0],c[1],b[1],6.44+.27*(j%2));
+      quad(c[0],d[0],d[1],c[1],7);
+      for(const [sign,k] of [[-1,0],[1,1]]){
+        outside(sign,b[k],c[k],d[k],a[k],10.44);
+      }
+    }
+    // A recessed bearing closes the V-shaped gap between adjacent rounded
+    // tile corners. Its entire upper edge sits below the playable surface.
+    const bearing=w=>{
+      const a=at(w,.004,1);
+      return [a,[a[0]+.216*nx,.018,a[2]+.216*nz]];
+    };
+    const l=bearing(-.478),r=bearing(.478);
+    quad(l[0],l[1],r[1],r[0],7);
+    // Low metal parapets with enamel cores. The centre is kept clear.
+    for(const s of [-1,1]){
+      const post=(t,h)=>{
+        const x=curb(s,t,-.036),y=deck(t);
+        const ring=(r,d)=>[[1,1],[1,-1],[-1,-1],[-1,1]].map(([i,j])=>at(x+r*i,y+d,t+r*j));
+        let above=ring(.027,h+.096);
+        quad(...above,9);
+        for(const [w,d,id] of [[.068,h+.041,9],[.096,h,10],[.073,h-.05,7],
+              [.071,.057,8],[.096,.03,10],[.096,-.072,7]]){
+          const lower=ring(w,d);
+          for(let k=0;k<4;k++)quad(above[k],lower[k],lower[(k+1)%4],above[(k+1)%4],id);
+          above=lower;
+        }
+      };
+      post(.145,.229);post(.79,.196);
+      const rail=u=>{
+        const t=.145+.645*u,y=deck(t)+.177-.031*u-.059*sin(u*PI);
+        const x=curb(s,t,-.036);
+        return [at(x-.038,y,t),at(x+.038,y,t),at(x+.032,y-.057,t),at(x-.032,y-.057,t)];
+      };
+      for(let j=0;j<4;j++){
+        const a=rail(j/4),b=rail((j+1)/4);
+        for(let k=0;k<4;k++)quad(a[k],b[k],b[(k+1)%4],a[(k+1)%4],k===0?10:7);
+      }
+      // Flush inlays straddle the six voussoirs below the suspended rail.
+      for(let j=0;j<6;j++){
+        const t=j/6+.015,u=(j+1)/6-.015;
+        const p=(v,offset)=>at(curb(s,v,offset),deck(v)+.003,v);
+        outside(s,p(t,-.168),p(u,-.168),p(u,-.096),p(t,-.096),10);
+        outside(s,p(t,-.223),p(u,-.223),p(u,-.175),p(t,-.175),8);
+      }
+    }
+  }
+  function finish(){
+    const geo=own(new T.BufferGeometry());
+    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    geo.setAttribute('basalt',new T.Float32BufferAttribute(meta,3));
+    geo.computeVertexNormals();
+    const mat=own(new T.MeshPhongMaterial({color:0xffffff,shininess:22,specular:0x32293a,fog:false}));
+    mat.name='Caldera / Basalt and bronze';
+    mat.customProgramCacheKey=()=> 'cx-basalt-p116-r1';
+    mat.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,{quarry:sky.field,ashTime:sky.time,oreDetail:sky.detail,hitStone:focus});
+      shader.vertexShader='attribute vec3 basalt; varying vec3 vxOre; varying vec3 vxWorld;\n'+
+        shader.vertexShader.replace('#include <project_vertex>',`
+          #include <project_vertex>
+          vxOre=basalt;
+          vxWorld=(modelMatrix*vec4(transformed,1.)).xyz;`);
+      shader.fragmentShader=`
+        varying vec3 vxOre;
+        varying vec3 vxWorld;
+        uniform sampler2D quarry;
+        uniform float ashTime,oreDetail;
+        uniform vec4 hitStone;
+        float bevelLine(float d,float w,float aa){
+          return 1.-smoothstep(w-aa,w+aa,abs(d));
+        }
+        // Signed distance to the nearest joint in a staggered basalt pavement.
+        vec2 hexJoint(vec2 p){
+          vec2 unit=vec2(1.,1.73205);
+          vec2 a=mod(p,unit)-.5*unit;
+          vec2 b=mod(p-.5*unit,unit)-.5*unit;
+          vec2 v=dot(a,a)<dot(b,b)?a:b;
+          vec2 tile=p-v;
+          v=abs(v);
+          return vec2(.5-max(v.x,dot(v,vec2(.5,.866025))),fract(dot(tile,vec2(.317,.743))));
+        }
+      `+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        // Bias constant face IDs away from the integer boundary after
+        // perspective interpolation on mobile hardware.
+        float keyID=vxOre.z+.0625;
+        float family=floor(keyID/16.);
+        float kind=floor(mod(keyID,16.));
+        float tone=fract(keyID);
+        vec3 house=family<.5?vec3(.905,.08,.119):family<1.5?vec3(.018,.749,.356):family<2.5?vec3(.058,.431,1.):vec3(1.,.685,.04);
+        vec2 p=vxOre.xy;
+        float h=vxWorld.y,r=length(p);
+        vec2 q=p+.112*family;
+        vec2 stoneUV=q*.154;
+        if(kind>1.5&&kind<2.5){
+          float angle=atan(p.x,p.y);
+          stoneUV=vec2(angle*.318309886+.048*r+.081*family,.177*h+.064*r);
+        }
+        vec4 grit=texture2D(quarry,stoneUV);
+        float sand=grit.g;
+        if(oreDetail>.5)sand+=.43*(texture2D(quarry,stoneUV*3.).a-.5);
+        vec3 pigment=vec3(.1);
+        vec3 radiance=vec3(0.);
+        vec3 alloy=vec3(.736,.402,.178);
+        float aa=clamp(.52*fwidth(r),.006,.056);
+        if(kind<.5){
+          vec2 cells=hexJoint(mat2(.97,.24,-.24,.97)*p*1.775+.041*(grit.ba-.5));
+          float mortar=1.-smoothstep(.003,.043+aa,cells.x);
+          float bevel=bevelLine(cells.x-.059,.012,aa*1.5);
+          pigment=vec3(.315,.284,.307)*(.79+cells.y*.23+.28*(sand-.4));
+          pigment*=1.-.53*mortar+.19*bevel;
+          pigment*=1.-.27*smoothstep(1.67,2.24,r);
+          // Recessed radial enamel and gold lines. All ornament is shaded on
+          // the old flat top, including the central four-leaf seal.
+          float band=bevelLine(r-2.072,.081,aa);
+          float trim=max(bevelLine(r-2.147,.018,aa),bevelLine(r-1.988,.017,aa));
+          vec2 axis=abs(p);
+          float rot=max(axis.x,axis.y);
+          float diag=.707107*(axis.x+axis.y);
+          float cut=min(rot,diag);
+          float seal=bevelLine(r-.616,.025,aa);
+          float facet=bevelLine(cut-.342,.021,aa);
+          float jewel=1.-smoothstep(.178-aa,.178+aa,diag);
+          pigment=mix(pigment,vec3(.117,.077,.11),band);
+          pigment=mix(pigment,house*.83,bevelLine(r-2.071,.037,aa));
+          pigment=mix(pigment,alloy*(.8+.56*grit.a),max(trim,max(.77*seal,.73*facet)));
+          pigment=mix(pigment,house*.72,jewel);
+          pigment=mix(pigment,alloy,bevelLine(diag-.178,.021,aa));
+          radiance+=house*(jewel+.48*band)*.062;
+        }else if(kind<2.5){
+          float depth=clamp(-h*.33,0.,1.);
+          float front=.62+.64*tone+.54*(sand-.41);
+          float ledge=kind<1.5?1.:0.;
+          pigment=mix(vec3(.168,.135,.192),vec3(.303,.260,.319),ledge)*front;
+          pigment+=vec3(.07,.036,.036)*depth;
+          float fire=.78+.27*sin(1.44*ashTime+6.3*grit.b+3.*p.x);
+          float ember=smoothstep(.42,.895,grit.r)*(.57+.61*sand);
+          float wet=smoothstep(-.17,.98,depth);
+          float toe=1.-smoothstep(-3.44,-2.6,h);
+          float seams=ember*wet*(.9+.4*grit.a);
+          float joints=abs(fract(grit.b+.35*grit.a+.23*grit.g)-.77);
+          float veins=1.-smoothstep(.015,.066+fwidth(joints)*.5,joints);
+          seams+=veins*(.10+.36*grit.a)*smoothstep(.32,.84,grit.g)*wet;
+          pigment*=.79+.21*smoothstep(2.28,2.8,r);
+          radiance=vec3(.93,.135,.015)*(seams*.64+toe*.53)*fire;
+          radiance+=vec3(.158,.018,.005)*depth*depth*(grit.b+.26);
+          radiance+=vec3(.16,.037,.01)*smoothstep(.78,1.,seams*fire);
+        }else if(kind<4.5){
+          pigment=kind>3.5?alloy:mix(vec3(.251,.194,.205),alloy,.99*tone);
+          pigment*=.84+.39*sand;
+        }else if(kind<5.5){
+          pigment=house*(.86+.27*sand);
+          radiance=house*.29;
+        }else if(kind<6.5){
+          pigment=vec3(.415,.357,.359)*(.64+.58*tone+.22*sand);
+          pigment*=.69+.31*smoothstep(-.43,0.,h);
+        }else if(kind<7.5){
+          pigment=vec3(.182,.128,.174)*(.88+.29*sand);
+        }else if(kind<8.5){
+          pigment=house*.89;
+          radiance=house*.202;
+        }else if(kind>9.5){
+          pigment=alloy*(.84+.39*sand)*(1.-.73*tone);
+        }else{
+          float live=.88+.12*sin(ashTime*3.1+family*1.3+2.8*p.x);
+          pigment=vec3(.91,.42,.12);
+          radiance=vec3(1.04,.249,.021)*live;
+        }
+        diffuseColor.rgb=pow(max(pigment,vec3(.01)),vec3(2.15));
+        float flash=(1.-smoothstep(.05,1.45,distance(vxWorld,hitStone.xyz)))*hitStone.w;
+        totalEmissiveRadiance+=radiance+vec3(.14,.062,.015)*flash;
+      `);
+    };
+    const mesh=new T.Mesh(geo,mat);
+    mesh.name='Caldera / Islands';
+    mesh.receiveShadow=!low;
+    board.add(mesh);
+    vertices.length=meta.length=0;
+  }
+  return {camp,finish};
+}
+
+// CX_CALDERA_P115. The four keeps share a single static buffer. Each keep
+// carries its own enamel colour and follows its island during seat changes.
+function obsidianKeeps(own,b,sky,focus){
+  const pos=[],motif=[];
+  const rock=0,ash=1,bronze=2,gold=3,enamel=4,dark=5,fire=6,gem=7,cloth=8,cliff=9;
+  const v=(p,id,u,w)=>{pos.push(...p);motif.push(u,w,id+.125)};
+  function tri(a,b,c,id){
+    v(a,id,0,0);v(b,id,1,0);v(c,id,.5,1);
+  }
+  function quad(a,b,c,d,id){
+    v(a,id,0,0);v(b,id,1,0);v(c,id,1,1);
+    v(a,id,0,0);v(c,id,1,1);v(d,id,0,1);
+  }
+  function loft(rows,ids,cap){
+    for(let i=0;i<rows.length-1;i++){
+      const top=rows[i],foot=rows[i+1];
+      for(let j=0;j<top.length;j++){
+        const k=(j+1)%top.length;
+        quad(top[j],foot[j],foot[k],top[k],ids[i]);
+      }
+    }
+    if(cap!==null)for(let j=1;j<rows[0].length-1;j++)tri(rows[0][0],rows[0][j],rows[0][j+1],cap);
+  }
+  function box(id,x,y,z,w,h,d,a=0,cap=id){
+    const X=w*.5,Z=d*.5;
+    const ring=level=>[[X,Z],[X,-Z],[-X,-Z],[-X,Z]].map(([u,v])=>[x+u*cos(a)+v*sin(a),level,z+v*cos(a)-u*sin(a)]);
+    loft([ring(y+h*.5),ring(y-h*.5)],[id],cap);
+  }
+  function tower(x,z,profile,n=8){
+    const rows=profile.map(([y,r])=>Array.from({length:n},(_,i)=>{
+      const a=TAU*(i-.5)/n;
+      return [x+r*sin(a),y,z+r*cos(a)];
+    }));
+    loft(rows,profile.map(p=>p[2]),profile[0][2]);
+  }
+  function cut(x,z,w,d,c,y){
+    return [[-w+c,d],[w-c,d],[w,d-c],[w,-d+c],[w-c,-d],[-w+c,-d],[-w,-d+c],[-w,d-c]].map(([dx,dz])=>[x+dx,y,z+dz]);
+  }
+  // Splayed volcanic footing extends inward beneath the lip of the island.
+  loft([cut(0,0,1.17,.55,.2,.044),cut(0,0,1.22,.59,.19,-.063),
+        cut(0,.03,1.15,.63,.23,-.33),cut(0,.29,1.03,.63,.20,-.79),
+        cut(0,.64,.85,.59,.25,-1.39)],[bronze,ash,cliff,rock],ash);
+  for(const s of [-1,1]){
+    tower(.857*s,0,[[.065,.391,bronze],[-.125,.445,cliff],[-.56,.38,rock],[-.94,.29,cliff]],7);
+  }
+  // Central gatehouse. Gold reveals and recessed portcullis on both faces.
+  loft([cut(0,0,.697,.368,.097,1.25),cut(0,0,.752,.397,.08,1.155),
+        cut(0,0,.713,.389,.085,1.059),cut(0,0,.728,.402,.088,.173),
+        cut(0,0,.788,.446,.075,.041)],[bronze,ash,rock,ash],ash);
+  box(gold,0,1.132,0,1.51,.037,.824);
+  box(rock,0,1.274,0,1.25,.13,.626,0,ash);
+  for(const s of [-1,1]){
+    const pt=(x,y,z)=>[s*x,y,s*z];
+    const panel=(id,x,y,z,w,h)=>quad(pt(x-w/2,y-h/2,z),pt(x+w/2,y-h/2,z),
+      pt(x+w/2,y+h/2,z),pt(x-w/2,y+h/2,z),id);
+    const arch=(k,r,z)=>{
+      const a=k*PI/10;
+      return pt(r*cos(a),.486+r*sin(a),z);
+    };
+    panel(dark,0,.263,.449,.693,.457);
+    panel(fire,0,.268,.453,.602,.448);
+    for(let k=0;k<10;k++){
+      tri(pt(0,.486,.451),arch(k,.349,.451),arch(k+1,.349,.451),dark);
+      tri(pt(0,.486,.453),arch(k,.301,.453),arch(k+1,.301,.453),fire);
+      quad(arch(k,.345,.512),arch(k,.489,.493),arch(k+1,.489,.493),arch(k+1,.345,.512),k%2===0?ash:rock);
+      quad(arch(k,.306,.521),arch(k,.352,.518),arch(k+1,.352,.518),arch(k+1,.306,.521),gold);
+      quad(arch(k,.304,.449),arch(k,.306,.521),arch(k+1,.306,.521),arch(k+1,.304,.449),bronze);
+      quad(arch(k,.49,.493),arch(k,.49,.366),arch(k+1,.49,.366),arch(k+1,.49,.493),bronze);
+    }
+    for(let j=-3;j<=3;j++){
+      const x=j*.08,h=.428+Math.sqrt(.3*.3-x*x);
+      panel(dark,x,.054+h/2,.459,.033,h);
+    }
+    for(const y of [.26,.476,.627])panel(bronze,0,y,.468,y>.55?.5:.595,.031);
+    for(const t of [-1,1]){
+      box(ash,t*.417,.267,s*.459,.17,.442,.127,0,bronze);
+      panel(gold,t*.333,.261,.527,.044,.453);
+      box(bronze,t*.415,.107,s*.46,.206,.116,.172);
+      box(bronze,t*.415,.474,s*.46,.202,.078,.175,0,gold);
+    }
+    // Bronze escutcheon, enamel insert, luminous faceted keystone.
+    function shield(r,z,id){
+      const q=[[0,.875],[.85,.58],[.73,-.44],[0,-1],[-.73,-.44],[-.85,.58]];
+      for(let i=0;i<q.length;i++){
+        const p=k=>pt(q[k][0]*r,1.054+q[k][1]*r,z);
+        tri(pt(0,1.054,z+.048),p((i+1)%q.length),p(i),id);
+      }
+    }
+    shield(.286,.519,gold);shield(.232,.542,enamel);shield(.121,.573,gem);
+    for(let j=-1;j<=1;j++)box(ash,j*.396,1.382,s*.275,.188,.179,.164,0,bronze);
+  }
+  // Twin octagonal watchtowers with glowing lancets and flared enamel roofs.
+  for(const s of [-1,1]){
+    const x=.816*s;
+    tower(x,0,[[1.397,.364,gold],[1.355,.389,bronze],[1.287,.382,ash],
+      [1.188,.314,rock],[.389,.325,bronze],[.316,.358,ash],[.135,.396,bronze],[.038,.407,rock]]);
+    for(let k=0;k<8;k++){
+      const a=k*TAU/8;
+      const panel=(u,h,r)=>[x+u*cos(a)+r*sin(a),h,r*cos(a)-u*sin(a)];
+      const slit=(w,y,h,r,id)=>{
+        quad(panel(-w,y,r),panel(w,y,r),panel(w,y+h,r),panel(-w,y+h,r),id);
+        tri(panel(-w,y+h,r),panel(w,y+h,r),panel(0,y+h+w,r),id);
+      };
+      if(k%2===0){
+        slit(.098,.59,.414,.304,bronze);
+        slit(.076,.62,.368,.31,dark);
+        slit(.043,.671,.271,.317,fire);
+      }else{
+        quad(panel(-.092,.46,.307),panel(.092,.46,.307),panel(.092,1.141,.307),panel(-.092,1.141,.307),enamel);
+      }
+    }
+    tower(x,0,[[2.056,.031,gold],[1.951,.072,bronze],[1.914,.062,enamel],
+      [1.54,.337,enamel],[1.456,.444,gold],[1.401,.444,bronze],[1.36,.333,ash]]);
+    for(let k=0;k<8;k++){
+      const a=TAU*(k-.5)/8;
+      const rim=(y,r,w)=>[x+sin(a)*r+cos(a)*w,y,cos(a)*r-sin(a)*w];
+      quad(rim(1.918,.066,-.009),rim(1.461,.45,-.018),rim(1.461,.45,.018),rim(1.918,.066,.009),bronze);
+    }
+    tower(x,0,[[2.166,.008,gold],[2.061,.062,gem],[1.997,.027,bronze]],5);
+  }
+  // Crown silhouette on the keep. A small double-sided banner moves in wind.
+  tower(0,0,[[1.759,.173,gold],[1.692,.243,enamel],[1.462,.444,bronze],[1.381,.464,rock],[1.302,.43,ash]],8);
+  tower(0,0,[[2.414,.012,gold],[2.352,.041,bronze],[1.729,.035,bronze]],6);
+  for(let i=0;i<5;i++){
+    const u=i/5,t=(i+1)/5;
+    function flag(j,y){return [.014+.69*j,1.932+.38*y-.067*j,.044*sin(j*6.2)]}
+    const push=(j,y)=>v(flag(j,y),cloth,j,y);
+    push(u,0);push(t,0);push(t,1);push(u,0);push(t,1);push(u,1);
+    push(u,0);push(t,1);push(t,0);push(u,0);push(u,1);push(t,1);
+  }
+  const geometry=own(new T.BufferGeometry());
+  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geometry.setAttribute('motif',new T.Float32BufferAttribute(motif,3));
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();geometry.boundingSphere.radius+=.15;
+  pos.length=motif.length=0;
+  // The camera can look across a yard at a very shallow angle. Fit only
+  // scenery, using small exclusion zones around the 72 cells and 16 posts.
+  const L=window.Ludo;
+  const sites=[...L.TRACK,...Object.values(L.LANES).flat()].map(([u,v])=>[u-7,v-7,.36,.076]);
+  for(const c of Object.keys(L.BASE_ORIGIN))for(let i=0;i<4;i++){
+    const [u,v]=L.coord(c,-1,i);
+    sites.push([u-7.5,v-7.5,.38,-.016]);
+  }
+  const back=.187,front=1.78;
+  const arc=[-front,-back,back,front,2*PI-front];
+  const yaw=[-1.18,-.24,.24,1.18,2*PI-1.18];
+  function clear(k,px,pz,dx,dz,dy,margin,y){
+    const w=1.32*k+margin,d=.56*k+margin;
+    let lo=0,hi=Math.min(1,(2.43*k-y)/dy);
+    if(Math.abs(dx)<1e-7){if(Math.abs(px)>w)return true;}
+    else{
+      const n=(-w-px)/dx,m=(w-px)/dx;
+      lo=Math.max(lo,Math.min(n,m));hi=Math.min(hi,Math.max(n,m));
+    }
+    if(lo>hi)return true;
+    if(Math.abs(dz)<1e-7)return Math.abs(pz)>d;
+    const n=(-d-pz)/dz,m=(d-pz)/dz;
+    return Math.max(lo,Math.min(n,m))>Math.min(hi,Math.max(n,m));
+  }
+  function mount(parent,x,z,tint,team){
+    const mat=own(new T.MeshPhongMaterial({color:tint,shininess:32,specular:0x342a24,fog:false}));
+    mat.customProgramCacheKey=()=> 'cx-obsidian-115';
+    mat.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,{forgeMap:sky.field,forgeTime:sky.time,forgeHit:focus});
+      shader.vertexShader=`
+        attribute vec3 motif;
+        varying vec3 markGate,wallPoint,hitPoint;
+        uniform float forgeTime;
+      `+shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        if(motif.z>8.&&motif.z<9.){
+          float wave=sin(motif.x*5.9-forgeTime*3.7+position.y*.94);
+          transformed.z+=motif.x*.104*wave;
+          transformed.y+=motif.x*.041*sin(motif.x*7.-2.36*forgeTime);
+        }
+        markGate=motif;wallPoint=position;
+        hitPoint=(modelMatrix*vec4(transformed,1.)).xyz;`);
+      shader.fragmentShader=`
+        varying vec3 markGate,wallPoint,hitPoint;
+        uniform sampler2D forgeMap;
+        uniform float forgeTime;
+        uniform vec4 forgeHit;
+      `+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        float kind=floor(markGate.z);
+        vec2 tile=markGate.xy;
+        vec3 house=diffuseColor.rgb;
+        vec3 stone=wallPoint;
+        vec4 grains=texture2D(forgeMap,(stone.xy+vec2(.413,.24)*stone.z)*.316);
+        float rough=grains.g;
+        float blink=sin(4.4*forgeTime+7.*grains.b+stone.x*3.)*.088+.89;
+        vec3 pigment=vec3(.038,.032,.056);
+        vec3 glowColor=vec3(0.);
+        if(kind<1.5||kind>8.5){
+          vec2 bricks=vec2(3.63*(stone.x+.8*stone.z),stone.y*6.9);
+          bricks.x+=.5*mod(floor(bricks.y),2.);
+          vec2 joint=abs(fract(bricks)-.5);
+          float grout=smoothstep(.407,.49,max(joint.x,joint.y));
+          pigment=mix(vec3(.052,.039,.063),vec3(.136,.117,.149),step(.5,kind))*(.71+.72*rough);
+          pigment*=1.-.44*grout;
+          if(kind>8.5)pigment*=.42;
+          glowColor+=vec3(.13,.026,.004)*max(0.,.92-stone.y)*(.2+rough);
+        }else if(kind<3.5){
+          pigment=mix(vec3(.45,.165,.039),vec3(1.,.544,.103),step(2.5,kind))*(.74+.62*rough);
+          glowColor=vec3(.092,.036,.004);
+        }else if(kind<4.5){
+          pigment=house*(.86+.51*rough);
+          glowColor=house*.145;
+        }else if(kind<5.5){
+          pigment=vec3(.012,.007,.014);
+        }else if(kind<6.5){
+          pigment=vec3(.29,.045,.004);
+          glowColor=vec3(1.18,.244+.43*rough,.037)*blink;
+        }else if(kind<7.5){
+          pigment=house+.031;
+          glowColor=(.51*house+.09)*blink;
+        }else{
+          float frame=step(.42,max(abs(tile.x-.5),abs(tile.y-.5)));
+          vec2 uv=abs(tile-.5);
+          float diamond=step(uv.x*1.5+uv.y,.318);
+          pigment=mix(house,vec3(1.,.6,.112),max(frame,diamond));
+          glowColor=pigment*.228;
+        }
+        float flash=(1.-smoothstep(.06,1.52,distance(hitPoint,forgeHit.xyz)))*forgeHit.w;
+        totalEmissiveRadiance+=glowColor+vec3(.235,.081,.008)*flash;
+        diffuseColor.rgb=pigment;
+      `);
+    };
+    const mesh=new T.Mesh(geometry,mat);
+    mesh.name='Caldera / Keep';mesh.userData.team=team;
+    mesh.castShadow=mesh.receiveShadow=!b.low;
+    parent.add(mesh);
+    const eye=new T.Vector3(NaN,NaN,NaN);
+    let angle=NaN;
+    return ()=>{
+      const a=b.root.rotation.y;
+      if(a===angle&&eye.equals(b.camera.position))return;
+      angle=a;eye.copy(b.camera.position);
+      const ca=cos(a),sa=sin(a);
+      const cx=x*ca+z*sa,cz=z*ca-x*sa;
+      // Interpolate the four seats along the rim while the board turns.
+      const bearing=Math.atan2(cx,-cz);
+      const f=((bearing+PI*.75)*2/PI+4)%4,slot=Math.floor(f);
+      const ease=T.MathUtils.smoothstep(f-slot,0,1);
+      const theta=T.MathUtils.lerp(arc[slot],arc[slot+1],ease);
+      const phi=T.MathUtils.lerp(yaw[slot],yaw[slot+1],ease);
+      const c=cos(phi),s=sin(phi);
+      mesh.position.set(2.625*sin(theta),0,-2.625*cos(theta));mesh.rotation.y=-phi;
+      // Intersect the view segments with a conservative box in keep space.
+      // The box encloses both turrets and the full sweep of the banner.
+      const mx=cx+mesh.position.x,mz=cz+mesh.position.z;
+      const ex=c*(eye.x-mx)+s*(eye.z-mz),ez=c*(eye.z-mz)-s*(eye.x-mx);
+      const u=cos(a+phi),v=sin(a+phi);
+      const ox=c*mx+s*mz,oz=c*mz-s*mx;
+      const pad=Math.abs(u)+Math.abs(v);
+      let size=1;
+      for(const p of sites){
+        const px=u*p[0]+v*p[1]-ox,pz=u*p[1]-v*p[0]-oz;
+        const dx=ex-px,dz=ez-pz;
+        const margin=pad*p[2],dy=Math.max(.001,eye.y-p[3]);
+        if(clear(size,px,pz,dx,dz,dy,margin,p[3]))continue;
+        let lo=0,hi=size;
+        for(let j=0;j<7;j++){
+          const k=(lo+hi)*.5;
+          if(clear(k,px,pz,dx,dz,dy,margin,p[3]))lo=k;else hi=k;
+        }
+        size=lo;
+      }
+      mesh.scale.setScalar(size);
+      mesh.visible=size>.24;
+    };
+  }
+  return {mount};
+}
+
+// CX_CALDERA_P117. A stationary finish deck, a rotating garnet and a single
+// articulated guardian. All three reuse the field texture and one program.
+function calderaRegalia(own,b,sky,focus,centre,cliff,dragon,move){
+  const pos=[],marks=[];
+  const basalt=0,iron=1,bronze=2,gilt=3,fire=4,ivory=5,dark=6,red=7,ruby=8,eye=9,lens=10,lake=11;
+  const material=own(new T.MeshPhongMaterial({fog:false,specular:0x453035,shininess:44}));
+  material.name='Caldera / Garnet and obsidian';
+  material.customProgramCacheKey=()=> 'cx-regalia-p117';
+  material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{quarry:sky.field,ashTime:sky.time,hitStone:focus});
+    shader.vertexShader=`
+      attribute vec3 badge;
+      varying vec3 alloyMark,carvePt,forgeWorld;
+    `+shader.vertexShader.replace('#include <project_vertex>',`
+      #include <project_vertex>
+      alloyMark=badge;carvePt=position;
+      forgeWorld=(modelMatrix*vec4(transformed,1.)).xyz;
+    `);
+    shader.fragmentShader=`
+      uniform sampler2D quarry;
+      uniform float ashTime;
+      uniform vec4 hitStone;
+      varying vec3 alloyMark,carvePt,forgeWorld;
+    `+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      float k=floor(alloyMark.x);
+      vec3 p=carvePt;
+      float t=ashTime;
+      float heat=.83+.17*sin(t*2.3);
+      vec4 vein=texture2D(quarry,.21*(p.xy+vec2(.39,.61)*p.z));
+      float ore=.78+.37*vein.g;
+      float tap=(1.-smoothstep(.09,1.74,distance(forgeWorld,hitStone.xyz)))*hitStone.w;
+      vec3 tint=vec3(.044,.031,.064),bloom=vec3(0.);
+      if(k<1.5){
+        tint=mix(vec3(.039,.026,.045),vec3(.135,.088,.114),k)*ore;
+        tint+=vec3(.081,.015,.004)*smoothstep(.39,.94,vein.r);
+      }else if(k<3.5){
+        tint=mix(vec3(.256,.082,.024),vec3(.855,.405,.106),k-2.)*ore;
+        tint+=vec3(.105,.071,.045)*vein.a;
+      }else if(k<4.5){
+        tint=vec3(.742,.084,.007);
+        bloom=vec3(1.26,.131+.185*vein.a,.004)*heat;
+      }else if(k<5.5){
+        tint=vec3(.79,.584,.369)*ore;
+      }else if(k<6.5){
+        tint=vec3(.008,.004,.014);
+      }else if(k<7.5){
+        tint=vec3(.39,.012,.02)*ore;
+        bloom=vec3(.147,.005,.001);
+      }else if(k<8.5){
+        // Facets catch light at different times without a cube-map pass.
+        float beam=max(0.,cos(alloyMark.z+t*1.83+p.y*2.5));
+        beam*=beam;beam*=beam;beam*=beam;
+        tint=vec3(.79,.012,.036)*alloyMark.y;
+        bloom=vec3(.585,.008,.015)*heat*alloyMark.y+vec3(1.,.57,.36)*beam*.87;
+        bloom+=vec3(.49,.13,.032)*smoothstep(.46,.63,p.y);
+      }else if(k<10.5){
+        float lid=smoothstep(.0,.072,abs(fract(.163*t+.2)-.5));
+        tint=mix(vec3(.011,.004,.006),vec3(.98,.213,.017),lid);
+        bloom=mix(vec3(1.45,.135,.002),vec3(1.7,.975,.21),k-9.)*heat*lid;
+      }else{
+        vec2 uv=p.xz;
+        vec4 flow=texture2D(quarry,uv*.264+.051*vein.ba+t*vec2(.027,-.02));
+        float veinFire=smoothstep(.245,.79,.78*flow.r+.5*flow.a+.14*vein.b);
+        float r=length(uv);
+        float ring=1.-smoothstep(.006,.056,abs(r-.53-.066*sin(t*1.8)));
+        tint=vec3(.118,.013,.021);
+        bloom=vec3(.83,.098,.002)*(.24+.78*veinFire+.39*ring)*heat;
+        bloom+=vec3(.57,.13,.009)*veinFire*veinFire;
+      }
+      diffuseColor.rgb=tint;
+      totalEmissiveRadiance+=bloom+vec3(.46,.127,.016)*tap;
+    `);
+  };
+  function tri(a,c,d,id,shade=1,phase=0){
+    for(const v of [a,c,d]){pos.push(...v);marks.push(id+.125,shade,phase);}
+  }
+  function quad(a,c,d,e,id){tri(a,c,d,id);tri(a,d,e,id)}
+  function bake(parent,name){
+    const geo=own(new T.BufferGeometry());
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    geo.setAttribute('badge',new T.Float32BufferAttribute(marks,3));
+    geo.computeVertexNormals();geo.computeBoundingSphere();
+    pos.length=marks.length=0;
+    const mesh=new T.Mesh(geo,material);
+    mesh.name='Caldera / '+name;
+    mesh.receiveShadow=!b.low;
+    parent.add(mesh);
+    return mesh;
+  }
+  const ring=(n,fn)=>Array.from({length:n},(_,i)=>fn(i*TAU/n,i));
+  function belt(top,base,id){
+    for(let i=0;i<top.length;i++){
+      const j=(i+1)%top.length;
+      quad(top[i],base[i],base[j],top[j],id);
+    }
+  }
+  const axial=(r,y,a)=>[r*sin(a),y,r*cos(a)];
+  const rim=(n,r,y,offset=0)=>ring(n,a=>axial(r,y,a+offset));
+  function lathe(n,profile,cap){
+    let row;
+    for(const [r,h,id] of profile){
+      const next=rim(n,r,h);
+      if(row)belt(row,next,id);
+      else if(cap!==null)for(let j=0;j<n;j++)tri([0,h,0],next[j],next[(j+1)%n],cap);
+      row=next;
+    }
+  }
+  // The four finish rows run across this entire unbroken lower terrace.
+  lathe(32,[[.787,-.032],[.821,-.007,bronze],[.868,-.007,gilt],[.91,-.023,iron],
+    [1.278,-.023,basalt],[1.314,-.008,gilt],[1.397,-.008,iron],[1.455,-.088,bronze],
+    [1.436,-.23,basalt],[1.431,-.268,fire],[1.354,-.41,iron],[1.16,-.92,basalt]],lake);
+  // Radial teeth, gold linework and maker's marks are flush with the deck.
+  for(let i=0;i<16;i++){
+    const a=i*PI/8;
+    const q=(r,delta)=>axial(r,-.016,a+delta);
+    const ridge=axial(1.091,-.002,a);
+    const corners=[q(1.269,0),q(1.095,.114),q(.934,0),q(1.095,-.114)];
+    for(let j=0;j<4;j++)tri(ridge,corners[j],corners[(j+1)%4],j%2?bronze:gilt);
+    if(i%2===0){
+      const center=axial(1.093,.002,a);
+      const face=[q(1.203,0),q(1.096,.071),q(.98,0),q(1.096,-.071)];
+      for(const pt of face)pt[1]=-.003;
+      for(let j=0;j<4;j++)tri(center,face[j],face[(j+1)%4],i%4?fire:red);
+    }
+    quad(axial(1.323,-.005,a-.079),axial(1.392,-.005,a-.079),
+      axial(1.392,-.005,a+.079),axial(1.323,-.005,a+.079),bronze);
+  }
+  // Small claw setting. The raised parts never reach the finish slots.
+  lathe(24,[[.522,.048],[.593,.071,bronze],[.625,.071,gilt],[.67,.036,iron],
+    [.697,-.034,bronze]],lake);
+  for(let i=0;i<8;i++){
+    const a=i*PI/4,tip=axial(.57,.099,a);
+    const band=[axial(.708,-.016,a),axial(.61,.066,a+.273),axial(.462,.049,a),axial(.61,.066,a-.273)];
+    for(let j=0;j<4;j++)tri(tip,band[j],band[(j+1)%4],j%2?bronze:gilt);
+  }
+  const deck=bake(centre,'Sun forge');
+  // Brilliant cut with a broad table, staggered facets and a fine girdle.
+  const n=8,table=rim(n,.223,.627),top=rim(n,.51,.41,PI/n),lower=rim(n,.496,.369,PI/n);
+  for(let i=0;i<n;i++){
+    const j=(i+1)%n,a=i*TAU/n;
+    tri([0,.663,0],table[i],table[j],ruby,.9,a);
+    tri(table[i],top[i],table[j],ruby,.77,a);
+    tri(top[i],top[j],table[j],ruby,.34,a+.38);
+    quad(top[i],lower[i],lower[j],top[j],red);
+    tri(lower[i], [0,0,0],lower[j],ruby,i%2?.76:.38,a+.19);
+  }
+  const gem=bake(centre,'Cinder jewel');
+  // Swept horns and ridges. Each section follows the local spine tangent.
+  function spine(path,n){
+    let last;
+    for(let i=0;i<path.length;i++){
+      const [x,y,z,r,id]=path[i];
+      const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)];
+      const dir=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
+      const u=new T.Vector3(dir.y,-dir.x,0).normalize();
+      const v=new T.Vector3().crossVectors(dir,u);
+      const next=ring(n,q=>{
+        const f=cos(q)*r,h=sin(q)*r;
+        return [x+u.x*f+v.x*h,y+u.y*f+v.y*h,z+u.z*f+v.z*h];
+      });
+      if(last)belt(next,last,id);
+      last=next;
+    }
+  }
+  // Front-facing, ridged plates. Winding is mirrored with the cheek.
+  function plate(s,outline,center,id,edge=id){
+    const points=outline.map(([x,y,z])=>[s*x,y,z]);
+    const tip=[s*center[0],center[1],center[2]];
+    for(let j=0;j<points.length;j++){
+      const a=points[j],b=points[(j+1)%points.length];
+      const side=(a[0]-tip[0])*(b[1]-tip[1])-(b[0]-tip[0])*(a[1]-tip[1]);
+      const ink=j%2?edge:id;
+      if(side>0)tri(tip,a,b,ink);else tri(tip,b,a,ink);
+    }
+  }
+  function skull(rows,cap){
+    let prev;
+    for(const [y,z,w,h,id] of rows){
+      const next=ring(12,a=>[w*cos(a),y+h*sin(a),z]);
+      if(prev)belt(next,prev,id);
+      prev=next;
+    }
+    for(let i=1;i<prev.length-1;i++)tri(prev[0],prev[i],prev[i+1],cap);
+  }
+  skull([[.16,-.71,1.01,1.08],[.11,.22,1.67,1.47,basalt],[.03,.86,1.343,1.14,iron],
+    [.03,1.036,.934,.867,basalt]],basalt);
+  skull([[-.872,.37,.97,.502],[-.964,1.06,.893,.413,iron],[-.982,1.42,.58,.28,basalt]],iron);
+  skull([[-.758,1.32,.881,.314],[-.733,1.516,.67,.25,dark]],dark);
+  skull([[-.702,1.519,.618,.155],[-.694,1.545,.55,.091,red]],fire);
+  skull([[-.254,.813,.743,.39],[-.319,1.334,.837,.351,iron],[-.346,1.693,.62,.263,basalt]],iron);
+  for(const s of [-1,1]){
+    const horn=[[.978,.797,.093,.414],[1.442,1.14,.081,.413,iron],
+      [1.504,1.198,.078,.423,gilt],[1.575,1.27,.086,.383,bronze],
+      [1.892,1.572,.015,.347,basalt],[2.057,1.826,-.047,.293,iron],
+      [2.066,1.889,-.057,.295,gilt],[2.053,2.138,-.084,.228,bronze],
+      [1.965,2.395,-.063,.162,ivory],[1.735,2.765,.093,.006,ivory]];
+    spine(horn.map(([x,...q])=>[s*x,...q]),8);
+    // Swept temple fins and their raised bronze borders.
+    for(let j=0;j<3;j++){
+      const y=.171-j*.456,x=1.096-j*.1;
+      plate(s,[[x-.38,y+.108,.82],[x+.37,y+.323,.653],[x+1.044,y+.827,.07],
+        [x+.736,y+.079,.45],[x+.204,y-.439,.85],[x-.147,y-.42,.97]],
+        [x+.226,y+.022,1.07],basalt,iron);
+      plate(s,[[x+.05,y-.269,1.027],[x+.729,y+.08,.471],[x+.703,y+.002,.531],
+        [x+.068,y-.345,1.034]],[x+.37,y-.114,.814],bronze,gilt);
+    }
+    // Eyelids, incandescent iris, dark vertical pupil and catchlight.
+    plate(s,[[.146,.107,1.109],[.677,.516,1.085],[1.376,.599,.761],
+      [1.063,.018,.969],[.57,-.043,1.133]],[.741,.234,1.19],dark);
+    plate(s,[[.283,.131,1.196],[.565,.312,1.193],[1.171,.496,1.025],[.921,.162,1.189],
+      [.616,.075,1.208]],[.692,.208,1.249],eye);
+    plate(s,[[.44,.14,1.247],[.712,.313,1.255],[.99,.364,1.213],[.814,.167,1.238]],
+      [.69,.191,1.28],lens);
+    plate(s,[[.66,.353,1.28],[.737,.239,1.295],[.681,.092,1.278],[.612,.208,1.29]],
+      [.675,.207,1.32],dark);
+    plate(s,[[.243,.134,1.201],[.098,.478,1.116],[.58,.81,1.05],[1.85,1.13,.589],
+      [1.149,.526,1.096]],[.681,.558,1.389],iron,basalt);
+    plate(s,[[.256,.165,1.252],[.684,.54,1.406],[1.733,1.048,.684],
+      [1.117,.573,1.153]],[.795,.553,1.398],gilt,bronze);
+    plate(s,[[.176,-.34,1.724],[.41,-.214,1.726],[.526,-.249,1.685],[.419,-.413,1.72]],
+      [.373,-.323,1.735],dark);
+    plate(s,[[.299,-.333,1.739],[.437,-.277,1.742],[.405,-.364,1.742]],
+      [.392,-.327,1.749],fire);
+    for(const j of [0,1]){
+      const x=.539-j*.253;
+      spine([[s*x,-.49,1.575,.109-j*.034],[s*x,-.624,1.636,.097-j*.029,ivory],
+        [s*(x-.042),-.947+j*.191,1.619,.008,ivory]],6);
+    }
+    plate(s,[[.095,.75,1.172],[.845,1.241,.689],[.973,1.858,-.026],[.16,1.378,.737]],
+      [.468,1.263,.975],iron,bronze);
+  }
+  plate(1,[[0,1.918,.371],[.488,1.073,1.065],[.222,.042,1.354],[0,-.205,1.672],
+      [-.222,.042,1.354],[-.488,1.073,1.065]],[0,.739,1.435],iron,basalt);
+  const diamond=(w,h,z,id)=>plate(1,[[0,.916+h,z-.12],[w,.916,z],[0,.916-h,z+.135],[-w,.916,z]],
+     [0,.916,z+.139],id,id===gilt?bronze:fire);
+  diamond(.339,.557,1.426,gilt);diamond(.222,.406,1.521,ruby);
+  bake(dragon,'Gate guardian');
+  // Bound every sightline from the surrounding cells. At height h a ray
+  // starting outside radius R cannot enter the cone h < (R-r)*slope.
+  const L=window.Ludo;
+  let radius=Infinity;
+  for(const [x,z] of [...L.TRACK,...Object.values(L.LANES).flat()]){
+    radius=Math.min(radius,Math.hypot(Math.max(0,Math.abs(x-7)-.52),Math.max(0,Math.abs(z-7)-.52)));
+  }
+  let lift=.13;
+  move(gem,(t,p)=>{
+    gem.rotation.y=.417*t+.71*p;
+    lift=.154+.046*sin(2.04*t)+.102*p;
+  });
+  move(dragon,(t,p)=>{
+    dragon.rotation.set(-.29+.024*cos(t*1.42)-.054*p,.045*sin(t*.78)+.032*p,.015*sin(t*1.12));
+    dragon.position.set(0,1.02+.047*sin(t*1.42)+.124*p,-9.81);
+  });
+  return occupied=>{
+    const eye=b.camera.position;
+    const tilt=Math.max(0,eye.y-.02)/(Math.hypot(eye.x,eye.z)+radius);
+    // Use the top table and the widest girdle as the two limiting profiles.
+    const fit=Math.min(1,tilt*radius/Math.max(.001,lift+.663+.224*tilt,lift+.41+.511*tilt));
+    gem.visible=!occupied&&fit>.12;
+    gem.scale.setScalar(fit);
+    gem.position.y=lift*fit;
+    // Behind the wall the guardian withdraws with the existing cliffs.
+    // Leave a margin beyond the outermost rotated corner of the board.
+    const behind=-eye.z-7.88;
+    const limit=behind>0?.18*Math.max(0,eye.y)/behind:100;
+    dragon.position.y-=Math.max(0,cliff.position.y+dragon.position.y+2.87-limit);
+    dragon.visible=dragon.position.y+cliff.position.y> -2.94;
+  };
+}
+
 function horizon(mode) {
   return new T.ShaderMaterial({
     uniforms:{time:{value:0},strike:{value:new T.Vector3(0,0,-100)},cxShipPose:{value:new T.Vector3(.09,-14.5,.13)}},
@@ -1028,6 +1903,124 @@ export function createWorld(b,id) {
   // transforms only for articulated parts and the two coordinate systems.
   // CX_CALDERA_P111. Bake different shapes sharing one rigid transform.
   // Repeated shapes, the 144 playable slabs and shader billboards stay instanced.
+  // CX_CALDERA_P116. Classify the existing instances by their actual seats.
+  // The slab, its transforms, gameplay markers and selection stay untouched.
+  function cinderPaving(mesh){
+    const safe=new Set(),track=new Set();
+    L.TRACK.forEach(([x,z],i)=>{track.add(x+16*z);if(L.SAFE.has(i))safe.add(x+16*z);});
+    const labels=new Uint8Array(mesh.count),matrix=new T.Matrix4();
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,matrix);
+      const m=matrix.elements;
+      const cell=Math.round(m[12]+7)+16*Math.round(m[14]+7);
+      labels[i]=m[13]<-.25?0:safe.has(cell)?3:track.has(cell)?1:2;
+    }
+    mesh.geometry.setAttribute('paveKind',new T.InstancedBufferAttribute(labels,1));
+    const mat=own(satin.clone());
+    mat.name='Caldera / Cut ash and enamel';
+    mat.customProgramCacheKey=()=> 'cx-cinder-p116-r1';
+    mat.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,{quarry:surface.uniforms.field,ashTime:surface.uniforms.time,hitStone:focus});
+      shader.vertexShader=`
+        attribute float paveKind;
+        varying vec4 paving;
+        varying vec3 pavementPt;
+        varying vec2 poreUV;
+        varying vec2 route;
+      `+shader.vertexShader.replace('#include <project_vertex>',`
+        #include <project_vertex>
+        vec4 localSlab=instanceMatrix*vec4(transformed,1.);
+        paving=vec4(position.xz,position.y,paveKind);
+        pavementPt=(modelMatrix*localSlab).xyz;
+        poreUV=localSlab.xz*.13+position.xz*.084;
+        vec2 dir=-instanceMatrix[3].xz;
+        dir/=max(1.,length(dir));
+        route=vec2(dot(localSlab.xz-instanceMatrix[3].xz,vec2(dir.y,-dir.x)),
+                   dot(localSlab.xz-instanceMatrix[3].xz,dir));
+      `);
+      shader.fragmentShader=`
+        uniform sampler2D quarry;
+        uniform float ashTime;
+        uniform vec4 hitStone;
+        varying vec4 paving;
+        varying vec3 pavementPt;
+        varying vec2 poreUV;
+        varying vec2 route;
+        float chase(float x,float w,float aa){
+          return 1.-smoothstep(max(0.,w-aa),w+aa,abs(x));
+        }
+      `+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 uv=paving.xy, a=abs(uv);
+        float kind=floor(paving.w+.25);
+        float face=smoothstep(.163,.229,paving.z);
+        float edge=max(a.x,a.y);
+        float cut=max(edge,.707107*(a.x+a.y)-.098);
+        float aa=clamp(.55*max(fwidth(uv.x),fwidth(uv.y)),.003,.045);
+        vec4 dust=texture2D(quarry,poreUV);
+        float ore=clamp(.73*dust.g+.38*dust.a,0.,1.);
+        float streak=abs(dust.b-.478+.16*dust.r);
+        float grain=.86+.29*ore-.09*chase(streak,.016,aa);
+        float pulse=.83+.17*sin(ashTime*1.47+dot(poreUV,vec2(6.1,5.7)));
+        vec3 copper=mix(vec3(.41,.143,.035),vec3(.99,.61,.237),.28+.36*ore+.17*uv.y);
+        vec3 coal=vec3(.063,.043,.058)*grain;
+        vec3 glow=vec3(0.);
+        vec3 enamel=diffuseColor.rgb;
+        if(kind<.5){
+          // Copper footing and a low, steady ember in the joint.
+          float line=chase(paving.z-.095,.033,aa);
+          diffuseColor.rgb=mix(coal,copper*.48,face);
+          glow=vec3(1.22,.196,.009)*line*pulse;
+        }else{
+          float lane=1.-step(.5,abs(kind-2.));
+          vec3 ash=mix(vec3(.155,.147,.193),vec3(.495,.418,.351),ore);
+          float filament=chase(streak,.004,.41*aa);
+          ash*=1.-.124*filament;
+          vec3 surface=mix(ash,enamel*(1.04-.46*dot(uv,uv)),lane);
+          surface*=grain*(1.-.19*smoothstep(.22,.43,cut));
+          // Narrow, clipped bronze corners frame the coloured enamel.
+          float lip=chase(cut-.399,.014,aa);
+          float groove=chase(cut-.397,.035,aa);
+          float pin=abs(a.x-.316)+abs(a.y-.316);
+          float stud=chase(pin,.048,aa);
+          float dotCap=chase(pin,.023,aa);
+          float ends=smoothstep(.17,.29,min(a.x,a.y));
+          float rim=max(lip*(.56+.44*ends),stud);
+          surface=mix(surface,coal,.72*groove);
+          surface=mix(surface,copper,rim);
+          surface=mix(surface,vec3(.95,.608,.185),dotCap);
+          if(lane>.5){
+            // Forged socket for the two existing chevrons. It follows each
+            // arrow in board space, including in the yellow home lane.
+            vec2 arm=vec2(abs(route.x)-.124,route.y);
+            vec2 bar=abs(mat2(.745174,.66687,-.66687,.745174)*arm)-vec2(.203,.0695);
+            float border=max(bar.x,bar.y);
+            float foil=1.-smoothstep(.048-aa,.048+aa,border);
+            float recess=1.-smoothstep(.032-aa,.032+aa,border);
+            surface=mix(surface,copper,.67*foil);
+            surface=mix(surface,vec3(.038,.018,.028),.9*recess);
+            lane*=1.-recess;
+          }
+          if(kind>2.5){
+            // The raised star stays a separate, unmodified game marker.
+            float r=length(uv);
+            float ring=chase(r-.3,.016,aa);
+            float rays=chase(min(a.x,a.y),.019,aa)*chase(r-.329,.034,aa);
+            surface=mix(surface,coal,chase(r-.285,.048,aa));
+            surface=mix(surface,copper,max(ring,rays));
+            glow+=vec3(.22,.068,.006)*ring;
+          }
+          vec3 shoulder=mix(coal,mix(copper*.73,enamel*.42,lane),smoothstep(.025,.171,paving.z));
+          diffuseColor.rgb=mix(shoulder,surface,face);
+          glow+=face*(enamel*lane*.15+vec3(.305,.078,.005)*pulse*dotCap);
+        }
+        float touch=1.-smoothstep(.05,1.45,distance(pavementPt,hitStone.xyz));
+        diffuseColor.rgb+=vec3(.82,.47,.095)*touch*hitStone.w;
+        totalEmissiveRadiance+=glow;
+      `);
+    };
+    return mat;
+  }
   const forgeMaterials=lava?new Map():null;
   function forgeBatch(root,sets,inv){
     const relative=new T.Matrix4(),normal=new T.Matrix3(),point=new T.Vector3(),tint=new T.Color();
@@ -1127,6 +2120,7 @@ export function createWorld(b,id) {
         a.castShadow=!b.low&&root!==board;
       }
       if(sky&&root===board&&a.geometry===slab)a.material=inlaidStone();
+      if(lava&&root===board&&a.geometry===slab)a.material=cinderPaving(a);
       if(a.material===shade||a.material===halo)a.raycast=()=>{};
       root.add(a);
 
@@ -1890,6 +2884,7 @@ export function createWorld(b,id) {
     const g=group(board,(ax+bx)*.5,-.21,(az+bz)*.5);
     g.rotation.y=Math.atan2(dx,dz);
     if(sky)return royalSpan(g,length);
+    if(lava)return; // Baked into the basalt rim.
     const sag=u=>.12-.209*sin(u*PI);
     for(let j=0;j<=10;j++){
       const u=j/10,v=(u-.5)*length;
@@ -1937,6 +2932,8 @@ export function createWorld(b,id) {
       fire.rotation.z=.19*sin(7*t+z);
     });
   }
+  const calderaDecks=lava?forgeIslands(own,board,b.low,surface.uniforms,focus):null;
+  const fortresses=lava?obsidianKeeps(own,b,surface.uniforms,focus):null;
   function camp(c){
     const [u,v]=L.BASE_ORIGIN[c], x=u-4.5,z=v-4.5;
     const island=group(board,x,0,z), tint=teams[c];
@@ -1949,7 +2946,12 @@ export function createWorld(b,id) {
     if(sky){
       decor.userData.skyAssembly='Colonnade';
       anchor=gardens.camp(x,z,tint);
-    }else if(lava||sea){
+    }else if(lava){
+      const [tx,tz]=L.TRACK[L.START[c]];
+      calderaDecks.camp(x,z,tx-7,tz-7,c);
+      // Keep the original 23 pairs of random draws for the wall and falls.
+      for(let n=0;n<46;n++)rand();
+    }else if(sea){
       orbit(23,1.91,(x,z,a,i)=>{
         const s=.43+rand()*.49;
         gem(island,rock,x,-1.03,z,s,1.02+rand()*.14,s);
@@ -1975,7 +2977,7 @@ export function createWorld(b,id) {
         return g;
       });
       part(island,beach,0xf2ce91,0,-.313,0);
-    }else if(!sky){
+    }else if(!sky&&!lava){
       drum(island,rock,0,-.42,0,2.56,.64,1.02,36);
       drum(island,throne?new T.Color(tint).multiplyScalar(.44).getHex():lava?0x483844:tint,0,-.101,0,2.57,.17,1,40);
     }
@@ -1987,11 +2989,11 @@ export function createWorld(b,id) {
       gate.rotation.y=Math.atan2(z-sv+7,su-7-x)+halfGap;
       const lip=form('sky-entry-rim',()=>new T.TorusGeometry(2.51,.077,6,44,TAU-2*halfGap));
       part(gate,lip,gold,0,-.01,0).rotation.x=-PI/2;
-    }else if(!pirate)ring(island,lava?0x715051:gold,0,-.01,0,2.51,.077);
+    }else if(!pirate&&!lava)ring(island,gold,0,-.01,0,2.51,.077);
     if(clock||sea)ring(island,brass,0,-.01,0,2.21,.024);
     /* CX_CLEAR_BRIDGE_ROCKS */
     const cxBx=(su-7)-x,cxBz=(sv-7)-z,cxBLen=Math.hypot(cxBx,cxBz)||1;
-    orbit(pirate?36:24,2.51,(x,z,a,i)=>{
+    if(!lava)orbit(pirate?36:24,2.51,(x,z,a,i)=>{
       const cxRLen=Math.hypot(x,z)||1;
       if((x*cxBx+z*cxBz)/(cxRLen*cxBLen)>0.86)return;
       if(pirate){
@@ -2107,26 +3109,19 @@ export function createWorld(b,id) {
       curve(decor,cream,[[-1.8,1.45,-1.68],[0,2.12,-2],[1.8,1.45,-1.68]],.13);
     }
     if(lava){
-      for(const side of [-1,1])lamp(decor,side*2.36,0,.37,.73);
-      drum(decor,tint,0,.35,-2,.64,.7,.92,10);
-      drum(decor,tint,0,1.06,-2,.81,.74,0,10);
-      ring(decor,gold,0,.72,-2,.79,.038);
-      for(let i=0;i<8;i++){
-        const a=i*PI/4;
-        bar(decor,brass,[0,1.45,-2],[sin(a)*.804,.72,-2+cos(a)*.804],.022);
-      }
-      box(decor,ink,0,.29,-1.4,.47,.65,.085);
-      ball(decor,gold,0,1.45,-2,.092);
-    }
-    if(!sky&&!sea&&!clock)flag(decor,teams[c],lava?-1.95:-.4,-1.97);
+      const orient=fortresses.mount(decor,x,z,tint,c);
+      orient();steps.push(orient);
+    }else if(!sky&&!sea&&!clock)flag(decor,teams[c],-.4,-1.97);
     if(clock){
       for(const side of [-1,1])lamp(decor,side*2.2,.12,-1.17,.68);
       for(let i=0;i<3;i++)gem(decor,brass,(i-1)*.22,.12,2.44,.16,.14,i===1?.36:.24);
     }
   }
   L.COLORS.forEach(camp);
+  if(lava)calderaDecks.finish();
 
   const centre=group(vista);
+  let fitRegalia;
   let captureAt=-100,captor;
   if(throne){
     const keep=group(vista,0,-1.47,-9.59);
@@ -2209,7 +3204,7 @@ export function createWorld(b,id) {
     }
   }
   let scale=1;
-  if(!pirate){
+  if(!pirate&&!lava){
     drum(vista,rock,0,-.42,0,1.49,.85);
     ring(vista,lava?bronze:gold,0,0,0,1.38,.079);
     ring(vista,brass,0,.014,0,1.26,.03);
@@ -2661,35 +3656,7 @@ export function createWorld(b,id) {
     const pour=magmaFalls(own,cliff,vista,surface,sources);
     steps.push(()=>pour(motion.matches));
     const dragon=group(cliff,0,.77,-9.37);dragon.rotation.x=0;
-    gem(dragon,0x332c40,0,0,0,1.77,1.87,1.05);
-    gem(dragon,0x503b4e,0,.53,.76,.47,1.47,.52);
-    for(const side of [-1,1]){
-      curve(dragon,0x604a5b,[[side*.85,.7,0],[side*2.04,1.36,.09],[side*1.95,2.27,0]],.298);
-      drum(dragon,0xb2a1a1,side*1.76,2.52,0,.31,1,0,9).rotation.z=side*.46;
-      for(let j=0;j<3;j++)gem(dragon,0x532f45,side*1.22,.88-.65*j,.19,.38,.92,.46).rotation.z=-side*.93;
-      glow(dragon,0xff3a09,side*.65,.15,1.23,.71);
-      gem(dragon,0xff3205,side*.65,.025,.94,.49,.19,.15,true).rotation.z=side*.43;
-      gem(dragon,0xffed4a,side*.65,.029,1.063,.29,.096,.077,true).rotation.z=side*.43;
-      gem(dragon,0x44384e,side*.78,.45,.97,.98,.31,.27).rotation.z=side*.44;
-      gem(dragon,0x5d3845,side*.37,-.55,1.14,.55,.39,.43);
-      drum(dragon,cream,side*.47,-.95,1.12,.164,.62,0,8).rotation.x=PI;
-    }
-    gem(dragon,0xff4504,0,-1,.83,.74,.99,.46,true);
-    const flame=group(dragon,0,-1.16,1.14);
-    glow(flame,0xff4605,0,.15,.15,.94);
-    gem(flame,0xffc02c,0,0,0,.359,.81,.266,true);
-    move(flame,(t,p)=>flame.scale.y=.85+.23*sin(t*9)+p*2.2);
-    move(dragon,(t,p)=>dragon.rotation.z=.063*sin(t*1.7)+.18*p);
-    drum(centre,0xff5500,0,.037,0,1.1,.13,1,28,true);
-    ring(centre,rock,0,.16,0,1.13,.18);
-    orbit(10,1.22,(x,z,a)=>{
-      box(centre,rock,x,.15,z,.32,.54,.42).rotation.y=a;
-      gem(centre,0xffae1d,x,.44,z,.088,.115,.09,true);
-    });
-    const jewel=group(centre);
-    part(jewel,own(new T.OctahedronGeometry(.63)),0xfc1036,0,0,0);
-    glow(jewel,0xff4a0a,0,.47,0,1.24);
-    move(jewel,(t,p)=>{jewel.rotation.y=t+p*3;jewel.position.y=.92+.15*sin(t*2.6)+p*.65});
+    fitRegalia=calderaRegalia(own,b,surface.uniforms,focus,centre,cliff,dragon,move);
   }
 
   // Drifting spray, bubbles, pollen, gold dust or cinders in the open spaces.
@@ -2864,7 +3831,7 @@ export function createWorld(b,id) {
       const occupied=Object.values(b.tokens).some(piece=>piece.pos===L.FINISH);
       const target=occupied ? .46 : 1;
       scale=motion.matches?target:T.MathUtils.lerp(scale,target,.26);
-      centre.scale.setScalar(scale*(sky?(v=>Number.isFinite(v)?Math.max(0.45,Math.min(1,v)):1)(gardens.fitCrown(centre,b.camera)):1));
+      if(!lava)centre.scale.setScalar(scale*(sky?(v=>Number.isFinite(v)?Math.max(0.45,Math.min(1,v)):1)(gardens.fitCrown(centre,b.camera)):1));
       if(ashFrame)ashFrame(motion.matches);
       surface.uniforms.time.value=t;
       if(sky){
@@ -2880,6 +3847,7 @@ export function createWorld(b,id) {
       }
       if(motion.matches)surface.uniforms.strike.value.z=-100;
       for(const step of steps)step(t,motion.matches?0:pulse,age);
+      if(lava)fitRegalia(occupied);
     },
     dispose(){
       /* CX_UNIFIED_DISPOSAL_122 */

@@ -17,7 +17,7 @@
   let active = false, completed = false, wasVisible = false;
   let shownAt = performance.now();
   let revealTimer, finishTask;
-  let exiting = false, glintTriggered = false, subTriggered = false;
+  let exiting = false, glintTriggered = false, subTriggered = false, veilTriggered = false, resizeHandler = null;
 
   // إنشاء العناصر السينمائية
   let stageEl = $("cx-loading-horse-stage");
@@ -251,10 +251,10 @@
         renderer.setSize(w, h, false);
       };
       resize();
-      window.addEventListener("resize", resize);
+      resizeHandler = resize; window.addEventListener("resize", resizeHandler);
 
       asset = await stableMod.acquireMount("dragon-realm");
-      if (disposed || !asset?.model) {
+      if (disposed || !asset?.model) { brandEl?.style.setProperty("--cx-reveal", "0%"); subEl?.classList.add("is-shown");
         try { asset?.dispose?.(); } catch {}
         return;
       }
@@ -283,7 +283,7 @@
       lastTime = shownAt;
       rafId = requestAnimationFrame(loop);
     } catch (err) {
-      console.warn("CROWNIX loading horse skipped:", err);
+      brandEl?.style.setProperty("--cx-reveal", "0%"); subEl?.classList.add("is-shown"); console.warn("CROWNIX loading horse skipped:", err);
     }
   }
 
@@ -367,7 +367,7 @@
   function disposeHorseScene() {
     if (disposed) return;
     disposed = true;
-    cancelAnimationFrame(rafId);
+    cancelAnimationFrame(rafId); if (resizeHandler) { window.removeEventListener("resize", resizeHandler); resizeHandler = null; }
     for (const p of dustPool) { try { p.mesh.geometry.dispose(); p.mesh.material.dispose(); } catch {} }
     for (const w of windPool) { try { w.mesh.geometry.dispose(); w.mesh.material.dispose(); } catch {} }
     dustPool = []; windPool = [];
@@ -392,7 +392,7 @@
         subEl?.classList.add("is-shown");
         flashEl?.classList.add("is-on");
         loader.dataset.exit = "true";
-        veil.dataset.reveal = "true";
+        if (!veilTriggered) { veilTriggered = true; veil.dataset.reveal = "true"; }
         setTimeout(() => {
           disposeHorseScene();
           resolve();
@@ -410,6 +410,7 @@
   function update() {
     const atLoad = king.dataset.page === "load";
     const show = atLoad && king.open && document.body.dataset.screen === "menu" && !completed;
+    if (reduced.matches) { brandEl?.style.setProperty("--cx-reveal", "0%"); subEl?.classList.add("is-shown"); }
     if (show && !active) {
       wasVisible = true;
       shownAt = performance.now();
@@ -422,7 +423,7 @@
     if (wasVisible && !atLoad && !completed) {
       completed = true;
       disposeHorseScene();
-      if (king.open && !reduced.matches) {
+      if (king.open && !reduced.matches && !veilTriggered) { veilTriggered = true;
         hideVeil();
         veil.dataset.reveal = "true";
         revealTimer = setTimeout(hideVeil, 680);

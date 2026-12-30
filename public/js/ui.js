@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '8.17.18';
+  var VERSION = '8.17.61';
   var DESIGNER = 'ليث الكبيسي';
 
   /* ---------------- loading screen ----------------
@@ -125,35 +125,37 @@
   }
   document.addEventListener('ludo:lang', labelSteps);
 
-  if (verEl) verEl.textContent = VERSION;
-  labelSteps();
-  setBoot(STEP_AT[0]);
-  creep(STEP_AT[1] - 6);
-
-  // ?boot=0 skips the loader (design review / automated screenshots).
-  // The battle arena has no loading screen at all: it opens straight into the match.
-  if (/[?&]boot=0\b/.test(location.search) || /\/battle\.html$/i.test(location.pathname)) {
+  // ?boot=0, battle arena, missing #boot, or native White Horse loader skip the legacy boot screen & #fx-black curtain.
+  var skipBoot = !boot || document.documentElement.classList.contains('cx-native-menu') || /[?&]boot=0\b/.test(location.search) || /\/battle\.html$/i.test(location.pathname);
+  if (skipBoot) {
     closed = true;
     if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
     document.documentElement.classList.add('booted');
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { setBoot(STEP_AT[1], 'loadingAssets'); });
   } else {
-    setBoot(STEP_AT[1], 'loadingAssets');
+    if (verEl) verEl.textContent = VERSION;
+    labelSteps();
+    setBoot(STEP_AT[0]);
+    creep(STEP_AT[1] - 6);
   }
 
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(function () {
-      setBoot(STEP_AT[2], 'loadingNetwork');
-    });
+  if (!skipBoot) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { setBoot(STEP_AT[1], 'loadingAssets'); });
+    } else {
+      setBoot(STEP_AT[1], 'loadingAssets');
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        setBoot(STEP_AT[2], 'loadingNetwork');
+      });
+    }
   }
 
   // Webfonts are a progressive enhancement: they are requested after the shell is
   // parsed and never block startup or the loading screen. CSP-safe (no inline script).
   (function loadFonts() {
-    var href = 'https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cinzel:wght@600;700&display=swap';
+    var href = document.getElementById('cx-cartoon-font') ? 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap' : 'https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cinzel:wght@600;700&display=swap';
     var link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = href;
@@ -162,13 +164,15 @@
     document.head.appendChild(link);
   })();
 
-  window.addEventListener('load', function () {
-    setBoot(STEP_AT[3], 'loadingTable');
-    closeBoot();
-  });
+  if (!skipBoot) {
+    window.addEventListener('load', function () {
+      setBoot(STEP_AT[3], 'loadingTable');
+      closeBoot();
+    });
 
-  // safety net: never trap the player behind the loader
-  setTimeout(closeBoot, 9000);
+    // safety net: never trap the player behind the loader
+    setTimeout(closeBoot, 9000);
+  }
 
   /* ---------------- cinematic screen transition ---------------- */
   var wipe = null;
