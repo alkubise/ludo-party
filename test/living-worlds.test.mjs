@@ -220,16 +220,57 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
       const site=turf.material.userData.sites[i+4],a=v.elements;
       assert(Math.hypot(site.x-a[12],site.y-a[14],site.z-a[0]*.8)<1e-5);
     }
-    let polished=0;
+    const clock=skyUniforms.time;
+    let polished=0,windows=0;
+    const glass=palaces.find(m=>m.material.name==='Sky Kingdom / Amber glass').material;
+    assert.equal(glass.userData.clock,clock);
     scene.traverse(m=>{
-      if(!m.isMesh||m.material.name!=='Sky Kingdom / Glazed domes')return;
+      if(!m.isMesh||!['Sky Kingdom / Palaces','Sky Kingdom / Pavilion'].includes(m.name))return;
+      const uv=m.geometry.attributes.detailUV;
+      assert.equal(uv.count,m.geometry.attributes.position.count);
+      const roles=new Set();
+      let arches=0;
+      for(let i=0;i<uv.count;i++){
+        roles.add(uv.getZ(i));
+        // One lower left corner per independently mapped lancet.
+        if(uv.getY(i)===0 && Math.abs(uv.getX(i))<1e-6)arches++;
+      }
+      const copies=m.isInstancedMesh?m.count:1;
+      if(m.material===glass){
+        assert.deepEqual(roles,new Set([1,2,3,4,5,6,7,8]));
+        assert.equal(arches,m.isInstancedMesh?24:8);
+        windows+=arches*copies;
+        return;
+      }
+      assert.deepEqual(roles,new Set([0,1,2]),'plain, carved and fluted surfaces');
+      assert.equal(m.material.name,'Sky Kingdom / Glazed domes');
       assert(m.material.isMeshPhongMaterial && m.material.userData.daylight===daylight);
-      assert(['Sky Kingdom / Palaces','Sky Kingdom / Pavilion'].includes(m.name));
-      polished+=m.isInstancedMesh?m.count:1;
+      polished+=copies;
     });
     assert.equal(polished,10,'six palaces and four pavilions, excluding their windows');
-    const clock=sky.getObjectByName('Sky Kingdom / Clouds').material.uniforms.time;
-    for(const effect of ['Flight','Spray','Standard','Cascades','Cumulus']){
+    assert.equal(windows,176);
+    const flags=board.getObjectsByProperty('name','Sky Kingdom / Standard');
+    const row=sky.getObjectByName('Sky Kingdom / Pennants');
+    assert.equal(flags.length,4);
+    assert(row.isInstancedMesh && row.count===stone.count);
+    for(const flag of [...flags,row]){
+      assert.equal(flag.material.uniforms.skyWind.value,breeze);
+      assert.equal(flag.material.uniforms.time,clock);
+    }
+    const mast=new T.Matrix4();
+    for(let i=0;i<row.count;i++){
+      row.getMatrixAt(i,mast);
+      stone.getMatrixAt(i,v);
+      v.scale(new T.Vector3(.8,.8,.8));
+      assert(mast.elements.every((x,k)=>Math.abs(x-v.elements[k])<1e-6),'flag follows its palace');
+    }
+    const seam=row.geometry.attributes;
+    for(let i=0;i<seam.uv.count;i++){
+      if(seam.uv.getX(i)!==0)continue;
+      assert.equal(seam.position.getX(i),0);
+      assert(seam.position.getY(i)>=3.01 && seam.position.getY(i)<=3.55);
+    }
+    for(const effect of ['Flight','Spray','Cascades','Cumulus']){
       assert.equal(scene.getObjectByName('Sky Kingdom / '+effect).material.uniforms.time,clock);
     }
     const falls=sky.getObjectByName('Sky Kingdom / Cascades');

@@ -102,7 +102,7 @@ async function interact(page) {
   assert.equal(await state(),null);
   console.log('Stable care PASS long pet, first toss catch, lip movement, all three foods, exit mid-meal');
 }
-// Isolate terrain, water and low clouds without cards, tokens or lighting
+// Isolate terrain, water, architecture and clouds without card or token
 // animation contaminating the comparison. Never replace the gameplay camera.
 async function checkSkyMotion(page) {
   const results=await page.evaluate(async ()=>{
@@ -121,10 +121,14 @@ async function checkSkyMotion(page) {
         ['Gardens',-4.5,-.3,4.5,3.3,false,true],['Palace cliffs',5.06,.44,-8.74,1.85,false,true],
         ['Cascades',4.6,-1.54,7.48,3.15,true],['Spray',4.6,-1.54,7.48,3.15,true],
         ['Cumulus',-8,-2.6,-3.55,4.6,true],
+        ['Standard',0,0,0,1.06],['Pennants',5.44,2.47,-8.74,1.14],
+        ['Windows',5.06,.65,-8.74,1.59],
         ['Clouds',0,0,0,4,false,true],['Palaces',5.06,.85,-8.74,2.46,false,true]
       ]){
-        const src=scene.getObjectsByProperty('name','Sky Kingdom / '+name)
-          .find(o=>name!=='Palaces'||o.material.isMeshPhongMaterial);
+        const glazing=name==='Windows';
+        const src=scene.getObjectsByProperty('name','Sky Kingdom / '+(glazing?'Palaces':name))
+          .find(o=>glazing?o.material.name==='Sky Kingdom / Amber glass':
+            name!=='Palaces'||o.material.isMeshPhongMaterial);
         const mesh=src.isInstancedMesh?src.clone():new T.Mesh(src.geometry,src.material);
         mesh.frustumCulled=false;
         sample.add(mesh);
@@ -146,7 +150,10 @@ async function checkSkyMotion(page) {
           }
           return count;
         }
-        if(name!=='Clouds'&&name!=='Palaces'){
+        if(glazing){
+          const a=pixels(.1),b=pixels(1.64);
+          results.push({name,lanterns:changed(a,b),still:changed(a,pixels(.1))});
+        }else if(name!=='Clouds'&&name!=='Palaces'){
           wind.set(.96,.28,.96);
           const windy=pixels(.85);
           const moving=changed(windy,pixels(2.4));
@@ -193,6 +200,11 @@ async function checkSkyMotion(page) {
     return results;
   });
   for(const row of results){
+    if(row.lanterns!==undefined){
+      console.log('Sky lantern pixels',row.lanterns,row.still);
+      assert(row.lanterns>30 && row.still===0,'lanterns flicker and return to rest');
+      continue;
+    }
     if(row.sunlight!==undefined){
       console.log('Sky lighting pixels',row.name,row.sunlight,row.still);
       assert(row.sunlight>30 && row.still===0,row.name+' responds to passing sunlight and returns to rest');
@@ -238,7 +250,7 @@ async function skyKingdom(page) {
       'an ancestor is clipping the royal sky');
     // Inspect the actual WebGL framebuffer just after a render. The old floor
     // left the clear colour visible above or beside its projected edges.
-    const corners=await page.evaluate(()=>new Promise((resolve,reject)=>{
+    const {corners,capture}=await page.evaluate(()=>new Promise((resolve,reject)=>{
       const b=window.__ludo.S.board;
       const scene=b.scene,previous=scene.onAfterRender;
       const timeout=setTimeout(()=>{
@@ -258,10 +270,11 @@ async function skyKingdom(page) {
           gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
           pixels.push(Array.from(pixel));
         }
-        resolve(pixels);
+        resolve({corners:pixels,capture:b.renderer.domElement.toDataURL('image/jpeg',.93).split(',')[1]});
       };
       b.dirty=true;
     }));
+    for(const line of capture.match(/.{1,3800}/g))console.log('Island-'+width+' '+line);
     assert(corners.every(([r,g,b,a])=>a>245 && r+g+b>270),
       'expected lit sky in all four corners, got '+JSON.stringify(corners));
     const stats=await page.evaluate(async ()=>{

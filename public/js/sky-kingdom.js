@@ -26,21 +26,47 @@ const sunlightGLSL=`
 // marble and the pre-existing Phong shadow lookup. No cube camera or bloom.
 function polishFacade(mat,base,light){
   mat.name='Sky Kingdom / Glazed domes';
-  mat.customProgramCacheKey=()=> 'sky-palace-1';
+  mat.customProgramCacheKey=()=> 'sky-palace-2';
   mat.userData.daylight=light;
   mat.onBeforeCompile=shader=>{
     base(shader);
     Object.assign(shader.uniforms,light);
     // Classify the original linear paint once per vertex, before lighting,
     // marble grain and selection effects. Windows keep their unlit material.
-    shader.vertexShader='varying vec2 enamel;\n'+shader.vertexShader.replace(
+    shader.vertexShader='attribute vec3 detailUV; varying vec3 carved; varying vec2 enamel;\n'+shader.vertexShader.replace(
       '#include <color_vertex>',`
         #include <color_vertex>
         float blue=step(.26,color.b)*step(color.r*3.,color.b);
         float gold=step(.18,color.r)*step(color.b*2.1,color.g)*step(color.g*1.16,color.r);
-        enamel=vec2(blue,gold);`);
-    shader.fragmentShader=sunlightGLSL+'varying vec2 enamel;\n'+shader.fragmentShader.replace(
-      '#include <opaque_fragment>',`
+        enamel=vec2(blue,gold);
+        carved=detailUV;`);
+    shader.fragmentShader=sunlightGLSL+'varying vec3 carved; varying vec2 enamel;\n'+shader.fragmentShader
+      .replace('#include <specularmap_fragment>',`
+        // Carving coordinates belong to the individual drum or shaft,
+        // independent of its world position and the rotation of the board.
+        vec2 st=carved.xy;
+        float course=st.x*16.;
+        float fine=1.-smoothstep(.39,1.1,fwidth(course));
+        float wave=sin(6.283185*course+1.46*sin(12.56637*st.x+4.*st.y));
+        float grain=1.-smoothstep(.04,.27+fwidth(wave),abs(wave));
+        float side=abs(st.y-.5);
+        float knot=abs(fract(course)-.5)+.78*side;
+        float cut=max(.006,min(.16,.66*fwidth(knot)));
+        float etch=1.-smoothstep(.033,.033+cut,abs(knot-.355));
+        float jewel=1.-smoothstep(.119,.119+cut,knot);
+        float bevel=1.-smoothstep(.018,.058+cut,abs(side-.36));
+        float flute=.5+.5*cos(course*3.141593);
+        float shaft=step(1.5,carved.z);
+        float frieze=step(.5,carved.z)-shaft;
+        vec3 stone=diffuseColor.rgb*(1.-.18*grain*fine);
+        stone*=mix(1.,.74+.32*flute,shaft*fine);
+        stone*=1.-.21*smoothstep(.34,.51,side);
+        vec3 inlay=mix(vec3(.049,.102,.26),vec3(.94,.49,.09),max(etch,bevel));
+        float ornament=frieze*max(jewel,max(etch,bevel));
+        stone=mix(stone,inlay,ornament*fine);
+        diffuseColor.rgb=mix(diffuseColor.rgb,stone,shaft+frieze);
+        #include <specularmap_fragment>`)
+      .replace('#include <opaque_fragment>',`
         float lightGap=lightThrough(worldPt);
         outgoingLight*=mix(vec3(.69,.74,.85),vec3(1.09,1.028,.95),lightGap);
         vec3 eye=normalize(vViewPosition);
@@ -64,6 +90,40 @@ function polishFacade(mat,base,light){
         vec3 metal=vec3(1.,.63,.16)*(.055+.33*horizon+.32*fresnel+.21*skyLight.r);
         outgoingLight+=enamel.x*(glaze+1.34*glint*sunColour)
                       +enamel.y*(metal+2.04*glint*sunColour);
+        #include <opaque_fragment>`);
+  };
+}
+
+// Recessed lancets use one unlit material for all twenty-two towers.
+// The highlights follow each arch in its own UVs. No per-window lights.
+function lanternGlass(mat,time){
+  mat.name='Sky Kingdom / Amber glass';
+  mat.userData.clock=time;
+  mat.customProgramCacheKey=()=> 'sky-lancet-1';
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.lanternTime=time;
+    shader.vertexShader='attribute vec3 detailUV; varying vec3 pane;\n'+
+      shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        pane=detailUV;
+        #ifdef USE_INSTANCING
+          pane.z+=instanceMatrix[3].x*.83;
+        #endif`);
+    shader.fragmentShader='varying vec3 pane; uniform float lanternTime;\n'+
+      shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec2 p=pane.xy-vec2(.5,.444);
+        float phase=2.37*pane.z;
+        float flame=.87+.105*sin(1.83*lanternTime+phase)+.045*sin(3.42*lanternTime-phase);
+        float hot=1.-smoothstep(.0,.68,length(p*vec2(1.23,1.)));
+        float width=max(.012,fwidth(p.x)*.6);
+        float crossbar=1.-smoothstep(.018,.018+width,abs(p.y-.106)*2.5);
+        float centre=1.-smoothstep(.028,.028+width,abs(p.x));
+        float lead=abs(p.x)+abs(p.y-.22)*2.18;
+        float tracery=1.-smoothstep(.027,.027+width,abs(lead-.31));
+        float grid=max(centre,max(crossbar,tracery))*(1.-smoothstep(.11,.32,width));
+        vec3 lantern=mix(vec3(.72,.166,.026),vec3(1.22,.934,.415),hot)*flame;
+        lantern+=vec3(.21,.091,.012)*hot*outgoingLight;
+        outgoingLight=mix(lantern,vec3(.182,.055,.012),.86*grid);
         #include <opaque_fragment>`);
   };
 }
@@ -851,54 +911,126 @@ function wildlife(T,own,parent,time,low){
   parent.add(flock);
 }
 
-// The top seam is fixed to the crossbar. Folds increase towards the free hem.
-function banner(T,own,parent,time,cloth,colour,phase){
-  const mat=own(new T.ShaderMaterial({
+// Vertical team standards and horizontal roof streamers share the wind,
+// but hang from different seams. Deform only the free part of the fabric.
+function royalSilk(T,own,time,wind,colour,phase,pennant){
+  return own(new T.ShaderMaterial({
     side:T.DoubleSide,toneMapped:false,
-    uniforms:{time,ink:{value:new T.Color(colour).convertLinearToSRGB()},phase:{value:phase}},
+    defines:{ROOF_PENNANT:pennant?1:0},
+    uniforms:{time,skyWind:wind,ink:{value:new T.Color(colour).convertLinearToSRGB()},
+      phase:{value:phase},response:{value:0}},
     vertexShader:`
+      uniform vec3 skyWind;
+      uniform float time,phase,response;
       varying vec2 clothUV;
-      uniform float time,phase;
-      varying float light;
+      varying float fold;
       void main(){
         vec3 p=position;
-        float a=uv.x*5.2+time*2.4+phase+uv.y*2.;
-        p.z+=pow(1.-uv.y,1.4)*(.16*sin(a)+.052*sin(2.*a));
-        p.x+=.061*(1.-uv.y)*cos(time*1.8+phase);
-        p.y+=.205*max(0.,1.-abs(2.*uv.x-1.))*(1.-uv.y);
-        light=.91+.17*cos(a);
+        vec3 origin=modelMatrix[3].xyz;
+        #if ROOF_PENNANT
+          origin=instanceMatrix[3].xyz;
+          float freeEdge=uv.x;
+          float across=uv.y;
+        #else
+          float freeEdge=1.-uv.y;
+          float across=uv.x;
+        #endif
+        float gust=skyWind.z;
+        float wave=dot(origin.xz,vec2(1.09,.47))+phase;
+        float crest=wave+6.7*freeEdge-3.32*time+1.6*across;
+        float roll=sin(crest)+.31*sin(1.94*crest+2.4*across);
+        float tension=freeEdge*freeEdge;
+        #if ROOF_PENNANT
+          p.x-=.059*tension*gust*(1.+cos(crest));
+          p.y+=freeEdge*(.056*roll*gust-.125*(1.-gust));
+          p.z+=freeEdge*gust*(.18*roll+.36*skyWind.y);
+          vec4 local=instanceMatrix*vec4(p,1.);
+        #else
+          float flute=7.5*across+phase+freeEdge*1.84;
+          float side=dot(normalize(modelMatrix[0].xz),skyWind.xy);
+          p.x+=freeEdge*(.105*gust*side+.028*gust*cos(crest)+.075*response);
+          p.y+=tension*(.036*gust*(1.+sin(crest))+.205*(1.-abs(2.*across-1.)));
+          p.z+=freeEdge*(.062*sin(flute)+.123*roll*gust+.104*response);
+          vec4 local=vec4(p,1.);
+        #endif
+        fold=.89+.15*gust*cos(crest)+.115*cos(9.2*across+freeEdge*3.+gust*roll);
         clothUV=uv;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+        gl_Position=projectionMatrix*modelViewMatrix*local;
       }`,
     fragmentShader:`
       varying vec2 clothUV;
-      varying float light;
+      varying float fold;
       uniform vec3 ink;
       void main(){
         vec2 p=abs(clothUV-.5);
-        float rim=step(.451,max(p.x,p.y));
-        float x=p.x*3.4;
         float h=clothUV.y;
-        float crown=step(.44,h)*step(h,.69-.133*sin(3.14159*x))*step(x,.91+.56*(h-.57));
-        float band=step(.38,h)*step(h,.415)*step(x,.86);
-        vec3 gold=mix(vec3(.96,.59,.12),vec3(1.,.96,.55),h);
-        gl_FragColor=vec4(mix(ink,gold,max(rim,crown+band))*light,1.);
+        float feather=clamp(fwidth(h)*.64,.002,.069);
+        float seam=.5-max(p.x,p.y);
+        float rim=1.-smoothstep(.035-feather,.035+feather,seam);
+        float stitch=(1.-smoothstep(.004,.009+feather,abs(seam-.076)))
+                    *(1.-smoothstep(.012,.043,feather));
+        #if ROOF_PENNANT
+          float cut=abs(clothUV.x-.36)*1.9+p.y;
+          float motif=1.-smoothstep(.20-feather,.20+feather,cut);
+        #else
+          // Three tips and a separate band keep the crest legible at play size.
+          float width=.217+.32*(h-.48);
+          float top=.702-.161*sin(10.75*p.x);
+          float motif=smoothstep(.449-feather,.449+feather,h)
+                     *(1.-smoothstep(top-feather,top+feather,h))
+                     *(1.-smoothstep(width-feather,width+feather,p.x));
+          float band=(1.-smoothstep(.021,.021+feather,abs(h-.393)))
+                    *(1.-smoothstep(.21,.21+feather,p.x));
+          float stud=1.-smoothstep(.043,.043+feather,p.x+abs(h-.278)*1.4);
+          motif=max(motif,max(band,stud));
+        #endif
+        float embroidery=max(max(rim,.8*stitch),motif);
+        vec3 thread=mix(vec3(.96,.53,.081),vec3(1.,.975,.59),h);
+        vec3 silk=ink*(.78+.22*h)*fold;
+        vec3 trim=thread*(.98+.27*(fold-.81));
+        gl_FragColor=vec4(mix(silk,trim,embroidery),1.);
       }`
   }));
+}
+
+function banner(T,own,parent,time,wind,cloth,colour,phase){
+  const mat=royalSilk(T,own,time,wind,colour,phase,false);
   const m=new T.Mesh(cloth,mat);
   m.name='Sky Kingdom / Standard';
   m.position.set(.39,-.56,0);
   m.raycast=()=>{};
   parent.add(m);
+  return mat.uniforms.response;
+}
+
+// Rest coordinates are local to the finial. The swallowtail is geometry,
+// not an alpha cutout, and all six flags fit in one additional draw.
+function pennants(T,own,vista,time,wind,sites,radius){
+  const cloth=own(new T.PlaneGeometry(1,1,12,6));
+  const {uv,position}=cloth.attributes;
+  for(let i=0;i<position.count;i++){
+    const u=uv.getX(i),v=uv.getY(i);
+    position.setXYZ(i,u*(.884-.221*(1.-Math.abs(2*v-1))),3.085+.392*v,.012);
+  }
+  cloth.computeBoundingSphere();
+  cloth.boundingSphere.radius+=.62;
+  const mat=royalSilk(T,own,time,wind,0x18459b,.42,true);
+  const row=own(new T.InstancedMesh(cloth,mat,sites.length));
+  const scale=new T.Vector3().setScalar(radius),m=new T.Matrix4();
+  sites.forEach((site,i)=>row.setMatrixAt(i,m.copy(site).scale(scale)));
+  row.name='Sky Kingdom / Pennants';
+  row.raycast=()=>{};
+  vista.add(row);
 }
 
 // Repeat the entire colonnade as a prefab. Its many small columns, roof
 // ribs and mullions have fixed transforms in the parent's local space.
 // Keep lit and unlit surfaces distinct, and skip articulated descendants.
-function rigidShapes(T,own,light){
+function rigidShapes(T,own,light,time){
   const cache=new Map(),materials=new Map();
   const matrix=new T.Matrix4(),normal=new T.Matrix3(),p=new T.Vector3(),c=new T.Color();
-  function join(parts,inv){
+  function join(parts,inv,architectural){
+    const details=[];
     const vertices=[],normals=[],colours=[],indices=[];
     for(const part of parts){
       const g=part.geometry,offset=vertices.length/3;
@@ -912,6 +1044,12 @@ function rigidShapes(T,own,light){
         p.fromBufferAttribute(a.normal,i).applyNormalMatrix(normal);
         normals.push(p.x,p.y,p.z);
         colours.push(c.r,c.g,c.b);
+        if(architectural){
+          const {carving,bay}=part.userData;
+          const surface=carving&&Math.abs(a.normal.getY(i))<.7;
+          if(surface||bay)details.push(a.uv.getX(i),a.uv.getY(i),carving||bay);
+          else details.push(0,0,0);
+        }
       }
       const count=g.index?g.index.count:a.position.count;
       for(let i=0;i<count;i++)indices.push(offset+(g.index?g.index.getX(i):i));
@@ -920,6 +1058,7 @@ function rigidShapes(T,own,light){
     g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
     g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
     g.setAttribute('color',new T.Float32BufferAttribute(colours,3));
+    if(architectural)g.setAttribute('detailUV',new T.Float32BufferAttribute(details,3));
     g.setIndex(indices);
     return g;
   }
@@ -929,17 +1068,18 @@ function rigidShapes(T,own,light){
     if(!cache.has(name)){
       const set=[];
       for(const src of new Set(parts.map(p=>p.material))){
-        const facade=src.isMeshPhongMaterial&&(name==='Palace'||name==='Pavilion');
-        const key=facade?'facade':src;
+        const architecture=name==='Palace'||name==='Pavilion';
+        const key=architecture?(src.isMeshPhongMaterial?'facade':'glass'):src;
         if(!materials.has(key)){
           const mat=own(src.clone());
           mat.vertexColors=true;
           mat.customProgramCacheKey=src.customProgramCacheKey;
           mat.onBeforeCompile=src.onBeforeCompile;
-          if(facade)polishFacade(mat,src.onBeforeCompile,light);
+          if(key==='facade')polishFacade(mat,src.onBeforeCompile,light);
+          if(key==='glass')lanternGlass(mat,time);
           materials.set(key,mat);
         }
-        set.push([join(parts.filter(p=>p.material===src),inv),materials.get(key)]);
+        set.push([join(parts.filter(p=>p.material===src),inv,architecture),materials.get(key)]);
       }
       cache.set(name,set);
     }
@@ -961,11 +1101,11 @@ export function createSkyGardens(T,{own,board,vista,sky,low,invalidate}){
   const material=terrainMaterial(T,own,time,wind,low,invalidate,light,sites);
   const home=terrainBatch(T,own,board,material,'Gardens');
   const distant=terrainBatch(T,own,vista,material,'Palace cliffs');
-  const cloth=own(new T.PlaneGeometry(.74,1.12,12,7));
+  const cloth=own(new T.PlaneGeometry(.74,1.12,18,12));
   const falls=[];
   let id=0,lastSlope,crownScale=1;
   return {
-    combine:rigidShapes(T,own,light),
+    combine:rigidShapes(T,own,light,time),
     updateWind(){
       const t=time.value;
       if(!t){wind.value.set(0,0,0);return;}
@@ -1008,7 +1148,8 @@ export function createSkyGardens(T,{own,board,vista,sky,low,invalidate}){
         cypress(distant,trees,x+side*(1.23-.22*k)*r,ground,z-(.12+.375*k)*r,r,low);
       }
     },
-    flag(parent,c){banner(T,own,parent,time,cloth,c,++id);},
+    flag(parent,c){return banner(T,own,parent,time,wind,cloth,c,++id);},
+    pennants(matrices,radius){pennants(T,own,vista,time,wind,matrices,radius);},
     waterfall(origin,w,h){
       const point=origin.getWorldPosition(new T.Vector3());
       const k=origin.getWorldScale(new T.Vector3()).y;

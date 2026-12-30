@@ -1,7 +1,7 @@
 // Royal Memory scenery. The match, its projection and all picking of riders
 // belong to Board3D. Only the local player sees these cosmetic interactions.
 import * as T from '/vendor/three.module.js';
-import {createSkyGardens} from './sky-kingdom.js?v=9';
+import {createSkyGardens} from './sky-kingdom.js?v=10';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
 const gold=0xf6ad36, bronze=0x804023, brass=0xffda76, ink=0x14172c, cream=0xffeed2;
@@ -599,9 +599,9 @@ export function createWorld(b,id) {
     for(const a of [-.115,.84])ball(pole,gold,a,1.53,0,.067);
     const cloth=group(pole,0,1.54,0);
     if(sky){
-      gardens.flag(cloth,c);
+      const response=gardens.flag(cloth,c);
       cloth.rotation.order='YXZ';cloth.rotation.x=-.68;
-      move(cloth,(t,p)=>cloth.rotation.y=.094*sin(t*1.68+x)+.25*p);
+      move(cloth,(t,p)=>{response.value=p;});
       return;
     }
     const g=form('banner',()=>{
@@ -873,47 +873,81 @@ export function createWorld(b,id) {
   }
 
 
+  // Keep the roof silhouette, but leave the arcade below the eaves open.
+  // Column ends sit inside their plinths and capitals. Only their curved
+  // sides need triangles. Every part joins the existing two facade batches.
+  function palaceArcade(d,r){
+    const grand=r>.4;
+    const shaft=form('sky-pillar',()=>new T.CylinderGeometry(1,1,1,16,1,true));
+    const arch=form('sky-ogive',()=>{
+      const s=new T.Shape();
+      s.moveTo(-.208,0);s.lineTo(.208,0);s.lineTo(.208,.555);
+      s.bezierCurveTo(.208,.742,.087,.807,0,.935);
+      s.bezierCurveTo(-.087,.807,-.208,.742,-.208,.555);
+      s.closePath();
+      const g=new T.ShapeGeometry(s,5);
+      const {position,uv}=g.attributes;
+      for(let i=0;i<position.count;i++)
+        uv.setXY(i,position.getX(i)/.416+.5,position.getY(i)/.935);
+      return g;
+    });
+    // The upper and lower friezes have continuous, wrapping carving UVs.
+    drum(d,cream,0,.16,0,.968,.32).userData.carving=1;
+    drum(d,gold,0,.354,0,.995,.068);
+    const wall=form('sky-wall',()=>new T.CylinderGeometry(1,1,1,24,1,true));
+    part(d,wall,0x152e5a,0,1.04,0,.537,1.36,.537);
+    drum(d,cream,0,.485,0,.96,.202,1.04,24);
+    drum(d,brass,0,.603,0,1,.056,1,24);
+    orbit(8,.795,(x,z,a,i)=>{
+      part(d,shaft,cream,x,1.132,z,.089,1.055,.089).userData.carving=2;
+      part(d,shaft,gold,x,1.626,z,.137,.176,.137);
+      const bay=group(d);
+      bay.rotation.y=a+PI/8;
+      bay.position.set(.546*sin(bay.rotation.y),0,.546*cos(bay.rotation.y));
+      part(bay,arch,gold,0,.651,0,1,1.05,1);
+      const pane=part(bay,arch,i%3?0xffcb70:0xff9a4a,0,.687,.012,.82,.934,1,true);
+      pane.userData.bay=i+1;
+      if(grand){
+        // A pair of narrow balusters frames the opening of each bay.
+        for(const sign of [-1,1])
+          box(bay,cream,sign*.181,.745,.356,.054,.25,.069);
+        box(bay,brass,0,1.597,.041,.091,.104,.059).rotation.z=PI/4;
+      }
+    });
+    if(grand){
+      const rail=form('sky-handrail',()=>new T.LatheGeometry(
+        [[.886,.846],[.973,.846],[.973,.91],[.886,.91],[.886,.846]]
+          .map(([x,y])=>new T.Vector2(x,y)),24));
+      part(d,rail,gold,0,0,0);
+    }
+    drum(d,gold,0,1.706,0,.936,.057);
+    drum(d,cream,0,1.816,0,.932,.164,1.053).userData.carving=1;
+    drum(d,brass,0,1.928,0,1,.066);
+    const cap=form('sky-cap',()=>new T.SphereGeometry(1,24,6,0,TAU,0,PI/2));
+    part(d,cap,0x134fa6,0,1.95,0,.9,.84,.9);
+    const rib=form('sky-rib',()=>new T.TorusGeometry(.9,.036,4,18,PI));
+    for(let i=0;i<4;i++)part(d,rib,gold,0,1.95,0,1,.84/.9,1).rotation.y=i*PI/4;
+    // End the finial just inside the dome instead of drawing its buried half.
+    const jewel=form('sky-jewel',()=>new T.SphereGeometry(1,16,5,0,TAU,1.695/6,1.695*5/6));
+    part(d,jewel,brass,0,2.78,0,.16,.16,.16);
+    const spire=form('sky-spire',()=>new T.CylinderGeometry(0,1,1,28,1,true));
+    part(d,spire,gold,0,2.97,0,.14,.66,.14);
+  }
+
   function dome(p,x,y,z,r){
     const d=group(p,x,y,z);d.scale.setScalar(r);
-    drum(d,cream,0,.15,0,1,.3);drum(d,gold,0,.34,0,.94,.08);
-    orbit(8,.77,(a,b)=>{
-      drum(d,cream,a,1.03,b,.107,1.39,1,sky?14:28);
-      drum(d,gold,a,1.63,b,.16,.18,1,sky?14:28);
-    });
-    if(sky){
-      // Reuse one arched recess for every facade, alternating gold lintels
-      // and lit glass. Small cupolas keep only the balcony and cornice.
-      drum(d,0x344479,0,1.02,0,.511,1.32,1,16);
-      drum(d,cream,0,.535,0,.91,.19,1,16);
-      drum(d,brass,0,.67,0,.954,.067,1,16);
-      if(r>.4){
-        const windowArch=form('sky-window',()=>{
-          const outline=new T.Shape();
-          outline.moveTo(-.18,0);outline.lineTo(.18,0);outline.lineTo(.18,.55);
-          outline.quadraticCurveTo(.18,.753,0,.878);
-          outline.quadraticCurveTo(-.18,.753,-.18,.55);outline.closePath();
-          return new T.ShapeGeometry(outline,4);
-        });
-        orbit(8,.548,(x,z,a,i)=>{
-          const bay=group(d,x,0,z);
-          bay.rotation.y=a+PI/8;
-          bay.position.set(.545*sin(bay.rotation.y),0,.545*cos(bay.rotation.y));
-          part(bay,windowArch,gold,0,.672,0);
-          part(bay,windowArch,i%3?0xffd27f:0xffae65,0,.72,.014,.72,.84,1,true);
-          box(bay,bronze,0,1.008,.031,.024,.662,.025);
-          box(bay,cream,0,1.22,.033,.295,.035,.026);
-        });
-      }
+    if(sky)palaceArcade(d,r);
+    else{
+      drum(d,cream,0,.15,0,1,.3);drum(d,gold,0,.34,0,.94,.08);
+      orbit(8,.77,(a,b)=>{
+        drum(d,cream,a,1.03,b,.107,1.39);
+        drum(d,gold,a,1.63,b,.16,.18);
+      });
+      drum(d,brass,0,1.82,0,1,.22);
+      ball(d,0x134fa6,0,1.95,0,.9,.84,.9);
+      for(let i=0;i<4;i++)ring(d,gold,0,1.95,0,.89,.038).rotation.set(0,i*PI/4,0);
+      drum(d,gold,0,2.97,0,.14,.66,0);ball(d,brass,0,2.78,0,.16);
     }
-    drum(d,brass,0,1.82,0,1,.22);
-    ball(d,0x134fa6,0,1.95,0,.9,.84,.9);
-    for(let i=0;i<4;i++){
-      const arch=sky
-        ?part(d,form('dome-rib',()=>new T.TorusGeometry(.89,.037,4,16,PI)),gold,0,1.95,0)
-        :ring(d,gold,0,1.95,0,.89,.038);
-      arch.rotation.set(0,i*PI/4,0);
-    }
-    drum(d,gold,0,2.97,0,.14,.66,0);ball(d,brass,0,2.78,0,.16);
   }
   function falls(p,x,y,z,h,w){
     const fall=group(p,x,y,z);
@@ -1545,6 +1579,10 @@ export function createWorld(b,id) {
     const palaceRadius=.8;
     dome(palace,0,0,0,palaceRadius);
     for(const sign of [-1,1])dome(palace,sign*.88,.04,.49,.388);
+    const mast=group(palace);
+    mast.scale.setScalar(palaceRadius);
+    drum(mast,brass,0,3.28,0,.028,.54,1,8);
+    part(mast,form('sky-finial',()=>new T.OctahedronGeometry(1)),gold,0,3.55,0,.064,.094,.064);
     batch(palace);
     for(const side of [-1,1]){
       for(let j=0;j<3;j++){
@@ -1594,6 +1632,7 @@ export function createWorld(b,id) {
         blimp.rotation.z=.058*sin(t*.71+side);
       });
     }
+    gardens.pennants(sites,palaceRadius);
     for(const part of palace.children){
       if(!part.isMesh)continue;
       const copies=own(new T.InstancedMesh(part.geometry,part.material,sites.length));
