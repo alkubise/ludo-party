@@ -13,6 +13,21 @@ globalThis.matchMedia=()=>motion;
 const src=await readFile(new URL('../public/js/living-worlds.js',import.meta.url),'utf8');
 const three=new URL('../node_modules/three/build/three.module.js',import.meta.url);
 const garden=await readFile(new URL('../public/js/sky-kingdom.js',import.meta.url),'utf8');
+const cumulus=await readFile(new URL('../public/assets/realms/sky-cumulus-v1.bin',import.meta.url));
+assert.equal(cumulus.length,64*32*32*2);
+// Both halves must taper to empty voxels, including at their shared edge.
+for(let bank=0;bank<2;bank++){
+  let lit=0,shaded=0;
+  for(let z=0;z<16;z++)for(let y=0;y<32;y++)for(let x=0;x<64;x++){
+    const i=2*((bank*16+z)*32*64+y*64+x);
+    if(!x||x===63||!y||y===31||!z||z===15)assert.equal(cumulus[i],0);
+    if(cumulus[i]>160){
+      if(cumulus[i+1]>170)lit++;
+      if(cumulus[i+1]<100)shaded++;
+    }
+  }
+  assert(lit>50&&shaded>50,'each formation needs both sunlight and self-shadow');
+}
 const gardenModule='data:text/javascript;base64,'+Buffer.from(garden).toString('base64');
 const code=src.replace('/vendor/three.module.js',three.href)
   .replace(/\.\/sky-kingdom\.js\?v=\d+/,gardenModule);
@@ -48,7 +63,16 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
     return image;
   };
   const boardState={low,scene,root,camera,canvas,tokens,renderer,tokenGroup,fxGroup};
+  let requested;
+  window.fetch=(url,{signal})=>{
+    assert.equal(id,'royal');
+    assert.equal(url,'/assets/realms/sky-cumulus-v1.bin');
+    assert(!requested);
+    requested=signal;
+    return Promise.resolve(new Response(cumulus));
+  };
   const world=createWorld(boardState,id);
+  delete window.fetch;
   delete document.createElementNS;
   const board=root.children[0],sky=scene.children[1];
   assert.deepEqual(tokenGroup.scale.toArray(),board.scale.toArray(),"mounted pieces follow board scale");
@@ -75,6 +99,25 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
   }
   const resources=new Set();
   if(id==='royal'){
+    const banks=sky.getObjectByName('Sky Kingdom / Cumulus');
+    assert(banks.isInstancedMesh && banks.count===16 && !banks.visible);
+    assert.equal(banks.material.defines.CLOUD_STEPS,low?6:10);
+    assert(banks.material.depthTest && !banks.material.depthWrite);
+    const field=banks.material.uniforms.cloudField.value;
+    resources.add(field);
+    boardState.dirty=false;
+    await new Promise(resolve=>setImmediate(resolve));
+    assert(banks.visible && boardState.dirty && field.isData3DTexture);
+    assert.equal(field.format,T.RGFormat);
+    assert.deepEqual(field.image.data,new Uint8Array(cumulus));
+    for(let i=0;i<banks.count;i++){
+      banks.getMatrixAt(i,v);
+      const top=v.elements[13]+v.elements[5]+.13;
+      assert(top<-.5,'even the highest gust must stay below the playfield');
+    }
+    const hits=[];
+    banks.raycast(new T.Raycaster(),hits);
+    assert.equal(hits.length,0);
     // Check the actual geometry, including the lower-cost vegetation path.
     const turf=board.getObjectByName('Sky Kingdom / Gardens');
     const cliffs=sky.getObjectByName('Sky Kingdom / Palace cliffs');
@@ -151,7 +194,7 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
     assert.equal(palaces.length,2,'stone and illuminated windows are each shared across islands');
     assert(palaces.every(m=>m.count===6));
     const clock=sky.getObjectByName('Sky Kingdom / Clouds').material.uniforms.time;
-    for(const effect of ['Flight','Spray','Standard','Cascades']){
+    for(const effect of ['Flight','Spray','Standard','Cascades','Cumulus']){
       assert.equal(scene.getObjectByName('Sky Kingdom / '+effect).material.uniforms.time,clock);
     }
     const falls=sky.getObjectByName('Sky Kingdom / Cascades');
@@ -160,6 +203,9 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
     assert.equal(falls.count,8);
     assert.equal(spray.count,8*per);
     const sun=sky.getObjectByName('Sky Kingdom / Clouds').material.uniforms.sun;
+    assert.equal(banks.material.uniforms.sun,sun);
+    assert.equal(banks.material.uniforms.skyWind.value,breeze);
+    assert.equal(banks.material.uniforms.detail,terrain);
     assert.equal(falls.material.uniforms.sun,sun);
     assert(Math.abs(sun.value.x-(low?.164:.488))<.001);
     assert.equal(falls.material.uniforms.detail,terrain);
@@ -242,6 +288,7 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
   }
   motion.matches=false;
   world.dispose();
+  if(id==='royal')assert(requested.aborted,'cancel unfinished volume downloads on map change');
   for(const layer of [tokenGroup,fxGroup]) assert.ok(layer.scale.distanceTo(new T.Vector3(1,1,1))<1e-6);
   assert.equal(resources.size,0,'all GPU allocations released on map change');
   assert.equal(handler,null);assert.equal(root.children.length,0);assert.deepEqual(scene.children,[root]);

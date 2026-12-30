@@ -102,7 +102,7 @@ async function interact(page) {
   assert.equal(await state(),null);
   console.log('Stable care PASS long pet, first toss catch, lip movement, all three foods, exit mid-meal');
 }
-// Sample the real terrain and water without cards, tokens, clouds or lighting
+// Isolate terrain, water and low clouds without cards, tokens or lighting
 // animation contaminating the comparison. Never replace the gameplay camera.
 async function checkSkyMotion(page) {
   const results=await page.evaluate(async ()=>{
@@ -117,12 +117,13 @@ async function checkSkyMotion(page) {
     const results=[];
     try{
       renderer.setRenderTarget(frame);
-      for(const [name,x,y,z,w,water] of [
+      for(const [name,x,y,z,w,flows] of [
         ['Gardens',-4.5,-.3,4.5,3.3],['Palace cliffs',5.06,.44,-8.74,1.85],
-        ['Cascades',4.6,-1.54,7.48,3.15,true],['Spray',4.6,-1.54,7.48,3.15,true]
+        ['Cascades',4.6,-1.54,7.48,3.15,true],['Spray',4.6,-1.54,7.48,3.15,true],
+        ['Cumulus',-8,-2.6,-3.55,4.6,true]
       ]){
         const src=scene.getObjectByName('Sky Kingdom / '+name);
-        const mesh=water?src.clone():new T.Mesh(src.geometry,src.material);
+        const mesh=src.isInstancedMesh?src.clone():new T.Mesh(src.geometry,src.material);
         sample.add(mesh);
         const cam=new T.OrthographicCamera(-w,w,w*2/3,-w*2/3,.01,30);
         cam.position.set(x,y+2,z+6);
@@ -147,7 +148,7 @@ async function checkSkyMotion(page) {
         const moving=changed(windy,pixels(2.4));
         wind.set(0,0,0);
         const calm=pixels(.85);
-        results.push({name,water,moving,drift:changed(windy,calm),
+        results.push({name,flows,moving,drift:changed(windy,calm),
           noWind:changed(calm,pixels(2.4)),still:changed(pixels(0),pixels(0))});
         sample.remove(mesh);
         if(mesh.isInstancedMesh)mesh.dispose();
@@ -161,9 +162,9 @@ async function checkSkyMotion(page) {
     return results;
   });
   for(const row of results){
-    console.log(row.water?'Sky water pixels':'Sky wind pixels',row.name,row.moving,row.drift,row.noWind,row.still);
+    console.log('Sky motion pixels',row.name,row.moving,row.drift,row.noWind,row.still);
     assert(row.moving>30 && row.drift>30 && row.still===0,row.name+' responds to wind and freezes at a fixed time');
-    assert(row.water?row.noWind>30:row.noWind===0,row.name+' behaves correctly in still air');
+    assert(row.flows?row.noWind>30:row.noWind===0,row.name+' behaves correctly in still air');
   }
 }
 async function skyKingdom(page) {
@@ -176,6 +177,7 @@ async function skyKingdom(page) {
   await page.waitForFunction(()=>{
     const scene=window.__ludo.S.board.scene;
     return scene.getObjectByName('Sky Kingdom / Clouds')?.material.uniforms.ready.value===1 &&
+      scene.getObjectByName('Sky Kingdom / Cumulus')?.visible &&
       scene.getObjectByName('Sky Kingdom / Gardens')?.material.userData.terrainReady.value===1;
   });
   for(const [width,height] of [[390,844],[1040,524],[768,1024]]){
@@ -273,6 +275,10 @@ async function skyKingdom(page) {
     assert.equal(stats.palaces,6);
     assert(stats.cells===72&&stats.props>=16,'expected the entire board and all four camps');
     assert.deepEqual(stats.blocked,[],'no pavilion, standard or crown obscures the five tile samples');
+    if(await page.isVisible('#btn-pass-go'))await page.click('#btn-pass-go');
+    await page.waitForSelector('#pass-gate',{state:'hidden'});
+    const shot=await page.screenshot({type:'jpeg',quality:91});
+    for(const line of shot.toString('base64').match(/.{1,3800}/g))console.log('Island-'+width+' '+line);
     if(width===1040)await checkSkyMotion(page);
     console.log('Sky Kingdom PASS',width,height,'four corners',JSON.stringify(corners));
   }

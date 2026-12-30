@@ -393,6 +393,129 @@ function garden(T,batch,rng,X,Y,Z,radius,accent,low){
   }
 }
 
+// Small world-space volumes between the islands, drawn behind the spray.
+// The screen-filling sky still owns the horizon and the distant cloud sea.
+function cloudBanks(T,own,vista,{time,skyWind,sun,detail,textureReady},low,invalidate){
+  // Back to front: centre, half-extents and initial position along the wind.
+  const lanes=[
+    [-6.4,-2.68,-11.1,4.9,1.53,2.42,.64],[3.4,-2.72,-10.7,5.8,1.44,2.08,.36],
+    [10.4,-2.22,-8.3,4.1,1.22,1.9,.55],[-10.4,-2.11,-7.8,4.5,1.36,2.35,.29],
+    [-3.7,-2.51,-7.3,3.44,.98,1.83,.8],[6.1,-2.58,-6.9,3.81,1.33,1.84,.49],
+    [-8.22,-2.1,-3.6,3.38,1.28,1.93,.51],[9.9,-2.4,-2.4,4.4,1.61,2.7,.67],
+    [-11.7,-2.34,.42,4.74,1.6,2.23,.22],[6.7,-1.77,.75,3.05,.94,1.42,.41],
+    [-6.3,-1.85,1.04,3.14,.86,1.76,.74],[11,-2.43,2.5,4.57,1.52,2.64,.12],
+    [8.9,-2.27,4.65,3.41,1.34,1.64,.58],[-9.6,-2.36,5.1,3.99,1.31,2.3,.46],
+    [-4.8,-3.03,7.02,3.53,1.04,1.38,.54],[4.85,-3.05,7.13,3.79,1.16,1.74,.46]
+  ];
+  // The two density fields are baked offline. Nothing blocks the first frame.
+  const volume=own(new T.Data3DTexture(null,64,32,32));
+  volume.name='Sky Kingdom / Cumulus density and sunlight';
+  volume.format=T.RGFormat;
+  volume.minFilter=volume.magFilter=T.LinearFilter;
+  const g=own(new T.BoxGeometry(2,2,2));
+  const material=own(new T.ShaderMaterial({
+    uniforms:{time,skyWind,sun,detail,textureReady,cloudField:{value:volume}},
+    defines:{CLOUD_STEPS:low?6:10},transparent:true,depthWrite:false,toneMapped:false,
+    vertexShader:`
+      uniform float time;
+      uniform vec3 skyWind;
+      uniform vec2 sun;
+      attribute vec3 weather;
+      varying vec3 entry,ray;
+      varying vec4 weathering;
+      varying vec3 erosion;
+      void main(){
+        vec3 radius=vec3(instanceMatrix[0].x,instanceMatrix[1].y,instanceMatrix[2].z);
+        float phase=weather.x+time*weather.y;
+        float life=fract(phase);
+        float billow=sin(time*.19+weather.z);
+        vec3 centre=instanceMatrix[3].xyz;
+        // Steady advection with small gusts, never a wind * elapsedTime jump.
+        centre.xz+=(life-.5)*vec2(5.2,1.38)+skyWind.xy*skyWind.z*.29;
+        centre.y+=.13*billow;
+        vec3 world=centre+position*radius;
+        vec4 clip=projectionMatrix*viewMatrix*vec4(world,1.);
+        vec2 uv=clip.xy/clip.w*.5+.5;
+        float glow=clamp(1.-length(uv-sun),0.,1.);
+        weathering=vec4(smoothstep(0.,.16,min(life,1.-life)),glow,
+                         .083*billow,.13*cos(weather.z+time*.14));
+        vec2 windUV=(viewMatrix*vec4(position*radius,0.)).xy*.19;
+        erosion=vec3(windUV+weather.z+vec2(-.009,.002)*time,mod(float(gl_InstanceID),2.));
+        vec3 dir=isOrthographic?-vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z):world-cameraPosition;
+        ray=dir/radius;
+        entry=position;
+        gl_Position=clip;
+      }`,
+    fragmentShader:`
+      uniform highp sampler3D cloudField;
+      uniform float textureReady;
+      uniform sampler2D detail;
+      varying vec3 entry,ray;
+      varying vec4 weathering;
+      varying vec3 erosion;
+      void main(){
+        // Rasterization supplies the near face. Stop exactly on the far face.
+        vec3 dir=normalize(ray);
+        vec3 span=(1.-entry*sign(dir))/max(abs(dir),vec3(.00001));
+        float ds=min(span.x,min(span.y,span.z))/float(CLOUD_STEPS);
+        vec3 stepRay=dir*ds;
+        vec3 p=entry+.5*stepRay;
+        // Disturb the soft contour with the seamless noise in the island map.
+        vec2 curl=(texture2D(detail,erosion.xy,.85).bg-vec2(.5))*textureReady;
+        vec3 warp=vec3(.1*curl.y,.19*curl.x,.16*curl.y);
+        vec2 sum=vec2(0.);
+        for(int i=0;i<CLOUD_STEPS;i++){
+          vec3 q=p;
+          q.x+=p.y*weathering.w;
+          q.y+=weathering.z*(1.-p.y*p.y)+.09*p.x;
+          q.z+=weathering.w*p.x;
+          q+=warp*(1.-p*p);
+          // The empty border isolates the two shapes under linear filtering.
+          vec3 uv=.5+.5*clamp(q,-1.,1.);
+          uv.z=.5*(erosion.z+clamp(uv.z,.03125,.96875));
+          vec2 field=texture(cloudField,uv).rg;
+          float absorb=(1.-sum.x)*min(.95,field.r*ds*1.54);
+          sum+=absorb*vec2(1.,field.g);
+          p+=stepRay;
+        }
+        float lit=sum.y/max(.001,sum.x);
+        float heat=weathering.y;
+        vec3 shade=mix(vec3(.33,.455,.72),vec3(.68,.53,.63),heat);
+        vec3 rim=mix(vec3(1.,1.015,1.04),vec3(1.14,1.01,.8),heat);
+        vec3 col=mix(shade,rim,smoothstep(.075,.915,lit+.12*curl.x));
+        col+=vec3(.16,.096,.045)*heat*lit*(1.-sum.x);
+        gl_FragColor=vec4(col,sum.x*weathering.x*.84);
+      }`
+  }));
+  const banks=own(new T.InstancedMesh(g,material,lanes.length));
+  const m=new T.Matrix4(),weather=[];
+  lanes.forEach(([x,y,z,w,h,d,phase],i)=>{
+    banks.setMatrixAt(i,m.makeScale(w,h,d).setPosition(x,y,z));
+    weather.push(phase,.014+(i*7%11)*.0011,i*2.4);
+  });
+  g.setAttribute('weather',new T.InstancedBufferAttribute(new Float32Array(weather),3));
+  banks.name='Sky Kingdom / Cumulus';
+  banks.frustumCulled=false;
+  banks.renderOrder=1;
+  banks.raycast=()=>{};
+  banks.visible=false;
+  vista.add(banks);
+  const controller=new AbortController();
+  volume.addEventListener('dispose',()=>controller.abort());
+  const {signal}=controller;
+  window.fetch('/assets/realms/sky-cumulus-v1.bin',{signal}).then(response=>{
+    if(response.ok)return response.arrayBuffer();
+  }).then(bytes=>{
+    if(signal.aborted||bytes?.byteLength!==64*32*32*2)return;
+    volume.image.data=new Uint8Array(bytes);
+    volume.needsUpdate=true;
+    banks.visible=true;
+    invalidate();
+  }).catch(()=>{
+    // Offline or switched realms. The distant clouds still fill the sky.
+  });
+}
+
 // One curved surface per spring. Flight is measured in fractions of the
 // fall time, so constant scrolling speed produces accelerating water.
 // Negative flight spans the feeder just upstream from the lip.
@@ -798,10 +921,11 @@ export function createSkyGardens(T,{own,board,vista,time,sun,low,invalidate}){
     },
     finish(){
       home.finish();distant.finish();
-      const water={time,sun,skyWind:wind,detail:material.userData.terrain,
+      const weather={time,sun,skyWind:wind,detail:material.userData.terrain,
         textureReady:material.userData.terrainReady};
-      cascades(T,own,vista,water,falls,low);
-      spray(T,own,vista,water,falls,low);
+      cloudBanks(T,own,vista,weather,low,invalidate);
+      cascades(T,own,vista,weather,falls,low);
+      spray(T,own,vista,weather,falls,low);
       wildlife(T,own,vista,time,low);
     }
   };
