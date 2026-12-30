@@ -161,7 +161,21 @@ async function checkSkyMotion(page) {
           sunDrift.value=.008;
           const start=pixels(0);
           sunDrift.value=.096;
-          const sunlight=changed(start,pixels(0));
+          const end=pixels(0);
+          const sunlight=changed(start,end);
+          if(name==='Palaces'){
+            // Check the two finishes on the lit assembly. A white sheen can
+            // change thousands of pixels yet wash out the cobalt entirely.
+            for(const frame of [start,end]){
+              let blue=0,gold=0;
+              for(let i=0;i<frame.length;i+=4){
+                const r=frame[i],g=frame[i+1],b=frame[i+2];
+                if(b>30 && b>1.45*g && b>2*r)blue++;
+                if(r>30 && r>1.16*g && g>1.45*b)gold++;
+              }
+              if(blue<100||gold<100)throw new Error('Palace finishes lost: '+blue+' blue, '+gold+' gold');
+            }
+          }
           sunDrift.value=.008;
           results.push({name,sunlight,still:changed(start,pixels(0))});
           sunDrift.value=saved.drift;

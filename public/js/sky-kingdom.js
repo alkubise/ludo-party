@@ -58,7 +58,9 @@ function polishFacade(mat,base,light){
         float spread=.049+min(.19,.45*fwidth(alignment));
         float glint=(1.-smoothstep(0.,spread,1.-alignment))*(.049/spread);
         vec3 sunColour=vec3(1.,.709,.316)*(.24+.76*lightGap);
-        vec3 glaze=vault*(.086+.53*fresnel)+vec3(.022,.058,.117)*horizon;
+        // Filter the broad sky reflection through the cobalt glaze. Only
+        // the direct solar glint stays neutral enough to read as polished.
+        vec3 glaze=vault*vec3(.28,.58,1.)*(.052+.42*fresnel)+vec3(.009,.038,.117)*horizon;
         vec3 metal=vec3(1.,.63,.16)*(.055+.33*horizon+.32*fresnel+.21*skyLight.r);
         outgoingLight+=enamel.x*(glaze+1.34*glint*sunColour)
                       +enamel.y*(metal+2.04*glint*sunColour);
