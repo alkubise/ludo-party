@@ -292,5 +292,28 @@ for(const variant of [...catalog.THEMES,'dragon-board','royal-low']){
   for(const layer of [tokenGroup,fxGroup]) assert.ok(layer.scale.distanceTo(new T.Vector3(1,1,1))<1e-6);
   assert.equal(resources.size,0,'all GPU allocations released on map change');
   assert.equal(handler,null);assert.equal(root.children.length,0);assert.deepEqual(scene.children,[root]);
+  if(id==='royal'){
+    // An older offline cache may lack the volume. It can also finish a
+    // request after leaving the map, even if the fetch has been aborted.
+    let deliver;
+    window.fetch=()=>new Promise(resolve=>{deliver=resolve});
+    const fallback=createWorld(boardState,id);
+    delete window.fetch;
+    const layer=scene.getObjectByName('Sky Kingdom / Cumulus');
+    const background=scene.getObjectByName('Sky Kingdom / Clouds');
+    fallback.frame(false);
+    if(low)fallback.dispose();
+    boardState.dirty=false;
+    deliver(new Response(low?cumulus:'unavailable'));
+    await new Promise(resolve=>setImmediate(resolve));
+    assert(!layer.visible && !boardState.dirty);
+    assert.equal(layer.material.uniforms.cloudField.value.image.data,null);
+    if(!low){
+      assert(background.visible && background.parent.visible,'retain the sky without local clouds');
+      fallback.dispose();
+    }
+    assert.equal(handler,null);
+    assert.deepEqual(scene.children,[root]);
+  }
   console.log(id,'72 cells, four orientations, input, duel and disposal passed');
 }
