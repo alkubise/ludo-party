@@ -5,7 +5,7 @@
  */
 'use strict';
 
-var VERSION = '8.17.50';
+var VERSION = '8.17.56';
 var V = 'ludo-shell-throne-clock2-online1-audio1-ambient2-steel1-four-kingdoms-store3-' + VERSION;
 /* CX_SW_NETWORK_FIRST_1111 */
 V += '-fresh-code-1111-stable4-sky14-land-p02'; /* CX_LANDSCAPE_CACHE_V1 */

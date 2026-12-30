@@ -1117,7 +1117,9 @@ export function createSkyGardens(T,{own,board,vista,sky,low,invalidate}){
       // The rear lane starts at z=-1.5. Keep each rotating vertex below
       // the ray to the inner lip at tile height, even at its furthest yaw.
       const eye=camera.position;
-      const slope=(eye.y-.04)/(eye.z+1.48);
+      const horiz=Math.max(0.01,Math.hypot(eye.x,eye.z));
+      const slope=Math.max(0,(eye.y-.04)/(horiz+1.48));
+      if(!Number.isFinite(slope))return 1;
       if(slope!==lastSlope){
         lastSlope=slope;
         let rise=0;
@@ -1129,7 +1131,7 @@ export function createSkyGardens(T,{own,board,vista,sky,low,invalidate}){
             rise=Math.max(rise,p.getY(i)+slope*radius);
           }
         }
-        crownScale=rise>0?Math.min(1,(.04+1.48*slope)/rise):1;
+        const raw=rise>0?(.04+1.48*slope)/rise:1;crownScale=Number.isFinite(raw)?Math.max(0.45,Math.min(1,raw)):1;
       }
       return crownScale;
     },

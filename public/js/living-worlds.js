@@ -1,7 +1,7 @@
 // Royal Memory scenery. The match, its projection and all picking of riders
 // belong to Board3D. Only the local player sees these cosmetic interactions.
 import * as T from '/vendor/three.module.js';
-import {createSkyGardens} from './sky-kingdom.js?v=10';
+import {createSkyGardens} from './sky-kingdom.js?v=8.17.56';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
 const gold=0xf6ad36, bronze=0x804023, brass=0xffda76, ink=0x14172c, cream=0xffeed2;
@@ -117,6 +117,520 @@ function royalSky(b,own,disposed){
 }
 
 // Water, currents, hot basalt and midnight enamel, in world units.
+// CX_CALDERA_P112. The cold crust and the cloud field share one tileable LUT.
+// No render targets, lights, extra texture loaders or changes to the game camera.
+function caldera(b,own,closed){
+  const lut=new T.DataTexture(new Uint8Array([22,122,132,117]),1,1,T.RGBAFormat);
+  own(lut);
+  lut.wrapS=lut.wrapT=T.RepeatWrapping;
+  lut.magFilter=T.LinearFilter;
+  lut.minFilter=T.LinearMipmapLinearFilter;
+  lut.generateMipmaps=true;
+  lut.needsUpdate=true;
+  const stop=new AbortController();
+  const u={
+    time:{value:0},strike:{value:new T.Vector3(0,0,-100)},field:{value:lut},
+    detail:{value:b.low?0:2},ready:{value:0}
+  };
+  const crustGLSL=`
+    vec3 cooled(vec2 p){
+      vec2 uv=mat2(.93,.37,-.37,.93)*p*.046+vec2(.31,.16);
+      vec4 bed=texture2D(field,uv);
+      // CX_MAGMA_P113. The channel mask stays anchored while two layers of
+      // liquid carry cooling crust through it. Reuse the existing packed LUT.
+      float ash=bed.g, energy=bed.r;
+      float pulse=.5+.5*sin(7.*bed.b-1.08*time);
+      float current=bed.a, flecks=bed.g;
+      if(detail>.5){
+        vec2 drift=vec2(.016,-.026)*time;
+        vec4 streams=texture2D(field,uv*1.49-drift+vec2(.073*bed.b,.022*bed.a));
+        current=streams.a;
+        flecks=streams.g;
+      }
+      if(detail>1.5){
+        vec4 eddy=texture2D(field,uv*3.32+vec2(-.049,.043)*time+.031*current);
+        current=mix(current,eddy.a,.34);
+        ash+=.19*(eddy.g-.5)*energy;
+      }
+      if(ready<.5){
+        float f=sin(.96*p.x+sin(1.37*p.y))+sin(.83*p.y+.5*sin(p.x*2.));
+        energy=.76*(1.-smoothstep(.015,.29,abs(f)));
+        ash+=.11*sin(f*4.);
+      }
+      float slab=smoothstep(.51,.79,.67*current+.33*flecks+.21*bed.a-.05);
+      float hot=energy*(.69+.19*pulse+.31*current+.15*(bed.a-.5));
+      hot*=1.-.83*slab*smoothstep(.15,.7,energy);
+      vec3 cold=mix(vec3(.047,.036,.063),vec3(.275,.188,.215),ash*ash);
+      vec3 c=cold+vec3(.32,.041,.004)*smoothstep(.004,.24,energy);
+      c=mix(c,vec3(.76,.105,.018),smoothstep(.16,.44,hot));
+      c=mix(c,vec3(1.,.391,.047),smoothstep(.36,.76,hot));
+      c+=vec3(.045,.405,.205)*smoothstep(.66,1.04,hot);
+      return c*(.82+.18*smoothstep(3.,9.,length(p)));
+
+    }
+  `;
+  const mat=new T.ShaderMaterial({
+    uniforms:u,depthWrite:false,toneMapped:false,fog:false,
+    vertexShader:`
+      varying vec3 ray;
+      void main(){
+        vec2 screen=uv*2.-1.;
+        vec2 lens=vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
+        ray=vec3((screen+projectionMatrix[2].xy)/lens,-1.)*mat3(viewMatrix);
+        gl_Position=vec4(screen,1.,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 ray;
+      uniform sampler2D field;
+      uniform float time,detail,ready;
+      uniform vec3 strike;
+      ${crustGLSL}
+      vec3 dusk(vec3 d){
+        float h=d.y;
+        vec2 uv=normalize(d.xz+vec2(.00001))*.46;
+        uv=uv*(1.-.92*h)+vec2(.003*time,.001*time);
+        float n=texture2D(field,uv).b;
+        if(detail>.5)n=mix(n,texture2D(field,uv*2.7-vec2(time*.014,0.)).b,.28);
+        float sun=pow(max(0.,dot(d,normalize(vec3(-.61,.12,-1.)))),6.);
+        float glow=1.-smoothstep(-.37,.34,h+.27*n-.185);
+        vec3 haze=mix(vec3(.16,.101,.205),vec3(1.,.434,.156),glow);
+        haze+=vec3(.235,.14,.044)*sun;
+        float ash=smoothstep(.24,.7,n+h*.36);
+        return haze*(1.-.47*ash)+vec3(.058,.026,.060)*ash;
+      }
+      void main(){
+        vec3 d=normalize(ray);
+        vec2 p=cameraPosition.xz+d.xz*((cameraPosition.y+3.4)/max(.002,-d.y));
+        float radius=length(p);
+        float mist=smoothstep(13.,26.,radius);
+        if(d.y>=0.||mist>=1.){gl_FragColor=vec4(dusk(d),1.);return;}
+        vec3 c=cooled(p);
+        float age=time-strike.z;
+        if(age>=0.&&age<1.)c+=vec3(.4,.136,.022)*(1.-age)*(1.-smoothstep(.0,.37,abs(length(p-strike.xy)-age*4.)));
+        if(mist>0.)c=mix(c,dusk(d),mist);
+        gl_FragColor=vec4(c,1.);
+      }`
+  });
+  mat.userData.crust=crustGLSL;
+  mat.addEventListener('dispose',()=>stop.abort());
+  if(typeof window.fetch==='function'){
+    window.fetch('/assets/realms/caldera-field-v1.bin',{signal:stop.signal})
+      .then(r=>{if(!r.ok)throw Error('field unavailable');return r.arrayBuffer();})
+      .then(raw=>{
+        if(closed()||b.disposed||stop.signal.aborted)return;
+        if(raw.byteLength!==512*512*4)throw Error('field size');
+        const loaded=own(new T.DataTexture(new Uint8Array(raw),512,512,T.RGBAFormat));
+        loaded.wrapS=loaded.wrapT=T.RepeatWrapping;
+        loaded.magFilter=T.LinearFilter;loaded.minFilter=T.LinearMipmapLinearFilter;
+        loaded.generateMipmaps=true;loaded.needsUpdate=true;
+        u.field.value=loaded;u.ready.value=1;b.dirty=true;
+      }).catch(()=>{if(!stop.signal.aborted)console.warn('[CROWNIX] Caldera fallback');});
+  }
+  return mat;
+}
+
+// A continuous 360-degree caldera. The lower skirt meets the projected floor
+// outside the playable radius. No random draws from the gameplay generator.
+function calderaRim(b,own,vista,surface){
+  const u=surface.uniforms;
+  const N=b.low?140:224,rows=[11.8,12.6,13.4,14,14.8,15.5,16.2,17,17.7,18.4,19.1,19.8,20.5,21.2,22,23.5,25,27,29,31,34,37,41];
+  const xyz=[],land=[],indices=[],vents=[],tau=Math.PI*2;
+  const {sin,cos,abs,max,min}=Math;
+  const peaks=[1,5,8,13,16,20,23,26].map((i,k)=>{
+    const a=tau*i/28,r=rows[8+(k*7)%6],h=3.7+.84*cos(k*5.);
+    return [sin(a)*r,cos(a)*r,h];
+  });
+  for(let j=0;j<rows.length;j++)for(let i=0;i<N;i++){
+    const a=tau*i/N;
+    const shore=.81*sin(11*a)+.45*cos(19*a)+.33*sin(33*a)+.14*sin(73*a);
+    const r=rows[j]+shore*(1.-T.MathUtils.smoothstep(rows[j],11.8,17.7)),x=r*sin(a),z=r*cos(a);
+    const crags=.55*sin(13*a+r*.84)+.32*cos(31*a-r*.55)+.18*sin(61*a+r)+.14*sin(i*73+j*42);
+    const inner=1.5+.7*sin(9*a)+crags;
+    const outer=1.36+1.18*cos(a*8+1.8)+crags*1.16+.82*abs(sin(22*a));
+    const fade=T.MathUtils.smoothstep(rows[j],11.8,16.2);
+    let h=fade*(inner+.18*crags)+T.MathUtils.smoothstep(r,21,34)*outer;
+    let ember=0,phase=0;
+    for(let k=0;k<peaks.length;k++){
+      const [px,pz,top]=peaks[k],dx=x-px,dz=z-pz;
+      const dist=Math.hypot(dx,dz),ang=Math.atan2(dx,dz);
+      if(dist>6.6)continue;
+      const fold=sin(ang*9+.42*dist)+.53*cos(ang*17+.56*dist);
+      const cone=top-max(0,dist-.7)*.76+min(1,dist*.5)*(.29*fold+.24*crags);
+      if(cone<h)continue;
+      phase=k*1.73;
+      h=cone;
+      ember=max(1-T.MathUtils.smoothstep(dist,.46,1.16),
+        T.MathUtils.smoothstep(-fold,.44,1.25)*(1-T.MathUtils.smoothstep(dist,.67,5.6)));
+    }
+    const y=-3.4+max(0,h)*fade;
+    xyz.push(x,y,z);land.push(ember,r,phase);
+    if(j){
+      const v=j*N+i,w=j*N+(i+1)%N;
+      indices.push(v-N,w-N,v,v,w-N,w);
+    }
+  }
+  const geom=own(new T.BufferGeometry());
+  geom.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  geom.setAttribute('land',new T.Float32BufferAttribute(land,3));
+  geom.setIndex(indices);
+  const rock=own(new T.ShaderMaterial({
+    uniforms:u,toneMapped:false,side:T.DoubleSide,fog:false,
+    vertexShader:`
+      attribute vec3 land;
+      varying vec3 p,ridge;
+      void main(){
+        p=position;ridge=land;
+        // Keep near slopes below the sightline at the lowest allowed pitch.
+        float farSide=smoothstep(-.68,.2,-dot(normalize(cameraPosition.xz+vec2(.0001)),position.xz/land.y));
+        p.y=-3.4+(position.y+3.4)*mix(.35,1.,farSide);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 p,ridge;
+      uniform sampler2D field;
+      uniform float time,detail,ready;
+      ${surface.userData.crust}
+      void main(){
+        vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+        vec4 t=texture2D(field,p.xz*.064+p.y*.025);
+        float slope=max(0.,dot(n,normalize(vec3(-.6,.41,-.69))));
+        float back=1.-abs(n.y);
+        float rough=t.g;
+        if(detail>1.5)rough+=.39*(texture2D(field,p.xz*.239+p.y*.094).a-.47);
+        vec3 c=vec3(.088,.057,.103)+vec3(.136,.077,.082)*rough*rough;
+        c+=vec3(.23,.085,.055)*(slope*.76+back*.27)*(.62+rough*.62);
+        float plume=pow(max(0.,sin(time*.69+ridge.z)),12.);
+        float veins=ridge.x*(.81+.19*sin(4.*p.y+time*1.7)+.39*t.a+plume*.28);
+        veins+=smoothstep(.11,.42,ridge.x)*smoothstep(.42,.72,t.a)*.34;
+        c+=vec3(.42,.062,.009)*veins+vec3(.75,.36,.042)*smoothstep(.53,.97,veins);
+        c+=vec3(.21,.053,.016)*(1.-smoothstep(-3.4,-2.1,p.y))*(t.b+.12);
+        if(p.y<-2.82){
+          float edge=smoothstep(.005,.46,p.y+3.4+.19*(rough-.5)*smoothstep(.005,.1,p.y+3.4));
+          c=mix(cooled(p.xz),c,edge);
+        }
+        float haze=smoothstep(15.,39.,ridge.y);
+        c=mix(c,vec3(.593,.223,.192)+vec3(.293,.134,.106)*(t.b-.4),haze*.95);
+        gl_FragColor=vec4(c,1.);
+      }`
+  }));
+  const rim=new T.Mesh(geom,rock);
+  rim.name='Caldera / Ridge';rim.raycast=()=>{};vista.add(rim);
+  // One point draw for intermittent bursts. Gravity and wind run on the GPU.
+  for(let i=0;i<32;i++)for(let k=0;k<peaks.length;k++){
+    const [x,z,h]=peaks[k];
+    const a=i*2.39996+k,s=.33+.87*abs(sin(i*77.+k));
+    vents.push(x,h-3.4,z,cos(a)*s,sin(a)*s,k*1.73+.22*sin(i*5.));
+  }
+  const particles=own(new T.BufferGeometry()),data=new T.InterleavedBuffer(new Float32Array(vents),6);
+  particles.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0));
+  particles.setAttribute('launch',new T.InterleavedBufferAttribute(data,3,3));
+  const fire=own(new T.ShaderMaterial({
+    uniforms:u,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
+    vertexShader:`
+      attribute vec3 launch;
+      uniform float time;
+      varying float bright;
+      void main(){
+        float cycle=mod(.69*time+launch.z-1.29,6.28318);
+        float t=cycle*1.449;
+        bright=(1.-smoothstep(.66,1.45,t))*step(.001,time);
+        vec3 p=position;
+        float side=smoothstep(-.68,.2,-dot(normalize(cameraPosition.xz+vec2(.0001)),normalize(p.xz)));
+        p.y=-3.4+(p.y+3.4)*mix(.35,1.,side);
+        p.xz+=launch.xy*t*1.4;
+        p.y+=t*(3.2+2.3*length(launch.xy)-4.05*t);
+        vec4 v=modelViewMatrix*vec4(p,1.);
+        gl_Position=bright>0.?projectionMatrix*v:vec4(2.,2.,2.,1.);
+        gl_PointSize=clamp(82./max(1.,-v.z),1.,4.);
+      }`,
+    fragmentShader:`
+      varying float bright;
+      void main(){
+        vec2 q=gl_PointCoord-.5;
+        gl_FragColor=vec4(1.,.44,.103,bright*max(0.,1.-4.*dot(q,q)));
+      }`
+  }));
+  const sparks=new T.Points(particles,fire);
+  sparks.name='Caldera / Vents';sparks.frustumCulled=false;sparks.raycast=()=>{};vista.add(sparks);
+  const panel=b.canvas.closest?.('#keep-scene')||document.getElementById?.('keep-scene');
+  let last=null;
+  return paused=>{
+    const raw=panel?.dataset?.cxWorldQuality;
+    if(raw!==last){
+      last=raw;
+      let quality=4;
+      if(raw)try{
+        const q=JSON.parse(raw);
+        if(q.realm==='wood'&&Number.isFinite(q.level))quality=q.level;
+      }catch{}
+      u.detail.value=b.low||quality<2?0:quality<4?1:2;
+      particles.setDrawRange(0,[64,128,256][u.detail.value]);
+    }
+    sparks.visible=!paused;
+  };
+}
+
+// CX_CASCADES_P113. All eight falls share a mesh, a spray pass and one
+// translucent surface. The supports remain in the original moving wall.
+function magmaFalls(own,cliff,vista,surface,sources){
+  const u=surface.uniforms;
+  const floor=-3.4,sections=12,sides=8;
+  const rock=[],uvs=[],indices=[],mist=[],tags=[],quads=[],droplets=[],launch=[];
+  const dat=(a,v)=>a.push(...v);
+  const vert=(a,x,y,z)=>a.push(x,y,z);
+  const shape=(positions,parameters,index)=>{
+    const g=own(new T.BufferGeometry());
+    g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    g.setAttribute('magma',new T.Float32BufferAttribute(parameters,3));
+    if(index)g.setIndex(index);
+    return g;
+  };
+  function patch(x,y,z,w,h,tag,vertical=false){
+    const base=mist.length/3;
+    for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+      vert(mist,x+a*w,y+(vertical?b*h:0),z+(vertical?0:b*h));
+      vert(tags,a,b,tag);
+    }
+    dat(quads,[base,base+1,base+2,base,base+2,base+3]);
+  }
+  const outlets=[];
+  sources.forEach(({lip,tilt},i)=>{
+    const seed=(i*.618034+.132)%1,width=.288+.108*cos(5.*i);
+    const lean=i===0 ? .47 : .22*sin(i*4.13),reach=i===0?2.12:1.46+.17*sin(i*2.2);
+    // t is elapsed fall time. The vertical displacement is quadratic, so
+    // successive hot bands spread out and accelerate as they descend.
+    for(let j=0;j<=sections;j++){
+      const t=j/sections;
+      const s=Math.max(0,(t-.16)/.84);
+      const z=lip.z-.1+reach*(.32*T.MathUtils.smoothstep(t,0,.168)+.68*t);
+      const x=lip.x+lean*t*t+.046*sin(9.*t+seed*11.)*t;
+      const y=lip.y+.089+(floor-.075-lip.y-.089)*(.09*s+.91*s*s);
+      const w=width*(1.03-.44*s+.31*s**8)*(.98+.08*sin(14.*t+seed*12.));
+      const base=rock.length/3;
+      for(let c=0;c<sides;c++){
+        const a=c*TAU/sides,b=cos(a),thick=sin(a)*(.076+.043*(1.-s));
+        const arc=Math.min(1,s*6);
+        vert(rock,x+w*b,y+tilt*b*w*(1.-s)+thick*(1.-arc),z+thick*arc);
+        vert(uvs,b,t,seed);
+        if(j>0){
+          const k=base+c,l=base+(c+1)%sides;
+          dat(indices,[k-sides,l-sides,k,k,l-sides,l]);
+        }
+      }
+      if(j===sections){
+        outlets.push([x,z,seed]);
+        patch(x,floor+.038,z,1.25,1.04,seed);
+        patch(x,floor+.53,z+.19,.86,1.16,2+seed,true);
+      }
+    }
+    patch(lip.x,lip.y+.012,lip.z+.42,width*2.65,.72,1+seed,true);
+    patch(lip.x+lean*.34,(lip.y+floor)*.5,lip.z+reach*.75,width*2.65,
+          (lip.y-floor)*.64,3+seed,true);
+  });
+  for(let j=0;j<18;j++)for(const [x,z,seed] of outlets){
+    const a=j*2.39996+seed*10;
+    vert(droplets,x,floor+.04,z);
+    vert(launch,cos(a),sin(a),(seed+j*.382)%1);
+  }
+  function layer(g,name,options,points=false){
+    const mat=own(new T.ShaderMaterial({uniforms:u,toneMapped:false,fog:false,side:T.DoubleSide,...options}));
+    const o=points?new T.Points(g,mat):new T.Mesh(g,mat);
+    o.name='Caldera / '+name;
+    o.raycast=()=>{};
+    cliff.add(o);
+    return o;
+  }
+  const falling=shape(rock,uvs,indices);
+  falling.computeBoundingSphere();falling.boundingSphere.radius+=.2;
+  layer(falling,'Cascades',{
+    vertexShader:`
+      attribute vec3 magma;
+      varying vec3 v;
+      varying vec3 at;
+      uniform float time;
+      void main(){
+        v=magma;
+        vec3 p=position;
+        float fall=max(0.,(magma.y-.16)/.84);
+        p.y-=modelMatrix[3].y*(.09*fall+.91*fall*fall);
+        float a=6.28*(magma.y*1.8-time*.82+magma.z*2.);
+        float gain=smoothstep(.15,.47,magma.y)*(.3+.7*magma.y);
+        p.x+=gain*(.038*sin(a)+magma.x*.024*sin(2.*a));
+        p.z+=gain*.024*sin(1.7*a);
+        at=(modelMatrix*vec4(p,1.)).xyz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 v,at;
+      uniform float time,detail;
+      uniform vec3 strike;
+      uniform sampler2D field;
+      void main(){
+        if(at.y< -3.4)discard;
+        float travel=v.y-time*(.65+.17*v.z);
+        vec2 uv=vec2(.148*v.x+v.z,.31*travel);
+        vec4 m=texture2D(field,uv);
+        float core=.91-.41*abs(v.x);
+        float ribbons=sin(9.*v.x+5.6*m.b+v.z*25.+1.01*sin(13.*travel));
+        float clinker=smoothstep(.52,.79,m.g*.64+.36*m.a+.13*abs(v.x));
+        float hot=core+.119*ribbons+.68*(m.a-.5)-.57*clinker+.078*sin(21.*travel+2.8*m.b);
+        if(detail>.5)hot+=.34*(texture2D(field,uv*2.1+vec2(.07*m.b,-time*.045)).a-.5);
+        float contact=1.-smoothstep(-3.4,-2.95,at.y);
+        float pulse=(1.-smoothstep(0.,.98,abs(time-strike.z)))*(1.-smoothstep(.06,2.6,length(at.xz-strike.xy)));
+        hot+=contact*.21+.2*pulse;
+        vec3 c=mix(vec3(.21,.031,.022),vec3(1.,.228,.022),smoothstep(.12,.68,hot));
+        c+=vec3(.19,.441,.077)*smoothstep(.57,.98,hot);
+        c+=vec3(0.,.255,.383)*smoothstep(.91,1.31,hot);
+        gl_FragColor=vec4(c,1.);
+      }`
+  });
+  const veil=layer(shape(mist,tags,quads),'Thermal haze',{
+    transparent:true,depthWrite:false,
+    vertexShader:`
+      attribute vec3 magma;
+      varying vec3 v;
+      varying float level,alive;
+      void main(){
+        v=magma;
+        vec4 p=modelMatrix*vec4(position,1.);
+        float kind=floor(v.z);
+        if(kind==0.||kind==2.)p.y-=modelMatrix[3].y;
+        if(kind==3.)p.y-=modelMatrix[3].y*(.5-.5*v.y);
+        alive=smoothstep(-3.73,-2.66,modelMatrix[3].y);
+        level=p.y;
+        gl_Position=projectionMatrix*viewMatrix*p;
+      }`,
+    fragmentShader:`
+      varying vec3 v;
+      varying float level,alive;
+      uniform sampler2D field;
+      uniform float time,detail;
+      void main(){
+        if(level< -3.4)discard;
+        float seed=fract(v.z);
+        float kind=floor(v.z);
+        vec2 q=v.xy;
+        float r=length(q);
+        float beat=.85+.15*sin(4.3*time+seed*43.);
+        if(kind<.5){
+          vec4 n=texture2D(field,q*.144+seed+vec2(.012,-.013)*time);
+          float d=r+.21*(n.b-.5)+.093*(n.a-.5);
+          float wave=.5+.5*cos(22.*d-5.8*time+seed*23.);
+          float e=(1.-smoothstep(.06,.94,d))*(.78+.18*wave+.57*(n.a-.41));
+          vec3 c=mix(vec3(.63,.064,.009),vec3(1.,.53,.05),smoothstep(.14,.81,e));
+          c+=vec3(.1,.31,.27)*(1.-smoothstep(0.,.32,d));
+          gl_FragColor=vec4(c,1.-smoothstep(.14,.92,d));
+        }else if(kind==2.){
+          vec4 n=texture2D(field,q*vec2(.117,.19)+vec2(seed,-.094*time));
+          q.x+=.27*(n.b-.49)+.14*sin(2.3*time+seed*53.)*q.y;
+          float dust=smoothstep(-.58,-.39,q.y)*(1.-smoothstep(-.44,.97,q.y));
+          dust*=1.-smoothstep(.07,.82,abs(q.x));
+          gl_FragColor=vec4(mix(vec3(1.,.41,.09),vec3(.54,.31,.285),smoothstep(-.42,.1,q.y)),dust*beat*(.17+.51*n.b));
+        }else{
+          float power=kind==1.?.61:.36;
+          gl_FragColor=vec4(1.,.242,.022,power*beat*pow(max(0.,1.-r),2.1));
+        }
+        gl_FragColor.a*=alive;
+      }`
+  });
+  veil.renderOrder=3;
+  const splatter=layer(shape(droplets,launch),'Spatter',{
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`
+      attribute vec3 magma;
+      uniform float time;
+      varying float strength;
+      void main(){
+        float s=magma.z;
+        float age=fract(time*(.72+.33*s)+s*13.74);
+        float t=age*1.18;
+        vec3 p=position;
+        p.y+=t*(2.27+1.78*s-4.55*t);
+        p.xz+=magma.xy*(.12+t*(.51+.71*s));
+        vec4 at=modelMatrix*vec4(p,1.);
+        at.y-=modelMatrix[3].y;
+        strength=smoothstep(-3.73,-2.66,modelMatrix[3].y)*smoothstep(-3.4,-3.32,at.y)*(1.-smoothstep(.72,.93,t));
+        vec4 v=viewMatrix*at;
+        gl_Position=strength>.01?projectionMatrix*v:vec4(2.,2.,2.,1.);
+        gl_PointSize=clamp(64.*(1.16-age*.68)/max(1.,-v.z),1.,5.);
+      }`,
+    fragmentShader:`
+      varying float strength;
+      void main(){
+        vec2 d=gl_PointCoord-.5;
+        gl_FragColor=vec4(1.,.462,.064,strength*max(0.,1.-4.*dot(d,d)));
+      }`
+  },true);
+  splatter.frustumCulled=false;splatter.renderOrder=4;
+  let boil=null;
+  return paused=>{
+    splatter.visible=!paused;
+    splatter.geometry.setDrawRange(0,u.detail.value===2?144:u.detail.value===1?80:32);
+    if(!boil&&u.ready.value&&u.detail.value>0&&!paused)boil=magmaBubbles(own,vista,u);
+    if(boil){
+      boil.visible=!paused&&u.detail.value>0;
+      boil.geometry.setDrawRange(0,Math.min(boil.geometry.index.count,u.detail.value>1?384:192));
+    }
+  };
+}
+
+// Probe the same world-to-texture transform as cooled(). Only place bubbles
+// inside hot channels. This runs once upon texture arrival, outside gameplay.
+function magmaBubbles(own,vista,u){
+  const tex=u.field.value.image,xyz=[],masks=[],indices=[],sites=[];
+  function energy(x,z){
+    const s=Math.floor(((.93*x-.37*z)*.046+.31)*tex.width)&511;
+    const t=Math.floor(((.37*x+.93*z)*.046+.16)*tex.height)&511;
+    return tex.data[(t*tex.width+s)*4];
+  }
+  for(let i=1;i<1800&&sites.length<64;i++){
+    const x=((i*.754877666)%1-.5)*25,z=((i*.569840291)%1-.5)*25;
+    const r=Math.hypot(x,z);
+    if(r<7.55||r>12.12||energy(x,z)<187||sites.some(p=>(p[0]-x)**2+(p[1]-z)**2<.63))continue;
+    if(energy(x-.09,z)<146||energy(x+.09,z)<146||energy(x,z-.09)<146||energy(x,z+.09)<146)continue;
+    sites.push([x,z]);
+    const seed=i*.618034%1,width=.24+.25*seed,k=xyz.length/3;
+    for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+      xyz.push(x+a*width,-3.37,z+b*width);masks.push(a,b,seed);
+    }
+    indices.push(k,k+1,k+2,k,k+2,k+3);
+  }
+  const g=own(new T.BufferGeometry());
+  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  g.setAttribute('magma',new T.Float32BufferAttribute(masks,3));
+  g.setIndex(indices);
+  const mat=own(new T.ShaderMaterial({
+    uniforms:u,side:T.DoubleSide,transparent:true,depthWrite:false,fog:false,toneMapped:false,
+    vertexShader:`
+      attribute vec3 magma;
+      uniform float time;
+      varying vec3 v;
+      void main(){
+        float age=fract(magma.z*87.+time*(.29+.18*magma.z));
+        v=vec3(magma.xy,age);
+        gl_Position=age<.61?projectionMatrix*modelViewMatrix*vec4(position,1.):vec4(2.,2.,2.,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 v;
+      void main(){
+        float growth=smoothstep(0.,.32,v.z);
+        float pop=smoothstep(.304,.374,v.z);
+        float radius=.34*growth+.51*pop;
+        float r=length(v.xy*vec2(1.04,.97));
+        float soft=max(.036,fwidth(r)*.7);
+        float edge=1.-smoothstep(soft,soft+.093,abs(r-radius));
+        float cap=(1.-smoothstep(radius-soft,radius+soft,r))*(1.-pop);
+        vec3 hue=mix(vec3(.72,.136,.01),vec3(1.,.691,.209),edge);
+        hue+=vec3(.43,.398,.133)*(1.-smoothstep(.02,.15,length(v.xy-vec2(-.084,-.123))))*cap;
+        float alpha=max(edge*.63,cap*.86)*growth*(1.-smoothstep(.344,.605,v.z));
+        gl_FragColor=vec4(hue,alpha);
+      }`
+  }));
+  const mesh=new T.Mesh(g,mat);
+  mesh.name='Caldera / Bubbles';mesh.renderOrder=2;mesh.raycast=()=>{};vista.add(mesh);
+  return mesh;
+}
+
 function horizon(mode) {
   return new T.ShaderMaterial({
     uniforms:{time:{value:0},strike:{value:new T.Vector3(0,0,-100)},cxShipPose:{value:new T.Vector3(.09,-14.5,.13)}},
@@ -430,6 +944,7 @@ export function createWorld(b,id) {
     }));
   }
   const shine=own(new T.MeshBasicMaterial({toneMapped:false}));
+  if(lava){satin.fog=false;shine.fog=false;}
   function part(p,g,c,x,y,z,w=1,h=1,d=1,lit=false){
     const o=add(p,new T.Mesh(g,lit?shine:satin),x,y,z);
     o.scale.set(w,h,d);o.userData.tint=c;
@@ -455,8 +970,117 @@ export function createWorld(b,id) {
   function orbit(n,r,f){
     for(let i=0;i<n;i++){const a=TAU*i/n;f(sin(a)*r,cos(a)*r,a,i)}
   }
+  // CX_SKY_P107_MARBLE. This material is used only by the instanced slabs.
+  // Preserve the depth, shape, instance order, picking and focus animation.
+  function inlaidStone(){
+    const mat=own(satin.clone());
+    mat.name='Sky Kingdom / Ivory and enamel';
+    mat.customProgramCacheKey=()=> 'cx-sky-inlay-107';
+    mat.onBeforeCompile=shader=>{
+      satin.onBeforeCompile(shader);
+      shader.uniforms.inlayClock=surface.uniforms.time;
+      shader.vertexShader='varying vec4 stoneFace;\n'+shader.vertexShader.replace(
+        '#include <begin_vertex>',`
+        #include <begin_vertex>
+        vec3 site=instanceMatrix[3].xyz;
+        stoneFace=vec4(position.xz,step(-.25,site.y)*smoothstep(.193,.228,position.y),
+          dot(site.xz,vec2(2.73,4.97)));`);
+      shader.fragmentShader='varying vec4 stoneFace; uniform float inlayClock;\n'+
+        shader.fragmentShader.replace('float halo=1.-smoothstep(',`
+        // Follow the rounded bevel in tile space, even as the board turns.
+        vec2 uv=stoneFace.xy;
+        vec2 a=abs(uv), corner=a-vec2(.302);
+        float contour=length(max(corner,vec2(0.)))+min(0.,max(corner.x,corner.y));
+        float aa=clamp(.62*fwidth(contour),.003,.044);
+        float frame=1.-smoothstep(.011,.012+aa,abs(contour-.099));
+        float rebate=1.-smoothstep(.025,.027+aa,abs(contour-.099));
+        float lozenge=abs(a.x-.315)+abs(a.y-.315);
+        float leaf=1.-smoothstep(.043,.045+aa,lozenge);
+        float eye=1.-smoothstep(.018,.019+aa,lozenge);
+        // Sinuous inclusions with a subtler secondary vein in pale marble.
+        float seed=stoneFace.w;
+        vec2 flow=vec2(cos(seed*.91),sin(seed*.91));
+        float mineral=dot(uv,flow)*3.7+seed;
+        float bend=dot(uv,vec2(-flow.y,flow.x))*4.1+seed;
+        mineral+=.63*sin(bend)+.182*sin(2.4*bend+mineral)+.062*sin(7.9*bend-seed)+.026*sin(13.5*bend);
+        float cut=abs(sin(mineral));
+        float hair=abs(sin(mineral+.58*sin(bend*.94)));
+        float seam=(1.-smoothstep(.004,.049+.57*fwidth(cut),cut))
+                   +.37*(1.-smoothstep(.004,.035+.51*fwidth(hair),hair));
+        float mist=1.-smoothstep(.14,.67,cut);
+        float ivory=step(.58,vColor.g)*step(.54,vColor.b);
+        vec3 mineralTint=mix(vec3(.972,.949,.908),vec3(.826,.826,.86),mist);
+        vec3 ivoryBase=mix(diffuseColor.rgb,vColor.rgb*mineralTint,.63);
+        vec3 glaze=diffuseColor.rgb*(1.11-.24*dot(uv,uv)+.064*sin(mineral));
+        vec3 face=mix(glaze,ivoryBase*(1.-.174*seam),ivory);
+        float flare=max(0.,cos(5.3*uv.x+uv.y*2.1+seed*.48-inlayClock*.72));
+        flare*=flare; flare*=flare;
+        vec3 gilt=mix(vec3(.56,.236,.038),vec3(1.16,.746,.218),.41+.34*uv.y+.34*flare);
+        face=mix(face,vec3(.22,.11,.039),.47*rebate);
+        face=mix(face,gilt,max(frame,leaf)*.89);
+        face=mix(face,mix(vec3(1.,.78,.32),vec3(.037,.168,.31),ivory),eye*.83);
+        diffuseColor.rgb=mix(diffuseColor.rgb,face,stoneFace.z);
+        float halo=1.-smoothstep(`);
+    };
+    return mat;
+  }
   // Bake stationary descendants by shape. One upload per batch, independent
   // transforms only for articulated parts and the two coordinate systems.
+  // CX_CALDERA_P111. Bake different shapes sharing one rigid transform.
+  // Repeated shapes, the 144 playable slabs and shader billboards stay instanced.
+  const forgeMaterials=lava?new Map():null;
+  function forgeBatch(root,sets,inv){
+    const relative=new T.Matrix4(),normal=new T.Matrix3(),point=new T.Vector3(),tint=new T.Color();
+    for(const material of [satin,shine]){
+      const parts=[];
+      let count=0;
+      for(const [key,list] of sets){
+        const g=list[0].geometry;
+        if(list[0].material!==material||g===slab||list.length>16||!g.attributes.normal)continue;
+        count+=list.length*g.attributes.position.count;
+        parts.push(key);
+      }
+      if(parts.length<2||count>65534)continue;
+      const pos=new Float32Array(count*3),norm=new Float32Array(count*3);
+      const colors=new Float32Array(count*3),idx=[];
+      let base=0;
+      for(const key of parts){
+        for(const m of sets.get(key)){
+          relative.multiplyMatrices(inv,m.matrixWorld);
+          normal.getNormalMatrix(relative);
+          tint.set(m.userData.tint);
+          const g=m.geometry,{position,normal:ns}=g.attributes;
+          for(let i=0;i<position.count;i++){
+            const j=3*(i+base);
+            point.fromBufferAttribute(position,i).applyMatrix4(relative).toArray(pos,j);
+            point.fromBufferAttribute(ns,i).applyNormalMatrix(normal).toArray(norm,j);
+            tint.toArray(colors,j);
+          }
+          const length=g.index?g.index.count:position.count;
+          for(let i=0;i<length;i++)idx.push(base+(g.index?g.index.getX(i):i));
+          base+=position.count;
+        }
+        sets.delete(key);
+      }
+      const geom=own(new T.BufferGeometry());
+      geom.setAttribute('position',new T.BufferAttribute(pos,3));
+      geom.setAttribute('normal',new T.BufferAttribute(norm,3));
+      geom.setAttribute('color',new T.BufferAttribute(colors,3));
+      geom.setIndex(idx);
+      if(!forgeMaterials.has(material)){
+        const m=own(material.clone());
+        m.vertexColors=true;
+        m.onBeforeCompile=material.onBeforeCompile;
+        m.customProgramCacheKey=material.customProgramCacheKey;
+        forgeMaterials.set(material,m);
+      }
+      const mesh=new T.Mesh(geom,forgeMaterials.get(material));
+      mesh.name='Caldera / Forged parts';
+      mesh.receiveShadow=material===satin&&!b.low;
+      mesh.castShadow=mesh.receiveShadow&&root!==board;
+      root.add(mesh);
+    }
+  }
   function batch(root){
     const sets=new Map(), remove=[];
     root.updateWorldMatrix(true,true);
@@ -476,6 +1100,7 @@ export function createWorld(b,id) {
       for(const m of remove)m.removeFromParent();
       return;
     }
+    if(lava)forgeBatch(root,sets,inv);
     for(const list of sets.values()){
       const a=own(new T.InstancedMesh(list[0].geometry,list[0].material,list.length));
       list.forEach((m,i)=>{
@@ -501,6 +1126,7 @@ export function createWorld(b,id) {
         }
         a.castShadow=!b.low&&root!==board;
       }
+      if(sky&&root===board&&a.geometry===slab)a.material=inlaidStone();
       if(a.material===shade||a.material===halo)a.raycast=()=>{};
       root.add(a);
 
@@ -511,7 +1137,7 @@ export function createWorld(b,id) {
     for(const m of remove)m.removeFromParent();
   }
 
-  const surface=own(sky?royalSky(b,own,()=>cxOceanDisposed):horizon(['ocean','neon','royal','desert','wood','classic','dragon-board'].indexOf(id)));
+  const surface=own(lava?caldera(b,own,()=>cxOceanDisposed):sky?royalSky(b,own,()=>cxOceanDisposed):horizon(['ocean','neon','royal','desert','wood','classic','dragon-board'].indexOf(id)));
   const gardens=sky?createSkyGardens(T,{
     own,board,vista,sky:surface.uniforms,low:b.low,
     invalidate:()=>{if(!cxOceanDisposed&&!b.disposed)b.dirty=true;}
@@ -590,6 +1216,11 @@ export function createWorld(b,id) {
     skyDome.frustumCulled = false;
     vista.add(skyDome);
     move(skyDome, (t) => { skyMat.uniforms.time.value = t; });
+  }
+  const ashFrame=lava?calderaRim(b,own,vista,surface):null;
+  if(lava){
+    floor.frustumCulled=false;floor.renderOrder=100;
+    floor.name='Caldera / Horizon';
   }
   floor.rotation.x=-PI/2;
   const s=new T.Shape();
@@ -1206,6 +1837,47 @@ export function createWorld(b,id) {
       );
     });
   }
+  // CX_SKY_P107_BRIDGE. Use the existing span and local axis. A fixed deck
+  // supports the path, with a separate tension curve on each side.
+  function royalSpan(g,len){
+    const along=u=>(u-.5)*len;
+    const deck=u=>.178-.113*4*u*(1-u);
+    for(let i=0;i<10;i++){
+      const a=i/10,b=(i+1)/10,mid=(a+b)/2;
+      const dy=deck(b)-deck(a),step=Math.hypot(len/10,dy);
+      const beam=group(g,0,(deck(a)+deck(b))/2,along(mid));
+      beam.rotation.x=-Math.atan2(dy,len/10);
+      box(beam,i%2?0xffebc5:0xfff5e0,0,0,0,.886,.115,step+.007);
+      box(beam,0x173e86,0,.065,0,.45,.018,step+.002);
+      for(const side of [-1,1])box(beam,gold,side*.228,.065,0,.032,.021,step+.002);
+      if(i===3||i===7)gem(beam,brass,0,.082,0,.086,.026,.076);
+    }
+    // Set the lane-end posts back from the board edge. Higher finials
+    // face the island so the first safety star stays visible.
+    for(const side of [-1,1]){
+      const x=side*.408,at=t=>.181+.505*t;
+      const cable=t=>.34-.141*t-.066*4*t*(1-t);
+      for(const t of [0,1]){
+        const z=along(at(t)),h=cable(t);
+        box(g,cream,x,h*.5,z,.132,h+.047,.129);
+        box(g,0xab6824,x,.061,z,.159,.106,.157);
+        box(g,gold,x,h-.037,z,.155,.086,.155);
+        gem(g,brass,x,h+.04,z,.085,.053,.085);
+      }
+      for(let i=0;i<6;i++){
+        const a=i/6,b=(i+1)/6;
+        bar(g,gold,[x,cable(a),along(at(a))],[x,cable(b),along(at(b))],.032);
+        if(i>0){
+          const bottom=deck(at(a))+.034,h=cable(a)-bottom;
+          box(g,brass,x,bottom+h/2,along(at(a)),.029,h,.027);
+        }
+      }
+      for(let i=0;i<5;i++){
+        const a=i/5,b=(i+1)/5;
+        bar(g,0xb37329,[x,deck(a)-.045,along(a)],[x,deck(b)-.045,along(b)],.043);
+      }
+    }
+  }
   function bridge(x,z,sx,sz){
     const dx=sx-x,dz=sz-z;
     const dist=Math.hypot(dx,dz)||1;
@@ -1217,6 +1889,7 @@ export function createWorld(b,id) {
     const step=length/10;
     const g=group(board,(ax+bx)*.5,-.21,(az+bz)*.5);
     g.rotation.y=Math.atan2(dx,dz);
+    if(sky)return royalSpan(g,length);
     const sag=u=>.12-.209*sin(u*PI);
     for(let j=0;j<=10;j++){
       const u=j/10,v=(u-.5)*length;
@@ -1306,7 +1979,15 @@ export function createWorld(b,id) {
       drum(island,rock,0,-.42,0,2.56,.64,1.02,36);
       drum(island,throne?new T.Color(tint).multiplyScalar(.44).getHex():lava?0x483844:tint,0,-.101,0,2.57,.17,1,40);
     }
-    if(!pirate)ring(island,lava?0x715051:gold,0,-.01,0,2.51,.077);
+    if(sky){
+      // CX_SKY_P107_GATE. The former full ring crossed the suspension deck.
+      // Open only the approach computed from this team's actual start tile.
+      const gate=group(island);
+      const halfGap=Math.asin(.468/2.51);
+      gate.rotation.y=Math.atan2(z-sv+7,su-7-x)+halfGap;
+      const lip=form('sky-entry-rim',()=>new T.TorusGeometry(2.51,.077,6,44,TAU-2*halfGap));
+      part(gate,lip,gold,0,-.01,0).rotation.x=-PI/2;
+    }else if(!pirate)ring(island,lava?0x715051:gold,0,-.01,0,2.51,.077);
     if(clock||sea)ring(island,brass,0,-.01,0,2.21,.024);
     /* CX_CLEAR_BRIDGE_ROCKS */
     const cxBx=(su-7)-x,cxBz=(sv-7)-z,cxBLen=Math.hypot(cxBx,cxBz)||1;
@@ -1805,12 +2486,22 @@ export function createWorld(b,id) {
         gardens.palace(x,-.37,z,citadel.scale.x,palaceRadius);
         if(j<2){
           const dz=j===0?1.39:-1.39;
-          const p=(u,h)=>[x+side*2.77*u,-.27-.36*sin(PI*u)+h,z+dz*u];
-          for(let k=0;k<9;k++){
-            const u=k/9,v=(k+1)/9;
-            bar(vista,cream,p(u,0),p(v,0),.103);
-            bar(vista,gold,p(u,.29),p(v,.29),.021);
-            if(k%2===0)bar(vista,bronze,p(u,0),p(u,.31),.019);
+          // CX_SKY_P107_CROSSING. Suspended walkways between palace islands.
+          const path=group(vista,x+side*1.385,-.27,z+dz*.5);
+          path.rotation.y=Math.atan2(side*2.77,dz);
+          const span=Math.hypot(2.77,dz),along=t=>(t-.5)*span;
+          const curve=t=>-.205*4*t*(1-t);
+          const rope=t=>.48-.493*4*t*(1-t);
+          for(let k=0;k<10;k++){
+            const a=k/10,b=(k+1)/10,dy=curve(b)-curve(a);
+            const walk=box(path,k%2?0xffedc4:cream,0,(curve(a)+curve(b))*.5,
+              along((a+b)*.5),.39,.096,Math.hypot(span/10,dy)+.004);
+            walk.rotation.x=-Math.atan2(dy,span/10);
+            for(const dir of [-1,1]){
+              const x=dir*.181;
+              bar(path,gold,[x,rope(a),along(a)],[x,rope(b),along(b)],.021);
+              if(k%2===1)box(path,bronze,x,(rope(a)+curve(a))*.5,along(a),.027,rope(a)-curve(a),.027);
+            }
           }
         }
         citadel.updateMatrix();
@@ -1856,24 +2547,38 @@ export function createWorld(b,id) {
       vista.add(copies);
     }
     centre.userData.skyAssembly='Diadem';
-    // Small royal diadem on a fixed central landing. Never move a legal cell.
-    drum(vista,0x224ba3,0,.017,0,1.228,.054,1,32);
+    // CX_SKY_P107_DIADEM. Keep the setting fixed, including when occupied.
+    // The eight points, four arches and central jewel turn as a single piece.
+    drum(vista,0x122f67,0,.017,0,1.228,.054,1,32);
     ring(vista,brass,0,.052,0,1.09,.026);
-    orbit(12,.983,(x,z,a)=>gem(vista,gold,x,.063,z,.048,.025,.084).rotation.y=a);
-    drum(centre,bronze,0,.156,0,.668,.234,1.13,32);
-    ball(centre,0x982540,0,.295,0,.67,.385,.67);
-    ring(centre,brass,0,.304,0,.732,.055);
-    ring(centre,gold,0,.104,0,.695,.059);
-    orbit(8,.736,(x,z,a,i)=>{
-      const point=group(centre,x,.18,z);
-      point.rotation.y=a;
-      const peak=i%2?.42:.626;
-      gem(point,gold,0,peak*.46,0,.334,peak*.69,.112);
-      gem(point,i%2?0x00c9d8:0xef2040,0,.159,.10,.077,.128,.058,true);
-      ball(point,brass,0,peak*1.13,0,.074);
-      if(i%2===0)bar(point,brass,[0,peak*.8,0],[0,.661,-.736],.037);
+    orbit(16,.972,(x,z,a,i)=>{
+      gem(vista,i%2?0xd69941:0xffdd84,x,.062,z,.064,.022,i%2?.078:.132).rotation.y=a;
     });
-    gem(centre,0x60e7ff,0,.954,0,.144,.212,.144,true);
+    drum(centre,0x8b4215,0,.149,0,.703,.173,1.05,32);
+    drum(centre,0x163a77,0,.183,0,.738,.136,1,32);
+    ball(centre,0x941638,0,.237,0,.669,.22,.669);
+    ring(centre,brass,0,.238,0,.736,.046);
+    ring(centre,gold,0,.101,0,.708,.052);
+    orbit(8,.724,(x,z,a,i)=>{
+      const point=group(centre,x,0,z);
+      point.rotation.y=a;
+      const tall=i%2===0,h=tall?.547:.417;
+      gem(point,gold,0,.332,0,.271,h-.308,.11);
+      gem(point,brass,0,.174,.054,.156,.114,.076);
+      gem(point,tall?0xf12949:0x25dce4,0,.178,.11,.089,.073,.051,true);
+      gem(point,brass,0,h,0,.066,.075,.066);
+      if(!tall)return;
+      gem(point,0xd41236,0,.379,.099,.062,.086,.033,true);
+      for(const dir of [-1,1]){
+        gem(point,brass,dir*.144,.399,0,.063,.104,.046).rotation.z=-dir*.71;
+      }
+      for(let k=0;k<5;k++){
+        const at=t=>[0,.438+.206*sin(t*PI/2),-.724*(1.-cos(t*PI/2))];
+        bar(point,brass,at(k/5),at((k+1)/5),.042);
+      }
+    });
+    gem(centre,gold,0,.658,0,.178,.081,.178);
+    gem(centre,0x4fe8ff,0,.761,0,.124,.141,.124,true);
     move(centre,(t,p)=>centre.rotation.y=.23*t+p*.89);
     gardens.finish();
   }
@@ -1926,24 +2631,36 @@ export function createWorld(b,id) {
     move(hour,(t,p)=>hour.rotation.z=PI*(.5+.5*Math.tanh(7*sin(.48*t)))+p*PI);
   }
   if(lava){
+    const cliff=group(vista);
+    cliff.name='Caldera / Dragon wall';
+    move(cliff,()=>{
+      const q=b.camera.position;
+      const horizontal=Math.hypot(q.x,q.z);
+      const close=T.MathUtils.smoothstep(-q.z/Math.max(.001,horizontal),-.03,.52);
+      const shallow=1-T.MathUtils.smoothstep(q.y/Math.max(.001,horizontal),1.04,2.56);
+      cliff.position.y=-7.6*close*shallow;
+      cliff.visible=cliff.position.y> -7.4;
+    });
+    const sources=[];
+    const spillSites=[0,3,7,10,20,23,26,28];
     for(let i=0;i<31;i++){
       const x=i*.68-10,z=-11.84+rand()*2,h=1.3+rand()*3;
-      const peak=group(vista,x,-.79,z);
+      const peak=group(cliff,x,-.79,z);
       for(let j=0;j<3;j++){
         const basalt=drum(peak,j%2?0x412232:rock,j*.23-.32,0,j*.51,.72,h*1.1+rand()*1.42,.53,6);
         basalt.rotation.z=.25*sin(i*3.1+j*.38);
-      }
-      if(i%4===0){
-        const fall=group(vista,x,.18,z+1.78);
-        for(let n=-2;n<=2;n++){
-          const u=n*.083;
-          bar(fall,n%2?0xff6505:0xffad0e,[u,1.51,0],[u*1.6,-2.64,.68+rand()*.25],.043,true);
+        if(j===2&&spillSites.includes(i)){
+          basalt.updateMatrix();
+          const lip=new T.Vector3(0,.5,0).applyMatrix4(basalt.matrix).add(peak.position);
+          sources.push({lip,tilt:basalt.rotation.z});
         }
-        glow(fall,0xff5404,0,1.62,.05,.91);
-        move(fall,(t,p)=>fall.scale.x=.86+.16*sin(t*4+i)+p);
       }
+      // Preserve all downstream random choices from the old five bars.
+      if(i%4===0)for(let n=0;n<5;n++)rand();
     }
-    const dragon=group(vista,0,.77,-9.37);dragon.rotation.x=0;
+    const pour=magmaFalls(own,cliff,vista,surface,sources);
+    steps.push(()=>pour(motion.matches));
+    const dragon=group(cliff,0,.77,-9.37);dragon.rotation.x=0;
     gem(dragon,0x332c40,0,0,0,1.77,1.87,1.05);
     gem(dragon,0x503b4e,0,.53,.76,.47,1.47,.52);
     for(const side of [-1,1]){
@@ -2147,7 +2864,8 @@ export function createWorld(b,id) {
       const occupied=Object.values(b.tokens).some(piece=>piece.pos===L.FINISH);
       const target=occupied ? .46 : 1;
       scale=motion.matches?target:T.MathUtils.lerp(scale,target,.26);
-      centre.scale.setScalar(scale*(sky?gardens.fitCrown(centre,b.camera):1));
+      centre.scale.setScalar(scale*(sky?(v=>Number.isFinite(v)?Math.max(0.45,Math.min(1,v)):1)(gardens.fitCrown(centre,b.camera)):1));
+      if(ashFrame)ashFrame(motion.matches);
       surface.uniforms.time.value=t;
       if(sky){
         gardens.updateWind();

@@ -1185,8 +1185,8 @@ function tryRejoin() {
     if (!webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.17.18&stable=2')
-      : import('/js/board3d.js?v=8.17.18&ride=2&island=1&ocean=light7-20261226-220535-863&stable=2');
+      ? import('/js/board3d-battle.js?v=8.17.56&stable=2')
+      : import('/js/board3d.js?v=8.17.56&ride=2&island=1&ocean=light7-20261226-220535-863&stable=2');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the

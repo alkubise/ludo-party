@@ -1,4 +1,4 @@
-import {createWorld} from './living-worlds.js?v=8.17.18&dragon=1&ocean=light7-20261226-220535-863&sky=14';
+import {createWorld} from './living-worlds.js?v=8.17.56&dragon=1&ocean=light7-20261226-220535-863&sky=14';
 import * as T from '/vendor/three.module.js';
 
 const W = 941, H = 1672;
@@ -175,7 +175,7 @@ export async function install(b) {
     try{
       if(enable){
         
-        const module=await import('./four-kingdoms.js?v=8.17.18&island=ao-v66-20261226-210946');
+        const module=await import('./four-kingdoms.js?v=8.17.56&island=ao-v66-20261226-210946');
         next=await module.createIslandWorld(b);
 
         if(!next || next.kind!==requested){
@@ -997,7 +997,7 @@ export async function install(b) {
       cam.position.set(0,.075+d*slope,d*Math.sqrt(1-slope*slope));
       cam.fov=2*Math.atan(1/(2*d*scale))*180/Math.PI;
       cam.setViewOffset(w,h,0,(.5-axis-.032*wide)*h,w,h);
-      cam.aspect=aspect*(1+.077*(1-wide));
+      cam.aspect=aspect;
     }
     cam.lookAt(0,.075,0);
     cam.updateProjectionMatrix();

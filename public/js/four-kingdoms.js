@@ -578,7 +578,7 @@ function createIslandShadowQuality(b) {
                     window.addEventListener('pointerup', () => { dragging = false; });
                     el.addEventListener('wheel', e => {
                         if (!document.body.classList.contains('cx-landscape-map')) return;
-                        _cxCam.zoom = Math.max(0.6, Math.min(1.6, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+                        _cxCam.zoom = Math.max(0.72, Math.min(1.55, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
                         frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
                         b.dirty = true;
                     }, { passive: true });
@@ -674,7 +674,7 @@ function createIslandShadowQuality(b) {
                     window.addEventListener('pointerup', () => { dragging = false; });
                     el.addEventListener('wheel', e => {
                         if (!document.body.classList.contains('cx-landscape-map')) return;
-                        _cxCam.zoom = Math.max(0.6, Math.min(1.6, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+                        _cxCam.zoom = Math.max(0.72, Math.min(1.55, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
                         frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
                         b.dirty = true;
                     }, { passive: true });
@@ -777,7 +777,7 @@ function createRoyalCinematicLighting(b) {
                     window.addEventListener('pointerup', () => { dragging = false; });
                     el.addEventListener('wheel', e => {
                         if (!document.body.classList.contains('cx-landscape-map')) return;
-                        _cxCam.zoom = Math.max(0.6, Math.min(1.6, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+                        _cxCam.zoom = Math.max(0.72, Math.min(1.55, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
                         frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
                         b.dirty = true;
                     }, { passive: true });
@@ -909,7 +909,7 @@ function createRoyalCinematicLighting(b) {
                     window.addEventListener('pointerup', () => { dragging = false; });
                     el.addEventListener('wheel', e => {
                         if (!document.body.classList.contains('cx-landscape-map')) return;
-                        _cxCam.zoom = Math.max(0.6, Math.min(1.6, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+                        _cxCam.zoom = Math.max(0.72, Math.min(1.55, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
                         frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
                         b.dirty = true;
                     }, { passive: true });
@@ -1356,7 +1356,7 @@ let previousRotations = null;
                     window.addEventListener('pointerup', () => { dragging = false; });
                     el.addEventListener('wheel', e => {
                         if (!document.body.classList.contains('cx-landscape-map')) return;
-                        _cxCam.zoom = Math.max(0.6, Math.min(1.6, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+                        _cxCam.zoom = Math.max(0.72, Math.min(1.55, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
                         frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
                         b.dirty = true;
                     }, { passive: true });
@@ -1489,7 +1489,7 @@ b.root.add(root);
                     window.addEventListener('pointerup', () => { dragging = false; });
                     el.addEventListener('wheel', e => {
                         if (!document.body.classList.contains('cx-landscape-map')) return;
-                        _cxCam.zoom = Math.max(0.6, Math.min(1.6, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+                        _cxCam.zoom = Math.max(0.72, Math.min(1.55, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
                         frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
                         b.dirty = true;
                     }, { passive: true });
@@ -1546,7 +1546,7 @@ root.removeFromParent();
 }
 
 /* CX_3D_LANDSCAPE_CAM_V1 */
-const _cxCam = { yaw: 0, pitch: 0.68, zoom: 0.65 };
+const _cxCam = { yaw: 0, pitch: 0.68, zoom: 0.72 };
 
 export function frameCamera(camera, w, h) {
     const aspect = w / Math.max(1, h);
@@ -1556,6 +1556,8 @@ export function frameCamera(camera, w, h) {
     camera.clearViewOffset();
     camera.aspect = aspect;
     camera.fov = fov;
+    camera.near = 0.5;
+    camera.far = Math.max(camera.far || 60, 160);
     camera.up.set(0, 1, 0);
 
     const y = Math.sin(_cxCam.pitch) * baseDist;

@@ -267,3 +267,37 @@ body.arena .hall button.kit-open{font-size:14px!important;color:#ffde91!importan
   body.arena #arena-chat {max-height: 88dvh; overflow-y: auto; box-sizing: border-box;}
   body.arena #app .screen.ab.active {background-size: cover !important; background-position: center !important;}
 }
+
+/* CX_MEMORY_CARDS_SCALE_V1 */
+#screen-game .rm-pad,
+#screen-game.keep-live .rm-pad,
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-pad {
+  width: min(96vw, 66dvh, 540px) !important;
+  height: min(21.5dvh, 40vw, 184px) !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+}
+
+#screen-game.keep-live .rm-cards,
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-cards {
+  height: min(74cqh, 27cqw) !important;
+  gap: 1.5% !important;
+}
+
+#screen-game.keep-live:has(#keep-scene[data-realm]:not([data-realm=""])) .rm-pad:has(.rm-wide) .rm-cards {
+  height: min(62cqh, 22cqw) !important;
+}
+
+#screen-game .rm-actions .rm-wide,
+#screen-game.keep-live .rm-actions .rm-wide {
+  min-height: clamp(36px, 28cqh, 46px) !important;
+  font-size: clamp(13px, 14cqh, 18px) !important;
+  padding: 4px 18px !important;
+  border-radius: 11px !important;
+  letter-spacing: 0.01em !important;
+}
+
+#screen-game.keep-live .rm-hint {
+  font-size: clamp(11px, 11.5cqh, 15px) !important;
+}
