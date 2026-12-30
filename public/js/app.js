@@ -1176,6 +1176,7 @@ function tryRejoin() {
   // The full Three.js board is the default renderer. The SVG board is only
   // a compatibility fallback when WebGL cannot be created; ?webgl=0 forces it.
   function webglEnabled() {
+    /* CX_UNIFIED_MAP_RENDERER_P02: shared WebGL renderer */
     return !/(?:\?|&)webgl=0(?:&|$)/.test(location.search);
   }
   function battleMode() {
@@ -1186,7 +1187,7 @@ function tryRejoin() {
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
       ? import('/js/board3d-battle.js?v=8.17.61&stable=2')
-      : import('/js/board3d.js?v=8.17.61&ride=2&island=1&ocean=light7-20261226-220535-863&stable=2');
+      : import('/js/board3d.js?v=8.17.61&p05e=1&ride=2&island=1&ocean=light7-20261226-220535-863&stable=2');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1272,12 +1273,12 @@ function tryRejoin() {
     if (S.board && S.board.dispose) S.board.dispose();
     var svg = $('#board'), host = svg.parentNode || svg;
     S.board = null;
-    if (GLBoard) {
+    if (webglEnabled() && GLBoard) {
       try {
         S.board = wireBoard(new GLBoard(host, skins, { theme: theme, cameraMap: activeCameraMap() }));
         S.board.is3d = true;
         mountCameraMapPicker(host);
-      } catch (e) { S.board = null; }
+      } catch (e) { console.error('[CROWNIX] WebGL:', e); S.board = null; }
     }
     if (!S.board) {
       var stalePicker = host.parentNode && host.parentNode.querySelector('.board-camera-map-picker');
@@ -1287,7 +1288,7 @@ function tryRejoin() {
       var stale = host.querySelector('.board-canvas');
       if (stale) stale.parentNode.removeChild(stale);
       S.board = wireBoard(new window.Board(svg, skins, { theme: theme }));
-      attachPawns3D(S.board);
+      if (webglEnabled()) attachPawns3D(S.board);
     }
     // Remember the built board only when there is one, so a pending module
     // load is retried instead of leaving the screen without a map.
@@ -1298,6 +1299,16 @@ function tryRejoin() {
     if (scr) scr.classList.toggle('gl-live', !!(S.board && S.board.is3d));
     if (!S.diceBuilt) { buildDice(); S.diceBuilt = true; }
   }
+  window.CrownixSetRenderMode = function (mode) {
+    try { localStorage.setItem('crownix.renderMode', mode === '2d' ? '2d' : '3d'); } catch (e) {}
+    if (S.screen === 'game' && S.lastState) {
+      if (!GLBoard) { loadGLBoard(); return; }
+      if (S.board) S.board.dirty = true;
+      window.dispatchEvent(new Event('resize'));
+    } else if (!GLBoard) {
+      loadGLBoard();
+    }
+  };
 
   function enterGame(st) {
     S.lastState = st;

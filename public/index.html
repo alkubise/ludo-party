@@ -584,7 +584,7 @@ html.cx-native-menu #king #cx-native #cx-hit-btn_online .cx-mode-label[lang]{fon
 <link rel="stylesheet" href="/css/menu-landscape.css?v=8.17.61">
   <link id="cx-cartoon-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Lalezar&display=swap">
   <link id="cx-royal-logo-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@700;900&display=swap">
-<script defer src="/js/crownix-landscape-lock.js?v=1"></script>
+<script defer src="/js/crownix-landscape-lock.js?v=2"></script>
 
 <style id="cx-hud-compact-v1">
 /* 1. تصغير بطاقات اللاعبين في الوضع الأفقي */
@@ -697,6 +697,46 @@ html body #app :is(#chat-sheet-mobile, #modal-chat) .chat-row .btn.primary.icon 
   min-width: 26px !important;
   flex: 0 0 26px !important;
 }
+</style>
+  <link rel="stylesheet" href="/css/orientation-mode.css?v=8.17.61&amp;or=20261230">
+<style id="cx-royal-store-p06">
+/* CROWNIX P06 Royal Store: scoped, presentation only */
+html body #app #screen-style.active {
+ position:fixed!important; inset:0!important; transform:none!important; margin:0!important; width:100%!important; max-width:none!important; height:100dvh!important; min-height:0!important; max-height:100dvh!important; box-sizing:border-box!important; display:flex!important; flex-direction:column!important; overflow:hidden!important; gap:8px!important; padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 8px) calc(env(safe-area-inset-bottom,0px) + 8px) calc(env(safe-area-inset-left,0px) + 8px)!important; background:linear-gradient(180deg,#101c32aa,#080f1be8),url('/assets/bg/citadel.webp') center/cover no-repeat!important; color:#f9e9c7!important;
+}
+html body #app #screen-style.active > .store-bar {flex:0 0 auto!important; min-height:48px!important;height:auto!important; max-height:none!important; width:100%!important; margin:0!important; padding:5px 8px!important; display:flex!important; gap:6px!important; border:1px solid #c5a36b!important; border-radius:8px!important; background:linear-gradient(#24354c,#101a2b)!important; box-shadow:inset 0 0 0 2px #0c1525,0 3px 12px #0008!important;}
+html body #app #screen-style.active .store-bar h2 {font-size:clamp(16px,3vw,25px)!important; color:#f4d69b!important; margin:0!important; min-width:0!important; white-space:normal!important;}
+html body #app #screen-style.active .store-wallet {display:flex!important; gap:4px!important; flex:none!important;}
+html body #app #screen-style.active .store-wallet>div {padding:4px 6px!important; min-width:0!important; border:1px solid #ad905d!important; background:#101c30!important; font-size:12px!important;}
+html body #app #screen-style.active #btn-style-back {flex:0 0 44px!important; width:44px!important; height:44px!important; background:linear-gradient(#31445d,#142136)!important; border:1px solid #c5a36b!important; border-radius:6px!important;}
+html body #app #screen-style.active .store-body {display:flex!important; flex-direction:column!important; flex:1 1 0!important; min-height:0!important; width:100%!important; max-width:1440px!important; margin:0 auto!important; padding:0!important; gap:8px!important; overflow:hidden!important;}
+html body #app #screen-style.active #style-tabs {display:flex!important; flex-direction:row!important; flex:0 0 auto!important; height:auto!important; min-height:44px!important; max-height:none!important; width:100%!important; padding:0!important; gap:4px!important; overflow-x:auto!important; overflow-y:hidden!important; background:none!important; border:0!important;}
+html body #app #screen-style.active #style-tabs button:not([hidden]) {flex:1 0 54px!important; width:auto!important; min-width:54px!important; min-height:44px!important; height:auto!important; padding:4px!important; background:linear-gradient(#283b55,#142135)!important; color:#f5e9d0!important; border:1px solid #a98b59!important; border-radius:6px!important; box-shadow:inset 0 0 0 2px #142135!important;}
+html body #app #screen-style.active #style-tabs button span {font-size:clamp(11px,2.8vw,15px)!important; white-space:normal!important; overflow-wrap:anywhere!important;}
+html body #app #screen-style.active #style-tabs button.on,html body #app #screen-style.active #btn-style-apply {background:linear-gradient(#fff0bd,#e4b566 60%,#b77b32)!important; color:#30200e!important; border:1px solid #ffe1a0!important; box-shadow:inset 0 0 0 2px #a97b3e,0 3px 8px #0007!important;}
+html body #app #screen-style.active .store-main {display:grid!important; flex:1 1 0!important; min-height:0!important; width:100%!important; padding:0!important; gap:6px!important; grid-template-columns:minmax(0,1fr)!important; grid-template-rows:minmax(0,40fr) minmax(0,60fr) auto auto!important; grid-template-areas:'preview' 'items' 'notice' 'bottom'!important; overflow:hidden!important;}
+html body #app #screen-style.active .store-main>* {grid-column:auto!important; grid-row:auto!important; min-width:0!important; min-height:0!important; width:100%!important; height:auto!important; max-height:none!important; margin:0!important; box-sizing:border-box!important;}
+html body #app #screen-style.active .store-main #style-preview {grid-area:preview!important; display:grid!important; place-items:center!important; padding:8px!important; overflow:hidden!important; background:radial-gradient(ellipse at 50% 40%,#354a62,#101b2c 78%)!important; border:1px solid #c5a36b!important; border-radius:8px!important; box-shadow:inset 0 0 0 3px #111d30,inset 0 0 0 4px #806b47!important; container-type:size;}
+html body #app #screen-style.active #style-preview::before,html body #app #screen-style.active #style-preview::after {display:none!important;}
+html body #app #screen-style.active #style-preview .realm-art {width:min(96cqw,calc(96cqh * 336 / 418))!important; height:auto!important; max-width:100%!important; aspect-ratio:336/418!important;}
+html body #app #screen-style.active #style-preview>img {max-width:100%!important; max-height:100%!important; object-fit:contain!important;}
+html body #app #screen-style.active .store-main #style-options {grid-area:items!important; display:block!important; overflow:auto!important; overscroll-behavior:contain; padding:6px!important; background:#101b2de8!important; border:1px solid #b79a66!important; border-radius:8px!important; scrollbar-width:thin; scrollbar-color:#b79a66 #101b2d;}
+html body #app #screen-style.active #style-options .opt-grid {display:grid!important; grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr))!important; grid-auto-rows:auto!important; gap:6px!important; width:100%!important;}
+html body #app #screen-style.active #style-options .opt-grid .opt {display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:flex-start!important; gap:4px!important; width:100%!important; min-width:0!important; height:auto!important; min-height:118px!important; max-height:none!important; padding:7px 4px!important; border:1px solid #a78b5c!important; border-radius:7px!important; background:linear-gradient(155deg,#2c4059,#142136 85%)!important; color:#fff2d5!important; box-shadow:inset 0 0 0 2px #18263b,0 2px 5px #0005!important; overflow:visible!important;}
+html body #app #screen-style.active #style-options .opt-grid .opt.on {border-color:#ffe2a0!important; background:linear-gradient(155deg,#41516a,#223047)!important; box-shadow:inset 0 0 0 2px #b99858,0 0 9px #d4aa4c55!important;}
+html body #app #screen-style.active #style-options .opt-grid .opt .realm-art {height:66px!important; width:auto!important; max-width:100%!important; flex:none!important;}
+html body #app #screen-style.active #style-options .opt-grid .opt>span:nth-child(2) {font-size:12px!important; line-height:1.25!important; white-space:normal!important; overflow-wrap:anywhere!important; text-align:center!important; color:#fff0d1!important;}
+html body #app #screen-style.active #style-options .market-edition,html body #app #screen-style.active #style-options .market-ownership {font-size:10px!important; line-height:1.25!important; white-space:normal!important; overflow-wrap:anywhere!important; color:#dfc48f!important;}
+html body #app #screen-style.active .store-main #store-notice {grid-area:notice!important; display:block!important; padding:2px 5px!important; font-size:12px!important; line-height:1.3!important; text-align:center!important; color:#f5deb0!important; background:none!important; border:0!important;}
+html body #app #screen-style.active .store-main .store-bottom {grid-area:bottom!important; grid-column:auto!important; display:flex!important; flex-direction:row!important; min-height:48px!important; padding:3px!important; background:#142136!important; border:1px solid #b79a66!important; border-radius:8px!important;}
+html body #app #screen-style.active #btn-style-apply {width:100%!important; min-height:44px!important; height:auto!important; font-size:15px!important; white-space:normal!important; padding:6px!important; border-radius:5px!important;}
+html body #app #screen-style.active #btn-style-apply:disabled {opacity:.55!important;}
+@media (min-aspect-ratio: 1/1) and (min-width:600px) {
+ html body #app #screen-style.active .store-main {grid-template-columns:minmax(0,44fr) minmax(0,56fr)!important; grid-template-rows:minmax(0,1fr) auto auto!important; grid-template-areas:'preview items' 'notice items' 'bottom items'!important;}
+ html body #app #screen-style.active #style-options .opt-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))!important;}
+}
+@media(max-height:350px) {html body #app #screen-style.active {gap:4px!important;} html body #app #screen-style.active .store-body {gap:4px!important;} }
+
 </style>
 </head>
 <body data-screen="menu" class="ludo-classic">
@@ -1530,5 +1570,6 @@ EOF  <!-- GAME -->
 <script defer src="/js/crownix-back-guard.js?v=8.17.61&amp;revision=111471"></script>
 <script defer src="/js/crownix-viewport.js?v=8.17.61&amp;revision=land-p02"></script>
 <script type="module" src="/js/menu-horse-3d.js?v=8.17.61"></script>
+  <script defer src="/js/render-mode-toggle.js?v=8.17.61&amp;rm=20261230-p05c"></script>
 </body>
 </html>

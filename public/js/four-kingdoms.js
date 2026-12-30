@@ -1073,44 +1073,11 @@ let previousRotations = null;
                     if (!active || dead || !document.body.classList.contains('cx-landscape-map')) return;
                     window.dispatchEvent(new Event('resize'));
                     b?._resize?.();
-                    if (b?.camera) {
-                        frameCamera(b.camera, window.innerWidth, window.innerHeight);
-                        b.dirty = true;
-                    }
+
                 }, 140);
                 try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
                 window._cxMapCtrlTarget = { b };
-                if (!window._cxMapCtrlAttached && b?.renderer?.domElement) {
-                    window._cxMapCtrlAttached = true;
-                    const el = b.renderer.domElement;
-                    let dragging = false, lx = 0, ly = 0;
-                    el.addEventListener('pointerdown', e => {
-                        const cur = window._cxMapCtrlTarget;
-                        if (!cur || cur.b.disposed || !document.body.classList.contains('cx-landscape-map')) return;
-                        dragging = true; lx = e.clientX; ly = e.clientY;
-                    });
-                    window.addEventListener('pointermove', e => {
-                        const cur = window._cxMapCtrlTarget;
-                        if (!dragging || !cur || cur.b.disposed || !document.body.classList.contains('cx-landscape-map')) {
-                            dragging = false;
-                            return;
-                        }
-                        const dx = e.clientX - lx, dy = e.clientY - ly;
-                        lx = e.clientX; ly = e.clientY;
-                        _cxCam.yaw -= dx * 0.006;
-                        _cxCam.pitch = Math.max(0.45, Math.min(1.42, _cxCam.pitch + dy * 0.006));
-                        frameCamera(cur.b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        cur.b.dirty = true;
-                    });
-                    window.addEventListener('pointerup', () => { dragging = false; });
-                    el.addEventListener('wheel', e => {
-                        const cur = window._cxMapCtrlTarget;
-                        if (!cur || cur.b.disposed || !document.body.classList.contains('cx-landscape-map')) return;
-                        _cxCam.zoom = Math.max(0.72, Math.min(1.55, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
-                        frameCamera(cur.b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
-                        cur.b.dirty = true;
-                    }, { passive: true });
-                }
+                /* CX_P05B_TOUCH: unified citadel controls */
                 if (dead) throw new Error('Island disposed');
                 if (active) return;
 

@@ -113,7 +113,14 @@ export async function install(b) {
     menu.showModal();
   });
   menu.onclick=e=>{if(e.target===menu) menu.close();};
-/* CX_SETTINGS_HIT_OFF */settings.style.pointerEvents='none';settings.style.display='none';settings.style.visibility='hidden';
+/* CX_P03_SETTINGS_RESTORED */
+  function syncSettingsHit(){
+    const landscape=matchMedia('(min-aspect-ratio: 1/1)').matches;
+    settings.style.pointerEvents=landscape?'none':'auto';
+    settings.style.display=landscape?'none':'';
+    settings.style.visibility=landscape?'hidden':'visible';
+  }
+  syncSettingsHit();
 
   let world, island=null, islandLoading=false, islandSerial=0,islandCamera=null;
   
@@ -390,13 +397,14 @@ export async function install(b) {
         }
       }
       api.resize();
-      settings.style.top=pct(world?71:243,H);settings.style.pointerEvents='none';settings.style.display='none';settings.style.visibility='hidden';
+      settings.style.top=pct(world?71:243,H);syncSettingsHit();
       chat.style.left=pct(world?406:111,W);
       /* CX_HIDE_REACTIONS_BTN */ if(reactions)reactions.style.display="none";if(reactions)reactions.style.left=pct(world?535:831,W);
       if(reactions)reactions.style.top=pct(world?1290:1564,H);
       chat.style.top=pct(world?1290:1564,H);
       b.dirty=true;
     }
+    syncSettingsHit();
     ctx.clearRect(0,0,W,H);
     if(world){
       for(const [x,y] of [[470,71],[406,1290],[535,1290]]){
@@ -1003,9 +1011,124 @@ export async function install(b) {
     cam.updateProjectionMatrix();
   }
 
+  /* CX_P05B_TOUCH */
+  const cxTouch = (()=>{
+    const el=b.canvas, points=new Map();
+    /* CX_P05E_UNIFIED */
+    let yaw=0, pitch=0, zoom=1, base=null, moved=false, previous=null;
+    const target=new T.Vector3();
+    /* CX_P05D_PAN */
+    let panX=0,panY=0;
+    const shift=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3();
+    const axis=new T.Vector3(0,1,0);
+    const ready=()=>api.active&&!b.disposed&&!b.busy&&!b.duelPair&&b.activeCamera===b.camera;
+    function control(e){if(!api.active||b.disposed)return; e.detail.available=true;e.detail.locked=!ready();if(e.detail.reset&&ready()){yaw=0;pitch=0;zoom=1;panX=panY=0;apply();e.detail.done=true;}}
+    function apply(){
+      if(!base)return;
+      const cam=b.camera;
+      const offset=base.position.clone().sub(target);
+      const radius=offset.length();
+      const azimuth=Math.atan2(offset.x,offset.z)+yaw;
+      const elevation=T.MathUtils.clamp(
+        Math.asin(T.MathUtils.clamp(
+          offset.y/Math.max(radius,.0001),-1,1
+        ))+pitch,
+        .35,
+        Math.PI/2-.001
+      );
+      const r=radius*Math.cos(elevation);
+      cam.position.set(Math.sin(azimuth)*r,Math.sin(elevation)*radius,Math.cos(azimuth)*r).add(target);
+      cam.up.copy(base.up);cam.lookAt(target);
+      cam.zoom=base.zoom*zoom;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+      right.setFromMatrixColumn(cam.matrixWorld,0);up.setFromMatrixColumn(cam.matrixWorld,1);
+      const distance=cam.position.distanceTo(target);
+      const span=2*distance*Math.tan(T.MathUtils.degToRad(cam.fov/2))/cam.zoom;
+      shift.copy(right).multiplyScalar(-panX*span*cam.aspect).addScaledVector(up,panY*span);
+      /* CX_P05E_R2_FIXED_CENTER */ cam.updateMatrixWorld(true);b.dirty=true;
+    }
+    function capture(){
+      const cam=b.camera;
+      target.set(0,island&&world===island?0:.075,0);
+      base={position:cam.position.clone(),up:cam.up.clone(),zoom:1};
+      apply();
+    }
+    function sample(){
+      const a=[...points.values()];
+      if(a.length<2)return a[0]?{x:a[0].x,y:a[0].y}:null;
+      const dx=a[1].x-a[0].x,dy=a[1].y-a[0].y;
+      return {distance:Math.max(1,Math.hypot(dx,dy)),angle:Math.atan2(dy,dx),x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};
+    }
+    function down(e){
+      if(!ready()||e.button!==0||points.size>=2)return;
+      if(!points.size)moved=false;
+      points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(points.size>1)moved=true;
+      previous=sample();
+      try{el.setPointerCapture(e.pointerId);}catch(_){}
+    }
+    function pan(dx,dy){
+      panX=0;
+      panY=0;
+    }
+    function move(e){
+      if(!points.has(e.pointerId))return;
+      if(!ready()){moved=true;points.set(e.pointerId,{x:e.clientX,y:e.clientY});previous=sample();return;}
+      const old=previous;
+      points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      const next=sample();
+      if(!old||!next)return;
+      if(next.distance&&old.distance){
+        zoom=T.MathUtils.clamp(zoom*next.distance/old.distance,.6,2.5);
+        /* Fixed center: no two-finger translation. */
+        yaw-=Math.atan2(Math.sin(next.angle-old.angle),Math.cos(next.angle-old.angle));
+        moved=true;
+      }else if(next.x!==undefined&&old.x!==undefined){
+        const dx=next.x-old.x,dy=next.y-old.y;
+        if(!moved&&Math.hypot(dx,dy)<8)return;
+        moved=true;
+        /* CX_P05E_R3_ORBIT_PITCH */
+        yaw-=dx*.006;
+
+        if(base){
+          const delta=base.position.clone().sub(target);
+          const radius=Math.max(.0001,delta.length());
+          const baseElevation=Math.asin(
+            T.MathUtils.clamp(delta.y/radius,-1,1)
+          );
+
+          const minElevation=.35;
+          const maxElevation=Math.PI/2-.001;
+
+          pitch=T.MathUtils.clamp(
+            pitch-dy*.006,
+            minElevation-baseElevation,
+            maxElevation-baseElevation
+          );
+        }
+        /* Fixed center: rotation only. */
+      }
+      previous=next;
+      if(moved){e.preventDefault();apply();}
+    }
+    function end(e){
+      if(!points.has(e.pointerId))return;
+      if(moved||points.size>1||!ready()){
+        // Cancel the original picking state before suppressing pointerup.
+        b._onPointerCancel?.(e);e.stopImmediatePropagation();
+      }
+      points.delete(e.pointerId);previous=sample();
+      if(!points.size)moved=false;
+    }
+    function wheel(e){if(!ready())return;e.preventDefault();zoom=T.MathUtils.clamp(zoom*Math.exp(-e.deltaY*.001),.6,2.5);apply();}
+    const oldTouch=el.style.touchAction;
+    function attach(){window.addEventListener('cx:p05c-view',control);el.style.touchAction='none';el.addEventListener('pointerdown',down,true);el.addEventListener('pointermove',move,true);el.addEventListener('pointerup',end,true);el.addEventListener('pointercancel',end,true);el.addEventListener('lostpointercapture',end,true);el.addEventListener('wheel',wheel,{passive:false});}
+    function detach(){window.removeEventListener('cx:p05c-view',control);el.style.touchAction=oldTouch;for(const [type,fn] of [['pointerdown',down],['pointermove',move],['pointerup',end],['pointercancel',end],['lostpointercapture',end],['wheel',wheel]])el.removeEventListener(type,fn,type!=='wheel');points.clear();base=null;yaw=0;pitch=0;zoom=1;panX=panY=0;b.camera.zoom=1;b.camera.updateProjectionMatrix();}
+    return {capture,attach,detach};
+  })();
   const api=b.castle={
     active:false, refresh:toggle,
     resize(){
+      b.camera.zoom=1;
       const sky=scene.dataset.realm==='royal';
       const view=sky?b.canvas:scene;
       w=view.clientWidth; h=view.clientHeight;
@@ -1076,14 +1199,24 @@ export async function install(b) {
         scene.dataset.oceanAa=JSON.stringify(report);
         console.info('[CROWNIX] Ocean P4',scene.dataset.oceanAa);
       }else delete scene.dataset.oceanAa;
-      if(island&&world===island&&islandCamera){
+      if(b._cxP05Atmosphere && b.scene){
+    const saved=b._cxP05Atmosphere;
+    if(b.scene.fog===saved.appliedFog){
+        b.scene.fog=saved.fog;
+    }
+    if(b.scene.background===saved.appliedBackground){
+        b.scene.background=saved.background;
+    }
+    b._cxP05Atmosphere=null;
+}
+if(island&&world===island&&islandCamera){
         window._cx3dEnabled=false;
-        islandCamera(b.camera,w,h);
+        islandCamera(b.camera,w,h);cxTouch.capture();
         b.cine.aspect=w/h;b.cine.updateProjectionMatrix();b.dirty=true;return;
       }
       if(sky){
         window._cx3dEnabled=false;
-        fitSky(b.camera);
+        fitSky(b.camera);cxTouch.capture();
         b.cine.aspect=w/h;b.cine.updateProjectionMatrix();b.dirty=true;return;
       }
       // Long lens, with the optical axis passing through the board, above screen centre.
@@ -1091,31 +1224,18 @@ export async function install(b) {
       if(w>h){
         window._cx3dEnabled=true;
         const cxC=window._cx3dCam||(window._cx3dCam={yaw:0,pitch:0.66,dist:17.5});
-        if(!window._cx3dCtrl&&b.renderer?.domElement){
-          window._cx3dCtrl=true;
-          const el=b.renderer.domElement;
-          let drag=false,lx=0,ly=0;
-          el.addEventListener('pointerdown',e=>{if(!window._cx3dEnabled||b.disposed||document.body.classList.contains('cx-landscape-map'))return;drag=true;lx=e.clientX;ly=e.clientY;});
-          window.addEventListener('pointermove',e=>{
-            if(!drag)return;
-            if(!window._cx3dEnabled||b.disposed||document.body.classList.contains('cx-landscape-map')){drag=false;return;}
-            cxC.yaw-=(e.clientX-lx)*0.006;
-            cxC.pitch=Math.max(0.35,Math.min(1.38,cxC.pitch+(e.clientY-ly)*0.006));
-            lx=e.clientX;ly=e.clientY;
-            const r=Math.cos(cxC.pitch)*cxC.dist;
-            cam.position.set(Math.sin(cxC.yaw)*r,.075+Math.sin(cxC.pitch)*cxC.dist,Math.cos(cxC.yaw)*r);
-            cam.lookAt(0,.075,0);cam.updateProjectionMatrix();b.dirty=true;
-          });
-          window.addEventListener('pointerup',()=>{drag=false;});
-          el.addEventListener('wheel',e=>{
-            if(!window._cx3dEnabled||b.disposed||document.body.classList.contains('cx-landscape-map'))return;
-            cxC.dist=Math.max(10,Math.min(30,cxC.dist+(e.deltaY>0?1.1:-1.1)));
-            const r=Math.cos(cxC.pitch)*cxC.dist;
-            cam.position.set(Math.sin(cxC.yaw)*r,.075+Math.sin(cxC.pitch)*cxC.dist,Math.cos(cxC.yaw)*r);
-            cam.lookAt(0,.075,0);cam.updateProjectionMatrix();b.dirty=true;
-          },{passive:true});
-        }
-        /* CX_OCEAN_HORIZON_FOG */ if(b.scene){b.scene.background=new T.Color(0x245e8c);b.scene.fog=new T.Fog(0x245e8c,30,68);}
+        /* CX_OCEAN_HORIZON_FOG */
+/* CX_P05A_R2 */
+if(b.scene){
+    b._cxP05Atmosphere={
+        background:b.scene.background,
+        fog:b.scene.fog
+    };
+    b.scene.background=new T.Color(0x245e8c);
+    b.scene.fog=new T.Fog(0x245e8c,30,68);
+    b._cxP05Atmosphere.appliedFog=b.scene.fog;
+    b._cxP05Atmosphere.appliedBackground=b.scene.background;
+}
         cam.clearViewOffset();
         cam.aspect=w/Math.max(1,h);
         cam.fov=38;
@@ -1131,6 +1251,7 @@ export async function install(b) {
         cam.setViewOffset(W,H,0,H/2-700,W,H);
         cam.aspect=W/H*fy/((world?57:52)*d);cam.updateProjectionMatrix();
       }
+      cxTouch.capture();
       b.cine.aspect=w/h;b.cine.updateProjectionMatrix();b.dirty=true;
     },
     render(cam){
@@ -1295,6 +1416,7 @@ export async function install(b) {
     frame.removeEventListener('keydown',cxPowerWake,true);
     document.removeEventListener('visibilitychange',cxPowerVisibility);
     delete scene.dataset.oceanPower;
+    cxTouch.detach();
     stopFlight();api.active=false; clearInterval(interval);
     islandSerial++;islandLoading=false;world?.dispose();world=null;island=null;delete scene.dataset.realm;
     window.removeEventListener("portrait-ready",cards);
@@ -1316,7 +1438,7 @@ export async function install(b) {
   function toggle(){
     if(api.active&&!b.disposed){cards();return}
     if(api.active||b.disposed)return;
-    api.active=true;b.viewport.append(frame);scene.append(b.canvas);
+    api.active=true;cxTouch.attach();b.viewport.append(frame);scene.append(b.canvas);
     b.viewport.classList.add('keep-live');
     b.viewport.querySelector('.stage').inert=true;
     b.viewport.querySelector('.game-bar').inert=true;

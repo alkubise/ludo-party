@@ -815,7 +815,7 @@ export class Board3D {
     this.turnRing = this._turnRing();
     if (this.viewport.id === "screen-game") {
       const arena = document.body.classList.contains('arena');
-      const castleModule = arena ? '/js/citadel.js?v=8.17.61&arena=3&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863' : '/js/citadel.js?v=8.17.61&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863';
+      const castleModule = arena ? '/js/citadel.js?v=8.17.61&p05c=1&p05d=1&p05e=1&arena=3&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863' : '/js/citadel.js?v=8.17.61&p05c=1&p05d=1&p05e=1&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863';
       import(castleModule).then(m => m.install(this)).catch(error => {
         if (arena && !this.disposed) {
           console.warn('Battle castle initialization failed', error);

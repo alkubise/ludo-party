@@ -475,12 +475,16 @@
       document.head.appendChild(s);
     });
   }
+  function battleRenderMode() {
+    try { var v = localStorage.getItem('crownix.renderMode'); if (v === '2d' || v === '3d') return v; } catch (e) {}
+    return /(?:\\?|&)webgl=0(?:&|$)/.test(location.search) ? '2d' : '3d';
+  }
   function loadGLBoardCls() {
     if (GLBoardCls) return Promise.resolve(GLBoardCls);
     if (boardLoading) return boardLoading;
     boardLoading = ensureDep('/js/palette.js?v=8.17.61', function(){ return !!window.LudoPalette; })
       .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.61', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.17.61&arena=3&audio=1&ride=2&steel=1&stable=2'); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.17.61&p05e=1&arena=3&audio=1&ride=2&steel=1&stable=2'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -539,8 +543,10 @@
     return board;
   }
 
-  function ensureBoard(st) {
-    if (board) {
+  function ensureBoard(st, forceRebuild) {
+    /* CX_UNIFIED_MAP_RENDERER_P02 */
+    var wantMode = '3d';
+    if (board && !forceRebuild && ((wantMode === '2d') === !board.is3d)) {
       const skins = skinsFromState(st || lastState);
       const changed = COLORS.some(c => board.skins?.[c]?.trialMount !== skins[c]?.trialMount);
       if (changed && !st?.scene && !board.busy) board.setSkins?.(skins);
@@ -548,18 +554,38 @@
     }
     var host = $('board-frame');
     if (!host) return Promise.resolve(null);
+    if (board && board.dispose) { try { board.dispose(); } catch (e) {} }
+    board = null;
     host.innerHTML = '';
+    var skins = skinsFromState(st || lastState);
+    if (wantMode === '2d') {
+      host.replaceChildren();
+      host.classList.remove('gl-board');
+      var mount2d = function () {
+        var b2d = createSvgBoard(host, skins);
+        if (b2d) b2d.is3d = false;
+        return b2d;
+      };
+      if (!window.Board) return loadScript('/js/board.js?v=8.17.61').then(function (ok) { return ok ? mount2d() : null; });
+      return Promise.resolve(mount2d());
+    }
     return loadGLBoardCls().then(function (cls) {
-      var skins = skinsFromState(st || lastState);
+      if (wantMode === '2d') {
+        host.replaceChildren();
+        host.classList.remove('gl-board');
+        if (!window.Board) return loadScript('/js/board.js?v=8.17.61').then(function (ok) { return ok ? createSvgBoard(host, skins) : null; });
+        return createSvgBoard(host, skins);
+      }
       if (cls) {
         try {
           board = wireBoard(new cls(host, skins, { theme: arenaTheme, cameraMap: '2' }));
+          if (board) board.is3d = true;
           return board;
         } catch (e) { board = null; log('gl board err: ' + e); }
       }
       host.replaceChildren();
       host.classList.remove('gl-board');
-      if (!window.Board) return loadScript('/js/board.js?v=8.17.61').then(ok=>ok?createSvgBoard(host,skins):null);
+      if (!window.Board) return loadScript('/js/board.js?v=8.17.61').then(function (ok) { return ok ? createSvgBoard(host, skins) : null; });
       return createSvgBoard(host, skins);
     });
   }
@@ -1080,5 +1106,13 @@
     const text=el.textContent.split(' ⏱')[0]+' ⏱ '+left;
     if(el.textContent!==text)el.textContent=text;
   },500);
+  window.CrownixBattleSetRenderMode = function (mode) {
+    try {
+      localStorage.setItem('crownix.renderMode', mode === '2d' ? '2d' : '3d');
+    } catch (e) {}
+    if (board) board.dirty = true;
+    window.dispatchEvent(new Event('resize'));
+  };
   home();
 })();
+

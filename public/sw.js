@@ -6,9 +6,10 @@
 'use strict';
 
 var VERSION = '8.17.61';
-var V = 'ludo-shell-throne-clock2-online1-audio1-ambient2-steel1-four-kingdoms-store3-' + VERSION;
+var V = 'ludo-shell-throne-clock2-online1-audio1-ambient2-steel1-four-kingdoms-store3-p04-controls-p05e-' + VERSION;
 /* CX_SW_NETWORK_FIRST_1111 */
 V += '-fresh-code-1111-stable4-sky14-land-p02'; /* CX_LANDSCAPE_CACHE_V1 */
+V += '-p05b-touch-p05c';
 var A = '?v=' + VERSION; // must match the cache-busting suffix in index.html
 // Precache the whole UI shell: an offline reload then looks identical to online.
 var SHELL = [
