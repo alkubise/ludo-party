@@ -475,10 +475,7 @@
       document.head.appendChild(s);
     });
   }
-  function battleRenderMode() {
-    try { var v = localStorage.getItem('crownix.renderMode'); if (v === '2d' || v === '3d') return v; } catch (e) {}
-    return /(?:\\?|&)webgl=0(?:&|$)/.test(location.search) ? '2d' : '3d';
-  }
+  function battleRenderMode(){return window.CXDisplay.get()}
   function loadGLBoardCls() {
     if (GLBoardCls) return Promise.resolve(GLBoardCls);
     if (boardLoading) return boardLoading;
@@ -540,12 +537,14 @@
       }
     };
     board = wireBoard(b);
+    board.is3d=false;
+    window.CXDisplay.set('2d',false);
     return board;
   }
 
   function ensureBoard(st, forceRebuild) {
     /* CX_UNIFIED_MAP_RENDERER_P02 */
-    var wantMode = '3d';
+    var wantMode = battleRenderMode();
     if (board && !forceRebuild && ((wantMode === '2d') === !board.is3d)) {
       const skins = skinsFromState(st || lastState);
       const changed = COLORS.some(c => board.skins?.[c]?.trialMount !== skins[c]?.trialMount);
@@ -1106,12 +1105,30 @@
     const text=el.textContent.split(' ⏱')[0]+' ⏱ '+left;
     if(el.textContent!==text)el.textContent=text;
   },500);
-  window.CrownixBattleSetRenderMode = function (mode) {
-    try {
-      localStorage.setItem('crownix.renderMode', mode === '2d' ? '2d' : '3d');
-    } catch (e) {}
-    if (board) board.dirty = true;
-    window.dispatchEvent(new Event('resize'));
+  window.cxDisplayBusy = () => !!(pending || lastState?.scene || puTarget || board?.busy || board?._building);
+  window.CrownixBattleSetRenderMode = function(mode) {
+    if(window.cxDisplayBusy()||!['2d','3d'].includes(mode))return;
+    if(!lastState?.game||document.body.dataset.screen!=='game'){window.CXDisplay.set(mode);return}
+    const st=lastState, seat=me;
+    pending++;
+    stream=stream.then(async()=>{
+      if(!seat||me!==seat||st!==lastState||document.body.dataset.screen!=='game')return;
+      if(mode==='3d'&&!await loadGLBoardCls())return;
+      if(me!==seat||pending>1||st.scene||puTarget||document.body.dataset.screen!=='game')return;
+      window.CXDisplay.set(mode);
+      const b=await ensureBoard(st,true);
+      if(!b||me!==seat||board!==b)return;
+      b.setRotation?.(st.local?0:(3-COLORS.indexOf(myColor)+4)%4,false);
+      b.notice=(kind,c)=>toast((playerOf(c)?.name||c)+'  ·  '+puLabel(kind));
+      if(b.play)await b.play(st.game,null);
+      else {b.update(st.game.pieces,true);b.markCells(st.game)}
+    }).catch(err=>console.error('Battle display',err)).finally(()=>{
+      pending--;
+      if(!pending&&me===seat&&lastState===st&&document.body.dataset.screen==='game'){
+        updateBoard(st);window.dispatchEvent(new Event('resize'));
+      }
+    });
+    return stream;
   };
   home();
 })();

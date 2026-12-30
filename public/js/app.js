@@ -1173,17 +1173,16 @@ function tryRejoin() {
      and read the same adapter, so the GPU path can never diverge from the
      server-authoritative state. Without WebGL the SVG map takes over. */
   var GLBoard = null, glLoading = null;
-  // The full Three.js board is the default renderer. The SVG board is only
-  // a compatibility fallback when WebGL cannot be created; ?webgl=0 forces it.
+  // Shared display setting, independent of the current viewport.
   function webglEnabled() {
     /* CX_UNIFIED_MAP_RENDERER_P02: shared WebGL renderer */
-    return !/(?:\?|&)webgl=0(?:&|$)/.test(location.search);
+    return window.CXDisplay.get()==='3d';
   }
   function battleMode() {
     return /(?:\?|&)battle=1(?:&|$)/.test(location.search);
   }
-  function loadGLBoard() {
-    if (!webglEnabled()) return;
+  function loadGLBoard(preload) {
+    if (!preload && !webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
       ? import('/js/board3d-battle.js?v=8.17.61&stable=2')
@@ -1192,11 +1191,21 @@ function tryRejoin() {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
       // first game. If a game screen is already open, build its one board now.
-      if (S.room && S.screen === 'game' && S.lastState) {
+      if (webglEnabled() && S.room && S.screen==='game' && S.lastState) {
         ensureBoard(true);
-        renderGame(S.lastState, true);
+        S.board?.setRotation(S.rot,false);
+        renderGame(S.lastState,true);
       }
-    }).catch(function () { glLoading = null; });
+    }).catch(function (err) {
+      glLoading=null;
+      console.error('Classic 3D',err);
+      if(!GLBoard&&webglEnabled()){
+        window.CXDisplay.set('2d',false);
+        if(S.room&&S.screen==='game'&&S.lastState){
+          ensureBoard(true);S.board?.setRotation(S.rot,false);renderGame(S.lastState,true);
+        }
+      }
+    });
   }
   function attachPawns3D(b) {
     if (!b || b.p3d) return;
@@ -1268,7 +1277,7 @@ function tryRejoin() {
     var theme = profile.style.theme;
     var skins = S.room ? skinMap(S.room) : {};
     var skinSig = JSON.stringify(skins);
-    if (!force && S.board && S.boardTheme === theme && S.boardSkinSig === skinSig) return;
+    if (!force && S.board && !!S.board.is3d===webglEnabled() && S.boardTheme === theme && S.boardSkinSig === skinSig) return;
     if (webglEnabled() && !GLBoard) { loadGLBoard(); return; }
     if (S.board && S.board.dispose) S.board.dispose();
     var svg = $('#board'), host = svg.parentNode || svg;
@@ -1288,7 +1297,8 @@ function tryRejoin() {
       var stale = host.querySelector('.board-canvas');
       if (stale) stale.parentNode.removeChild(stale);
       S.board = wireBoard(new window.Board(svg, skins, { theme: theme }));
-      if (webglEnabled()) attachPawns3D(S.board);
+      S.board.is3d=false;
+      window.CXDisplay.set('2d',false);
     }
     // Remember the built board only when there is one, so a pending module
     // load is retried instead of leaving the screen without a map.
@@ -1299,15 +1309,22 @@ function tryRejoin() {
     if (scr) scr.classList.toggle('gl-live', !!(S.board && S.board.is3d));
     if (!S.diceBuilt) { buildDice(); S.diceBuilt = true; }
   }
-  window.CrownixSetRenderMode = function (mode) {
-    try { localStorage.setItem('crownix.renderMode', mode === '2d' ? '2d' : '3d'); } catch (e) {}
-    if (S.screen === 'game' && S.lastState) {
-      if (!GLBoard) { loadGLBoard(); return; }
-      if (S.board) S.board.dirty = true;
-      window.dispatchEvent(new Event('resize'));
-    } else if (!GLBoard) {
-      loadGLBoard();
+  window.cxDisplayBusy = () => S.screen==='game' && (boardBusy() || !!S.board?._building ||
+    !!S.diceAnim || !!S.moving || !!S.room?.scene || !!stateWait);
+  window.CrownixSetRenderMode = function(mode) {
+    if(window.cxDisplayBusy()||!['2d','3d'].includes(mode))return;
+    if(mode==='3d'&&!GLBoard&&!window.CXDisplay.forced){
+      if(!glLoading)loadGLBoard(true);
+      return glLoading?.then(()=>{if(GLBoard)window.CrownixSetRenderMode(mode)});
     }
+    window.CXDisplay.set(mode);
+    if(S.screen!=='game'||!S.lastState)return;
+    ensureBoard(true);
+    if(!S.board)return;
+    S.board.setRotation(S.rot,false);
+    S.board.setDice?.(S.lastState.dice);
+    renderGame(S.lastState,true);
+    window.dispatchEvent(new Event('resize'));
   };
 
   function enterGame(st) {

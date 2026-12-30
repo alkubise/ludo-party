@@ -31,8 +31,8 @@ html[data-cx-orientation="portrait"] body {
 /* إطار عمودي متمركز على الشاشات العريضة (كمبيوتر / تابلت بالعرض) */
 @media (min-width: 600px) {
   html[data-cx-orientation="portrait"] #app {
-    width: min(440px, 100vw) !important;
-    max-width: 440px !important;
+    width: var(--cx-live-width,100vw) !important;
+    max-width: 100vw !important;
     height: 100dvh !important;
     margin-inline: auto !important;
     position: relative !important;
@@ -42,24 +42,24 @@ html[data-cx-orientation="portrait"] body {
   }
 
   html[data-cx-orientation="portrait"] #screen-menu.cx-land-menu,
-  html[data-cx-orientation="portrait"] #screen-mode.cx-ch-screen.active,
-  html[data-cx-orientation="portrait"] #screen-lobby.cx-ch-screen.active,
+  html[data-cx-orientation="portrait"] #screen-mode.active,
+  html[data-cx-orientation="portrait"] #screen-lobby.active,
   html[data-cx-orientation="portrait"] #screen-game.active {
     left: 50% !important;
     right: auto !important;
     transform: translateX(-50%) !important;
-    width: min(440px, 100vw) !important;
-    max-width: 440px !important;
+    width: var(--cx-live-width,100vw) !important;
+    max-width: 100vw !important;
   }
 
-  html[data-cx-orientation="portrait"] #screen-mode.cx-ch-screen.active .mode-bg,
-  html[data-cx-orientation="portrait"] #screen-lobby.cx-ch-screen.active .cx-ch-bg,
-  html[data-cx-orientation="portrait"] #screen-mode.cx-ch-screen.active::before,
-  html[data-cx-orientation="portrait"] #screen-lobby.cx-ch-screen.active::before {
+  html[data-cx-orientation="portrait"] #screen-mode.active .mode-bg,
+  html[data-cx-orientation="portrait"] #screen-lobby.active .cx-ch-bg,
+  html[data-cx-orientation="portrait"] #screen-mode.active::before,
+  html[data-cx-orientation="portrait"] #screen-lobby.active::before {
     left: 50% !important;
     right: auto !important;
     transform: translateX(-50%) !important;
-    width: min(440px, 100vw) !important;
+    width: var(--cx-live-width,100vw) !important;
   }
 }
 
@@ -102,8 +102,8 @@ html[data-cx-orientation="portrait"] #screen-menu.cx-land-menu .cx-mini-tools {
 }
 
 /* تكييف شاشة كلاسيك وغرفة الانتظار للوضع العمودي */
-html[data-cx-orientation="portrait"] body #app #screen-mode.cx-ch-screen.active .mm-body,
-html[data-cx-orientation="portrait"] body #app #screen-lobby.cx-ch-screen.active .lobby-body {
+html[data-cx-orientation="portrait"] body #app #screen-mode.active .mm-body,
+html[data-cx-orientation="portrait"] body #app #screen-lobby.active .lobby-body {
   grid-template-columns: minmax(0, 1fr) !important;
   grid-template-rows: auto !important;
   padding: 10px 12px !important;
@@ -111,7 +111,7 @@ html[data-cx-orientation="portrait"] body #app #screen-lobby.cx-ch-screen.active
   overflow-y: auto !important;
 }
 
-html[data-cx-orientation="portrait"] body #app #screen-lobby.cx-ch-screen.active .lobby-body {
+html[data-cx-orientation="portrait"] body #app #screen-lobby.active .lobby-body {
   grid-template-areas:
     "main"
     "actions"
@@ -119,42 +119,42 @@ html[data-cx-orientation="portrait"] body #app #screen-lobby.cx-ch-screen.active
   grid-template-rows: auto auto auto !important;
 }
 
-html[data-cx-orientation="portrait"] body #app #screen-mode.cx-ch-screen.active .mm-cards,
-html[data-cx-orientation="portrait"] body #app #screen-lobby.cx-ch-screen.active .cx-ch-sidebar,
-html[data-cx-orientation="portrait"] body #app #screen-mode.cx-ch-screen.active .cx-ch-preview {
+html[data-cx-orientation="portrait"] body #app #screen-mode.active .mm-cards,
+html[data-cx-orientation="portrait"] body #app #screen-lobby.active .cx-ch-sidebar,
+html[data-cx-orientation="portrait"] body #app #screen-mode.active .cx-ch-preview {
   grid-column: 1 !important;
   height: auto !important;
   overflow: visible !important;
   padding: 12px !important;
 }
 
-html[data-cx-orientation="portrait"] body #app #screen-lobby.cx-ch-screen.active .lobby-top {
+html[data-cx-orientation="portrait"] body #app #screen-lobby.active .lobby-top {
   overflow: visible !important;
   padding: 12px 12px 10px !important;
 }
 
-html[data-cx-orientation="portrait"] body #app #screen-lobby.cx-ch-screen.active .code-card,
+html[data-cx-orientation="portrait"] body #app #screen-lobby.active .code-card,
 html[data-cx-orientation="portrait"] .cx-ch-code-bar {
   flex-wrap: wrap !important;
   justify-content: center !important;
   gap: 8px !important;
 }
 
-html[data-cx-orientation="portrait"] body #app #screen-lobby.cx-ch-screen.active .code-card .row2,
+html[data-cx-orientation="portrait"] body #app #screen-lobby.active .code-card .row2,
 html[data-cx-orientation="portrait"] .cx-ch-code-btns {
   margin-inline-start: 0 !important;
   width: 100% !important;
   justify-content: center !important;
 }
 
-html[data-cx-orientation="portrait"] body #app #screen-lobby.cx-ch-screen.active #lobby-slots,
+html[data-cx-orientation="portrait"] body #app #screen-lobby.active #lobby-slots,
 html[data-cx-orientation="portrait"] .cx-ch-preview-grid {
   grid-template-columns: minmax(0, 1fr) !important;
   grid-auto-rows: minmax(68px, auto) !important;
   gap: 8px !important;
 }
 
-html[data-cx-orientation="portrait"] body #app #screen-lobby.cx-ch-screen.active .lobby-actions,
+html[data-cx-orientation="portrait"] body #app #screen-lobby.active .lobby-actions,
 html[data-cx-orientation="portrait"] .cx-ch-launch-bar {
   flex-direction: column !important;
   align-items: stretch !important;
@@ -162,13 +162,13 @@ html[data-cx-orientation="portrait"] .cx-ch-launch-bar {
   gap: 8px !important;
 }
 
-html[data-cx-orientation="portrait"] body #app #screen-lobby.cx-ch-screen.active #lobby-hint,
+html[data-cx-orientation="portrait"] body #app #screen-lobby.active #lobby-hint,
 html[data-cx-orientation="portrait"] .cx-ch-launch-hint {
   text-align: center !important;
 }
 
-html[data-cx-orientation="portrait"] body #app #screen-lobby.cx-ch-screen.active #btn-start:not([hidden]):not([style*="none"]),
-html[data-cx-orientation="portrait"] body #app #screen-lobby.cx-ch-screen.active #btn-ready:not([hidden]):not([style*="none"]),
+html[data-cx-orientation="portrait"] body #app #screen-lobby.active #btn-start:not([hidden]):not([style*="none"]),
+html[data-cx-orientation="portrait"] body #app #screen-lobby.active #btn-ready:not([hidden]):not([style*="none"]),
 html[data-cx-orientation="portrait"] .cx-ch-start-btn {
   width: 100% !important;
 }
@@ -182,8 +182,8 @@ html[data-cx-orientation="portrait"] .cx-ch-start-btn {
     left: 50% !important;
     right: auto !important;
     transform: translateX(-50%) !important;
-    width: min(440px, 100vw) !important;
-    max-width: 440px !important;
+    width: var(--cx-live-width,100vw) !important;
+    max-width: 100vw !important;
     height: 100dvh !important;
     overflow-y: auto !important;
     box-sizing: border-box !important;
@@ -198,3 +198,37 @@ html[data-cx-orientation="portrait"] #screen-join.active {
   overflow-y: auto !important;
   overflow-x: hidden !important;
 }
+/* P12.1 */
+html[data-cx-orientation] body #app {
+  box-sizing:border-box!important;
+  width:var(--cx-live-width,100vw)!important;
+  max-width:100vw!important;
+  height:var(--cx-live-height,100dvh)!important;
+  max-height:100dvh!important;
+}
+html[data-cx-orientation] body #app .screen.active {
+  max-width:var(--cx-live-width,100vw)!important;
+  max-height:var(--cx-live-height,100dvh)!important;
+  box-sizing:border-box!important;
+}
+html[data-cx-keyboard=true] body #app .screen.active:not(#screen-game) {
+  overflow-y:auto!important;
+  scroll-padding-block:16px;
+}
+html[data-cx-render="2d"] body #app #screen-game.active:not(.keep-live) .board-frame:not(.gl-board) {
+  box-sizing:border-box!important;
+  width:min(100%,var(--cx-board-edge))!important;
+  height:auto!important;
+  max-width:var(--cx-board-edge)!important;
+  aspect-ratio:1!important;
+  margin:auto!important;
+}
+html[data-cx-render="2d"] body #app #screen-game .board-frame:not(.gl-board)>svg#board {
+  width:100%!important;height:100%!important;display:block!important;visibility:visible!important;opacity:1!important;
+}
+#cx-game-view-controls {direction:ltr;align-items:center}
+#cx-game-view-controls button:disabled {opacity:.6}
+#cx-game-view-controls button[hidden]{display:none!important}
+#cx-settings-mode {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#cx-settings-mode button {min-width:48px;min-height:44px;border:1px solid #ba985e;border-radius:10px;color:#ffe5a2;background:#172331}
+#cx-settings-mode button[aria-pressed=true]{background:#865c23;color:white}

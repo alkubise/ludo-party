@@ -35,8 +35,8 @@
     const layoutWidth=root.clientWidth||innerWidth;
     const layoutHeight=root.clientHeight||innerHeight;
 
-    const width=Math.round(vv?.width||innerWidth);
-    const height=Math.round(vv?.height||innerHeight);
+    const width=Math.max(1,Math.round(vv?.width||innerWidth));
+    const height=Math.max(1,Math.round(vv?.height||innerHeight));
     const scale=vv?.scale||1;
     const safe=safeArea();
     const usableWidth=Math.max(0,width-safe.left-safe.right);
@@ -81,6 +81,7 @@
     state=next;
 
     const values={
+      '--cx-board-edge':Math.max(1,Math.floor(Math.min(usableWidth,usableHeight*(width>height ? .72:.69)))),
       '--cx-usable-width':usableWidth,
       '--cx-usable-height':usableHeight,
       '--cx-live-width':width,
@@ -162,7 +163,7 @@
   window.CrownixViewport=Object.freeze({
     getState:()=>state?structuredCopy(state):null,
     refresh:schedule,
-    version:'land-p02'
+    version:'P12.1'
   });
 
   if(document.readyState==='loading'){

@@ -1075,7 +1075,7 @@ let previousRotations = null;
                     b?._resize?.();
 
                 }, 140);
-                try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
+                /* P12.1 physical orientation is independent of map choice */
                 window._cxMapCtrlTarget = { b };
                 /* CX_P05B_TOUCH: unified citadel controls */
                 if (dead) throw new Error('Island disposed');

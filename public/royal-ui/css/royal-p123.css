@@ -1,0 +1,82 @@
+/* CROWNIX P12.3 | scoped UI primitives. No layout rules for the board. */
+.cxroyal,#modal-settings #cx-settings-mode,#screen-game #cx-game-view-controls {
+ --cr-gold:#edcd88;--cr-rim:#ad8b56;--cr-ivory:#fff5db;--cr-ink:#402313;--cr-sub:#c0cbdb;
+ --cr-metal:linear-gradient(177deg,#fff0bb 0%,#ffd680 16%,#f6bc5d 60%,#e9a141 89%,#ffda82);
+ --cr-navy:linear-gradient(155deg,#263951 0%,#18263b 49%,#0c1728);
+ --cr-night:linear-gradient(160deg,#13213ce8,#0a1425df 66%,#201921ec);
+ --cr-bevel:inset 0 0 0 2px #503a26,inset 0 0 0 3px #f4d18380,0 4px 7px #02071296;
+ --cr-gap:clamp(9px,1.5vmin,20px);--cr-pad:clamp(14px,2.7vmin,32px);
+ --cr-tap:44px;--cr-font:"Baloo Bhaijaan 2","Noto Sans Arabic",Tahoma,sans-serif;
+ --cr-corner:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cg%20transform%3D%22translate%280%29%22%20fill%3D%22none%22%20stroke%3D%22%23e7c57f%22%20stroke-width%3D%221.4%22%3E%3Cpath%20d%3D%22M2%2030V10Q2%202%2010%202H30M3%2027Q5%2010%2021%207C30%206%2028%200%2022%203Q17%206%2014%2014T3%2024M4%2015C11%2017%2012%205%206%207S5%2013%208%2011%22%2F%3E%3Cpath%20fill%3D%22%23ffe59b%22%20d%3D%22M18%2012L21%2015L18%2018L15%2015Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+ font-family:var(--cr-font);
+}
+.cxroyal,.cxroyal *{box-sizing:border-box}
+.cxroyal {font-size:clamp(16px,2.2vmin,23px);font-weight:600;line-height:1.32;color:var(--cr-ivory);text-align:start}
+.cxroyal :where(h1,h2,h3,p){margin:0}
+.cxroyal :where(button,input){font:inherit;color:inherit;letter-spacing:normal}
+.cxroyal button{cursor:pointer;touch-action:manipulation}
+.cxroyal :where(input,button,a):focus-visible,#cx-settings-mode button:focus-visible,#cx-game-view-controls button:focus-visible{outline:3px solid #fff1ad;outline-offset:3px}
+.cxroyal [hidden]{display:none!important}
+.cxroyal :where(img,svg){display:block;max-width:100%;object-fit:contain}
+.cxroyal .cr-ico{width:1.3em;height:1.3em;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cxroyal .cr-flex,.cxroyal .cr-actions{display:flex;align-items:center;gap:var(--cr-gap);min-width:0}
+.cxroyal .cr-actions{justify-content:space-between;flex-wrap:wrap}
+.cxroyal .cr-stack{display:grid;gap:var(--cr-gap);align-content:start;min-width:0}
+.cxroyal .cr-panel,.cxroyal .cr-seat {
+ position:relative;isolation:isolate;border:1px solid var(--cr-gold);border-radius:12px;
+ background:var(--cr-night);box-shadow:inset 0 0 0 3px #071222,inset 0 0 0 4px #997445aa,0 9px 22px #02081890;
+ padding:var(--cr-pad);min-width:0;
+}
+.cxroyal :is(.cr-panel,.cr-seat)::before,.cxroyal :is(.cr-panel,.cr-seat)::after {
+ content:"";pointer-events:none;position:absolute;inset:2px;background:var(--cr-corner) left top/25px 25px no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cg%20transform%3D%22translate%2832%200%29%20scale%28-1%201%29%22%20fill%3D%22none%22%20stroke%3D%22%23e7c57f%22%20stroke-width%3D%221.4%22%3E%3Cpath%20d%3D%22M2%2030V10Q2%202%2010%202H30M3%2027Q5%2010%2021%207C30%206%2028%200%2022%203Q17%206%2014%2014T3%2024M4%2015C11%2017%2012%205%206%207S5%2013%208%2011%22%2F%3E%3Cpath%20fill%3D%22%23ffe59b%22%20d%3D%22M18%2012L21%2015L18%2018L15%2015Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") right top/25px 25px no-repeat;z-index:-1;
+}
+.cxroyal :is(.cr-panel,.cr-seat)::after{transform:rotate(180deg)}
+.cxroyal .cr-rail{border-block:1px solid var(--cr-gold);padding:10px var(--cr-pad);background:linear-gradient(90deg,#101829eb,#0e1d36db,#101829eb);box-shadow:inset 0 0 0 2px #ae945333,0 5px 20px #0008;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;position:relative}
+.cxroyal .cr-rail h1{color:var(--cr-gold);font-size:clamp(18px,4.2vmin,36px);font-weight:800;text-align:center;text-shadow:0 2px 2px #100916}
+.cxroyal .cr-rail>:last-child{justify-self:end}
+.cxroyal .cr-tiara{position:absolute;width:clamp(96px,22vmin,202px);bottom:100%;left:50%;transform:translateX(-50%);filter:drop-shadow(0 0 6px #ffbc4d66)}
+.cxroyal .cr-btn,.cxroyal .cr-option,#modal-settings #cx-settings-mode button,#screen-game #cx-game-view-controls button{
+ appearance:none;display:inline-flex;align-items:center;justify-content:center;min-width:var(--cr-tap);min-height:var(--cr-tap);padding:.38em .95em;gap:.5em;
+ border:1px solid var(--cr-gold);border-radius:11px;background:var(--cr-navy);box-shadow:var(--cr-bevel);color:var(--cr-ivory);
+ font-weight:700;text-align:center;transition:filter .15s,transform .15s
+}
+.cxroyal .cr-iconbtn{width:clamp(44px,7.8vmin,60px);aspect-ratio:1;padding:0;color:var(--cr-gold)}
+.cxroyal .cr-btn.cr-gold,.cxroyal .cr-option[aria-pressed=true],#modal-settings #cx-settings-mode button[aria-pressed=true],#screen-game #cx-game-view-controls button[aria-pressed=true]{
+ background:var(--cr-metal);color:var(--cr-ink);border-color:#fff0c7;box-shadow:inset 0 0 0 2px #97592e,inset 0 0 0 4px #ffefa389,0 2px 12px #ffb44244,0 5px 8px #05050e77
+}
+.cxroyal button:active:not(:disabled){transform:translateY(2px)}
+@media(hover:hover){.cxroyal button:hover:not(:disabled){filter:brightness(1.14)}}
+.cxroyal button:disabled{cursor:default;filter:saturate(.28);opacity:.8}
+.cxroyal .cr-btn.cr-gold:disabled{background:linear-gradient(#d6dfed,#8796ac);color:#142233;opacity:1}
+.cxroyal .cr-option{width:100%;text-align:start;justify-content:flex-start;padding:.7em .86em;min-width:0;gap:.75em}
+.cxroyal .cr-option strong{display:block;font-size:1.22em;line-height:1.2}
+.cxroyal .cr-option small{display:block;margin-top:.15em;font-size:.9em;font-weight:500;opacity:.92}
+.cxroyal .cr-option>.cr-ico{margin-inline-start:auto}
+.cxroyal .cr-orb{display:grid;place-items:center;flex:none;width:2.75em;aspect-ratio:1;border-radius:50%;color:#ffdda3;background:radial-gradient(circle at 42% 14%,#af6cc6,#5b2f73 54%,#261834 80%);box-shadow:inset 0 0 0 2px #deb472,inset 0 0 0 4px #3b2333,0 3px 6px #04091580}
+.cxroyal .cr-orb.cr-blue{background:radial-gradient(circle at 40% 18%,#357ac0,#173472 60%,#0b1729);color:#bfe7ff}
+.cxroyal .cr-orb .cr-ico{width:60%;height:60%}
+.cxroyal .cr-input,.cxroyal .cr-code{background:#091322bf;box-shadow:inset 0 3px 9px #050915a8;border:1px solid #53617a;border-radius:10px;padding:.35em .7em;min-width:0;min-height:var(--cr-tap)}
+.cxroyal .cr-input{width:100%}
+.cxroyal .cr-input::placeholder{color:var(--cr-sub)}
+.cxroyal .cr-code{font:800 clamp(21px,4.8vmin,42px)/1.15 var(--cr-font);direction:ltr;letter-spacing:.13em;padding:.2em .45em;color:var(--cr-gold);text-align:center;user-select:all;display:grid;place-items:center}
+.cxroyal .cr-seat{--team:#d9464f;--hue:#87203388;display:flex;align-items:center;gap:.64em;border-inline-start:7px solid var(--team);padding:.94em 1.06em;background:linear-gradient(90deg,#101d32fa,var(--hue)),#111d31}
+.cxroyal .cr-seat[data-team=green]{--team:#4cb982;--hue:#166142aa}
+.cxroyal .cr-seat[data-team=blue]{--team:#478fe8;--hue:#163e7ecc}
+.cxroyal .cr-seat[data-team=yellow]{--team:#e8b839;--hue:#71531aaa}
+.cxroyal .cr-seat strong{font-size:1.12em;overflow-wrap:anywhere}
+.cxroyal .cr-badge{font-weight:700;font-size:.83em;display:inline-flex;align-items:center;gap:.32em;border-radius:30px;color:#ffde98;border:1px solid #b5955a;background:#47321d88;padding:.14em .69em;white-space:nowrap}
+.cxroyal .cr-badge[data-status=ready]{color:#8bf8bb;border-color:#4bb27d;background:#0b422c99}
+.cxroyal .cr-badge .cr-ico{width:1em;height:1em}
+.cxroyal .cr-rule{height:1px;margin-block:5px;background:linear-gradient(90deg,transparent,#cea65d,transparent);position:relative}
+.cxroyal .cr-rule:after{content:"";position:absolute;top:50%;left:50%;width:9px;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);border:1px solid #e3c27a;background:#172034;box-shadow:0 0 0 3px #182135}
+.cxroyal .cr-muted{color:var(--cr-sub)}
+.cxroyal .cr-accent{color:var(--cr-gold)}
+.cxroyal .cr-dialog{width:min(420px,92vw);max-height:86dvh;color:inherit;overflow:auto;background:#101d34}
+.cxroyal .cr-dialog::backdrop{background:#00091acc}
+@media(prefers-reduced-motion:reduce){.cxroyal button{transition:none!important;transform:none!important}}
+/* Isolated adapter for P12.2, including its legacy inline button styles. */
+#modal-settings #cx-settings-mode{background:var(--cr-navy);border:1px solid var(--cr-rim);border-radius:12px;padding:8px 12px;gap:8px;display:flex;align-items:center;flex-wrap:wrap;color:var(--cr-gold)}
+#modal-settings #cx-settings-mode button:first-of-type{margin-inline-start:auto}
+#screen-game #cx-game-view-controls button{padding:0!important;font-size:14px!important;background:var(--cr-navy)!important;color:var(--cr-ivory)!important;border:1px solid var(--cr-rim)!important}
+#screen-game #cx-game-view-controls button[aria-pressed=true]{background:var(--cr-metal)!important;color:var(--cr-ink)!important;border-color:#ffeeb0!important}
+#screen-game #cx-game-view-controls button[hidden]{display:none!important}
