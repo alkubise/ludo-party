@@ -12,7 +12,7 @@
   var THEMES = ['classic','royal','ocean','wood','neon','desert'];   // board themes (local to each player)
   var CLASSIC_PAWNS = ['classic', 'crown', 'gem', 'orb', 'rook'];          // original abstract shapes
   var CHARACTERS = ['king', 'cat', 'bird', 'car', 'robot', 'fox'];         // cartoon characters (seen by everyone)
-  var COUNTRY_PAWNS = ['flag_iraq', 'flag_saudi', 'flag_turkey', 'flag_uae', 'flag_egypt', 'flag_morocco']; // flag pawns (seen by everyone)
+  var COUNTRY_PAWNS = []; // flag pawns (seen by everyone)
   var PAWNS = CLASSIC_PAWNS.concat(CHARACTERS).concat(COUNTRY_PAWNS);      // pawn shapes (seen by everyone)
   var FINISHES = ['glossy', 'matte', 'gold', 'chrome', 'glass', 'neon'];   // pawn materials (seen by everyone)
   var DICES = ['ivory', 'neon', 'wood', 'iraq', 'saudi', 'turkey', 'uae', 'egypt', 'morocco'];            // dice skins (seen by everyone)
@@ -49,7 +49,7 @@
   // validation source for the client and the server, not as a progress wall.
   var UNLOCK = {
     theme: { classic:1, royal:1, ocean:1, wood:1, neon:1, desert:1 },
-    pawn: { classic: 1, crown: 1, gem: 1, orb: 1, rook: 1, king: 1, cat: 1, bird: 1, car: 1, robot: 1, fox: 1, flag_iraq: 1, flag_saudi: 1, flag_turkey: 1, flag_uae: 1, flag_egypt: 1, flag_morocco: 1 },
+    pawn: { classic: 1, crown: 1, gem: 1, orb: 1, rook: 1, king: 1, cat: 1, bird: 1, car: 1, robot: 1, fox: 1 },
     finish: { glossy: 1, matte: 1, gold: 1, chrome: 1, glass: 1, neon: 1 },
     dice: { ivory: 1, neon: 1, wood: 1, iraq: 1, saudi: 1, turkey: 1, uae: 1, egypt: 1, morocco: 1 },
     frame: { none: 1, ember: 1, iraq: 1, saudi: 1, turkey: 1, uae: 1, egypt: 1, morocco: 1, snow: 1, bloom: 1, sun: 1, leaf: 1 }

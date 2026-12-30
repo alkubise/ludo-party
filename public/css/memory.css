@@ -235,3 +235,35 @@ body.arena .hall button.kit-open{font-size:14px!important;color:#ffde91!importan
 [data-royal-frame="royal-gold-frame"]{--royal-ring:url(/assets/royal-economy/royal-gold-frame.svg)}
 [data-royal-frame]{position:relative;isolation:isolate}
 [data-royal-frame]::after{content:"";display:block;position:absolute;inset:0;z-index:4;pointer-events:none;background:var(--royal-ring) center/contain no-repeat;transform:none;border:0;border-radius:0}
+
+/* CX_LANDSCAPE_P06: Battle-only controls; retain existing scene geometry. */
+@media (orientation: landscape) {
+  body.arena #screen-game #pu-bar:not([hidden]) {
+    gap: 6px !important;
+  }
+  body.arena #screen-game.keep-live #keep-scene:not(.keep-duel) #pu-bar:not([hidden]) {
+    position: fixed !important;
+    top: 50% !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    transform: translateY(-50%) !important;
+    flex-direction: column !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 5px;
+    box-sizing: border-box;
+  }
+  body.arena #screen-game #pu-bar button[data-skill] {
+    width: 44px !important;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+  body.arena #screen-game #pu-bar .war-energy {font-size: 12px;}
+  body.arena #war-kit {width: min(88vw, 760px); max-height: 90dvh; box-sizing: border-box;}
+  body.arena #war-kit .kit-grid {grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));}
+  body.arena #arena-guide {max-height: 88dvh; box-sizing: border-box;}
+  body.arena #arena-chat {max-height: 88dvh; overflow-y: auto; box-sizing: border-box;}
+  body.arena #app .screen.ab.active {background-size: cover !important; background-position: center !important;}
+}

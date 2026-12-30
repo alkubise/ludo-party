@@ -1,4 +1,4 @@
-import {createWorld} from './living-worlds.js?v=8.17.12&dragon=1&ocean=light7-20261226-220535-863';
+import {createWorld} from './living-worlds.js?v=8.17.18&dragon=1&ocean=light7-20261226-220535-863&sky=14';
 import * as T from '/vendor/three.module.js';
 
 const W = 941, H = 1672;
@@ -97,7 +97,7 @@ export async function install(b) {
   const seatsUI=Array.from({length:4},()=>{
     const btn=element(scene,'button');
     btn.type='button';btn.className='pc-hit';btn.hidden=true;
-    btn.onclick=()=>window.PlayerCard.view(btn.dataset.color,btn.getAttribute('aria-label'));
+    btn.onclick=null;btn.hidden=true;btn.disabled=true;btn.style.pointerEvents='none';btn.style.display='none';
     return btn;
   });
   const settings=control(470,243,94,'btn-g-settings',()=>{
@@ -113,6 +113,7 @@ export async function install(b) {
     menu.showModal();
   });
   menu.onclick=e=>{if(e.target===menu) menu.close();};
+/* CX_SETTINGS_HIT_OFF */settings.style.pointerEvents='none';settings.style.display='none';settings.style.visibility='hidden';
 
   let world, island=null, islandLoading=false, islandSerial=0,islandCamera=null;
   
@@ -174,7 +175,7 @@ export async function install(b) {
     try{
       if(enable){
         
-        const module=await import('./four-kingdoms.js?v=8.17.12&island=ao-v66-20261226-210946');
+        const module=await import('./four-kingdoms.js?v=8.17.18&island=ao-v66-20261226-210946');
         next=await module.createIslandWorld(b);
 
         if(!next || next.kind!==requested){
@@ -389,9 +390,9 @@ export async function install(b) {
         }
       }
       api.resize();
-      settings.style.top=pct(world?71:243,H);
+      settings.style.top=pct(world?71:243,H);settings.style.pointerEvents='none';settings.style.display='none';settings.style.visibility='hidden';
       chat.style.left=pct(world?406:111,W);
-      if(reactions)reactions.style.left=pct(world?535:831,W);
+      /* CX_HIDE_REACTIONS_BTN */ if(reactions)reactions.style.display="none";if(reactions)reactions.style.left=pct(world?535:831,W);
       if(reactions)reactions.style.top=pct(world?1290:1564,H);
       chat.style.top=pct(world?1290:1564,H);
       b.dirty=true;
@@ -399,7 +400,7 @@ export async function install(b) {
     ctx.clearRect(0,0,W,H);
     if(world){
       for(const [x,y] of [[470,71],[406,1290],[535,1290]]){
-        if(!reactions&&x===535)continue;
+        if(x===535)continue;
         panel(x,y,94,94);
         ctx.fillStyle='#ffd37a';ctx.textAlign='center';ctx.font='bold 65px system-ui';
         if(!hasArt){
@@ -426,7 +427,7 @@ export async function install(b) {
       if(!chip){hit.hidden=true;return}
       const color=chip.dataset.color;
       const [x,y,label]=(world?layout:seats)[i], [sx,sy]=seats[portraits[color]];
-      hit.hidden=!window.PlayerCard.player(color);
+      hit.hidden=true;hit.style.pointerEvents='none';hit.style.display='none';
       hit.dataset.color=color;
       hit.setAttribute('aria-label',chip.querySelector('.chip-name').textContent.replace(/🤖/gu,'').trim());
       Object.assign(hit.style,{left:pct(x+108,W),top:pct(y,H),width:pct(322,W),height:pct(112,H)});
@@ -452,6 +453,66 @@ export async function install(b) {
         ctx.beginPath();ctx.arc(label+29*(j-1.5),y+23,10,0,Math.PI*2);ctx.fill();
       });
     });
+  
+    /* CX_LS_MINIMAL_HUD_SYNC */
+    try {
+      let hud = document.getElementById('cx-ls-hud');
+      if (!hud) {
+        hud = document.createElement('div');
+        hud.id = 'cx-ls-hud';
+        hud.innerHTML = '<div id="cx-ls-players"></div><button id="cx-ls-settings" type="button" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="cx-ls-chat" type="button" aria-label="الدردشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>';
+        scene.appendChild(hud);
+        hud.querySelector('#cx-ls-settings').addEventListener('click', () => settings.click());
+        hud.querySelector('#cx-ls-chat').addEventListener('click', (ev) => { ev.stopPropagation(); const btn = ev.currentTarget; const sheet = document.getElementById('chat-sheet-mobile'); const modal = document.getElementById('modal-chat'); const scrim = document.getElementById('chat-sheet-scrim'); const isOpen = !!((sheet && sheet.classList.contains('open')) || (modal && !modal.hidden)); const real = document.getElementById('btn-g-chat'); if (isOpen) { if (sheet) { sheet.classList.remove('open'); sheet.hidden = true; } if (modal) modal.hidden = true; if (scrim) scrim.hidden = true; btn.classList.remove('is-open'); } else { if (real) real.click(); setTimeout(() => { if (sheet && !sheet.classList.contains('open') && (!modal || modal.hidden)) { sheet.hidden = false; sheet.classList.add('open'); if (scrim) scrim.hidden = false; } btn.classList.add('is-open'); }, 30); } });
+      }
+      const chatBtn = hud.querySelector('#cx-ls-chat');
+      chatBtn.toggleAttribute('data-unread', chat.hasAttribute('data-unread')); { const _s = document.getElementById('chat-sheet-mobile'); const _m = document.getElementById('modal-chat'); chatBtn.classList.toggle('is-open', !!((_s && _s.classList.contains('open')) || (_m && !_m.hidden))); }
+
+      const list = hud.querySelector('#cx-ls-players');
+      const pods = Array.from(document.querySelectorAll('#pods .pod'));
+      list.innerHTML = '';
+      pods.forEach((slot, i) => {
+        const chip = slot.querySelector('.chip');
+        if (!chip) return;
+        const color = chip.dataset.color || 'gold';
+        const hex = colors[color] || '#D4AF37';
+        const active = chip.classList.contains('active');
+        const name = (chip.querySelector('.chip-name')?.textContent || '').replace(/🤖/gu, '').trim();
+        const pips = Array.from(chip.querySelectorAll('.chip-pips i'));
+        const onCount = pips.filter(p => p.classList.contains('on')).length;
+        const person = window.PlayerCard?.player?.(color);
+        const level = person?.card?.level || person?.level || '';
+        const rawMedal = person?.card?.medal || person?.card?.badge || person?.card?.emblem || person?.medal || '';
+        const medal = rawMedal ? String(rawMedal) : (level ? '🏅' : '');
+        const rank = level && window.PlayerCard?.rank ? window.PlayerCard.rank(level) : (active ? 'يلعب الآن' : '');
+        const photoUrl = person?.photo || person?.avatarUrl || '';
+        const emoji = (person && window.PlayerCard?.emoji) ? window.PlayerCard.emoji(person) : '♞';
+        const frac = active && chip.classList.contains('counting')
+          ? Math.min(1, Math.max(0.05, (+chip.dataset.dl - Date.now()) / parseFloat(chip.style.getPropertyValue('--dur') || '15000')))
+          : (onCount > 0 ? onCount / 4 : 0.15);
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'cx-ls-card' + (active ? ' active' : '');
+        card.style.setProperty('--team', hex);
+        card.innerHTML =
+          '<div class="cx-ls-avatar-wrap" style="--p:' + Math.round(frac * 100) + '" data-low="' + (active && frac < 0.35 ? '1' : '0') + '">' +
+            '<div class="cx-ls-avatar">' + (photoUrl ? '<img src="' + photoUrl + '" alt="">' : emoji) + '</div>' +
+            (level ? '<span class="cx-ls-lvl">' + level + '</span>' : '') +
+          '</div>' +
+          '<div class="cx-ls-info">' +
+            '<div class="cx-ls-top"><span class="cx-ls-name"></span>' + ((rank || medal) ? '<span class="cx-ls-meta">' + (medal ? '<span class="cx-ls-medal" aria-label="وسام"></span>' : '') + (rank ? '<span class="cx-ls-rank"></span>' : '') + '</span>' : '') + '</div>' +
+            '<div class="cx-ls-bar"><i style="width:' + Math.round(frac * 100) + '%"></i></div>' +
+            '<div class="cx-ls-pips"><span class="cx-ls-diamonds">' +
+              pips.map(p => '<i class="' + (p.classList.contains('on') ? 'on' : '') + '"></i>').join('') +
+            '</span><span class="cx-ls-count">' + onCount + '/4</span></div>' +
+          '</div>';
+        card.querySelector('.cx-ls-name').textContent = name;
+        const rk = card.querySelector('.cx-ls-rank'); if (rk) rk.textContent = rank; const md = card.querySelector('.cx-ls-medal'); if (md) md.textContent = medal;
+        card.addEventListener('click', () => seatsUI[i]?.click());
+        list.appendChild(card);
+      });
+    } catch (_e) {}
   }
   function sync(){
     roll.disabled=$('dice').disabled;
@@ -644,7 +705,7 @@ export async function install(b) {
     if(cine||elapsed>=1||reduced.matches){if(activeCue)stopFlight();return}
     if(activeCue!==cue){
       stopFlight();activeCue=cue;
-      import('./dragon-effects.js?v=8.17.12').then(({flight})=>{
+      import('./dragon-effects.js?v=8.17.18').then(({flight})=>{
         if(activeCue===cue&&api.active&&!b.disposed)effect=flight(b.scene,cue.kind,cue.color);
       }).catch(()=>{});
     }
@@ -894,13 +955,65 @@ export async function install(b) {
     }
   }
 
+  // The normal board and duel share these lamps. Reuse their shadow map,
+  // and restore the exact light state even if the renderer throws.
+  const [sun,fill]=b.scene.children.filter(o=>o.isDirectionalLight);
+  const sunPos=new T.Vector3(),sunTint=new T.Color(),fillTint=new T.Color();
+  function renderTable(r,cam){
+    if(scene.dataset.realm!=='royal'||!sun||!fill||!world?.sunPosition)return r.render(b.scene,cam);
+    sunPos.copy(sun.position);
+    sunTint.copy(sun.color);
+    fillTint.copy(fill.color);
+    const power=fill.intensity;
+    try{
+      sun.position.copy(world.sunPosition);
+      sun.color.setHex(0xffdda6);
+      fill.color.setHex(0xe0eeff);
+      fill.intensity=1.28;
+      r.render(b.scene,cam);
+    }finally{
+      sun.position.copy(sunPos);
+      sun.color.copy(sunTint);
+      fill.color.copy(fillTint);
+      fill.intensity=power;
+    }
+  }
+
+  function fitSky(cam){
+    // Preserve the portrait projection within the HUD. In landscape the
+    // available width allows a lower viewpoint over the floating islands.
+    const aspect=w/h, portraitAspect=W/H, axis=700/H;
+    if(aspect<=portraitAspect){
+      const d=73, slope=.88, fy=54*d/slope*scene.clientHeight/H;
+      cam.position.set(0,.075+d*slope,d*Math.sqrt(1-slope*slope));
+      cam.fov=2*Math.atan(h/(2*fy))*180/Math.PI;
+      cam.setViewOffset(w,h,0,(.5-axis)*scene.clientHeight,w,h);
+      cam.aspect=aspect*fy/(57*d*scene.clientWidth/W);
+    }else{
+      const wide=T.MathUtils.smoothstep(aspect,portraitAspect,1.65);
+      const d=73-41*wide;
+      const scale=Math.min(.078,54/(.88*H)+.044*(aspect-portraitAspect));
+      const slope=Math.min(.88,.033/scale*(1-.15*wide));
+      cam.position.set(0,.075+d*slope,d*Math.sqrt(1-slope*slope));
+      cam.fov=2*Math.atan(1/(2*d*scale))*180/Math.PI;
+      cam.setViewOffset(w,h,0,(.5-axis-.032*wide)*h,w,h);
+      cam.aspect=aspect*(1+.077*(1-wide));
+    }
+    cam.lookAt(0,.075,0);
+    cam.updateProjectionMatrix();
+  }
+
   const api=b.castle={
     active:false, refresh:toggle,
     resize(){
-      w=scene.clientWidth; h=scene.clientHeight;
+      const sky=scene.dataset.realm==='royal';
+      const view=sky?b.canvas:scene;
+      w=view.clientWidth; h=view.clientHeight;
       if(!w||!h)return;
       /* CX_OCEAN_AA_4 20261226-215647-299 */
-      const cxBaseDpr=world&&!b.low?Math.min(window.devicePixelRatio||1,2,Math.sqrt((island&&world===island?1800000:1080000)/(w*h))):originalDpr;
+      const cxBaseDpr=sky&&!b.low
+        ? Math.min(window.devicePixelRatio||1,2,Math.max(1,Math.sqrt(2100000/(w*h))))
+        : world&&!b.low?Math.min(window.devicePixelRatio||1,2,Math.sqrt((island&&world===island?1800000:1080000)/(w*h))):originalDpr;
       const cxOcean=!!world&&!island&&scene.dataset.realm==='ocean';
       /* CX_OCEAN_QUALITY_8 */
       const cxQualityParams=new URLSearchParams(location.search);
@@ -949,7 +1062,7 @@ export async function install(b) {
         delete scene.dataset.cxWorldQuality;
       }
 
-      if(b.renderer.getPixelRatio()!==dpr)b.renderer.setPixelRatio(dpr);
+      dpr=Math.min(window.devicePixelRatio||1,2);if(b.renderer.getPixelRatio()!==dpr)b.renderer.setPixelRatio(dpr);
       b.renderer.setSize(w,h,false);
       if(cxOcean){
         const gl=b.renderer.getContext();
@@ -967,12 +1080,51 @@ export async function install(b) {
         islandCamera(b.camera,w,h);
         b.cine.aspect=w/h;b.cine.updateProjectionMatrix();b.dirty=true;return;
       }
+      if(sky){
+        fitSky(b.camera);
+        b.cine.aspect=w/h;b.cine.updateProjectionMatrix();b.dirty=true;return;
+      }
       // Long lens, with the optical axis passing through the board, above screen centre.
-      const cam=b.camera, d=73, slope=.88, fy=(world?54:50)*d/slope;
-      cam.position.set(0,.075+d*slope,d*Math.sqrt(1-slope*slope));cam.lookAt(0,.075,0);
-      cam.fov=2*Math.atan(H/(2*fy))*180/Math.PI;
-      cam.setViewOffset(W,H,0,H/2-700,W,H);
-      cam.aspect=W/H*fy/((world?57:52)*d);cam.updateProjectionMatrix();
+      const cam=b.camera;
+      if(w>h){
+        const cxC=window._cx3dCam||(window._cx3dCam={yaw:0,pitch:0.66,dist:17.5});
+        if(!window._cx3dCtrl&&b.renderer?.domElement){
+          window._cx3dCtrl=true;
+          const el=b.renderer.domElement;
+          let drag=false,lx=0,ly=0;
+          el.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;});
+          window.addEventListener('pointermove',e=>{
+            if(!drag)return;
+            cxC.yaw-=(e.clientX-lx)*0.006;
+            cxC.pitch=Math.max(0.35,Math.min(1.38,cxC.pitch+(e.clientY-ly)*0.006));
+            lx=e.clientX;ly=e.clientY;
+            const r=Math.cos(cxC.pitch)*cxC.dist;
+            cam.position.set(Math.sin(cxC.yaw)*r,.075+Math.sin(cxC.pitch)*cxC.dist,Math.cos(cxC.yaw)*r);
+            cam.lookAt(0,.075,0);cam.updateProjectionMatrix();b.dirty=true;
+          });
+          window.addEventListener('pointerup',()=>{drag=false;});
+          el.addEventListener('wheel',e=>{
+            cxC.dist=Math.max(10,Math.min(30,cxC.dist+(e.deltaY>0?1.1:-1.1)));
+            const r=Math.cos(cxC.pitch)*cxC.dist;
+            cam.position.set(Math.sin(cxC.yaw)*r,.075+Math.sin(cxC.pitch)*cxC.dist,Math.cos(cxC.yaw)*r);
+            cam.lookAt(0,.075,0);cam.updateProjectionMatrix();b.dirty=true;
+          },{passive:true});
+        }
+        /* CX_OCEAN_HORIZON_FOG */ if(b.scene){b.scene.background=new T.Color(0x245e8c);b.scene.fog=new T.Fog(0x245e8c,30,68);}
+        cam.clearViewOffset();
+        cam.aspect=w/Math.max(1,h);
+        cam.fov=38;
+        const r=Math.cos(cxC.pitch)*cxC.dist;
+        cam.position.set(Math.sin(cxC.yaw)*r,.075+Math.sin(cxC.pitch)*cxC.dist,Math.cos(cxC.yaw)*r);
+        cam.lookAt(0,.075,0);
+        cam.updateProjectionMatrix();
+      }else{
+        const d=73, slope=.88, fy=(world?54:50)*d/slope;
+        cam.position.set(0,.075+d*slope,d*Math.sqrt(1-slope*slope));cam.lookAt(0,.075,0);
+        cam.fov=2*Math.atan(H/(2*fy))*180/Math.PI;
+        cam.setViewOffset(W,H,0,H/2-700,W,H);
+        cam.aspect=W/H*fy/((world?57:52)*d);cam.updateProjectionMatrix();
+      }
       b.cine.aspect=w/h;b.cine.updateProjectionMatrix();b.dirty=true;
     },
     render(cam){
@@ -984,7 +1136,7 @@ export async function install(b) {
       if(b.turnRing)b.turnRing.visible=false;
       cxAQSample(cine);
       world?.frame(cine);updateFlight(cine);
-      if(cine&&!island)return duel(cam);
+      /* CX_DUEL_ON_MAP */ if(false&&cine&&!island)return duel(cam);
       if(island&&world===island){
         if(island.render)island.render(cam);else b.renderer.render(b.scene,cam);
         // In a memory match there is no dice preview. In a non-memory
@@ -994,7 +1146,7 @@ export async function install(b) {
       const r=b.renderer;
       try {
         if(!island){
-          yard();
+          if(w<=h)yard();
           illuminate();
 
           /* CX_OCEAN_PROFILER_115 */
@@ -1065,7 +1217,7 @@ export async function install(b) {
             cxProbe.programs=info.programs?.length||0;
 
           }else{
-            r.render(b.scene,cam);
+            renderTable(r,cam);
           }
         }
       } finally {
@@ -1097,7 +1249,8 @@ export async function install(b) {
       if(!shown){b.die.visible=true;b.die.quaternion.copy(b._dieFaceQuat(5));}
       r.autoClear=false;
       r.clearDepth();
-      r.setViewport(331*w/W,(H-1495-135)*h/H,270*w/W,270*h/H);
+      const uw=scene.clientWidth,uh=scene.clientHeight;
+      r.setViewport((w-uw)/2+331*uw/W,(h-uh)/2+(H-1495-135)*uh/H,270*uw/W,270*uh/H);
       r.render(cup,lens);
       r.setViewport(0,0,w,h);r.autoClear=true;
       b.die.visible=shown;
@@ -1165,7 +1318,7 @@ export async function install(b) {
     for(const id of ['pods','dice','status','btn-g-chat'])observer.observe($(id),{attributes:true,childList:true,characterData:true,subtree:true});
     window.addEventListener("portrait-ready",cards);
     window.addEventListener("royal-board-change",cards);
-    resizeObserver.observe(scene);api.resize();sync();
+    resizeObserver.observe(scene);resizeObserver.observe(b.canvas);api.resize();sync();
     frame.addEventListener('pointerdown',cxPowerWake,true);
     frame.addEventListener('keydown',cxPowerWake,true);
     document.addEventListener('visibilitychange',cxPowerVisibility);

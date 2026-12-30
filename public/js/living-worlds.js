@@ -1,6 +1,7 @@
 // Royal Memory scenery. The match, its projection and all picking of riders
 // belong to Board3D. Only the local player sees these cosmetic interactions.
 import * as T from '/vendor/three.module.js';
+import {createSkyGardens} from './sky-kingdom.js?v=10';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
 const gold=0xf6ad36, bronze=0x804023, brass=0xffda76, ink=0x14172c, cream=0xffeed2;
@@ -13,11 +14,113 @@ const palettes={
   wood:[0xc6a89d,0x56404b,0x332432]
 };
 
-// Water, cloud banks, currents, hot basalt and midnight enamel, in world units.
+// Sky Kingdom uses the far depth of the entire viewport. This leaves the
+// board projection, depth buffer and the world-space picking plane independent.
+function royalSky(b,own,disposed){
+  const uniforms={
+    time:{value:0},strike:{value:new T.Vector3(0,0,-100)},
+    sun:{value:new T.Vector2(.488,.844)},aspect:{value:1},ready:{value:0},cloudMap:{value:null},
+    sunKey:{value:new T.Vector3(-1.2,18,-9)},sunDrift:{value:0}
+  };
+  if(typeof document.createElementNS==='function'){
+    const texture=own(new T.TextureLoader().load('/assets/realms/sky-light-v1.webp',()=>{
+      if(disposed()||b.disposed)return;
+      uniforms.ready.value=1;
+      b.dirty=true;
+    }));
+    // Raw linear lighting data. The untextured sky is visible while loading.
+    texture.wrapS=T.RepeatWrapping;
+    uniforms.cloudMap.value=texture;
+  }
+  return new T.ShaderMaterial({
+    uniforms,depthWrite:false,toneMapped:false,
+    vertexShader:`
+      varying vec2 screenUV;
+      void main(){
+        screenUV=uv;
+        gl_Position=vec4(uv*2.-1.,1.,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 screenUV;
+      uniform float aspect, time, ready, sunDrift;
+      uniform vec2 sun;
+      uniform sampler2D cloudMap;
+
+      // The texture stores premultiplied sun and depth through a cloud volume.
+      // Tint each depth layer separately to retain warm rims and cool interiors.
+      vec3 bank(vec3 sky, vec2 uv, float haze, float warm) {
+        vec3 s=texture2D(cloudMap,uv).rgb;
+        float opacity=s.g;
+        float lit=clamp(s.r/max(.01,opacity),0.,1.);
+        float depth=s.b/max(.01,opacity);
+        vec3 ambient=mix(vec3(.265,.384,.642),vec3(.68,.54,.64),warm);
+        vec3 rim=mix(vec3(1.03,1.01,.99),vec3(1.12,.92,.665),warm);
+        vec3 col=mix(ambient,rim,smoothstep(.03,1.,lit));
+        col+=vec3(.1,.05,.02)*pow(lit,3.)*warm;
+        col=mix(col,sky,clamp(haze+.26*depth,0.,.9));
+        return mix(sky,col,opacity*ready);
+      }
+
+      void main(){
+        vec2 uv=screenUV;
+        float wide=smoothstep(.62,1.58,aspect);
+        float horizon=mix(.775,.735,wide);
+        float y=uv.y-horizon;
+        vec2 rel=(uv-sun)*vec2(aspect,1.);
+        float radius=mix(.027,.046,wide)*min(aspect,1.);
+        float d=length(rel);
+        float glowDist=d/max(.54,min(aspect,1.));
+        float warmth=exp(-glowDist*1.65);
+        float breeze=time*.002;
+        vec3 blue=mix(vec3(.55,.794,.937),vec3(.104,.393,.70),
+                      smoothstep(.02,.283,y));
+        vec3 glow=mix(vec3(1.,.655,.489),vec3(1.,.883,.643),warmth);
+        vec3 sky=mix(glow,blue,smoothstep(.0,.147,y));
+        sky=mix(sky,vec3(.25,.553,.84),smoothstep(0.,.43,-y));
+        // Wind streaks in the upper sky.
+        float x=(uv.x-.5)*max(.675,aspect);
+        vec3 veil=texture2D(cloudMap,vec2(x*.73+.4-breeze,y*3.+.056*sin(x*8.)+.068)).rgb;
+        sky+=vec3(.17,.14,.12)*veil.r*ready*smoothstep(.038,.19,y);
+        sky+=vec3(.13,.065,.027)*exp(-glowDist*5.);
+
+        // Different cloud heights, scales and speeds for aerial perspective.
+        float tower=abs(uv.x-.5)*mix(1.16,2.,wide);
+        sky=bank(sky,vec2(x*.85+.225-breeze*.31,y*3.2+.54),.54,warmth);
+        sky=bank(sky,vec2(x*.604+.79-breeze*.6,y*1.84+.782-.235*tower*tower),.27,warmth);
+        sky=bank(sky,vec2(x*.4+.105-breeze,y*1.34+.998-.17*tower*tower),.13,warmth);
+        sky=bank(sky,vec2(x*.57+.515-breeze*1.65,uv.y*1.54+.055),.07,.72*warmth);
+        sky=bank(sky,vec2(x*.33+.23-breeze*2.4,uv.y*.985+.464-.115*tower*tower),.02,.53*warmth);
+
+        // Sample two wind-driven layers along the ray angle. Filtering the
+        // light field keeps thin gaps soft as they cross the solar disc.
+        vec2 axis=rel/max(d,.0001);
+        float az=axis.x*.39;
+        float passage=texture2D(cloudMap,vec2(.43+az-sunDrift,.329+.052*axis.y),2.4).r;
+        float dust=texture2D(cloudMap,vec2(.151+az*1.67-sunDrift*1.34,.196),1.6).r;
+        float shaft=smoothstep(.642,.955,passage*.71+dust*.29);
+        float cone=smoothstep(.065,.6,-axis.y)*smoothstep(1.08,3.,d/radius)
+                  *(1.-smoothstep(.32,1.05,glowDist))*ready;
+        float depth=exp(-glowDist*2.16);
+        sky*=1.-vec3(.21,.18,.096)*(1.-shaft)*cone*depth;
+        sky+=vec3(1.,.746,.407)*shaft*cone*depth*.248;
+        // Preserve the white core and amber rim without washing the horizon.
+        sky+=vec3(.36,.126,.028)*exp(-glowDist*6.8);
+        float halo=exp(-max(0.,d/radius-1.)*1.92);
+        sky=mix(sky,vec3(1.,.82,.462),.83*halo);
+        float edge=max(.00025,fwidth(d));
+        float disc=1.-smoothstep(radius-edge,radius+edge,d);
+        sky=mix(sky,mix(vec3(1.,1.,.951),vec3(1.,.937,.702),smoothstep(.53,1.,d/radius)),disc);
+        sky*=1.-.22*(1.-smoothstep(0.,.25,uv.y));
+        gl_FragColor=vec4(sky,1.);
+      }`
+  });
+}
+
+// Water, currents, hot basalt and midnight enamel, in world units.
 function horizon(mode) {
   return new T.ShaderMaterial({
-    uniforms:{time:{value:0},strike:{value:new T.Vector3(0,0,-100)},cxShipPose:{value:new T.Vector3(.09,-9.18,.13)}},
-    defines:{REALM:mode},toneMapped:false,
+    uniforms:{time:{value:0},strike:{value:new T.Vector3(0,0,-100)},cxShipPose:{value:new T.Vector3(.09,-14.5,.13)}},
+    defines:{REALM:mode},toneMapped:false,transparent:(mode===0),transparent:(mode===0),
     vertexShader:`
       varying vec2 plane;
       void main(){
@@ -89,7 +192,7 @@ function horizon(mode) {
             cxShipC*cxShipDelta.x-cxShipS*cxShipDelta.y,
             cxShipS*cxShipDelta.x+cxShipC*cxShipDelta.y
           );
-          float hull=length(vec2(ship.x*.43,ship.y));
+          float hull=length(vec2(ship.x*.43,ship.y)*.45);
           c*=1.-.65*exp(-hull*hull*1.6);
           wash+=exp(-abs(hull-.92+.09*m)*13.)*smoothstep(.16,.79,glint);
           c=mix(c,vec3(.94,.985,1.),clamp(wash,0.,.92));
@@ -102,14 +205,6 @@ function horizon(mode) {
           c+=vec3(.095,.45,.53)*ray*light*(.6+.35*m);
           c+=vec3(.21,.63,.67)*pow(light,8.)*smoothstep(.54,.83,fine);
           c+=vec3(.013,.169,.24)*exp(-abs(length(abs(p)-4.5)-2.85)*2.);
-        #elif REALM == 2
-          vec2 drift=p*.36+vec2(t*.045,0.);
-          float billow=.57*noise(drift)+.27*noise(drift*2.3+n*.64)+.11*m+.05*fine;
-          float cloud=smoothstep(.27,.78,billow);
-          c=mix(vec3(1.,.64,.47),vec3(.33,.51,.86),smoothstep(-14.,1.,p.y));
-          c=mix(c,vec3(.59,.59,.79),smoothstep(.21,.43,billow)*.68);
-          c=mix(c,vec3(1.,.966,.93),cloud);
-          c+=vec3(.52,.43,.19)*exp(-length(p+vec2(0.,12.))*.43);
         #elif REALM == 3
           c=vec3(.056,.102,.21)*(.52+n+.44*m)+vec3(.12,.19,.32)*pow(n,3.);
           c+=vec3(.56,.29,.08)*exp(-abs(length(p)-12.)*25.);
@@ -143,8 +238,24 @@ function horizon(mode) {
           c+=vec3(.63,.17,.02)*exp(-abs(length(abs(p)-4.5)-2.8)*1.6);
         #endif
 
-        c*=1.-.34*smoothstep(7.,17.,length(p));
-        gl_FragColor=vec4(c+rip*.5,1.);
+        /* CX_PRO_HORIZON_V3 */
+        #if REALM == 0
+          float distR  = length(p);
+          float hBlend = smoothstep(12., 34., distR);
+          float aFade  = 1. - smoothstep(22., 44., distR);
+          vec3 hzCol   = vec3(.14, .37, .55);
+          vec2 sunDir  = normalize(vec2(.22, -1.));
+          float sAlign = max(0., dot(normalize(p + vec2(.0001)), sunDir));
+          float sunPath = pow(sAlign, 12.) * smoothstep(10., 30., distR) * (1. - smoothstep(28., 44., distR));
+          hzCol += vec3(.18, .15, .10) * pow(sAlign, 6.) * smoothstep(16., 40., distR);
+          c *= 1. - .05 * smoothstep(14., 30., distR);
+          c += vec3(.32, .26, .16) * sunPath * (.25 + .45 * smoothstep(.2, .85, wave));
+          c = mix(c, hzCol, hBlend);
+          gl_FragColor = vec4(c + rip * .5 * (1. - hBlend), aFade);
+        #else
+          c*=1.-.34*smoothstep(7.,17.,length(p));
+          gl_FragColor=vec4(c+rip*.5,1.);
+        #endif
       }`
   });
 }
@@ -189,7 +300,12 @@ export function createWorld(b,id) {
     shader.uniforms.cxTileScale=cxTileScale;
     shader.uniforms.cxTileInverse=cxTileInverse;
     shader.vertexShader='varying vec3 worldPt;\n'+shader.vertexShader.replace('#include <project_vertex>',
-      '#include <project_vertex>\nworldPt=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
+      `#include <project_vertex>
+      #ifdef USE_INSTANCING
+        worldPt=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+      #else
+        worldPt=(modelMatrix*vec4(transformed,1.)).xyz;
+      #endif`);
     shader.fragmentShader='uniform vec4 focusPoint; uniform float cxTileScale; uniform mat4 cxTileInverse; varying vec3 worldPt;\n'+shader.fragmentShader.replace('#include <color_fragment>',[
       '#include <color_fragment>',
       'vec3 tilePt=worldPt;',
@@ -213,6 +329,22 @@ export function createWorld(b,id) {
       'diffuseColor.rgb+=vec3(.82,.47,.095)*halo*focusPoint.w;'
     ].join('\n'));
   };
+  if(sky){
+    const baseShader=satin.onBeforeCompile;
+    satin.customProgramCacheKey=()=> 'sky-marble-1';
+    satin.onBeforeCompile=shader=>{
+      baseShader(shader);
+      shader.fragmentShader=shader.fragmentShader.replace('float marble=sin(',`
+        // Filter the original high-frequency grain on the ivory stone.
+        grit=mix(.5,grit,.48*(1.-smoothstep(.3,1.4,length(fwidth(rp*74.)))));
+        float marble=sin(`).replace('float halo=1.-smoothstep(',`
+        float pale=step(.58,diffuseColor.g)*step(.43,diffuseColor.b);
+        float trace=rp.x*2.2+rp.y*1.9+.8*sin(3.2*rp.y)+.48*sin(5.*rp.x-2.*rp.y)+.05*grit;
+        float vein=1.-smoothstep(.01,.075+fwidth(trace),abs(sin(trace)));
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.77,.71,.67),pale*vein*.63);
+        float halo=1.-smoothstep(`);
+    };
+  }
   /* CX_OCEAN_GRAIN_3 20261226-215303-743 */
   const cxOceanSatin=pirate?own(satin.clone()):null;
   /* CX_OCEAN_LIGHT_7 20261226-220535-863 */
@@ -340,6 +472,10 @@ export function createWorld(b,id) {
       }
     }
     visit(root);
+    if(sky&&gardens.combine(root,remove,inv,!b.low)){
+      for(const m of remove)m.removeFromParent();
+      return;
+    }
     for(const list of sets.values()){
       const a=own(new T.InstancedMesh(list[0].geometry,list[0].material,list.length));
       list.forEach((m,i)=>{
@@ -375,8 +511,86 @@ export function createWorld(b,id) {
     for(const m of remove)m.removeFromParent();
   }
 
-  const surface=own(horizon(['ocean','neon','royal','desert','wood','classic','dragon-board'].indexOf(id)));
-  const floor=add(vista,new T.Mesh(own(new T.PlaneGeometry(46,62)),surface),0,pirate?-.44:-3.4,0);
+  const surface=own(sky?royalSky(b,own,()=>cxOceanDisposed):horizon(['ocean','neon','royal','desert','wood','classic','dragon-board'].indexOf(id)));
+  const gardens=sky?createSkyGardens(T,{
+    own,board,vista,sky:surface.uniforms,low:b.low,
+    invalidate:()=>{if(!cxOceanDisposed&&!b.disposed)b.dirty=true;}
+  }):null;
+  const floor=add(vista,new T.Mesh(own((pirate?new T.CircleGeometry(54,72):new T.PlaneGeometry(46,62))),surface),0,pirate?-.44:-3.4,0);
+  if(sky){
+    floor.frustumCulled=false;
+    floor.renderOrder=100;
+    floor.name='Sky Kingdom / Clouds';
+  }
+  if (pirate) {
+    /* CX_PRO_HORIZON_DOME_V1 */
+    const skyMat = own(new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+      uniforms: { time: { value: 0 } },
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        varying vec3 vDir;
+        uniform float time;
+        float h21(vec2 p){
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float vnoise(vec2 p){
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+                     mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        void main() {
+          vec3 d = normalize(vDir);
+          float h = clamp(d.y * 1.15, 0.0, 1.0);
+          vec3 zenith = vec3(0.04, 0.13, 0.26);
+          vec3 midSky = vec3(0.09, 0.26, 0.44);
+          vec3 hz     = vec3(0.14, 0.37, 0.55);
+          vec3 col = mix(hz, midSky, smoothstep(0.0, 0.32, h));
+          col = mix(col, zenith, smoothstep(0.28, 0.88, h));
+
+          // شمس ناعمة أعلى الأفق حتى لا تقطع حد الماء
+          vec3 sunDir = normalize(vec3(0.24, 0.30, -1.0));
+          float sd = max(0.0, dot(d, sunDir));
+          float aboveHz = smoothstep(0.02, 0.22, d.y);
+          col += vec3(0.32, 0.24, 0.14) * pow(sd, 10.0) * aboveHz;
+          col += vec3(0.95, 0.88, 0.72) * pow(sd, 220.0) * 0.42 * aboveHz;
+          // شريط ضباب أفق ناعم جداً لدمج السماء مع الماء
+          float mistBand = exp(-abs(d.y) * 14.0);
+          col = mix(col, hz, mistBand * 0.72);
+
+          // غيوم ناعمة إجرائية خفيفة فوق الأفق
+          if (d.y > 0.02) {
+            vec2 uv = d.xz / (d.y + 0.18) * 1.35 + vec2(time * 0.012, time * 0.004);
+            float cl = vnoise(uv) * 0.6 + vnoise(uv * 2.2 - vec2(time * 0.008, 0.0)) * 0.4;
+            float mask = smoothstep(0.54, 0.82, cl) * smoothstep(0.02, 0.16, d.y) * (1.0 - smoothstep(0.45, 0.82, d.y));
+            vec3 clCol = mix(vec3(0.62, 0.78, 0.90), vec3(1.0, 0.92, 0.78), pow(sd, 3.0));
+            col = mix(col, clCol, mask * 0.34);
+          }
+
+          // أسفل خط الأفق يندمج مع لون البحر البعيد
+          if (d.y < 0.0) {
+            col = mix(hz, vec3(0.09, 0.28, 0.45), smoothstep(0.0, -0.45, d.y));
+          }
+          gl_FragColor = vec4(col, 1.0);
+        }`
+    }));
+    const skyDome = new T.Mesh(own(new T.SphereGeometry(52, 32, 18)), skyMat);
+    skyDome.renderOrder = -10;
+    skyDome.frustumCulled = false;
+    vista.add(skyDome);
+    move(skyDome, (t) => { skyMat.uniforms.time.value = t; });
+  }
   floor.rotation.x=-PI/2;
   const s=new T.Shape();
   s.moveTo(-.35,-.434);s.lineTo(.35,-.434);s.quadraticCurveTo(.434,-.434,.434,-.35);
@@ -428,6 +642,10 @@ export function createWorld(b,id) {
     if(lane){
       const arrow=group(board,x,.052,z);
       arrow.rotation.y=Math.atan2(-x,-z);
+      if(sky){
+        for(const sign of [-1,1])
+          box(arrow,0xbc7325,.124*sign,-.005,0,.454,.011,.192).rotation.y=sign*.73;
+      }
       for(const sign of [-1,1])box(arrow,0xfff8cf,.124*sign,0,0,.406,.023,.139,true).rotation.y=sign*.73;
     }else if(safe){
       const c=teams[startColor]||bronze;
@@ -447,6 +665,123 @@ export function createWorld(b,id) {
   }
   L.TRACK.forEach((cell,i)=>tile(cell,null,L.SAFE.has(i),L.COLORS.find(c=>L.START[c]===i)));
   for(const c of L.COLORS)L.LANES[c].forEach(cell=>tile(cell,c));
+  /* CX_CENTER_GLASS_V1 */
+  if (pirate) {
+    const glassGroup = group(board, 0, 0, 0);
+
+    // خريطة انعكاس خفيفة وموفرة للأداء (بدون CubeCamera)
+    const envCanvas = document.createElement('canvas');
+    envCanvas.width = 256;
+    envCanvas.height = 128;
+    const ectx = envCanvas.getContext('2d');
+    const egrad = ectx.createLinearGradient(0, 0, 0, 128);
+    egrad.addColorStop(0.0, '#d8f6ff');
+    egrad.addColorStop(0.28, '#8ecae6');
+    egrad.addColorStop(0.48, '#f5fbff');
+    egrad.addColorStop(0.54, '#2f7c98');
+    egrad.addColorStop(1.0, '#0c3547');
+    ectx.fillStyle = egrad;
+    ectx.fillRect(0, 0, 256, 128);
+    const sunSpot = ectx.createRadialGradient(90, 32, 2, 90, 32, 42);
+    sunSpot.addColorStop(0, 'rgba(255,252,240,0.92)');
+    sunSpot.addColorStop(0.35, 'rgba(220,245,255,0.38)');
+    sunSpot.addColorStop(1, 'rgba(220,245,255,0)');
+    ectx.fillStyle = sunSpot;
+    ectx.fillRect(0, 0, 256, 128);
+    const glassEnv = own(new T.CanvasTexture(envCanvas));
+    glassEnv.mapping = T.EquirectangularReflectionMapping;
+    if ('colorSpace' in glassEnv && T.SRGBColorSpace) {
+      glassEnv.colorSpace = T.SRGBColorSpace;
+    }
+
+    // لوح الزجاج الرئيسي في الوسط (فجوة 3×3 بين المربعات الملونة)
+    const glassGeo = own(new T.BoxGeometry(3.01, 0.11, 3.01));
+    const glassMat = own(new T.MeshPhysicalMaterial({
+      color: 0xd9f4ff,
+      transparent: true,
+      opacity: 0.28,
+      roughness: 0.07,
+      metalness: 0.12,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      reflectivity: 0.9,
+      envMap: glassEnv,
+      envMapIntensity: 0.85,
+      depthWrite: false
+    }));
+    const glassPane = new T.Mesh(glassGeo, glassMat);
+    glassPane.position.set(0, -0.033, 0); // السطح العلوي عند y = 0.022 تحت ظلال الحوافر
+    glassGroup.add(glassPane);
+
+    // طبقة لمعان انعكاسي مائل وخفيف فوق سطح الزجاج
+    const sheenCanvas = document.createElement('canvas');
+    sheenCanvas.width = 256;
+    sheenCanvas.height = 256;
+    const sctx = sheenCanvas.getContext('2d');
+    const sgrad = sctx.createLinearGradient(0, 0, 256, 256);
+    sgrad.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+    sgrad.addColorStop(0.22, 'rgba(220,248,255,0.16)');
+    sgrad.addColorStop(0.28, 'rgba(255,255,255,0.42)');
+    sgrad.addColorStop(0.34, 'rgba(220,248,255,0.08)');
+    sgrad.addColorStop(0.55, 'rgba(255,255,255,0.0)');
+    sgrad.addColorStop(0.68, 'rgba(210,245,255,0.20)');
+    sgrad.addColorStop(0.75, 'rgba(255,255,255,0.0)');
+    sgrad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+    sctx.fillStyle = sgrad;
+    sctx.fillRect(0, 0, 256, 256);
+    const sheenTex = own(new T.CanvasTexture(sheenCanvas));
+    if ('colorSpace' in sheenTex && T.SRGBColorSpace) {
+      sheenTex.colorSpace = T.SRGBColorSpace;
+    }
+    const sheenGeo = own(new T.PlaneGeometry(2.88, 2.88));
+    sheenGeo.rotateX(-PI / 2);
+    const sheenMat = own(new T.MeshBasicMaterial({
+      map: sheenTex,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      toneMapped: false
+    }));
+    const sheenMesh = new T.Mesh(sheenGeo, sheenMat);
+    sheenMesh.position.set(0, 0.025, 0);
+    glassGroup.add(sheenMesh);
+
+    // حافة زجاجية مصقولة داخلية + إطار تثبيت خفيف حول المحيط (بدون تداخل في الزوايا)
+    const rimMat = own(new T.MeshBasicMaterial({
+      color: 0xdff9ff,
+      transparent: true,
+      opacity: 0.36,
+      depthWrite: false,
+      toneMapped: false
+    }));
+    const frameMat = own(new T.MeshStandardMaterial({
+      color: 0x3b5863,
+      roughness: 0.35,
+      metalness: 0.55
+    }));
+    const rimH = own(new T.BoxGeometry(2.956, 0.012, 0.032));
+    const rimV = own(new T.BoxGeometry(0.032, 0.012, 2.892));
+    const frmH = own(new T.BoxGeometry(3.034, 0.095, 0.038));
+    const frmV = own(new T.BoxGeometry(0.038, 0.095, 2.958));
+    for (const s of [-1, 1]) {
+      const rh = new T.Mesh(rimH, rimMat);
+      rh.position.set(0, 0.024, s * 1.462);
+      const rv = new T.Mesh(rimV, rimMat);
+      rv.position.set(s * 1.462, 0.024, 0);
+      glassGroup.add(rh, rv);
+
+      const fh = new T.Mesh(frmH, frameMat);
+      fh.position.set(0, -0.029, s * 1.498);
+      const fv = new T.Mesh(frmV, frameMat);
+      fv.position.set(s * 1.498, -0.029, 0);
+      glassGroup.add(fh, fv);
+    }
+
+    move(sheenMesh, (t) => {
+      sheenMat.opacity = 0.21 + 0.05 * sin(t * 0.85);
+    });
+  }
 
   function gear(parent,x,y,z,r,rate){
     const g=group(parent,x,y,z);
@@ -465,6 +800,12 @@ export function createWorld(b,id) {
     bar(pole,bronze,[-.115,1.53,0],[.84,1.53,0],.033);
     for(const a of [-.115,.84])ball(pole,gold,a,1.53,0,.067);
     const cloth=group(pole,0,1.54,0);
+    if(sky){
+      const response=gardens.flag(cloth,c);
+      cloth.rotation.order='YXZ';cloth.rotation.x=-.68;
+      move(cloth,(t,p)=>{response.value=p;});
+      return;
+    }
     const g=form('banner',()=>{
       const s=new T.Shape();
       s.moveTo(.02,0);s.lineTo(.76,0);s.lineTo(.76,-1.12);
@@ -478,7 +819,7 @@ export function createWorld(b,id) {
       gem(cloth,gold,.39+.131*sign,-.46,.04,.07,.116,.044).rotation.z=-sign*.61;
     }
     box(cloth,brass,.39,-.545,.078,.283,.036,.024);
-    cloth.rotation.order='YXZ';cloth.rotation.x=-.84;
+    cloth.rotation.order='YXZ';cloth.rotation.x=0;
     /* CX_OCEAN_FLAGS_104 */
     move(cloth,(t,p)=>{
       if(!pirate){
@@ -492,7 +833,7 @@ export function createWorld(b,id) {
         .12*sin(t*2.6+x)+.085*wind+.48*p;
 
       cloth.rotation.x=
-        -.84+.045*sin(t*1.9+x)+.035*wind;
+        -0+.045*sin(t*1.9+x)+.035*wind;
 
       cloth.rotation.z=
         .018*sin(t*2.2+x);
@@ -734,23 +1075,93 @@ export function createWorld(b,id) {
   }
 
 
+  // Keep the roof silhouette, but leave the arcade below the eaves open.
+  // Column ends sit inside their plinths and capitals. Only their curved
+  // sides need triangles. Every part joins the existing two facade batches.
+  function palaceArcade(d,r){
+    const grand=r>.4;
+    const shaft=form('sky-pillar',()=>new T.CylinderGeometry(1,1,1,16,1,true));
+    const arch=form('sky-ogive',()=>{
+      const s=new T.Shape();
+      s.moveTo(-.208,0);s.lineTo(.208,0);s.lineTo(.208,.555);
+      s.bezierCurveTo(.208,.742,.087,.807,0,.935);
+      s.bezierCurveTo(-.087,.807,-.208,.742,-.208,.555);
+      s.closePath();
+      const g=new T.ShapeGeometry(s,5);
+      const {position,uv}=g.attributes;
+      for(let i=0;i<position.count;i++)
+        uv.setXY(i,position.getX(i)/.416+.5,position.getY(i)/.935);
+      return g;
+    });
+    // The upper and lower friezes have continuous, wrapping carving UVs.
+    drum(d,cream,0,.16,0,.968,.32).userData.carving=1;
+    drum(d,gold,0,.354,0,.995,.068);
+    const wall=form('sky-wall',()=>new T.CylinderGeometry(1,1,1,24,1,true));
+    part(d,wall,0x152e5a,0,1.04,0,.537,1.36,.537);
+    drum(d,cream,0,.485,0,.96,.202,1.04,24);
+    drum(d,brass,0,.603,0,1,.056,1,24);
+    orbit(8,.795,(x,z,a,i)=>{
+      part(d,shaft,cream,x,1.132,z,.089,1.055,.089).userData.carving=2;
+      part(d,shaft,gold,x,1.626,z,.137,.176,.137);
+      const bay=group(d);
+      bay.rotation.y=a+PI/8;
+      bay.position.set(.546*sin(bay.rotation.y),0,.546*cos(bay.rotation.y));
+      part(bay,arch,gold,0,.651,0,1,1.05,1);
+      const pane=part(bay,arch,i%3?0xffcb70:0xff9a4a,0,.687,.012,.82,.934,1,true);
+      pane.userData.bay=i+1;
+      if(grand){
+        // A pair of narrow balusters frames the opening of each bay.
+        for(const sign of [-1,1])
+          box(bay,cream,sign*.181,.745,.356,.054,.25,.069);
+        box(bay,brass,0,1.597,.041,.091,.104,.059).rotation.z=PI/4;
+      }
+    });
+    if(grand){
+      const rail=form('sky-handrail',()=>new T.LatheGeometry(
+        [[.886,.846],[.973,.846],[.973,.91],[.886,.91],[.886,.846]]
+          .map(([x,y])=>new T.Vector2(x,y)),24));
+      part(d,rail,gold,0,0,0);
+    }
+    drum(d,gold,0,1.706,0,.936,.057);
+    drum(d,cream,0,1.816,0,.932,.164,1.053).userData.carving=1;
+    drum(d,brass,0,1.928,0,1,.066);
+    const cap=form('sky-cap',()=>new T.SphereGeometry(1,24,6,0,TAU,0,PI/2));
+    part(d,cap,0x134fa6,0,1.95,0,.9,.84,.9);
+    const rib=form('sky-rib',()=>new T.TorusGeometry(.9,.036,4,18,PI));
+    for(let i=0;i<4;i++)part(d,rib,gold,0,1.95,0,1,.84/.9,1).rotation.y=i*PI/4;
+    // End the finial just inside the dome instead of drawing its buried half.
+    const jewel=form('sky-jewel',()=>new T.SphereGeometry(1,16,5,0,TAU,1.695/6,1.695*5/6));
+    part(d,jewel,brass,0,2.78,0,.16,.16,.16);
+    const spire=form('sky-spire',()=>new T.CylinderGeometry(0,1,1,28,1,true));
+    part(d,spire,gold,0,2.97,0,.14,.66,.14);
+  }
+
   function dome(p,x,y,z,r){
     const d=group(p,x,y,z);d.scale.setScalar(r);
-    drum(d,cream,0,.15,0,1,.3);drum(d,gold,0,.34,0,.94,.08);
-    orbit(8,.77,(a,b)=>{
-      drum(d,cream,a,1.03,b,.107,1.39);
-      drum(d,gold,a,1.63,b,.16,.18);
-    });
-    drum(d,brass,0,1.82,0,1,.22);
-    ball(d,0x134fa6,0,1.95,0,.9,.84,.9);
-    for(let i=0;i<4;i++){
-      const arch=ring(d,gold,0,1.95,0,.89,.038);
-      arch.rotation.set(0,i*PI/4,0);
+    if(sky)palaceArcade(d,r);
+    else{
+      drum(d,cream,0,.15,0,1,.3);drum(d,gold,0,.34,0,.94,.08);
+      orbit(8,.77,(a,b)=>{
+        drum(d,cream,a,1.03,b,.107,1.39);
+        drum(d,gold,a,1.63,b,.16,.18);
+      });
+      drum(d,brass,0,1.82,0,1,.22);
+      ball(d,0x134fa6,0,1.95,0,.9,.84,.9);
+      for(let i=0;i<4;i++)ring(d,gold,0,1.95,0,.89,.038).rotation.set(0,i*PI/4,0);
+      drum(d,gold,0,2.97,0,.14,.66,0);ball(d,brass,0,2.78,0,.16);
     }
-    drum(d,gold,0,2.97,0,.14,.66,0);ball(d,brass,0,2.78,0,.16);
   }
   function falls(p,x,y,z,h,w){
     const fall=group(p,x,y,z);
+    if(sky){
+      // Brass cheeks frame the transition from spring to open water.
+      gardens.waterfall(fall,w,h);
+      for(const side of [-1,1]){
+        bar(fall,bronze,[side*w*.48,.049,-.21],[side*w*.48,.031,.081],.042);
+        gem(fall,0xbdeef7,side*w*.42,.039,.043,.053,.035,.055,true);
+      }
+      return;
+    }
     const waterfall=form('cascade',()=>{
       const g=new T.PlaneGeometry(1,1,12,14),pos=g.attributes.position;
       for(let i=0;i<pos.count;i++){
@@ -795,22 +1206,33 @@ export function createWorld(b,id) {
       );
     });
   }
-  function bridge(x,z){
-    const g=group(board,x*.5,-.21,z*.5);
-    g.rotation.y=Math.atan2(x,z);
-    const length=1.77;g.translateZ(.102);
+  function bridge(x,z,sx,sz){
+    const dx=sx-x,dz=sz-z;
+    const dist=Math.hypot(dx,dz)||1;
+    const ux=dx/dist,uz=dz/dist;
+    const startR=2.25,endR=.42;
+    const ax=x+ux*startR,az=z+uz*startR;
+    const bx=sx-ux*endR,bz=sz-uz*endR;
+    const length=Math.max(1.2,Math.hypot(bx-ax,bz-az));
+    const step=length/10;
+    const g=group(board,(ax+bx)*.5,-.21,(az+bz)*.5);
+    g.rotation.y=Math.atan2(dx,dz);
     const sag=u=>.12-.209*sin(u*PI);
     for(let j=0;j<=10;j++){
       const u=j/10,v=(u-.5)*length;
-      const plank=box(g,throne?cream:sky?0x69ccff:lava?0x493139:j%2?0xb87b44:0xd09859,0,sag(u),v,.87,.111,.177);
+      const plank=box(g,throne?cream:sky?j%2?0xeee1bf:0xf9f3d8:lava?0x493139:j%2?0xb87b44:0xd09859,0,sag(u),v,.87,.111,step+.01);
       plank.rotation.x=.28*cos(u*PI);
+      if(sky){
+        box(g,0x3055a2,0,sag(u)+.063,v,.388,.016,.174).rotation.x=plank.rotation.x;
+        if(j%3===2)gem(g,brass,0,sag(u)+.081,v,.073,.022,.075);
+      }
       for(const side of [-1,1]){
         if(j%5===0){
           drum(g,throne?gold:sky?cream:bronze,side*.422,sag(u)+.116,v,.078,.62);
           drum(g,sky?gold:0xd29a60,side*.422,sag(u)+.43,v,.079,.034);
         }
         if(j<10)bar(g,sky||throne?gold:lava?0x99818b:0x8a5436,[side*.42,.35+sag(u),v],
-          [side*.42,.35+sag(u+.1),v+.177],.028);
+          [side*.42,.35+sag(u+.1),v+step],.028);
       }
     }
   }
@@ -845,17 +1267,21 @@ export function createWorld(b,id) {
   function camp(c){
     const [u,v]=L.BASE_ORIGIN[c], x=u-4.5,z=v-4.5;
     const island=group(board,x,0,z), tint=teams[c];
-    if(!clock&&!sea)bridge(x,z);
+    const [su,sv]=L.TRACK[L.START[c]]; if(!clock&&!sea)bridge(x,z,su-7,sv-7);
     // Face the player at every quarter turn. The land and the riders stay in
     // board coordinates while tall decorations occupy the back of each camp.
     const decor=group(island);
+    let anchor;
     move(decor,()=>decor.rotation.y=-b.root.rotation.y);
-    if(sky||lava||sea){
+    if(sky){
+      decor.userData.skyAssembly='Colonnade';
+      anchor=gardens.camp(x,z,tint);
+    }else if(lava||sea){
       orbit(23,1.91,(x,z,a,i)=>{
         const s=.43+rand()*.49;
         gem(island,rock,x,-1.03,z,s,1.02+rand()*.14,s);
       });
-      drum(island,rock,0,-1.53,0,sky?.38:1.79,2.84,sky?6.5:1.4,15);
+      drum(island,rock,0,-1.53,0,1.79,2.84,1.4,15);
     }
     if(clock)gear(island,0,-.65,0,2.62,(x*z>0?1:-1)*.14);
     if(pirate){
@@ -876,13 +1302,17 @@ export function createWorld(b,id) {
         return g;
       });
       part(island,beach,0xf2ce91,0,-.313,0);
-    }else{
+    }else if(!sky){
       drum(island,rock,0,-.42,0,2.56,.64,1.02,36);
-      drum(island,throne?new T.Color(tint).multiplyScalar(.44).getHex():sky?0x69963c:lava?0x483844:tint,0,-.101,0,2.57,.17,1,40);
+      drum(island,throne?new T.Color(tint).multiplyScalar(.44).getHex():lava?0x483844:tint,0,-.101,0,2.57,.17,1,40);
     }
     if(!pirate)ring(island,lava?0x715051:gold,0,-.01,0,2.51,.077);
     if(clock||sea)ring(island,brass,0,-.01,0,2.21,.024);
+    /* CX_CLEAR_BRIDGE_ROCKS */
+    const cxBx=(su-7)-x,cxBz=(sv-7)-z,cxBLen=Math.hypot(cxBx,cxBz)||1;
     orbit(pirate?36:24,2.51,(x,z,a,i)=>{
+      const cxRLen=Math.hypot(x,z)||1;
+      if((x*cxBx+z*cxBz)/(cxRLen*cxBLen)>0.86)return;
       if(pirate){
         const distance=1+.049*sin(5*a)+.032*cos(9*a);
         if(i%9<5||i%4===1){
@@ -896,7 +1326,7 @@ export function createWorld(b,id) {
           box(island,sky?cream:rock,x,.048,z,.26,.38,.25).rotation.y=a;
           box(island,lava?0x7e6260:gold,x,.25,z,.28,.074,.29).rotation.y=a;
         }
-        if(sky&&i%3===1)for(let j=0;j<5;j++)ball(island,j%2?0xff86b5:0xf34e7f,x+rand()*.32-.16,rand()*.24,z+rand()*.23,.098);
+        if(sky&&i%2===0)gem(island,brass,x,.32,z,.072,.112,.072);
       }else{
         box(island,0x99aab9,x,-.035,z,.55,.26,.29).rotation.y=a;
         if(i%3===0)for(let j=-2;j<=2;j++){
@@ -933,12 +1363,41 @@ export function createWorld(b,id) {
     }
     if(pirate){palm(decor,-2.09,-1.29,.77);palm(decor,2.06,-1.29,.69)}
     if(sky){
-      dome(decor,0,0,-2.02,.52);
+      // With a low camera the nearest domes would project over the middle
+      // lanes. Put the two foreground pavilions and standards on the outside
+      // of the island, in screen-facing coordinates after each board turn.
+      const pavilion=group(decor),standard=group(decor);
+      pavilion.userData.skyAssembly='Pavilion';
+      standard.userData.skyAssembly='Flagpole';
+      const domeRadius=.52;
+      dome(pavilion,0,0,0,domeRadius);
+      flag(standard,teams[c],0,0);
+      move(pavilion,()=>{
+        const yaw=b.root.rotation.y;
+        const fore=z*cos(yaw)-x*sin(yaw)>0;
+        const side=x*cos(yaw)+z*sin(yaw)<0?-1:1;
+        const open=fore&&b.canvas.width/b.canvas.height>.57;
+        pavilion.scale.setScalar(open?.74:1);
+        if(open){
+          pavilion.position.set(2.23*side,0,-.35);
+          standard.position.set(2.43*side,0,.66);
+          standard.scale.x=side;
+        }else{
+          pavilion.position.set(0,0,-2.02);
+          standard.position.set(-1.95,0,-1.97);
+          standard.scale.x=1;
+        }
+        // decor cancels the board yaw, so its offset is in world axes.
+        anchor.set(x*cos(yaw)+z*sin(yaw)+pavilion.position.x,
+          z*cos(yaw)-x*sin(yaw)+pavilion.position.z,domeRadius*pavilion.scale.x);
+      });
+      movable.add(standard); // repositioned with the pavilion
       for(const sign of [-1,1]){
-        for(let j=0;j<7;j++){
-          const x=(2.28-.216*j)*sign, z=-2.13+.21*(6-j);
-          ball(decor,0x306827,x,.079,z,.21,.21,.21);
-          ball(decor,j%2?0xff7191:0xffc2e3,x,.25,z,.123);
+        // Small clipped topiary behind the stands leaves the feet exposed.
+        for(let j=0;j<4;j++){
+          const x=(1.91-.29*j)*sign, z=-1.37-.21*j;
+          gem(decor,0x316133,x,.048,z,.24,.23,.21);
+          gem(decor,0x739937,x,.165,z,.165,.16,.14);
         }
         drum(decor,cream,2.16*sign,.46,.85,.115,.91);
         gem(decor,brass,2.16*sign,1,.85,.153,.24,.153);
@@ -978,7 +1437,7 @@ export function createWorld(b,id) {
       box(decor,ink,0,.29,-1.4,.47,.65,.085);
       ball(decor,gold,0,1.45,-2,.092);
     }
-    if(!sea&&!clock)flag(decor,teams[c],sky||lava?-1.95:-.4,-1.97);
+    if(!sky&&!sea&&!clock)flag(decor,teams[c],lava?-1.95:-.4,-1.97);
     if(clock){
       for(const side of [-1,1])lamp(decor,side*2.2,.12,-1.17,.68);
       for(let i=0;i<3;i++)gem(decor,brass,(i-1)*.22,.12,2.44,.16,.14,i===1?.36:.24);
@@ -1076,7 +1535,7 @@ export function createWorld(b,id) {
   }
   function ship(x,z,scale){
     const hull=group(vista,x,.02,z);hull.scale.setScalar(scale);
-    hull.rotation.order='YXZ';hull.rotation.x=-.67;
+    hull.rotation.order='YXZ';hull.rotation.x=0;
     // Sections follow the sheer of the deck from the bowsprit to the raised stern.
     const sheer=u=>.26*u*u+.13*Math.max(0,u);
     const breadth=u=>.72*Math.sqrt(1-u*u);
@@ -1189,7 +1648,7 @@ export function createWorld(b,id) {
       );
 
       hull.rotation.x=
-        -.67+.035*sin(t*1.37);
+        -0+.035*sin(t*1.37);
       hull.rotation.z=
         .048*sin(t*1.8)+.018*sin(t*2.7)+p*.18;
 
@@ -1210,7 +1669,7 @@ export function createWorld(b,id) {
         reefRock(vista,sign*(2.2+rand()*1.57),-.3,8.17+rand(),r,r*1.81);
       }
     }
-    ship(.09,-9.18,.968);
+    ship(.09,-14.5,2.15);
     const headland=group(vista,-7,-.43,-10.7);
     const terraces=[[-1.36,.84,2.42,1.37],[-.73,-.51,3.44,1.27],[.46,-.18,3.45,1.31],[1.42,-.66,2.86,1.03],[2.54,-.68,1.93,1.22],[2.57,1.25,1.1,.67],[-1,1.74,1.51,.71],[.05,1.26,1.27,.74]];
     for(const [x,z,h,r] of terraces){
@@ -1228,7 +1687,7 @@ export function createWorld(b,id) {
       if(j>4&&j%2===0)brush(vista,x,.4,z,.67);
     }
     palm(vista,7.57,-10.17,1.16);
-    const chest=group(centre,0,.016,0);chest.rotation.y=.48;chest.rotation.x=-.24;
+    const chest=group(centre,0,.016,0);chest.visible=false;chest.rotation.y=.48;chest.rotation.x=0;
     footprint(centre,0,-.41,0,1.32,.97,.48);
     box(chest,bronze,0,.05,0,1.46,.63,.91);
     box(chest,brass,0,.34,0,1.48,.073,.92);
@@ -1310,32 +1769,113 @@ export function createWorld(b,id) {
     move(school,(t,p)=>school.position.set((t*1.18%24)-13+p*2,.68,-8.75+.44*cos(t*1.6)));
   }
   if(sky){
+    // Faceted pendants and smaller pieces of the broken ledge hover below
+    // the camps, in board space. No objects cross the playing surface.
+    const drift=group(board);
+    drift.name='Sky Kingdom / Shards';
+    const crystal=form('quartz',()=>new T.OctahedronGeometry(1));
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      for(let i=0;i<5;i++){
+        const a=.39+i*1.248+.21*sx*sz;
+        const x=sx*(4.5+2.38*sin(a)),z=sz*(4.5+2.38*cos(a));
+        const y=-1.48-.49*cos(3*a);
+        gem(drift,0x796173,x,y,z,.159,.231,.166).rotation.z=a;
+        gem(drift,0x948073,x+.16,y-.39,z+.079,.071,.12,.076);
+        part(drift,crystal,0x4ccde9,x,y-.22,z,.101,.245,.107,true).rotation.z=.18*cos(a);
+      }
+    }
+    move(drift,t=>{drift.position.y=.087*sin(t*.81);});
+    // Reuse the three domes on each palace island with a single draw per
+    // material. Their gardens, fountains and spillways stay independent.
+    const palace=new T.Group(),sites=[];
+    palace.userData.skyAssembly='Palace';
+    const palaceRadius=.8;
+    dome(palace,0,0,0,palaceRadius);
+    for(const sign of [-1,1])dome(palace,sign*.88,.04,.49,.388);
+    const mast=group(palace);
+    mast.scale.setScalar(palaceRadius);
+    drum(mast,brass,0,3.28,0,.028,.54,1,8);
+    part(mast,form('sky-finial',()=>new T.OctahedronGeometry(1)),gold,0,3.55,0,.064,.094,.064);
+    batch(palace);
     for(const side of [-1,1]){
       for(let j=0;j<3;j++){
         const x=side*(2.29+2.77*j),z=-10.63+1.39*(j%2)+side*.5;
         const citadel=group(vista,x,-.37,z);
         citadel.scale.setScalar([.658,1.08,.79][j]);
-        drum(citadel,rock,0,-1.5,0,.19,2.87,8,11);
-        for(let k=0;k<9;k++)gem(citadel,0x686382,sin(k*.72),-.44,cos(k*.72),.43,.65+rand()*.92,.399);
-        if(j<2)bar(vista,cream,[x,-.3,z],[x+2.7*side,-.32,z+(j===0?1.39:-1.39)],.102);
-        drum(citadel,0x7ea53a,0,0,0,1.46,.27);
-        dome(citadel,0,0,0,.8);
-        for(const sign of [-1,1])dome(citadel,sign*.88,.04,.49,.388);
-        falls(citadel,-.45,0,1.28,3.18,.35);
+        gardens.palace(x,-.37,z,citadel.scale.x,palaceRadius);
+        if(j<2){
+          const dz=j===0?1.39:-1.39;
+          const p=(u,h)=>[x+side*2.77*u,-.27-.36*sin(PI*u)+h,z+dz*u];
+          for(let k=0;k<9;k++){
+            const u=k/9,v=(k+1)/9;
+            bar(vista,cream,p(u,0),p(v,0),.103);
+            bar(vista,gold,p(u,.29),p(v,.29),.021);
+            if(k%2===0)bar(vista,bronze,p(u,0),p(u,.31),.019);
+          }
+        }
+        citadel.updateMatrix();
+        sites.push(citadel.matrix);
+        // Fountains flank the central palace. The moving jets have a common
+        // origin at water level so the base never leaves the basin.
+        if(j===1){
+          const basin=group(citadel,.14,.11,1.035);
+          drum(basin,cream,0,.04,0,.29,.098,1.12,16);
+          drum(basin,gold,0,.097,0,.33,.04,1,16);
+          drum(basin,0x4abeca,0,.12,0,.275,.02,1,16,true);
+          const jets=group(basin,0,.129,0);
+          orbit(4,.24,(x,z)=>{
+            const point=u=>[u*x,1.03*u*(1-u),u*z];
+            for(let k=0;k<5;k++)bar(jets,0xb2f9ff,point(k/5),point((k+1)/5),.021,true);
+          });
+          move(jets,t=>{jets.scale.y=1+.13*sin(2.7*t+side);});
+        }
+        falls(citadel,-.45,.135,1.37,3.32,.48);
       }
-      falls(vista,side*4.6,-.13,7,3.35,.62);
+      falls(vista,side*4.6,-.018,7.09,3.33,.85);
       const blimp=group(vista);
+      blimp.userData.skyAssembly='Airship';
       ball(blimp,0xefbc76,0,0,0,.78,.36,.37);
       for(const i of [-1,1])ring(blimp,bronze,i*.35,0,0,.332,.031).rotation.set(0,PI/2,0);
       box(blimp,bronze,0,-.27,.34,.43,.25,.28);
-      for(const sign of [-1,1])gem(blimp,gold,side*.72,sign*.17,sign*.14,.18,.124,.176);
-      move(blimp,(t,p)=>blimp.position.set(side*(2.55+sin(t*.63)+p),1.55,-8.28+.25*sin(t)));
+      for(const sign of [-1,1])gem(blimp,gold,-.72,sign*.17,sign*.14,.18,.124,.176);
+      for(const k of [-1,1])bar(blimp,bronze,[k*.36,0,0],[k*.19,-.41,.23],.014);
+      move(blimp,(t,p)=>{
+        blimp.rotation.y=side<0?0:PI;
+        blimp.position.set(side*(4.33+2.86*sin(t*.153+side*.74)+p),1.72+.16*sin(t*.54+side),-8.6+.42*cos(t*.34));
+        blimp.rotation.z=.058*sin(t*.71+side);
+      });
     }
-    glow(vista,0xffb955,0,.07,-10.32,2.47);
-    ball(vista,0xffec9b,0,0,-10.32,.38,.38,.38,true);
-    dome(centre,0,0,0,.73);
-    for(let i=0;i<4;i++)dome(centre,.69*cos(i*PI/2),0,.69*sin(i*PI/2),.247);
-    move(centre,(t,p)=>centre.rotation.y=.08*sin(t*.81)+p*.9);
+    gardens.pennants(sites,palaceRadius);
+    for(const part of palace.children){
+      if(!part.isMesh)continue;
+      const copies=own(new T.InstancedMesh(part.geometry,part.material,sites.length));
+      copies.name='Sky Kingdom / Palaces';
+      copies.castShadow=part.castShadow;
+      copies.receiveShadow=part.receiveShadow;
+      sites.forEach((m,i)=>copies.setMatrixAt(i,m));
+      vista.add(copies);
+    }
+    centre.userData.skyAssembly='Diadem';
+    // Small royal diadem on a fixed central landing. Never move a legal cell.
+    drum(vista,0x224ba3,0,.017,0,1.228,.054,1,32);
+    ring(vista,brass,0,.052,0,1.09,.026);
+    orbit(12,.983,(x,z,a)=>gem(vista,gold,x,.063,z,.048,.025,.084).rotation.y=a);
+    drum(centre,bronze,0,.156,0,.668,.234,1.13,32);
+    ball(centre,0x982540,0,.295,0,.67,.385,.67);
+    ring(centre,brass,0,.304,0,.732,.055);
+    ring(centre,gold,0,.104,0,.695,.059);
+    orbit(8,.736,(x,z,a,i)=>{
+      const point=group(centre,x,.18,z);
+      point.rotation.y=a;
+      const peak=i%2?.42:.626;
+      gem(point,gold,0,peak*.46,0,.334,peak*.69,.112);
+      gem(point,i%2?0x00c9d8:0xef2040,0,.159,.10,.077,.128,.058,true);
+      ball(point,brass,0,peak*1.13,0,.074);
+      if(i%2===0)bar(point,brass,[0,peak*.8,0],[0,.661,-.736],.037);
+    });
+    gem(centre,0x60e7ff,0,.954,0,.144,.212,.144,true);
+    move(centre,(t,p)=>centre.rotation.y=.23*t+p*.89);
+    gardens.finish();
   }
 
   if(clock){
@@ -1374,7 +1914,7 @@ export function createWorld(b,id) {
     ball(pendulum,gold,0,0,1.94,.52);
     move(pendulum,(t,p)=>pendulum.rotation.y=(.43+.28*p)*sin(t*2));
     gear(centre,0,.09,0,1.35,.11);
-    const hour=group(centre,0,.8,0);hour.rotation.x=-.92;
+    const hour=group(centre,0,.8,0);hour.rotation.x=0;
     for(const side of [-1,1]){
       drum(hour,gold,0,side*.92,0,.79,.17);
       drum(hour,brass,0,side*.81,0,.68,.07);
@@ -1403,7 +1943,7 @@ export function createWorld(b,id) {
         move(fall,(t,p)=>fall.scale.x=.86+.16*sin(t*4+i)+p);
       }
     }
-    const dragon=group(vista,0,.77,-9.37);dragon.rotation.x=-.76;
+    const dragon=group(vista,0,.77,-9.37);dragon.rotation.x=0;
     gem(dragon,0x332c40,0,0,0,1.77,1.87,1.05);
     gem(dragon,0x503b4e,0,.53,.76,.47,1.47,.52);
     for(const side of [-1,1]){
@@ -1441,7 +1981,14 @@ export function createWorld(b,id) {
     const x=rand()*19-9.5,z=rand()*29-14.5;
     if(Math.abs(x)<1.62&&Math.abs(z)<7.66||Math.abs(z)<1.67)continue;
     const r=.016+rand()*.034;
-    if(sea)ring(motes,0x99faff,x,.1+rand()*1.4,z,.057,.012,true);
+    if(sky){
+      // Leave a clear strip around all lanes throughout the drift cycle.
+      if(Math.abs(x)<2.04||Math.abs(z)<2.32)continue;
+      const petal=i%4===0;
+      const dust=gem(motes,petal?0xffac68:0xffeb9f,x,.15+rand(),z,
+        r*(petal?1.91:.76),r*(petal?.44:.76),r,true);
+      dust.rotation.z=rand()*PI;
+    }else if(sea)ring(motes,0x99faff,x,.1+rand()*1.4,z,.057,.012,true);
     else gem(motes,lava||clock?0xffba26:0xf6ffff,x,.15+rand(),z,r,r*(lava?2:1),r,true);
   }
   move(motes,(t,p)=>motes.position.set(.26*sin(t),.72*sin(t*.66)+p,.55*cos(t*.79)));
@@ -1583,9 +2130,10 @@ export function createWorld(b,id) {
   if(cxP7)window.addEventListener('crownix:ocean-light',cxToggleSun);
   else if(pirate)console.info('[CROWNIX] P7 low mode: bypass');
   return {
+    sunPosition:sky?surface.uniforms.sunKey.value:null,
     frame(cine){
       if(cxOceanDisposed)return;
-      vista.visible=board.visible=!cine;
+      /* CX_DUEL_ON_MAP */ vista.visible=board.visible=true;
       cxShadowFrame(!cine);
       if(cine){
         if(throne&&b.duelPair?.[0]){captor=b.duelPair[0].c;captureAt=(performance.now()-start)/1000}
@@ -1599,8 +2147,19 @@ export function createWorld(b,id) {
       const occupied=Object.values(b.tokens).some(piece=>piece.pos===L.FINISH);
       const target=occupied ? .46 : 1;
       scale=motion.matches?target:T.MathUtils.lerp(scale,target,.26);
-      centre.scale.setScalar(scale);
+      centre.scale.setScalar(scale*(sky?gardens.fitCrown(centre,b.camera):1));
       surface.uniforms.time.value=t;
+      if(sky){
+        gardens.updateWind();
+        // Keep the cloud bank and the water glints aligned on rotation.
+        const a=b.canvas.width/b.canvas.height||1;
+        const wide=T.MathUtils.smoothstep(a,.62,1.58);
+        surface.uniforms.aspect.value=a;
+        const west=T.MathUtils.smoothstep(a,.97,1.65);
+        surface.uniforms.sun.value.set(.488-.324*west,.844-.006*wide);
+        surface.uniforms.sunKey.value.set(-1.2-9.8*west,18,-9);
+        surface.uniforms.sunDrift.value=t*.0043;
+      }
       if(motion.matches)surface.uniforms.strike.value.z=-100;
       for(const step of steps)step(t,motion.matches?0:pulse,age);
     },

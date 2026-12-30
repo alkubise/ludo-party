@@ -8,7 +8,7 @@
  * unavailable the SVG pawns stay visible and the game is unchanged.
  */
 import * as THREE from '/vendor/three.module.js';
-import { PAL, createKnightPawn } from '/js/board3d.js?v=8.17.12';
+import { PAL, createKnightPawn } from '/js/board3d.js?v=8.17.18';
 
 const STEP = 190;                 // matches board.js; never changes server timing
 const BASE_Y = 0.08;
@@ -372,7 +372,7 @@ export class Pawns3D {
       p.ownMaterials = owned;
       this.tokens[k] = p;
       if (!ghost) {
-        import('/js/red-knight.js?v=8.17.12&stable=2').then(m => m.attach(this, p))
+        import('/js/red-knight.js?v=8.17.18&stable=2').then(m => m.attach(this, p))
           .catch(() => { /* The existing knight stays playable. */ });
       }
     });
@@ -403,7 +403,7 @@ export class Pawns3D {
       // Keep the previous heading until hop() eases the turn during the step.
       if (!p.moveFrom) p.holder.rotation.y = p.targetYaw;
       p.hasPosition = true;
-      p.holder.scale.setScalar(t.sc);
+      p.holder.scale.setScalar(Math.max(t.sc, 1));
       p.baseY = BASE_Y + (t.pos === -1 ? 0.11 : 0);
       if (!p.hopping && !p.hitAnim) p.g.position.y = p.baseY;
       this._shadow(p, t.pos === -1 ? 0.18 : 0.26);

@@ -865,3 +865,7 @@ html body #app #screen-game .chat-bar-g input:focus {
 @media (min-width: 700px) {
   html body #app #screen-game .chat-bar-g { max-width: 300px !important; }
 }
+
+/* CX_FORCE_LANDSCAPE_AAA */
+html body .rotate-lock-overlay { display: none !important; }
+html, body, #app { max-width: 100vw !important; width: 100vw !important; }

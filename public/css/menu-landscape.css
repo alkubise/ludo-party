@@ -1,0 +1,1312 @@
+/* CX_MENU_LANDSCAPE_V1 */
+#screen-menu.cx-land-menu {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  direction: ltr;
+  background: #142230;
+  font-family: 'Baloo Bhaijaan 2', system-ui, sans-serif;
+}
+
+#screen-menu.cx-land-menu .menu-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 70% 45%, rgba(255, 224, 150, 0.14), transparent 55%),
+    url('/assets/bg/menu-terrace.webp') center center / cover no-repeat,
+    url('/assets/bg/citadel.webp') center center / cover no-repeat;
+  z-index: 0;
+}
+
+#screen-menu.cx-land-menu .menu-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(10, 16, 28, 0.42) 0%, rgba(10, 16, 28, 0.08) 45%, rgba(10, 16, 28, 0.18) 100%);
+  pointer-events: none;
+}
+
+/* مسرح حصان مملكة التنانين 3D (الوسط يمين) */
+.cx-horse-stage {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  width: 62vw;
+  height: 86dvh;
+  z-index: 2;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cx-horse-stage canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+/* الشريط العلوي: الذهب والجواهر يسار + اللاعب يمين */
+.cx-top-hud {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.cx-currencies {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.cx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(15, 22, 36, 0.72);
+  border: 2px solid rgba(245, 200, 92, 0.78);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 245, 200, 0.25);
+  color: #fff6dc;
+  font-weight: 800;
+  font-size: clamp(0.9rem, 1.5vw, 1.15rem);
+  backdrop-filter: blur(6px);
+}
+.cx-pill--gems {
+  border-color: rgba(100, 215, 255, 0.8);
+}
+.cx-pill-ico {
+  font-size: 1.15em;
+  line-height: 1;
+}
+
+/* بطاقة اللاعب (أعلى اليمين) */
+.cx-player-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  background: rgba(15, 22, 36, 0.75);
+  border: 2px solid rgba(245, 200, 92, 0.82);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  color: #fff8e6;
+  direction: rtl;
+  pointer-events: auto;
+  backdrop-filter: blur(6px);
+}
+.cx-player-av {
+  position: relative;
+  width: clamp(42px, 5.5vh, 56px);
+  height: clamp(42px, 5.5vh, 56px);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b1c2a, #1a2c44);
+  border: 2.5px solid #f7c957;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+.cx-player-lvl {
+  position: absolute;
+  bottom: -4px;
+  left: -4px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd970, #c98617);
+  color: #241200;
+  font-size: 0.78rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #fff3c4;
+}
+.cx-player-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  text-align: right;
+}
+.cx-player-meta b {
+  font-size: clamp(0.88rem, 1.3vw, 1.05rem);
+  color: #fff6dc;
+}
+.cx-player-meta span {
+  font-size: 0.75rem;
+  color: #f7cf6a;
+}
+
+/* القائمة العمودية للأزرار (الجهة اليسرى) */
+.cx-left-nav {
+  position: absolute;
+  left: max(18px, env(safe-area-inset-left));
+  top: 54%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.8vh, 16px);
+  width: clamp(185px, 23vw, 265px);
+  z-index: 5;
+}
+
+.cx-menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  direction: rtl;
+  width: 100%;
+  padding: clamp(10px, 1.6vh, 15px) 18px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 215, 120, 0.85);
+  color: #fffaf0;
+  font-family: inherit;
+  font-size: clamp(1rem, 1.8vw, 1.25rem);
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.cx-menu-btn:active {
+  transform: scale(0.96);
+}
+.cx-menu-btn:hover {
+  filter: brightness(1.08);
+  transform: translateX(4px);
+}
+.cx-menu-btn--classic { background: linear-gradient(180deg, #2773b8, #143f6b); }
+.cx-menu-btn--battle  { background: linear-gradient(180deg, #c93232, #7a1218); }
+.cx-menu-btn--stable  { background: linear-gradient(180deg, #2f8f5b, #175234); }
+.cx-menu-btn--settings{ background: linear-gradient(180deg, #4b5568, #272e3a); border-color: rgba(210, 220, 235, 0.6); }
+
+.cx-menu-btn-ico {
+  font-size: 1.25em;
+  line-height: 1;
+}
+
+/* أدوات صغيرة غير مزدحمة أسفل اليمين */
+.cx-mini-tools {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 5;
+}
+.cx-mini-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(245, 200, 92, 0.65);
+  background: rgba(15, 22, 36, 0.72);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: #fff;
+}
+.cx-mini-btn img {
+  width: 20px;
+  height: 20px;
+}
+
+/* CX_TOP_LAYER_FIX_V6 */
+/* 1. منع وميض المنيو قبل أو أثناء شاشة التحميل وتسجيل الدخول */
+body:has(dialog#king[data-page="load"]) #screen-menu.cx-land-menu,
+body:has(dialog#king[data-page="login"]) #screen-menu.cx-land-menu {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* 2. إخفاء طبقة dialog#king العليا فور الانتقال إلى الصفحة الرئيسية (home) */
+html body[data-screen="menu"] dialog#king[open][data-page="home"],
+html.cx-native-menu body[data-screen="menu"] dialog#king[open][data-page="home"] {
+  display: none !important;
+  pointer-events: none !important;
+}
+html body[data-screen="menu"] dialog#king[open][data-page="home"]::backdrop {
+  display: none !important;
+}
+
+/* 3. فرض إظهار المنيو الأفقي الجديد وتجاوز أولوية crownix-battle-native.css */
+html body[data-screen="menu"] #app,
+html.cx-native-menu body[data-screen="menu"] #app {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html body[data-screen="menu"]:has(dialog#king[data-page="home"]) #screen-menu.cx-land-menu,
+html.cx-native-menu body[data-screen="menu"]:has(dialog#king[data-page="home"]) #screen-menu.cx-land-menu,
+html body[data-screen="menu"]:not(:has(dialog#king[open])) #screen-menu.cx-land-menu,
+html.cx-native-menu body[data-screen="menu"]:not(:has(dialog#king[open])) #screen-menu.cx-land-menu {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  z-index: 10 !important;
+  transform: none !important;
+}
+
+
+/* CX_MENU_POLISH_V7 */
+#screen-menu.cx-land-menu .menu-bg {
+  background:
+    radial-gradient(circle at 70% 45%, rgba(255, 224, 150, 0.14), transparent 55%),
+    url('/assets/bg/menu-terrace.webp') center center / cover no-repeat,
+    url('/assets/bg/citadel.webp') center center / cover no-repeat !important;
+  opacity: 1 !important;
+}
+#screen-menu.cx-land-menu .cx-left-nav,
+#screen-menu.cx-land-menu .cx-top-hud,
+#screen-menu.cx-land-menu .cx-mini-tools {
+  z-index: 15 !important;
+}
+#screen-menu.cx-land-menu .cx-horse-stage {
+  position: fixed !important;
+  left: 32vw !important;
+  right: 2vw !important;
+  bottom: 0 !important;
+  width: auto !important;
+  height: 86dvh !important;
+  z-index: 5 !important;
+}
+
+/* CX_MENU_BG_FIX_V8 */
+html body #screen-menu.cx-land-menu,
+html.cx-native-menu body #screen-menu.cx-land-menu {
+  background-color: #1a2d40 !important;
+  background-image:
+    linear-gradient(90deg, rgba(10, 16, 28, 0.34) 0%, rgba(10, 16, 28, 0.05) 45%, rgba(10, 16, 28, 0.14) 100%),
+    url('/assets/bg/menu-terrace.webp?v=8.17.37'),
+    url('/assets/bg/menu-terrace.jpeg?v=8.17.37') !important;
+  background-position: center center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+}
+html body #screen-menu.cx-land-menu::before,
+html body #screen-menu.cx-land-menu::after,
+html body #screen-menu.cx-land-menu .menu-bg,
+html body #screen-menu.cx-land-menu .menu-bg::before,
+html body #screen-menu.cx-land-menu .menu-bg::after {
+  display: none !important;
+  background: none !important;
+}
+#screen-menu.cx-land-menu .cx-mini-tools {
+  position: fixed !important;
+  right: max(18px, env(safe-area-inset-right)) !important;
+  bottom: max(14px, env(safe-area-inset-bottom)) !important;
+  left: auto !important;
+  top: auto !important;
+  z-index: 20 !important;
+}
+#screen-menu.cx-land-menu .cx-horse-stage {
+  position: fixed !important;
+  left: 34vw !important;
+  right: 3vw !important;
+  bottom: 2vh !important;
+  top: 12vh !important;
+  width: auto !important;
+  height: auto !important;
+  z-index: 5 !important;
+}
+
+/* CX_MENU_BG_IMG_V9 */
+html body #screen-menu.cx-land-menu > img#cx-menu-bg-img {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  z-index: 1 !important;
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  user-select: none !important;
+}
+#screen-menu.cx-land-menu .cx-horse-stage {
+  z-index: 5 !important;
+  cursor: grab !important;
+  touch-action: none !important;
+  user-select: none !important;
+}
+#screen-menu.cx-land-menu .cx-horse-stage.is-dragging {
+  cursor: grabbing !important;
+}
+#screen-menu.cx-land-menu .cx-top-hud,
+#screen-menu.cx-land-menu .cx-left-nav,
+#screen-menu.cx-land-menu .cx-mini-tools {
+  z-index: 20 !important;
+}
+
+/* CX_BANNERS_STYLE_3 */
+#screen-menu.cx-land-menu .cx-left-nav {
+  width: clamp(220px, 26vw, 310px) !important;
+  gap: clamp(12px, 1.9vh, 18px) !important;
+  padding-inline-start: 10px !important;
+}
+
+#screen-menu.cx-land-menu .cx-menu-btn {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 14px !important;
+  direction: rtl !important;
+  width: 100% !important;
+  min-height: clamp(50px, 7.6vh, 66px) !important;
+  padding: 8px 18px 8px 34px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff8e7 !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.2px !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.72) !important;
+  overflow: visible !important;
+  isolation: isolate !important;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease !important;
+}
+
+/* جسم الراية المائلة مع نهاية مدببة جهة اليمين */
+#screen-menu.cx-land-menu .cx-menu-btn::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: -2 !important;
+  transform: skewX(-9deg) !important;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%) !important;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 244, 200, 0.32) !important;
+}
+
+/* شريط ذهبي علوي وسفلي للراية */
+#screen-menu.cx-land-menu .cx-menu-btn::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  transform: skewX(-9deg) !important;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%) !important;
+  border-top: 2px solid rgba(255, 217, 118, 0.9) !important;
+  border-bottom: 2px solid rgba(212, 156, 48, 0.85) !important;
+  pointer-events: none !important;
+}
+
+#screen-menu.cx-land-menu .cx-menu-btn--classic::before {
+  background: linear-gradient(90deg, #0f2b4c 0%, #1f639e 58%, #3487cc 100%) !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn--battle::before {
+  background: linear-gradient(90deg, #4b0d14 0%, #9e2026 58%, #d43838 100%) !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn--stable::before {
+  background: linear-gradient(90deg, #103824 0%, #23754a 58%, #36a368 100%) !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn--settings::before {
+  background: linear-gradient(90deg, #1e242f 0%, #3d4657 58%, #5b677d 100%) !important;
+}
+
+/* شارة الأيقونة الملكية على يسار الراية */
+#screen-menu.cx-land-menu .cx-menu-btn-ico {
+  position: relative !important;
+  width: 38px !important;
+  height: 38px !important;
+  flex-shrink: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  border-radius: 10px !important;
+  background: radial-gradient(circle at 30% 25%, #ffe699, #c88719 78%, #704306 100%) !important;
+  border: 1.5px solid #fff0b8 !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45) !important;
+  color: #241302 !important;
+}
+
+#screen-menu.cx-land-menu .cx-menu-btn > span:first-child {
+  position: relative !important;
+  z-index: 1 !important;
+  font-size: clamp(1.05rem, 1.85vw, 1.32rem) !important;
+}
+
+#screen-menu.cx-land-menu .cx-menu-btn:hover {
+  transform: translateX(10px) !important;
+  filter: brightness(1.09) !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn:active {
+  transform: translateX(4px) scale(0.97) !important;
+}
+
+/* CX_HORSE_STAGE_V10 */
+#screen-menu.cx-land-menu .cx-horse-stage {
+  left: 25vw !important;
+  right: 1vw !important;
+  bottom: 0vh !important;
+  top: 4vh !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+/* CX_FLIP_LAYOUT_V11 */
+html body #screen-menu.cx-land-menu,
+html.cx-native-menu body #screen-menu.cx-land-menu {
+  background: #141c2b !important;
+}
+
+html body #screen-menu.cx-land-menu > img#cx-menu-bg-img {
+  filter: brightness(0.86) contrast(1.06) saturate(1.08) !important;
+}
+
+/* البطاقات (الرايات) على اليمين */
+#screen-menu.cx-land-menu .cx-left-nav {
+  position: fixed !important;
+  right: clamp(20px, 3vw, 48px) !important;
+  left: auto !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: clamp(230px, 26vw, 320px) !important;
+  z-index: 25 !important;
+}
+
+/* الحصان على اليسار */
+#screen-menu.cx-land-menu .cx-horse-stage {
+  position: fixed !important;
+  left: 1vw !important;
+  right: 26vw !important;
+  bottom: 0vh !important;
+  top: 4vh !important;
+  width: auto !important;
+  height: auto !important;
+  z-index: 5 !important;
+}
+
+/* إبقاء شريط الأدوات الصغير أسفل اليسار بعيداً عن الحصان والرايات */
+#screen-menu.cx-land-menu .cx-mini-tools {
+  position: fixed !important;
+  left: max(18px, env(safe-area-inset-left)) !important;
+  right: auto !important;
+  bottom: max(14px, env(safe-area-inset-bottom)) !important;
+  top: auto !important;
+  z-index: 30 !important;
+}
+
+/* CX_CUSTOM_WEBP_UI_V12 */
+/* الخلفية الجديدة بدون فلاتر تغميق زائدة */
+html body #screen-menu.cx-land-menu > img#cx-menu-bg-img {
+  filter: none !important;
+}
+
+/* الرايات الأربع بصور WebP عالية الجودة */
+#screen-menu.cx-land-menu .cx-left-nav {
+  width: clamp(245px, 28vw, 350px) !important;
+  gap: clamp(8px, 1.4vh, 14px) !important;
+  padding: 0 !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn {
+  min-height: clamp(56px, 9.2vh, 78px) !important;
+  padding: 0 22px 0 68px !important;
+  justify-content: center !important;
+  background-color: transparent !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  background-size: 100% 100% !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.42)) !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn::before,
+#screen-menu.cx-land-menu .cx-menu-btn::after,
+#screen-menu.cx-land-menu .cx-menu-btn-ico {
+  display: none !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn--classic {
+  background-image: url('/assets/ui/menu/banner-classic.webp?v=8.17.37') !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn--battle {
+  background-image: url('/assets/ui/menu/banner-battle.webp?v=8.17.37') !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn--stable {
+  background-image: url('/assets/ui/menu/banner-stable.webp?v=8.17.37') !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn--settings {
+  background-image: url('/assets/ui/menu/banner-settings.webp?v=8.17.37') !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn > span:last-child {
+  font-size: clamp(1.08rem, 1.9vw, 1.38rem) !important;
+  font-weight: 900 !important;
+  color: #fff9ec !important;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85) !important;
+  transform: translateY(-1px) !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn:hover {
+  transform: translateX(-8px) scale(1.02) !important;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55)) brightness(1.08) !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn:active {
+  transform: translateX(-3px) scale(0.98) !important;
+}
+
+/* بطاقتا الذهب والجواهر أعلى اليسار */
+#screen-menu.cx-land-menu .cx-pill {
+  min-width: clamp(118px, 12.5vw, 156px) !important;
+  height: clamp(40px, 6.2vh, 52px) !important;
+  padding: 0 18px 0 46px !important;
+  justify-content: center !important;
+  background-color: transparent !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  background-size: 100% 100% !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45)) !important;
+}
+#screen-menu.cx-land-menu .cx-pill .cx-pill-ico {
+  display: none !important;
+}
+#screen-menu.cx-land-menu .cx-pill--gold {
+  background-image: url('/assets/ui/menu/hud-gold.webp?v=8.17.37') !important;
+}
+#screen-menu.cx-land-menu .cx-pill--gems {
+  background-image: url('/assets/ui/menu/hud-gems.webp?v=8.17.37') !important;
+}
+
+/* إطار بطاقة اللاعب أعلى اليمين (بدون أفاتار مرسوم) */
+#screen-menu.cx-land-menu .cx-profile-card,
+#screen-menu.cx-land-menu .cx-player-card,
+#screen-menu.cx-land-menu #menu-player-card {
+  min-width: clamp(210px, 21vw, 275px) !important;
+  min-height: clamp(66px, 10.5vh, 86px) !important;
+  padding: 10px 16px 10px 22px !important;
+  background-color: transparent !important;
+  background-image: url('/assets/ui/menu/hud-profile.webp?v=8.17.37') !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  background-size: 100% 100% !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.45)) !important;
+}
+
+/* CX_NO_STRETCH_AND_TOOLS_V13 */
+@keyframes cxSheenSweep {
+  0%   { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
+  18%  { opacity: 0.55; }
+  45%  { transform: translateX(220%) skewX(-24deg); opacity: 0; }
+  100% { transform: translateX(220%) skewX(-24deg); opacity: 0; }
+}
+
+/* 1. الرايات الأربع بدون أي تمدد أو تشوه (نسبة أبعاد حقيقية + contain) */
+#screen-menu.cx-land-menu .cx-left-nav {
+  width: clamp(235px, 26vw, 330px) !important;
+  gap: clamp(8px, 1.3vh, 14px) !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 849 / 180 !important;
+  background-size: contain !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  overflow: hidden !important;
+  cursor: pointer !important;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 42% !important;
+  background: linear-gradient(90deg, transparent, rgba(255, 245, 200, 0.35), transparent) !important;
+  transform: translateX(-140%) skewX(-24deg) !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn--battle::after {
+  animation: cxSheenSweep 4.8s ease-in-out infinite !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn:hover::after {
+  animation: cxSheenSweep 0.9s ease-out 1 !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn:hover {
+  transform: translateX(-10px) scale(1.03) !important;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 10px rgba(255, 214, 110, 0.45)) brightness(1.09) !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn:active {
+  transform: translateX(-4px) scale(0.96) !important;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.6)) brightness(0.97) !important;
+}
+
+/* 2. بطاقتا الذهب والجواهر بدون تشوه + تفاعل عند المرور والضغط */
+#screen-menu.cx-land-menu .cx-pill {
+  width: clamp(112px, 11.5vw, 148px) !important;
+  height: auto !important;
+  min-width: 0 !important;
+  background-size: contain !important;
+  background-position: center center !important;
+  cursor: pointer !important;
+  transition: transform 0.18s ease, filter 0.18s ease !important;
+}
+#screen-menu.cx-land-menu .cx-pill--gold { aspect-ratio: 325 / 127 !important; }
+#screen-menu.cx-land-menu .cx-pill--gems { aspect-ratio: 325 / 127 !important; }
+#screen-menu.cx-land-menu .cx-pill:hover {
+  transform: translateY(-2px) scale(1.04) !important;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 8px rgba(255, 216, 115, 0.45)) brightness(1.08) !important;
+}
+#screen-menu.cx-land-menu .cx-pill:active {
+  transform: scale(0.96) !important;
+}
+
+/* 3. إطار بطاقة اللاعب بدون تشوه + تفاعل */
+#screen-menu.cx-land-menu .cx-profile-card,
+#screen-menu.cx-land-menu .cx-player-card,
+#screen-menu.cx-land-menu #menu-player-card {
+  width: clamp(200px, 20vw, 265px) !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  aspect-ratio: 557 / 266 !important;
+  background-size: contain !important;
+  background-position: center center !important;
+  cursor: pointer !important;
+  transition: transform 0.18s ease, filter 0.18s ease !important;
+}
+#screen-menu.cx-land-menu .cx-profile-card:hover,
+#screen-menu.cx-land-menu .cx-player-card:hover,
+#screen-menu.cx-land-menu #menu-player-card:hover {
+  transform: translateY(-2px) scale(1.03) !important;
+  filter: drop-shadow(0 7px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 10px rgba(255, 216, 115, 0.42)) brightness(1.07) !important;
+}
+#screen-menu.cx-land-menu .cx-profile-card:active,
+#screen-menu.cx-land-menu .cx-player-card:active,
+#screen-menu.cx-land-menu #menu-player-card:active {
+  transform: scale(0.97) !important;
+}
+
+/* 4. الأزرار الدائرية الثلاثة الجديدة (الغرف، الصوت، المساعدة) بصور Lossless WebP + تفاعل */
+#screen-menu.cx-land-menu .cx-mini-tools {
+  gap: 10px !important;
+}
+#screen-menu.cx-land-menu .cx-mini-tools button {
+  width: clamp(44px, 5.2vw, 56px) !important;
+  height: clamp(44px, 5.2vw, 56px) !important;
+  aspect-ratio: 1 / 1 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background-color: transparent !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  background-size: contain !important;
+  box-shadow: none !important;
+  font-size: 0 !important;
+  color: transparent !important;
+  cursor: pointer !important;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.48)) !important;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease !important;
+}
+#screen-menu.cx-land-menu .cx-mini-tools button > * {
+  display: none !important;
+}
+#screen-menu.cx-land-menu .cx-mini-tools button:nth-child(1) {
+  background-image: url('/assets/ui/menu/tool-rooms.webp?v=8.17.37') !important;
+}
+#screen-menu.cx-land-menu .cx-mini-tools button:nth-child(2) {
+  background-image: url('/assets/ui/menu/tool-sound.webp?v=8.17.37') !important;
+}
+#screen-menu.cx-land-menu .cx-mini-tools button:nth-child(3) {
+  background-image: url('/assets/ui/menu/tool-help.webp?v=8.17.37') !important;
+}
+#screen-menu.cx-land-menu .cx-mini-tools button:hover {
+  transform: translateY(-4px) scale(1.1) !important;
+  filter: drop-shadow(0 7px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 10px rgba(255, 216, 115, 0.55)) brightness(1.12) !important;
+}
+#screen-menu.cx-land-menu .cx-mini-tools button:active {
+  transform: translateY(-1px) scale(0.94) !important;
+}
+
+/* CX_CARTOON_FONT_AND_CLICKS_V14 */
+#screen-menu.cx-land-menu,
+#screen-menu.cx-land-menu button,
+#screen-menu.cx-land-menu span {
+  font-family: 'Baloo Bhaijaan 2', 'Lalezar', 'Tajawal', 'Cairo', system-ui, sans-serif !important;
+}
+
+/* نص كارتوني عريض بحدود داكنة واضحة على الرايات الأربع */
+#screen-menu.cx-land-menu .cx-menu-btn > span:last-child {
+  font-family: 'Lalezar', 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
+  font-size: clamp(1.35rem, 2.35vw, 1.78rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.4px !important;
+  color: #fff9e6 !important;
+  -webkit-text-stroke: 1.2px #1c0f04 !important;
+  paint-order: stroke fill !important;
+  text-shadow:
+    0 3px 0 #1c0f04,
+    0 5px 10px rgba(0, 0, 0, 0.72),
+    -1.5px -1.5px 0 #1c0f04,
+    1.5px -1.5px 0 #1c0f04,
+    -1.5px 1.5px 0 #1c0f04,
+    1.5px 1.5px 0 #1c0f04 !important;
+}
+
+/* أرقام الذهب والجواهر واسم اللاعب بالخط الكارتوني */
+#screen-menu.cx-land-menu .cx-pill,
+#screen-menu.cx-land-menu .cx-profile-card,
+#screen-menu.cx-land-menu .cx-player-card,
+#screen-menu.cx-land-menu #menu-player-card {
+  font-weight: 800 !important;
+  color: #fff8e1 !important;
+  text-shadow: 0 2px 0 #160c03, 0 3px 6px rgba(0, 0, 0, 0.75) !important;
+}
+
+/* ضمان أن جميع الأزرار فوق مسرح الحصان وقابلة للنقر بالكامل */
+#screen-menu.cx-land-menu .cx-top-hud,
+#screen-menu.cx-land-menu .cx-left-nav,
+#screen-menu.cx-land-menu .cx-mini-tools {
+  z-index: 40 !important;
+  pointer-events: auto !important;
+}
+#screen-menu.cx-land-menu .cx-menu-btn,
+#screen-menu.cx-land-menu .cx-pill,
+#screen-menu.cx-land-menu .cx-mini-tools button,
+#screen-menu.cx-land-menu .cx-profile-card,
+#screen-menu.cx-land-menu .cx-player-card,
+#screen-menu.cx-land-menu #menu-player-card {
+  pointer-events: auto !important;
+}
+
+/* حالة كتم الصوت على زر الصوت الدائري */
+#screen-menu.cx-land-menu .cx-mini-tools button.is-muted {
+  filter: grayscale(0.85) brightness(0.7) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5)) !important;
+  opacity: 0.78 !important;
+}
+
+/* CX_HUD_POLISH_V15 */
+/* 1. أرقام الذهب والجواهر بنظام الألف (K/M) ومحاذاة دقيقة */
+#screen-menu.cx-land-menu .cx-pill {
+  padding: 0 14px 0 42px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+#screen-menu.cx-land-menu .cx-pill span:not(.cx-pill-ico),
+#screen-menu.cx-land-menu .cx-pill b,
+#screen-menu.cx-land-menu .cx-pill strong {
+  font-variant-numeric: tabular-nums !important;
+  font-size: clamp(0.95rem, 1.45vw, 1.18rem) !important;
+  letter-spacing: 0.3px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+/* 2. بطاقة اللاعب: الأفاتار على كبر الدائرة + الاسم وشريط المستوى تحته */
+#screen-menu.cx-land-menu .cx-profile-card,
+#screen-menu.cx-land-menu .cx-player-card,
+#screen-menu.cx-land-menu #menu-player-card {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: row-reverse !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 8% 3.5% 8% 8% !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+}
+
+/* تكبير الأفاتار ليمتلئ داخل الإطار الدائري الذهبي بالكامل */
+#screen-menu.cx-land-menu .cx-profile-card .cx-avatar,
+#screen-menu.cx-land-menu .cx-player-card .cx-avatar,
+#screen-menu.cx-land-menu #menu-player-card .cx-avatar,
+#screen-menu.cx-land-menu .cx-profile-card [class*="ava"],
+#screen-menu.cx-land-menu .cx-player-card [class*="ava"],
+#screen-menu.cx-land-menu #menu-player-card [class*="ava"] {
+  position: absolute !important;
+  right: 4.2% !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  height: 76% !important;
+  width: auto !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  display: grid !important;
+  place-items: center !important;
+  background: radial-gradient(circle at 35% 30%, #264873, #0e1c30 85%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.55) !important;
+  font-size: clamp(1.75rem, 3.1vw, 2.55rem) !important;
+  line-height: 1 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+#screen-menu.cx-land-menu .cx-profile-card img,
+#screen-menu.cx-land-menu .cx-player-card img,
+#screen-menu.cx-land-menu #menu-player-card img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 50% !important;
+  display: block !important;
+}
+
+/* منطقة الاسم وشريط المستوى يسار الدائرة */
+#screen-menu.cx-land-menu .cx-profile-meta {
+  position: absolute !important;
+  left: 9% !important;
+  right: 33% !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+}
+#screen-menu.cx-land-menu .cx-profile-meta .cx-p-name {
+  width: 100% !important;
+  text-align: right !important;
+  font-size: clamp(0.88rem, 1.3vw, 1.08rem) !important;
+  font-weight: 800 !important;
+  color: #fff9e6 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.1 !important;
+}
+
+/* شريط المستوى (XP) الأنيق تحت الاسم */
+#screen-menu.cx-land-menu .cx-xp-wrap {
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+}
+#screen-menu.cx-land-menu .cx-xp-track {
+  position: relative !important;
+  width: 100% !important;
+  height: 8px !important;
+  border-radius: 999px !important;
+  background: rgba(6, 12, 22, 0.85) !important;
+  border: 1px solid rgba(245, 200, 92, 0.6) !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8) !important;
+  overflow: hidden !important;
+}
+#screen-menu.cx-land-menu .cx-xp-fill {
+  height: 100% !important;
+  width: 0%;
+  min-width: 4px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, #f59e0b 0%, #fde047 65%, #fff7b2 100%) !important;
+  box-shadow: 0 0 8px rgba(253, 224, 71, 0.65) !important;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#screen-menu.cx-land-menu .cx-xp-label {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  font-size: clamp(0.64rem, 0.92vw, 0.76rem) !important;
+  font-weight: 800 !important;
+  color: #f8d878 !important;
+  line-height: 1 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9) !important;
+}
+
+/* CX_HUD_RAISE_V16 */
+#screen-menu.cx-land-menu .cx-top-hud {
+  top: max(4px, env(safe-area-inset-top)) !important;
+  padding-top: 2px !important;
+  margin-top: 0 !important;
+}
+#screen-menu.cx-land-menu .cx-profile-card,
+#screen-menu.cx-land-menu .cx-player-card,
+#screen-menu.cx-land-menu #menu-player-card {
+  margin-top: -4px !important;
+  cursor: pointer !important;
+}
+
+/* CX_HUD_TWEAK_V17 */
+#screen-menu.cx-land-menu .cx-top-hud {
+  top: 0px !important;
+  padding-top: 0px !important;
+  margin-top: -6px !important;
+}
+#screen-menu.cx-land-menu .cx-profile-card,
+#screen-menu.cx-land-menu .cx-player-card,
+#screen-menu.cx-land-menu #menu-player-card {
+  margin-top: -8px !important;
+}
+
+/* تقديم اسم اللاعب وشريط المستوى قليلاً للأمام (نحو اليسار بعيداً عن دائرة الأفاتار) */
+#screen-menu.cx-land-menu .cx-profile-meta {
+  right: 36% !important;
+  left: 7% !important;
+}
+#screen-menu.cx-land-menu .cx-profile-meta .cx-p-name {
+  padding-right: 6px !important;
+  transform: translateX(-6px) !important;
+}
+
+/* CX_HUD_ALIGN_V19 */
+/* 1. محاذاة الشريط العلوي بالكامل على نفس الخط الأفقي أسفل الشريط العلوي */
+#screen-menu.cx-land-menu .cx-top-hud {
+  position: fixed !important;
+  top: clamp(58px, 9.2vh, 80px) !important;
+  left: max(16px, env(safe-area-inset-left)) !important;
+  right: max(16px, env(safe-area-inset-right)) !important;
+  width: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+  z-index: 45 !important;
+}
+
+/* 2. إنزال الذهب والجواهر وموازاتهما أفقياً مع الأفاتار */
+#screen-menu.cx-land-menu .cx-pills,
+#screen-menu.cx-land-menu .cx-currencies {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  align-self: center !important;
+}
+
+/* 3. إعادة صورة إطار بطاقة اللاعب بدون أي دائرة أو فلتر خلفي */
+#screen-menu.cx-land-menu .cx-profile-card,
+#screen-menu.cx-land-menu .cx-player-card,
+#screen-menu.cx-land-menu #menu-player-card {
+  position: relative !important;
+  top: 0 !important;
+  margin: 0 !important;
+  background-color: transparent !important;
+  background-image: url('/assets/ui/menu/hud-profile.webp?v=8.17.37') !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  background-size: contain !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+}
+#screen-menu.cx-land-menu .cx-profile-card::before,
+#screen-menu.cx-land-menu .cx-profile-card::after,
+#screen-menu.cx-land-menu .cx-player-card::before,
+#screen-menu.cx-land-menu .cx-player-card::after,
+#screen-menu.cx-land-menu #menu-player-card::before,
+#screen-menu.cx-land-menu #menu-player-card::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* CX_CLASSIC_MODAL_FULL_V3 */
+.cx-classic-modal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483640 !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: clamp(12px, 2.8vh, 28px) clamp(16px, 3.5vw, 40px) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.2s ease, visibility 0.2s ease !important;
+}
+.cx-classic-modal[data-open="true"] {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+.cx-classic-modal__backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(7, 13, 24, 0.44) !important;
+  backdrop-filter: blur(7px) saturate(1.08) !important;
+  -webkit-backdrop-filter: blur(7px) saturate(1.08) !important;
+}
+
+/* الإطار الرئيسي: يحافظ على النسبة دون مطّ حاد للزخارف */
+.cx-classic-modal__panel {
+  position: relative !important;
+  width: min(900px, 90vw) !important;
+  aspect-ratio: 4 / 3 !important;
+  max-height: min(610px, 88dvh) !important;
+  padding: clamp(28px, 4.4vh, 46px) clamp(26px, 3.6vw, 46px) clamp(22px, 3.4vh, 36px) !important;
+  background: url('/assets/ui/classic-modal/modal-frame.webp?v=8.17.48') center / 100% 100% no-repeat !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: clamp(10px, 1.8vh, 18px) !important;
+  transform: scale(0.94) translateY(6px) !important;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  font-family: 'Baloo Bhaijaan 2', 'Lalezar', system-ui, sans-serif !important;
+}
+.cx-classic-modal[data-open="true"] .cx-classic-modal__panel {
+  transform: scale(1) translateY(0) !important;
+}
+
+.cx-classic-modal__close {
+  position: absolute !important;
+  top: clamp(6px, 1.2vh, 14px) !important;
+  inset-inline-end: clamp(8px, 1.4vw, 18px) !important;
+  width: clamp(40px, 5vw, 54px) !important;
+  aspect-ratio: 1 / 1 !important;
+  border: 0 !important;
+  background: url('/assets/ui/classic-modal/btn-close.webp?v=8.17.48') center / contain no-repeat !important;
+  cursor: pointer !important;
+  transition: transform 0.15s ease, filter 0.15s ease !important;
+}
+.cx-classic-modal__close:hover { transform: scale(1.06) !important; filter: brightness(1.08) !important; }
+.cx-classic-modal__close:active { transform: scale(0.95) !important; }
+
+.cx-classic-modal__header { text-align: center !important; margin-top: 2px !important; }
+.cx-classic-modal__title {
+  margin: 0 !important;
+  font-family: 'Lalezar', 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
+  font-size: clamp(1.7rem, 3.4vw, 2.55rem) !important;
+  line-height: 1.05 !important;
+  letter-spacing: 0.02em !important;
+  color: #f6cf5b !important;
+  -webkit-text-stroke: 1.2px #3b2304 !important;
+  paint-order: stroke fill !important;
+  text-shadow: 0 3px 0 #241402, 0 6px 12px rgba(0, 0, 0, 0.45) !important;
+}
+.cx-classic-modal__subtitle {
+  margin: 2px 0 0 !important;
+  font-family: 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
+  font-size: clamp(0.86rem, 1.35vw, 1.04rem) !important;
+  color: #dbeafe !important;
+  font-weight: 800 !important;
+  text-shadow: 0 2px 0 #0b1322 !important;
+}
+
+/* شبكة 2×2 بمقاسات متوازنة */
+.cx-classic-modal__grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: clamp(10px, 1.7vh, 16px) clamp(14px, 2.2vw, 24px) !important;
+  align-content: center !important;
+}
+
+/* 9-slice للبطاقة الكحلية لمنع تشوه الزوايا والخطوط الذهبية */
+.cx-classic-modal__card {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  height: clamp(82px, 13.5vh, 106px) !important;
+  padding: 12px 18px !important;
+  border: 14px solid transparent !important;
+  border-radius: 14px !important;
+  border-image-source: url('/assets/ui/classic-modal/card-navy.webp?v=8.17.48') !important;
+  border-image-slice: 24% 18% fill !important;
+  border-image-repeat: stretch !important;
+  background: #0e1d34 !important;
+  color: #f8fafc !important;
+  text-align: start !important;
+  cursor: pointer !important;
+  overflow: hidden !important;
+  transition: transform 0.15s ease, filter 0.16s ease, border-color 0.16s ease !important;
+}
+.cx-classic-modal__card:hover {
+  transform: translateY(-2px) !important;
+  filter: brightness(1.06) !important;
+}
+
+/* التمييز الذهبي: هادئ ومحصور على الزر المفعّل فقط */
+.cx-classic-modal__card:is(.is-selected, [aria-pressed="true"]) {
+  border-color: rgba(234, 179, 8, 0.72) !important;
+  box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.35), 0 4px 14px rgba(15, 23, 42, 0.45) !important;
+  filter: brightness(1.05) !important;
+}
+.cx-classic-modal__card:active {
+  transform: scale(0.985) !important;
+}
+
+.cx-classic-modal__ico {
+  flex: 0 0 auto !important;
+  width: clamp(44px, 5vw, 58px) !important;
+  height: clamp(44px, 5vw, 58px) !important;
+  background-size: contain !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+.cx-classic-modal__ico--private { background-image: url('/assets/ui/classic-modal/ico-private.webp?v=8.17.48'); }
+.cx-classic-modal__ico--online  { background-image: url('/assets/ui/classic-modal/ico-online.webp?v=8.17.48'); }
+.cx-classic-modal__ico--bots    { background-image: url('/assets/ui/classic-modal/ico-bots.webp?v=8.17.48'); }
+.cx-classic-modal__ico--local   { background-image: url('/assets/ui/classic-modal/ico-local.webp?v=8.17.48'); }
+.cx-classic-modal__ico--key     {
+  width: clamp(24px, 2.8vw, 32px) !important;
+  height: clamp(24px, 2.8vw, 32px) !important;
+  background-image: url('/assets/ui/classic-modal/ico-key.webp?v=8.17.48');
+}
+
+.cx-classic-modal__copy {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+.cx-classic-modal__copy strong {
+  font-family: 'Lalezar', 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
+  font-size: clamp(1.08rem, 1.85vw, 1.38rem) !important;
+  line-height: 1.1 !important;
+  color: #fef3c7 !important;
+  -webkit-text-stroke: 0.7px #2a1803 !important;
+  paint-order: stroke fill !important;
+  text-shadow: 0 2px 0 #0b1322 !important;
+}
+.cx-classic-modal__copy small {
+  font-family: 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
+  font-size: clamp(0.76rem, 1.12vw, 0.9rem) !important;
+  color: #cbd5e1 !important;
+  font-weight: 700 !important;
+}
+.cx-classic-modal__arrow {
+  font-size: 1.45rem !important;
+  color: #e2b84b !important;
+  opacity: 0.85 !important;
+  transform: scaleX(var(--cx-arrow-flip, 1)) !important;
+}
+.cx-classic-modal[dir="rtl"] .cx-classic-modal__arrow { --cx-arrow-flip: -1; }
+
+.cx-classic-modal__footer {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+.cx-classic-modal__join {
+  width: 100% !important;
+  height: clamp(50px, 7.6vh, 64px) !important;
+  border: 10px solid transparent !important;
+  border-radius: 12px !important;
+  border-image-source: url('/assets/ui/classic-modal/bar-join.webp?v=8.17.48') !important;
+  border-image-slice: 28% 12% fill !important;
+  border-image-repeat: stretch !important;
+  background: #0e1d34 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  cursor: pointer !important;
+  transition: transform 0.14s ease, filter 0.15s ease !important;
+}
+.cx-classic-modal__join:hover { filter: brightness(1.07) !important; transform: translateY(-1px) !important; }
+.cx-classic-modal__join-label {
+  font-family: 'Lalezar', 'Baloo Bhaijaan 2', system-ui, sans-serif !important;
+  font-size: clamp(1.08rem, 1.8vw, 1.35rem) !important;
+  color: #fef3c7 !important;
+  -webkit-text-stroke: 0.7px #2a1803 !important;
+  paint-order: stroke fill !important;
+  text-shadow: 0 2px 0 #0b1322 !important;
+}
+.cx-classic-modal__code-drawer {
+  display: flex !important;
+  gap: 10px !important;
+  justify-content: center !important;
+}
+.cx-classic-modal__code-drawer[hidden] { display: none !important; }
+.cx-classic-modal__code-input {
+  width: min(260px, 60vw) !important;
+  padding: 8px 14px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid rgba(212, 160, 36, 0.65) !important;
+  background: rgba(12, 24, 41, 0.94) !important;
+  color: #fef3c7 !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+}
+.cx-classic-modal__code-go {
+  padding: 8px 20px !important;
+  border-radius: 10px !important;
+  border: 0 !important;
+  background: linear-gradient(180deg, #e5b83b, #9a6209) !important;
+  color: #161006 !important;
+  font-weight: 900 !important;
+  cursor: pointer !important;
+}
+
+/* CX_CLASSIC_MODAL_CARD_FRAME_V1 */
+.cx-classic-modal__card {
+  overflow: visible !important;
+  outline: 2px solid transparent !important;
+  outline-offset: -4px !important;
+}
+.cx-classic-modal__card::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 2px !important;
+  border-radius: 10px !important;
+  border: 2px solid transparent !important;
+  pointer-events: none !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+.cx-classic-modal__card:is(.is-selected, [aria-pressed="true"])::before {
+  border-color: rgba(245, 197, 66, 0.92) !important;
+  box-shadow: inset 0 0 12px rgba(245, 197, 66, 0.24), 0 0 10px rgba(212, 160, 36, 0.35) !important;
+}
+.cx-classic-modal__card:is(.is-selected, [aria-pressed="true"]) {
+  outline: 2px solid rgba(245, 197, 66, 0.72) !important;
+  outline-offset: 2px !important;
+}
+
+/* CX_CLASSIC_MODAL_THIN_SHADOW_V1 */
+.cx-classic-modal__card {
+  border: 0 !important;
+  border-radius: 0 !important;
+  border-image: none !important;
+  outline: none !important;
+  background: url('/assets/ui/classic-modal/card-navy.webp?v=8.17.50') center / 100% 100% no-repeat !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22) !important;
+}
+.cx-classic-modal__card::before {
+  display: none !important;
+  content: none !important;
+}
+.cx-classic-modal__card:hover {
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.28) !important;
+}
+.cx-classic-modal__card:is(.is-selected, [aria-pressed="true"]) {
+  outline: 1px solid rgba(245, 197, 66, 0.55) !important;
+  outline-offset: -2px !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28) !important;
+}
+.cx-classic-modal__join {
+  border: 0 !important;
+  border-radius: 0 !important;
+  border-image: none !important;
+  background: url('/assets/ui/classic-modal/bar-join.webp?v=8.17.50') center / 100% 100% no-repeat !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22) !important;
+}

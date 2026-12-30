@@ -406,7 +406,7 @@ export class Pawns3D {
       // Keep the previous heading until hop() eases the turn during the step.
       if (!p.moveFrom) p.holder.rotation.y = p.targetYaw;
       p.hasPosition = true;
-      p.holder.scale.setScalar(t.sc);
+      p.holder.scale.setScalar(Math.max(t.sc, 1));
       p.baseY = BASE_Y + (t.pos === -1 ? 0.11 : 0);
       if (!p.hopping && !p.hitAnim) p.g.position.y = p.baseY;
       this._shadow(p, t.pos === -1 ? 0.18 : 0.26);

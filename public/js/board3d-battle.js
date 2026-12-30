@@ -453,7 +453,7 @@ export function createKnightPawn(THREE, c, i, skin, mat, opts) {
   // readable on the 3D board instead of collapsing into the generic knight.
   const flagName = skin && skin.pawn;
   const flagStripes = flagName && FLAG_STRIPES[flagName];
-  if (flagStripes && rider) {
+  if (false && flagStripes && rider) {
     const cv = document.createElement('canvas');
     cv.width = 64; cv.height = 40;
     const cx = cv.getContext('2d');
@@ -717,7 +717,7 @@ export class Board3D {
     this.canvas = canvas;
 
     const renderer = new THREE.WebGLRenderer({
-      canvas, antialias: false, alpha: true, powerPreference: 'high-performance',
+      canvas, antialias: true, alpha: true, powerPreference: 'high-performance',
       stencil: false, depth: true
     });
     /* CX_GPU_RECOVERY_111572 */
@@ -810,7 +810,7 @@ export class Board3D {
 
     canvas.dataset.cxGpuState = 'ready';
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.low ? 1 : 1.35));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.low ? 1.25 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
           renderer.toneMapping = THREE.NeutralToneMapping;
       renderer.toneMappingExposure = 0.9;
@@ -855,7 +855,7 @@ export class Board3D {
     key.position.set(9, 18, 11);
     key.castShadow = !this.low;
     if (key.castShadow) {
-      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.mapSize.set(this.low ? 1024 : 2048, this.low ? 1024 : 2048);
       const cam = key.shadow.camera;
       cam.left = -13; cam.right = 13; cam.top = 13; cam.bottom = -13;
       cam.near = 1; cam.far = 60;
@@ -3102,7 +3102,7 @@ export class Board3D {
       t.yaw = this._heading(t.c, t.pos, t.i);
       t.g.rotation.y = t.yaw;
       t.scale = t.pos === L.FINISH ? 0.72 : 1;
-      t.g.scale.setScalar(t.scale);
+      t.g.scale.setScalar(Math.max(t.scale, 1));
     });
     this.dirty = true;
   }
@@ -3195,7 +3195,7 @@ export class Board3D {
     Object.keys(this.tokens).forEach((k) => {
       const t = this.tokens[k];
       t.scale = t.pos === L.FINISH ? 0.72 : 1;
-      t.g.scale.setScalar(t.scale);
+      t.g.scale.setScalar(Math.max(t.scale, 1));
     });
     this.dirty = true;
   }
@@ -3235,7 +3235,7 @@ export class Board3D {
         this.fxGroup.add(dot);
       }
       /* CX_OCEAN_FIXED_SCALE_11103 */
-      t.g.scale.setScalar(t.scale * (document.querySelector('#keep-scene')?.dataset.realm === 'ocean' ? 1 : 1.12));
+      t.g.scale.setScalar(Math.max(t.scale, 1) * (document.querySelector('#keep-scene')?.dataset.realm === 'ocean' ? 1 : 1.12));
     });
     this.dirty = true;
   }
@@ -4024,7 +4024,21 @@ export class Board3D {
         v.y = aT.g.position.y;
         return v;
       };
-      const aLocal = toLocal(aStop), dLocal = toLocal(dStop);
+/* CX_CLAMP_DUEL_BOUNDS */
+const cxClampBoardPos = (v) => {
+  if (!v) return v;
+  const maxR = 7.35;
+  const r = Math.hypot(v.x, v.z);
+  if (r > maxR) {
+    const k = maxR / r;
+    v.x *= k;
+    v.z *= k;
+  }
+  v.x = Math.max(-7.6, Math.min(7.6, v.x));
+  v.z = Math.max(-7.6, Math.min(7.6, v.z));
+  return v;
+};
+      const aLocal = cxClampBoardPos(toLocal(aStop)), dLocal = cxClampBoardPos(toLocal(dStop));
       const aYaw = Math.atan2(axis.x, axis.z) - this.root.rotation.y;
       const dYaw = Math.atan2(-axis.x, -axis.z) - this.root.rotation.y;
       const camAt = (s, h, ahead) => mid.clone()
@@ -4069,8 +4083,8 @@ export class Board3D {
       await this._tween(700, (p) => {
         // The horses build speed, so the stop at the gap reads as a brake.
         const g = p * p * (0.4 + 0.6 * p);
-        aT.g.position.lerpVectors(aP0, aLocal, g);
-        dT.g.position.lerpVectors(dP0, dLocal, g);
+        aT.g.position.lerpVectors(aP0, aLocal, g); cxClampBoardPos(aT.g.position);
+        dT.g.position.lerpVectors(dP0, dLocal, g); cxClampBoardPos(dT.g.position);
         this._shadowFollow(aT);
         this._shadowFollow(dT);
         const ph = g * Math.PI * 9;

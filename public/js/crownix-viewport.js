@@ -39,6 +39,8 @@
     const height=Math.round(vv?.height||innerHeight);
     const scale=vv?.scale||1;
     const safe=safeArea();
+    const usableWidth=Math.max(0,width-safe.left-safe.right);
+    const usableHeight=Math.max(0,height-safe.top-safe.bottom);
 
     const active=document.activeElement;
     const editing=!!active?.matches(
@@ -53,6 +55,9 @@
     const next={
       width,
       height,
+      usableWidth,
+      usableHeight,
+      aspectRatio:usableWidth/Math.max(1,usableHeight),
       layoutWidth,
       layoutHeight,
       offsetTop:Math.round(vv?.offsetTop||0),
@@ -76,6 +81,8 @@
     state=next;
 
     const values={
+      '--cx-usable-width':usableWidth,
+      '--cx-usable-height':usableHeight,
       '--cx-live-width':width,
       '--cx-live-height':height,
       '--cx-layout-width':layoutWidth,
@@ -155,7 +162,7 @@
   window.CrownixViewport=Object.freeze({
     getState:()=>state?structuredCopy(state):null,
     refresh:schedule,
-    version:'11152'
+    version:'land-p02'
   });
 
   if(document.readyState==='loading'){

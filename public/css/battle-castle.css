@@ -71,3 +71,8 @@ body.arena #app .screen.ab.active{
 .arena .ab label select{width:54%}
 .arena #screen-game #pass-gate:not([hidden]){position:fixed!important;inset:0;display:grid!important;place-items:center;background:#10121bfd;z-index:100!important}
 .arena #screen-game #pass-gate[hidden]{display:none!important}
+
+/* CX_FORCE_LANDSCAPE_BATTLE */
+@media (orientation: portrait) {
+  .battle-hud, .battle-stage, .arena-wrap { width: 100vw; max-width: 100vw; }
+}

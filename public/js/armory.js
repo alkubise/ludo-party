@@ -178,7 +178,7 @@ export async function mount(dialog,signal,tr,shop,commit){
       if(pending)return;
       pending=true;confirming=false;refresh();
       try{
-        const {flight}=await import('./dragon-effects.js?v=8.17.12');
+        const {flight}=await import('./dragon-effects.js?v=8.17.18');
         if(signal.aborted)return;
         flightPreview?.dispose();previewArms();riderKit?.toggle(riding());
         flightPreview=flight(scene,royal(id).category,'red',true);

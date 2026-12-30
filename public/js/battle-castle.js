@@ -1,5 +1,5 @@
 // Battle reuses Classic's renderer, animation clock, picking, yard and duel camera.
-import {Board3D as Classic} from './board3d.js?v=8.17.12&arena=3&ride=2&stable=2';
+import {Board3D as Classic} from './board3d.js?v=8.17.18&arena=3&ride=2&stable=2';
 import * as T from '/vendor/three.module.js';
 const V=T.Vector3;
 const unit=x=>Math.min(1,Math.max(0,x));
@@ -331,7 +331,7 @@ export class Board3D extends Classic {
         const shoulder=from.clone().sub(to).setY(0).normalize().applyAxisAngle(new V(0,1,0),.32);
         shoulder.setY(.85).normalize().applyQuaternion(this.root.getWorldQuaternion(new T.Quaternion()));
         this.mapView.shot={ranged,start,center,shoulder,progress:0};
-        b.g.rotation.y=Math.atan2(from.x-to.x,from.z-to.z);
+        /* CX_CINEMATIC_COMBAT_V1 */ b.g.rotation.y=Math.atan2(from.x-to.x,from.z-to.z)-0.26;
         await action();
       },ranged?Math.min(3,from.distanceTo(to)):from.distanceTo(to));
     }finally{
@@ -342,26 +342,38 @@ export class Board3D extends Classic {
   burst(point,kind){
     if(this._reduce||this.disposed)return Promise.resolve();
     const debris=kind==='wood',dust=kind==='dust',smoke=kind==='smoke';
-    const count=this.low?6:dust||smoke?9:19;
-    const flash=kind==='sparks'&&!this.low?new T.PointLight(0xffb45e,0,2.1):null;
-    if(flash){flash.position.copy(point);flash.position.y+=.22;this.effects.add(flash);}
+    const count=this.low?10:dust||smoke?10:30;
+    const isSparks=kind==='sparks';
+    const flash=isSparks&&!this.low?new T.PointLight(0xffcb6b,0,3.2):null;
+    if(flash){flash.position.copy(point);flash.position.y+=.24;this.effects.add(flash);}
+    const wave=isSparks?mesh(this.effects,new T.RingGeometry(.12,.22,28),0xfff0b0,point,.92):null;
+    if(wave){
+      wave.rotation.x=-Math.PI/2;
+      wave.position.y+=.06;
+      wave.material.side=T.DoubleSide;
+      wave.material.blending=T.AdditiveBlending;
+    }
     const pieces=Array.from({length:count},(_,i)=>{
-      const geo=debris?new T.BoxGeometry(.08,.39,.065):dust||smoke?new T.IcosahedronGeometry(.11):new T.OctahedronGeometry(.045);
-      const color=debris?i%2?0xc87937:0x6d3215:dust?0xe2bd91:smoke?0x5d4b48:i%3?0xffb138:0xfff9ca;
-      const m=mesh(this.effects,geo,color,point,.91);
-      if(!debris&&!dust&&!smoke)m.material.blending=T.AdditiveBlending;
+      const geo=debris?new T.BoxGeometry(.08,.39,.065):dust||smoke?new T.IcosahedronGeometry(.11):new T.OctahedronGeometry(i%4===0?.06:.042);
+      const color=debris?i%2?0xc87937:0x6d3215:dust?0xe2bd91:smoke?0x5d4b48:i%3===0?0xffffff:i%2?0xffa726:0xffe97f;
+      const m=mesh(this.effects,geo,color,point,.96);
+      if(isSparks)m.material.blending=T.AdditiveBlending;
       return m;
     });
-    return this._tween(dust?340:smoke?470:390,p=>{
-      if(flash)flash.intensity=2.6*(1-unit(p*3))**2;
+    return this._tween(dust?340:smoke?470:460,p=>{
+      if(flash)flash.intensity=4.4*(1-unit(p*2.6))**2;
+      if(wave){
+        wave.scale.setScalar(.6+p*5.2);
+        wave.material.opacity=(1-p)**1.6*.88;
+      }
       pieces.forEach((m,i)=>{
-        const a=i*2.4,r=p*(.5+i%5*.25);
+        const a=i*2.39996,r=p*(.65+(i%6)*.28);
         m.position.copy(point);
         m.position.x+=r*Math.cos(a);m.position.z+=r*Math.sin(a);
-        m.position.y+=smoke?p*1.6:dust?p*.46:p*(2.4+i%5*.42)-3.2*p*p;
-        m.rotation.set(p*(i+3),a,p*6);
+        m.position.y+=smoke?p*1.6:dust?p*.46:p*(2.9+(i%5)*.48)-3.8*p*p;
+        m.rotation.set(p*(i+4),a,p*7);
         if(smoke||dust)m.scale.setScalar(.5+p*2);
-        else if(!debris)m.scale.y=3;
+        else if(isSparks){m.scale.set(.6,3.8*(1-p*.55),.6);}
         m.material.opacity=(1-p)*(smoke?.44:dust?.57:1);
       });this.dirty=true;
     },p=>p);
@@ -369,20 +381,26 @@ export class Board3D extends Classic {
   async slash(e,own,enemy){
     if(this._reduce||this.disposed)return;
     const a=own.g.position.clone(),b=enemy.g.position.clone();
-    const yaw=own.g.rotation.y,target=Math.atan2(b.x-a.x,b.z-a.z);
+    const yaw=own.g.rotation.y,target=Math.atan2(b.x-a.x,b.z-a.z)+0.24;
     const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
-    const trail=mesh(this.effects,new T.TorusGeometry(.7,.033,5,20,1.9),0xffe29a,a.clone(),.92);
+    const trail=mesh(this.effects,new T.TorusGeometry(.76,.042,6,24,2.15),0xffe9a3,a.clone(),.95);
     trail.position.y=1.03;
+    trail.material.blending=T.AdditiveBlending;
+    const trailGlow=mesh(this.effects,new T.TorusGeometry(.81,.02,5,24,2.15),0xffffff,a.clone(),.78);
+    trailGlow.position.y=1.03;
+    trailGlow.material.blending=T.AdditiveBlending;
     try{
       let impact=false,swung=false;
       this._sound('draw');
-      await this._tween(850,(_,time)=>{
-        const t=time<.4?time*1.25:time<.65?.5+(time-.4)*.36:.59+(time-.65)*.41/.35;
+      await this._tween(880,(_,time)=>{
+        // Hit-Stop سينمائي قصير لحظة تلاقي النصلين
+        const t=time<.4?time*1.25:time<.56?.5+(time-.4)*.14:.5224+(time-.56)*.4776/.44;
         const wind=smooth(time/.4),release=smooth((time-.4)/.6);
         const force=wind*(1-release);
         own.g.rotation.y=yaw+delta*smooth(time/.26);
         const distance=a.distanceTo(b);
-        own.g.position.lerpVectors(a,b,force*Math.min(.105,Math.max(0,1-.88/Math.max(distance,.01))));
+        // تقييد الاندفاع داخل المسافة بين المربعين حتى لا يخرج الفارس للماء أو خارج الماب
+        own.g.position.lerpVectors(a,b,force*Math.min(.16,Math.max(0,1-.92/Math.max(distance,.01))));
         if(time<=.4)own.royal?.strike(wind,1);
         else own.royal?.recover(release,1);
         if(e.blocked){
@@ -396,19 +414,21 @@ export class Board3D extends Classic {
         }
         const contact=impactPoint(this.root,enemy,e.blocked);
         own.royal?.aim(this.root.localToWorld(contact.clone()),smooth((time-.18)/.22)*(1-smooth(release*3)));
-        if(own.royal)trail.position.copy(this.root.worldToLocal(own.royal.edge(.61)));
+        if(own.royal){const ep=this.root.worldToLocal(own.royal.edge(.61));trail.position.copy(ep);trailGlow.position.copy(ep);}
         this.shot(own,enemy,contact,time);
         if(!swung&&time>=.28){swung=true;this._sound('swing');}
         if(!impact&&t>=.5){
-          impact=true;this._sound(e.blocked?'block':'clash');this._shake(.038,135);
+          impact=true;this._sound(e.blocked?'block':'clash');this._shake(.058,175);
           this.flights.push(this.burst(own.g.position.clone(),'dust'));
           this.flights.push(this.burst(contact,'sparks'));
         }
-        trail.rotation.set(-1.2,0,target+3*t);
-        trail.material.opacity=Math.sin(Math.PI*t)**2;
+        trail.rotation.set(-1.18,0,target+3.1*t);
+        trailGlow.rotation.set(-1.18,0,target+3.1*t);
+        trail.material.opacity=Math.sin(Math.PI*t)**1.8;
+        trailGlow.material.opacity=Math.sin(Math.PI*t)**2.2*.85;
       });
     }finally{
-      trail.visible=false;
+      trail.visible=false;trailGlow.visible=false;
       own.g.rotation.y=yaw;own.g.position.copy(a);
       own.royal?.finish();enemy.royal?.finish();
     }

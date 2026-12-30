@@ -438,7 +438,7 @@ function createIslandAA(b) {
           gl.getParameter(gl.MAX_SAMPLES) || 0
         );
 
-        if (samples < 2 ||
+        if (true || samples < 2 ||
             !gl.getExtension('EXT_color_buffer_float')) {
           disabled = true;
           return r.render(b.scene, cam);
@@ -519,6 +519,70 @@ function createIslandShadowQuality(b) {
 
   return {
     activate() {
+                document.body.classList.add('cx-landscape-map');
+                if (!document.getElementById('cx-landscape-style')) {
+                    const st = document.createElement('style');
+                    st.id = 'cx-landscape-style';
+                    st.textContent = `
+                        body.cx-landscape-map #keep-scene,
+                        body.cx-landscape-map #keep-scene[data-realm],
+                        body.cx-landscape-map #keep-frame,
+                        body.cx-landscape-map #screen-game .arena {
+                            width: 100vw !important;
+                            max-width: 100vw !important;
+                            height: 100dvh !important;
+                            max-height: 100dvh !important;
+                            aspect-ratio: auto !important;
+                        }
+                        body.cx-landscape-map #keep-scene > canvas {
+                            width: 100vw !important;
+                            height: 100dvh !important;
+                        }
+                    `;
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize'));
+                        b?._resize?.();
+                        if (b?.camera) {
+                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
+                            b.dirty = true;
+                        }
+                    }, 150);
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize'));
+                        b?._resize?.();
+                        if (b?.renderer?.domElement) {
+                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
+                            b.dirty = true;
+                        }
+                    }, 120);
+                    document.head.appendChild(st);
+                }
+                try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
+                if (!window._cxMapCtrlAttached && b?.renderer?.domElement) {
+                    window._cxMapCtrlAttached = true;
+                    const el = b.renderer.domElement;
+                    let dragging = false, lx = 0, ly = 0;
+                    el.addEventListener('pointerdown', e => {
+                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        dragging = true; lx = e.clientX; ly = e.clientY;
+                    });
+                    window.addEventListener('pointermove', e => {
+                        if (!dragging || !document.body.classList.contains('cx-landscape-map')) return;
+                        const dx = e.clientX - lx, dy = e.clientY - ly;
+                        lx = e.clientX; ly = e.clientY;
+                        _cxCam.yaw -= dx * 0.006;
+                        _cxCam.pitch = Math.max(0.45, Math.min(1.42, _cxCam.pitch + dy * 0.006));
+                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        b.dirty = true;
+                    });
+                    window.addEventListener('pointerup', () => { dragging = false; });
+                    el.addEventListener('wheel', e => {
+                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        _cxCam.zoom = Math.max(0.6, Math.min(1.6, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        b.dirty = true;
+                    }, { passive: true });
+                }
       if (saved.size || b.low ||
           !b.renderer.shadowMap.enabled) return;
 
@@ -551,6 +615,70 @@ function createIslandShadowQuality(b) {
     },
 
     deactivate() {
+                document.body.classList.add('cx-landscape-map');
+                if (!document.getElementById('cx-landscape-style')) {
+                    const st = document.createElement('style');
+                    st.id = 'cx-landscape-style';
+                    st.textContent = `
+                        body.cx-landscape-map #keep-scene,
+                        body.cx-landscape-map #keep-scene[data-realm],
+                        body.cx-landscape-map #keep-frame,
+                        body.cx-landscape-map #screen-game .arena {
+                            width: 100vw !important;
+                            max-width: 100vw !important;
+                            height: 100dvh !important;
+                            max-height: 100dvh !important;
+                            aspect-ratio: auto !important;
+                        }
+                        body.cx-landscape-map #keep-scene > canvas {
+                            width: 100vw !important;
+                            height: 100dvh !important;
+                        }
+                    `;
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize'));
+                        b?._resize?.();
+                        if (b?.camera) {
+                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
+                            b.dirty = true;
+                        }
+                    }, 150);
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize'));
+                        b?._resize?.();
+                        if (b?.renderer?.domElement) {
+                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
+                            b.dirty = true;
+                        }
+                    }, 120);
+                    document.head.appendChild(st);
+                }
+                try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
+                if (!window._cxMapCtrlAttached && b?.renderer?.domElement) {
+                    window._cxMapCtrlAttached = true;
+                    const el = b.renderer.domElement;
+                    let dragging = false, lx = 0, ly = 0;
+                    el.addEventListener('pointerdown', e => {
+                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        dragging = true; lx = e.clientX; ly = e.clientY;
+                    });
+                    window.addEventListener('pointermove', e => {
+                        if (!dragging || !document.body.classList.contains('cx-landscape-map')) return;
+                        const dx = e.clientX - lx, dy = e.clientY - ly;
+                        lx = e.clientX; ly = e.clientY;
+                        _cxCam.yaw -= dx * 0.006;
+                        _cxCam.pitch = Math.max(0.45, Math.min(1.42, _cxCam.pitch + dy * 0.006));
+                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        b.dirty = true;
+                    });
+                    window.addEventListener('pointerup', () => { dragging = false; });
+                    el.addEventListener('wheel', e => {
+                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        _cxCam.zoom = Math.max(0.6, Math.min(1.6, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        b.dirty = true;
+                    }, { passive: true });
+                }
       for (const [light, old] of saved) {
         update(
           light,
@@ -590,6 +718,70 @@ function createRoyalCinematicLighting(b) {
 
   return {
     activate() {
+                document.body.classList.add('cx-landscape-map');
+                if (!document.getElementById('cx-landscape-style')) {
+                    const st = document.createElement('style');
+                    st.id = 'cx-landscape-style';
+                    st.textContent = `
+                        body.cx-landscape-map #keep-scene,
+                        body.cx-landscape-map #keep-scene[data-realm],
+                        body.cx-landscape-map #keep-frame,
+                        body.cx-landscape-map #screen-game .arena {
+                            width: 100vw !important;
+                            max-width: 100vw !important;
+                            height: 100dvh !important;
+                            max-height: 100dvh !important;
+                            aspect-ratio: auto !important;
+                        }
+                        body.cx-landscape-map #keep-scene > canvas {
+                            width: 100vw !important;
+                            height: 100dvh !important;
+                        }
+                    `;
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize'));
+                        b?._resize?.();
+                        if (b?.camera) {
+                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
+                            b.dirty = true;
+                        }
+                    }, 150);
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize'));
+                        b?._resize?.();
+                        if (b?.renderer?.domElement) {
+                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
+                            b.dirty = true;
+                        }
+                    }, 120);
+                    document.head.appendChild(st);
+                }
+                try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
+                if (!window._cxMapCtrlAttached && b?.renderer?.domElement) {
+                    window._cxMapCtrlAttached = true;
+                    const el = b.renderer.domElement;
+                    let dragging = false, lx = 0, ly = 0;
+                    el.addEventListener('pointerdown', e => {
+                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        dragging = true; lx = e.clientX; ly = e.clientY;
+                    });
+                    window.addEventListener('pointermove', e => {
+                        if (!dragging || !document.body.classList.contains('cx-landscape-map')) return;
+                        const dx = e.clientX - lx, dy = e.clientY - ly;
+                        lx = e.clientX; ly = e.clientY;
+                        _cxCam.yaw -= dx * 0.006;
+                        _cxCam.pitch = Math.max(0.45, Math.min(1.42, _cxCam.pitch + dy * 0.006));
+                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        b.dirty = true;
+                    });
+                    window.addEventListener('pointerup', () => { dragging = false; });
+                    el.addEventListener('wheel', e => {
+                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        _cxCam.zoom = Math.max(0.6, Math.min(1.6, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        b.dirty = true;
+                    }, { passive: true });
+                }
       if (active) return;
       active = true;
 
@@ -658,6 +850,70 @@ function createRoyalCinematicLighting(b) {
     },
 
     deactivate() {
+                document.body.classList.add('cx-landscape-map');
+                if (!document.getElementById('cx-landscape-style')) {
+                    const st = document.createElement('style');
+                    st.id = 'cx-landscape-style';
+                    st.textContent = `
+                        body.cx-landscape-map #keep-scene,
+                        body.cx-landscape-map #keep-scene[data-realm],
+                        body.cx-landscape-map #keep-frame,
+                        body.cx-landscape-map #screen-game .arena {
+                            width: 100vw !important;
+                            max-width: 100vw !important;
+                            height: 100dvh !important;
+                            max-height: 100dvh !important;
+                            aspect-ratio: auto !important;
+                        }
+                        body.cx-landscape-map #keep-scene > canvas {
+                            width: 100vw !important;
+                            height: 100dvh !important;
+                        }
+                    `;
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize'));
+                        b?._resize?.();
+                        if (b?.camera) {
+                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
+                            b.dirty = true;
+                        }
+                    }, 150);
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize'));
+                        b?._resize?.();
+                        if (b?.renderer?.domElement) {
+                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
+                            b.dirty = true;
+                        }
+                    }, 120);
+                    document.head.appendChild(st);
+                }
+                try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
+                if (!window._cxMapCtrlAttached && b?.renderer?.domElement) {
+                    window._cxMapCtrlAttached = true;
+                    const el = b.renderer.domElement;
+                    let dragging = false, lx = 0, ly = 0;
+                    el.addEventListener('pointerdown', e => {
+                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        dragging = true; lx = e.clientX; ly = e.clientY;
+                    });
+                    window.addEventListener('pointermove', e => {
+                        if (!dragging || !document.body.classList.contains('cx-landscape-map')) return;
+                        const dx = e.clientX - lx, dy = e.clientY - ly;
+                        lx = e.clientX; ly = e.clientY;
+                        _cxCam.yaw -= dx * 0.006;
+                        _cxCam.pitch = Math.max(0.45, Math.min(1.42, _cxCam.pitch + dy * 0.006));
+                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        b.dirty = true;
+                    });
+                    window.addEventListener('pointerup', () => { dragging = false; });
+                    el.addEventListener('wheel', e => {
+                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        _cxCam.zoom = Math.max(0.6, Math.min(1.6, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        b.dirty = true;
+                    }, { passive: true });
+                }
       if (!active) return;
 
       for (const [light, old] of saved) {
@@ -970,14 +1226,23 @@ let previousRotations = null;
         );
 
         const orient = orientations[0];
-        const ox = orient(1, 0);
-        const oz = orient(0, 1);
-        const s = ISLAND_SCALE;
+        const ox = orient(0, -1);
+        const oz = orient(1, 0);
+        const _box = new T.Box3().setFromObject(gltf.scene);
+        const _size = _box.getSize(new T.Vector3());
+        const _center = _box.getCenter(new T.Vector3());
+        const _maxXZ = Math.max(_size.x, _size.z) || 1;
+        const TARGET_SIZE = 16.2; // حجم الخريطة لتغطية اللوحة والفرسان
+        const TOP_Y = 0.42;      // ارتفاع سطح الخريطة أسفل أرجل الفرسان
+        const s = TARGET_SIZE / _maxXZ;
+        const yOff = TOP_Y - (_box.max.y * s);
+        const xOff = -(_center.x * ox[0] + _center.z * oz[0]) * s;
+        const zOff = -(_center.x * ox[1] + _center.z * oz[1]) * s;
 
         artwork.matrix.set(
-            ox[0]*s, 0, oz[0]*s, 0,
-            0, s, 0, 0,
-            ox[1]*s, 0, oz[1]*s, 0,
+            ox[0]*s, 0, oz[0]*s, xOff,
+            0, s, 0, yOff,
+            ox[1]*s, 0, oz[1]*s, zOff,
             0, 0, 0, 1
         );
 
@@ -1002,10 +1267,8 @@ let previousRotations = null;
             }
         });
 
-        fail(
-            gltf.animations.length > 0,
-            'Missing V2 animation'
-        );
+        // Allow static maps without V2 animation
+        if (gltf.animations.length === 0) console.info('[CROWNIX] Static map loaded (no V2 animation)');
 
         for (const clip of gltf.animations) {
             mixer.clipAction(clip).play();
@@ -1034,6 +1297,70 @@ let previousRotations = null;
             },
 
             activate() {
+                document.body.classList.add('cx-landscape-map');
+                if (!document.getElementById('cx-landscape-style')) {
+                    const st = document.createElement('style');
+                    st.id = 'cx-landscape-style';
+                    st.textContent = `
+                        body.cx-landscape-map #keep-scene,
+                        body.cx-landscape-map #keep-scene[data-realm],
+                        body.cx-landscape-map #keep-frame,
+                        body.cx-landscape-map #screen-game .arena {
+                            width: 100vw !important;
+                            max-width: 100vw !important;
+                            height: 100dvh !important;
+                            max-height: 100dvh !important;
+                            aspect-ratio: auto !important;
+                        }
+                        body.cx-landscape-map #keep-scene > canvas {
+                            width: 100vw !important;
+                            height: 100dvh !important;
+                        }
+                    `;
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize'));
+                        b?._resize?.();
+                        if (b?.camera) {
+                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
+                            b.dirty = true;
+                        }
+                    }, 150);
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize'));
+                        b?._resize?.();
+                        if (b?.renderer?.domElement) {
+                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
+                            b.dirty = true;
+                        }
+                    }, 120);
+                    document.head.appendChild(st);
+                }
+                try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
+                if (!window._cxMapCtrlAttached && b?.renderer?.domElement) {
+                    window._cxMapCtrlAttached = true;
+                    const el = b.renderer.domElement;
+                    let dragging = false, lx = 0, ly = 0;
+                    el.addEventListener('pointerdown', e => {
+                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        dragging = true; lx = e.clientX; ly = e.clientY;
+                    });
+                    window.addEventListener('pointermove', e => {
+                        if (!dragging || !document.body.classList.contains('cx-landscape-map')) return;
+                        const dx = e.clientX - lx, dy = e.clientY - ly;
+                        lx = e.clientX; ly = e.clientY;
+                        _cxCam.yaw -= dx * 0.006;
+                        _cxCam.pitch = Math.max(0.45, Math.min(1.42, _cxCam.pitch + dy * 0.006));
+                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        b.dirty = true;
+                    });
+                    window.addEventListener('pointerup', () => { dragging = false; });
+                    el.addEventListener('wheel', e => {
+                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        _cxCam.zoom = Math.max(0.6, Math.min(1.6, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        b.dirty = true;
+                    }, { passive: true });
+                }
                 if (dead) throw new Error('Island disposed');
                 if (active) return;
 
@@ -1103,6 +1430,70 @@ b.root.add(root);
             },
 
             deactivate() {
+                document.body.classList.add('cx-landscape-map');
+                if (!document.getElementById('cx-landscape-style')) {
+                    const st = document.createElement('style');
+                    st.id = 'cx-landscape-style';
+                    st.textContent = `
+                        body.cx-landscape-map #keep-scene,
+                        body.cx-landscape-map #keep-scene[data-realm],
+                        body.cx-landscape-map #keep-frame,
+                        body.cx-landscape-map #screen-game .arena {
+                            width: 100vw !important;
+                            max-width: 100vw !important;
+                            height: 100dvh !important;
+                            max-height: 100dvh !important;
+                            aspect-ratio: auto !important;
+                        }
+                        body.cx-landscape-map #keep-scene > canvas {
+                            width: 100vw !important;
+                            height: 100dvh !important;
+                        }
+                    `;
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize'));
+                        b?._resize?.();
+                        if (b?.camera) {
+                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
+                            b.dirty = true;
+                        }
+                    }, 150);
+                    setTimeout(() => {
+                        window.dispatchEvent(new Event('resize'));
+                        b?._resize?.();
+                        if (b?.renderer?.domElement) {
+                            frameCamera(b.camera, window.innerWidth, window.innerHeight);
+                            b.dirty = true;
+                        }
+                    }, 120);
+                    document.head.appendChild(st);
+                }
+                try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {}
+                if (!window._cxMapCtrlAttached && b?.renderer?.domElement) {
+                    window._cxMapCtrlAttached = true;
+                    const el = b.renderer.domElement;
+                    let dragging = false, lx = 0, ly = 0;
+                    el.addEventListener('pointerdown', e => {
+                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        dragging = true; lx = e.clientX; ly = e.clientY;
+                    });
+                    window.addEventListener('pointermove', e => {
+                        if (!dragging || !document.body.classList.contains('cx-landscape-map')) return;
+                        const dx = e.clientX - lx, dy = e.clientY - ly;
+                        lx = e.clientX; ly = e.clientY;
+                        _cxCam.yaw -= dx * 0.006;
+                        _cxCam.pitch = Math.max(0.45, Math.min(1.42, _cxCam.pitch + dy * 0.006));
+                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        b.dirty = true;
+                    });
+                    window.addEventListener('pointerup', () => { dragging = false; });
+                    el.addEventListener('wheel', e => {
+                        if (!document.body.classList.contains('cx-landscape-map')) return;
+                        _cxCam.zoom = Math.max(0.6, Math.min(1.6, _cxCam.zoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+                        frameCamera(b.camera, el.clientWidth || window.innerWidth, el.clientHeight || window.innerHeight);
+                        b.dirty = true;
+                    }, { passive: true });
+                }
                 if (!active) return;
 
                 active = false;
@@ -1154,31 +1545,23 @@ root.removeFromParent();
     }
 }
 
-/* CX_TOPDOWN_90_V1 */
-export function frameCamera(camera,w,h) {
-    const aspect = w / Math.max(1,h);
-    const fov = 35;
+/* CX_3D_LANDSCAPE_CAM_V1 */
+const _cxCam = { yaw: 0, pitch: 0.68, zoom: 0.65 };
 
-    const halfWidth = 11.75;
-    const halfHeight = 12.0;
-
-    const d = Math.max(
-        halfWidth / aspect,
-        halfHeight / .82
-    ) / Math.tan(fov * Math.PI / 360);
+export function frameCamera(camera, w, h) {
+    const aspect = w / Math.max(1, h);
+    const fov = 36;
+    const baseDist = (aspect >= 1 ? 18.5 : 24.0) * _cxCam.zoom;
 
     camera.clearViewOffset();
     camera.aspect = aspect;
     camera.fov = fov;
+    camera.up.set(0, 1, 0);
 
-    // Exact vertical top-down camera.
-    camera.up.set(0, 0, -1);
-    camera.position.set(0, d, 0);
+    const y = Math.sin(_cxCam.pitch) * baseDist;
+    const r = Math.cos(_cxCam.pitch) * baseDist;
+    camera.position.set(Math.sin(_cxCam.yaw) * r, y, Math.cos(_cxCam.yaw) * r);
     camera.lookAt(0, 0, 0);
-
-    camera.setViewOffset(
-        w, h, 0, h * .065, w, h
-    );
 
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);

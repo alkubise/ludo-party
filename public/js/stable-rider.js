@@ -29,7 +29,7 @@ export async function attachMount(owner, pawn, poses, id) {
   const reduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   const hooves = ['Hind_Hoof_L', 'Fore_Hoof_L', 'Hind_Hoof_R', 'Fore_Hoof_R'].map(s => node('Pony_' + s));
   // The rest height is 1.14 model units. Preserve the rider/pony transform.
-  const scale = 1.15;
+  const scale = 1.42;
   model.scale.setScalar(scale);
   model.name = 'Crownix_' + id;
   const weapons = ['Arrow', 'Shield', 'Shield_Grip', 'Bow', 'Spear', 'Sword'].map(node);
@@ -39,7 +39,7 @@ export async function attachMount(owner, pawn, poses, id) {
   const marker = new T.Mesh(new T.OctahedronGeometry(.054),
     new T.MeshBasicMaterial({ color: colors[pawn.c], toneMapped: false }));
   marker.scale.y = 1.45;
-  marker.position.set(0, 1.43, 0);
+  marker.position.set(0, 1.80, 0);
   marker.raycast = () => {};
   const blade = sword.geometry.attributes.position;
   let top = 0, bottom = 0;

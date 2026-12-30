@@ -4,7 +4,7 @@ const inventory=require('./royal-inventory');
 const entries=[
  ['royal-crimson-card','memory-card','common','gold',750],
  ['royal-gold-frame','frame','common','gold',1200],
- ['emerald-banner','banner','uncommon','gold',2500],
+ // REMOVED_STORE_FLAG: ['emerald-banner','banner','uncommon','gold',2500],
  ['silver-knight-horse','horse','uncommon','gold',3500],
  ['dragon-horse','horse','rare','gems',100],
  ['dragon-rider','rider','epic','gems',220],

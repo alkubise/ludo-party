@@ -115,6 +115,38 @@ document.body.append(data);
         const w = viewport.width;
         const h = viewport.height;
 
+        // P03: landscape composition for the exported main menu only.
+        const name = String(object.assetName || object.studioName || "");
+        const key = name.replace(/^battle_island_v1_/, "").replace(/\.webp$/, "");
+        const slots = {
+            battle_island:[.50,.49,.44,.67], dragon_blue:[.22,.38,.30,.42],
+            dragon_red:[.78,.38,.30,.42], bar_aveter:[.13,.11,.24,.17],
+            hud_gold_container:[.79,.08,.16,.10], hud_gem_container:[.92,.08,.14,.10],
+            memory_cards:[.50,.73,.32,.23], logo_crownix:[.50,.12,.30,.22],
+            btn_classic:[.22,.88,.24,.22], btn_battle:[.50,.88,.24,.22],
+            btn_online:[.78,.88,.24,.22], icon_shop:[.07,.66,.12,.19],
+            icon_battle_pass:[.93,.66,.12,.19]
+        };
+        if (w > h * 1.15 && slots[key]) {
+            const slot = slots[key];
+            const top = r.safe ? viewport.top : 0;
+            const usable = Math.max(1,h-top-(r.safe ? viewport.bottom : 0));
+            const scale = Math.min(w*slot[2]/Math.max(1,object.getScaledWidth()),
+                usable*slot[3]/Math.max(1,object.getScaledHeight()));
+            object.set({scaleX:object.scaleX*scale,scaleY:object.scaleY*scale});
+            object.setPositionByOrigin(new fabric.Point(w*slot[0],top+usable*slot[1]),"center","center");
+            object.setCoords();
+            return;
+        }
+        // Keep HUD text aligned with the corresponding landscape artwork.
+        const hud = {"Player name":[.15,.095],"Level":[.09,.145],"XP progress":[.15,.128],"Gold":[.81,.08],"Gems":[.94,.08]};
+        if (w > h*1.15 && hud[name]) {
+            const top = viewport.top, usable = Math.max(1,h-top-viewport.bottom);
+            const scale = Math.min(w/1080,usable/850);
+            object.set({scaleX:object.scaleX*scale,scaleY:object.scaleY*scale});
+            object.setPositionByOrigin(new fabric.Point(w*hud[name][0],top+usable*hud[name][1]),"center","center");
+            object.setCoords(); return;
+        }
         const safeTop = r.safe ? viewport.top : 0;
         const safeBottom = r.safe ? viewport.bottom : 0;
 

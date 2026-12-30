@@ -16,7 +16,9 @@ function load() {
 }
 
 export async function attach(owner, pawn, poses) {
-  const trial = (owner.skins ?? owner.board?.skins)?.[pawn.c]?.trialMount;
+  const TEAM_STABLE_MOUNT = { red: 'original', blue: 'sapphire', green: 'lime', yellow: 'tangerine' };
+  const trial = (owner.skins ?? owner.board?.skins)?.[pawn.c]?.trialMount || TEAM_STABLE_MOUNT[pawn.c] || 'original';
+  pawn?.g?.userData?.cavalry?.horse?.traverse?.(o => { if (o.isMesh && !o.userData.keepFlag) { o.visible = false; o.raycast = () => {}; } });
   if (trial) {
     const active = () => !owner.disposed && owner.tokens[pawn.c + pawn.i] === pawn && !pawn.royal;
     // One message for the seat, even though all four pawns share the load.
@@ -56,7 +58,7 @@ export async function attach(owner, pawn, poses) {
   const coat = old.children.find(o => o.isMesh)?.material;
   model.name = 'RoyalKnight' + pawn.c[0].toUpperCase() + pawn.c.slice(1);
   // +Z forward, hooves on the board, sword on the same side as the old FX.
-  model.scale.set(-0.60, 0.60, 0.60);
+  model.scale.set(-0.82, 0.82, 0.82);
   model.traverse(o => {
     if (!o.isSkinnedMesh) return;
     skeletons.add(o.skeleton);
