@@ -2,7 +2,7 @@
 import * as T from '/vendor/three.module.js';
 import {GLTFLoader} from '/vendor/GLTFLoader-187.js';
 export const ID='four-kingdoms';
-export const FILE='/assets/models/royal-island-mobile-v2.glb';
+export const FILE='/assets/models/royal-island-mobile-v2.glb?rev=150405fa22bf';
 export const PREF='crownix.map.fourKingdoms';
 const C={red:0xe34b41,green:0x60a85b,blue:0x368ed2,yellow:0xf4c64f};
 const STONE={neutral:[470,900,550,980],red:[985,473,1064,551],green:[470,986,550,1064],blue:[1412,986,1490,1064],yellow:[985,1412,1064,1490]};
