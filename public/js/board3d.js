@@ -817,6 +817,7 @@ export class Board3D {
       const arena = document.body.classList.contains('arena');
       const castleModule = arena ? '/js/citadel.js?v=8.17.61&p05c=1&p05d=1&p05e=1&arena=3&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863' : '/js/citadel.js?v=8.17.61&p05c=1&p05d=1&p05e=1&island=ao-v66-20261226-210946&ocean=light7-20261226-220535-863';
       import(castleModule).then(m => m.install(this)).catch(error => {
+        if(!this.disposed){console.error('[CROWNIX] World initialization',error);document.documentElement.dataset.cxWorldError=String(error?.message||error);}
         if (arena && !this.disposed) {
           console.warn('Battle castle initialization failed', error);
           this.tableFallback?.();
