@@ -65,7 +65,7 @@ export async function install(b) {
   art.src='/assets/bg/citadel.webp';
   try { await art.decode(); }
   catch(error){
-    if(!document.body.classList.contains('arena'))throw error;
+    console.warn('[CROWNIX] Decorative atlas unavailable; continuing with 3D world',error);
     // The 3D world does not require the decorative portrait atlas.
     art.src='/assets/bg/citadel.webp?retry=1';
     try { await art.decode(); } catch { /* Use text badges until the next load. */ }
@@ -327,7 +327,7 @@ export async function install(b) {
     syncSettingsHit();
     ctx.clearRect(0,0,W,H);
     frame.classList.toggle('cx-world',!!world);
-    if(!world){
+    if(!world&&hasArt){
       ctx.drawImage(art,0,0,W,H);
       if(!reactions){
         // Cover the baked-in shortcut with adjacent border texture.
@@ -348,7 +348,7 @@ export async function install(b) {
 
       ctx.save();
       ctx.beginPath();ctx.arc(x,y,65,0,Math.PI*2);ctx.clip();
-      ctx.drawImage(art,sx-66,sy-66,132,132,x-66,y-66,132,132);
+      if(hasArt)ctx.drawImage(art,sx-66,sy-66,132,132,x-66,y-66,132,132);
       ctx.restore();
       ctx.save();
       ctx.fillStyle=colors[color];ctx.fillRect(x+52,y+51,166,4);
