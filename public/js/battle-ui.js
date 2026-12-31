@@ -485,7 +485,7 @@
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
-      }).catch(function (e) { boardLoading = null; log('gl load err: ' + e); return null; });
+      }).catch(function (e) { boardLoading = null; log('gl load err: ' + e); console.error('[CROWNIX] Battle module',e); document.documentElement.dataset.cxMapError='battle module: '+String(e?.message||e); return null; });
     return boardLoading;
   }
 
@@ -578,9 +578,9 @@
       if (cls) {
         try {
           board = wireBoard(new cls(host, skins, { theme: arenaTheme, cameraMap: '2' }));
-          if (board) board.is3d = true;
+          if (board) {board.is3d = true;delete document.documentElement.dataset.cxMapError;}
           return board;
-        } catch (e) { board = null; log('gl board err: ' + e); }
+        } catch (e) { board = null; log('gl board err: ' + e); console.error('[CROWNIX] Battle renderer',e); document.documentElement.dataset.cxMapError='battle renderer: '+String(e?.message||e); }
       }
       host.replaceChildren();
       host.classList.remove('gl-board');
@@ -1132,4 +1132,3 @@
   };
   home();
 })();
-
