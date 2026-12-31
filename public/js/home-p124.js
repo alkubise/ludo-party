@@ -1,4 +1,4 @@
-/* CROWNIX P12.4 | Enhance the existing menu in place. */
+/* CROWNIX P13 | Enhance the existing menu in place. */
 (()=>{
  'use strict';
  const id=n=>document.getElementById(n),menu=id('screen-menu');
@@ -12,7 +12,7 @@
  sound:'<path d="M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/>',
  muted:'<path d="M3 9h4l6-5v16l-6-5H3zM16 9l6 6m0-6l-6 6"/>',
  help:'<circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 116 0c0 3-3 2-3 5m0 3v.1"/>',
- gem:'<path fill="#7954cf" stroke="#d7b7ff" d="M2 9l5-6h10l5 6-10 13z"/><path fill="#bb9aff" stroke="#eadfff" d="M2 9h20L12 3z"/><path fill="#9975ff" stroke="#e3caff" d="M8 9l4 13 4-13-4-6z"/>',
+ gem:'<path fill="#00307d" stroke="#d7b7ff" d="M2 9l5-6h10l5 6-10 13z"/><path fill="#78b8ef" stroke="#eadfff" d="M2 9h20L12 3z"/><path fill="#007ee0" stroke="#e3caff" d="M8 9l4 13 4-13-4-6z"/>',
  gear:'<circle cx="12" cy="12" r="4"/><path d="M10 2h4l1 3 3 1 3-1 2 4-3 2v2l3 2-2 4-3-1-3 1-1 3h-4l-1-3-3-1-3 1-2-4 3-2v-2L1 9l2-4 3 1 3-1z"/>',
  crown:'<path fill="currentColor" d="M2 6l5 5 5-8 5 8 5-5-2 11H4z"/><path d="M5 21h14"/>'
  };
@@ -20,7 +20,7 @@
  for(const [k,v] of Object.entries({viewBox:'0 0 24 24','aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round'}))svg.setAttribute(k,v);
  svg.innerHTML=symbols[name];return svg}
  const brand=el('div','cr-brand');brand.append(icon('crown'),el('b','','CROWNIX'));brand.dir='ltr';
- top.append(brand);
+ menu.append(brand);
  const name=el('b','cr-name');name.dir='auto';meta.prepend(name);
  const level=id('menu-level');if(level)meta.append(level);
  const xp=id('menu-xp');xp.setAttribute('aria-hidden','true');
@@ -28,24 +28,34 @@
  const gem=find('.cx-pill--gems .cx-pill-ico');gem?.replaceChildren(icon('gem'));
  const gear=find('#btn-settings .cx-menu-btn-ico');gear?.replaceChildren(icon('gear'));
  const texts=[['كلاسيك','Classic'],['باتل','Battle'],['الإسطبل','Stable'],['الإعدادات','Settings']];
- const subtitles=[['العب مع أصدقائك','Play with friends'],['تحدَّ الفرسان','Challenge riders'],['اختر حصانك','Choose your horse'],['الصوت والعرض','Sound and display']];
- const buttons=[...nav.querySelectorAll('.cx-menu-btn')];
- const labels=buttons.map((btn,i)=>{
-  const t=btn.lastElementChild,wrap=el('span','cr-label'),hint=el('small','');
-  wrap.append(t,hint);btn.append(wrap);
-  if(btn.hasAttribute('data-open-stable'))btn.dataset.cxBound='1';
-  return [t,hint]
+ const stable=find('[data-open-stable]'),more=id('cx-more'),extras=id('cx-extras');
+ const buttons=[id('btn-quick'),id('btn-battle'),stable,id('btn-settings')];
+ for(const b of [stable,more,card])b.dataset.cxBound='1';
+ function expanded(open){
+   extras.hidden=!open;
+   more.setAttribute('aria-expanded',String(open));
+   if(open){extras.scrollTop=0;id('btn-join').focus({preventScroll:true})}
+ }
+ more.addEventListener('click',()=>expanded(extras.hidden));
+ document.addEventListener('click',e=>{
+   if(extras.hidden||more.contains(e.target))return;
+   if(!extras.contains(e.target)||e.target.closest('button:not(#btn-sound):not(#btn-install-close)'))expanded(false);
+ },true);
+ document.addEventListener('keydown',e=>{
+   if(!extras.hidden&&e.key==='Escape'){expanded(false);more.focus()}
  });
- shop.hidden=false;shop.removeAttribute('aria-hidden');shop.classList.add('cx-mini-btn');tools.prepend(shop);
+ new MutationObserver(()=>{if(document.body.dataset.screen!=='menu')expanded(false)})
+   .observe(document.body,{attributes:true,attributeFilter:['data-screen']});
  const utilities=[[shop,'shop','المتجر','Store'],[id('btn-join'),'people','الغرف','Rooms'],[id('btn-sound'),'sound','الصوت','Sound'],[id('btn-help'),'help','المساعدة','Help'],[id('btn-admin'),'crown','الإدارة','Admin']].filter(a=>a[0]);
  for(const [btn,key] of utilities){
    btn.dataset.cxBound='1';
-   const graphic=icon(key);btn.append(graphic,el('span','cr-tool-label'));
+   btn.append(icon(key),el('span','cr-tool-label'));
    if(key==='sound')btn.append(icon('muted'));
  }
  function language(){
    const en=document.documentElement.lang.startsWith('en'),j=en?1:0;
-   labels.forEach(([t,h],i)=>{if(!texts[i])return;t.textContent=texts[i][j];h.textContent=subtitles[i][j]});
+   buttons.forEach((b,i)=>{b.lastElementChild.textContent=texts[i][j];b.title=texts[i][j];b.setAttribute('aria-label',b.title)});
+   more.title=en?'More':'المزيد';more.setAttribute('aria-label',more.title);
    for(const [b,,ar,english] of utilities){
      const s=en?english:ar;b.title=s;b.setAttribute('aria-label',s);b.querySelector('.cr-tool-label').textContent=s;
    }
@@ -86,7 +96,7 @@
  }
  new MutationObserver(()=>{language();sync()}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  language();sync();
- menu.dataset.royalHome='124';
+ menu.dataset.royalHome='13';
  // Forward container resizes to the existing Three.js resize handler, including return from a match.
  let prev='',frame=0;
  if(window.ResizeObserver)new ResizeObserver(()=>{
