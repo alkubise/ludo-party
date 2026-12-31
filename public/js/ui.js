@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '8.17.61';
+  var VERSION = '8.17.62';
   var DESIGNER = 'ليث الكبيسي';
 
   /* ---------------- loading screen ----------------
@@ -214,7 +214,7 @@
   /* ---------------- installable app (PWA) ---------------- */
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/sw.js').then(function (reg) {
+      navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function (reg) {
         if (!reg) return;
         function showUpdateBar() {
           if (document.getElementById('sw-update-bar')) return;

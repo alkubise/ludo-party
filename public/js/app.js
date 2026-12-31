@@ -1186,8 +1186,8 @@
     if (!preload && !webglEnabled()) return;
     if (GLBoard || glLoading) return;
     var modPromise = battleMode()
-      ? import('/js/board3d-battle.js?v=8.17.61&stable=2')
-      : import('/js/board3d.js?v=8.17.61&p05e=1&ride=2&island=1&ocean=light7-20261226-220535-863&stable=2');
+      ? import('/js/board3d-battle.js?v=8.17.62&stable=2')
+      : import('/js/board3d.js?v=8.17.62&p05e=1&ride=2&island=1&ocean=light7-20261226-220535-863&stable=2');
     glLoading = modPromise.then(function (m) {
       GLBoard = m.Board3D || m.default;
       // The module is fetched from the menu, so it normally lands before the
@@ -1213,13 +1213,13 @@
     if (!b || b.p3d) return;
     if (battleMode()) {
       if (window.Pawns3DBattle) { window.Pawns3DBattle.attach(b); return; }
-      import('/js/pawns3d-battle.js?v=8.17.61&stable=2').then(function (m) {
+      import('/js/pawns3d-battle.js?v=8.17.62&stable=2').then(function (m) {
         if (S.board === b && !b.p3d) (m.Pawns3D || window.Pawns3DBattle).attach(b);
       }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
       return;
     }
     if (window.Pawns3D) { window.Pawns3D.attach(b); return; }
-    import('/js/pawns3d.js?v=8.17.61').then(function (m) {
+    import('/js/pawns3d.js?v=8.17.62').then(function (m) {
       if (S.board === b && !b.p3d) m.Pawns3D.attach(b);
     }).catch(function () { /* SVG pawns remain when WebGL is unavailable */ });
   }

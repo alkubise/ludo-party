@@ -483,9 +483,9 @@
   function loadGLBoardCls() {
     if (GLBoardCls) return Promise.resolve(GLBoardCls);
     if (boardLoading) return boardLoading;
-    boardLoading = ensureDep('/js/palette.js?v=8.17.61', function(){ return !!window.LudoPalette; })
-      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.61', function(){ return !!window.BoardAdapter; }); })
-      .then(function(){ return import('/js/battle-castle.js?v=8.17.61&p05e=1&arena=3&audio=1&ride=2&steel=1&stable=2'); })
+    boardLoading = ensureDep('/js/palette.js?v=8.17.62', function(){ return !!window.LudoPalette; })
+      .then(function(){ return ensureDep('/js/board-adapter.js?v=8.17.62', function(){ return !!window.BoardAdapter; }); })
+      .then(function(){ return import('/js/battle-castle.js?v=8.17.62&p05e=1&arena=3&audio=1&ride=2&steel=1&stable=2'); })
       .then(function (m) {
         GLBoardCls = (m && (m.Board3D || m.default)) || window.Board3D || null;
         return GLBoardCls;
@@ -569,14 +569,14 @@
         if (b2d) b2d.is3d = false;
         return b2d;
       };
-      if (!window.Board) return loadScript('/js/board.js?v=8.17.61').then(function (ok) { return ok ? mount2d() : null; });
+      if (!window.Board) return loadScript('/js/board.js?v=8.17.62').then(function (ok) { return ok ? mount2d() : null; });
       return Promise.resolve(mount2d());
     }
     return loadGLBoardCls().then(function (cls) {
       if (wantMode === '2d') {
         host.replaceChildren();
         host.classList.remove('gl-board');
-        if (!window.Board) return loadScript('/js/board.js?v=8.17.61').then(function (ok) { return ok ? createSvgBoard(host, skins) : null; });
+        if (!window.Board) return loadScript('/js/board.js?v=8.17.62').then(function (ok) { return ok ? createSvgBoard(host, skins) : null; });
         return createSvgBoard(host, skins);
       }
       if (cls) {
@@ -588,7 +588,7 @@
       }
       host.replaceChildren();
       host.classList.remove('gl-board');
-      if (!window.Board) return loadScript('/js/board.js?v=8.17.61').then(function (ok) { return ok ? createSvgBoard(host, skins) : null; });
+      if (!window.Board) return loadScript('/js/board.js?v=8.17.62').then(function (ok) { return ok ? createSvgBoard(host, skins) : null; });
       return createSvgBoard(host, skins);
     });
   }

@@ -5,7 +5,7 @@
  */
 'use strict';
 
-var VERSION = '8.17.61';
+var VERSION = '8.17.62';
 var V = 'ludo-shell-throne-clock2-online1-audio1-ambient2-steel1-four-kingdoms-store3-p04-controls-p05e-' + VERSION;
 /* CX_SW_NETWORK_FIRST_1111 */
 V += '-fresh-code-1111-stable4-sky14-land-p02'; /* CX_LANDSCAPE_CACHE_V1 */
@@ -59,7 +59,7 @@ var SHELL = [
   '/css/matchmaking.css' + A + '&online=1',
   '/js/memory.js' + A + '&clock=2&audio=1&display=3',
   '/js/crownix-landscape-lock.js?cx=P122&v=3',
-  '/js/render-mode-toggle.js?v=P17',
+  '/js/render-mode-toggle.js?v=P18',
   '/css/memory.css' + A,
   '/js/player-card.js' + A,
   '/js/wallet.js' + A,

@@ -14,6 +14,11 @@
         item.className='toast';
         item.textContent=root.lang.startsWith('en')?en:ar;
         box.appendChild(item);
+        if(document.querySelector('#king[open]') && item.showPopover){
+            item.popover='manual';
+            item.style.cssText='position:fixed;inset:auto 0 8%;margin:auto;max-width:88vw;text-align:center;pointer-events:none;background:#172331;color:#fff4d5;border:1px solid #d5b46a;border-radius:12px;padding:12px';
+            item.showPopover();
+        }
         setTimeout(()=>item.remove(),5500);
     }
     function blocked(){
@@ -135,13 +140,18 @@
     function init() {
         mount();
         if(!window.CXDisplay.forced&&!window.CXDisplay.internal){
-            const hint=()=>{
-                if(document.hidden)return;
+            const menu=document.getElementById('king');
+            const loader=document.getElementById('cx-loading');
+            const observer=new MutationObserver(hint);
+            function hint(){
+                if(document.hidden||loader?.dataset.active==='true'||(menu&&(!menu.open||menu.dataset.page!=='home')))return;
+                observer.disconnect();
                 document.removeEventListener('visibilitychange',hint);
                 if(getMode()==='2d')notice('بدأت اللعبة بوضع 2D. لتجربة الخرائط ثلاثية الأبعاد، اختر 3D من الإعدادات.','Started in 2D. Select 3D in Settings to try the 3D maps.');
             };
-            if(document.hidden)document.addEventListener('visibilitychange',hint);
-            else hint();
+            for(const el of [menu,loader])if(el)observer.observe(el,{attributes:true,attributeFilter:['open','data-page','data-active']});
+            document.addEventListener('visibilitychange',hint);
+            hint();
         }
         setInterval(()=>{if(!document.hidden&&(document.body.dataset.screen==='game'||document.querySelector('#modal-settings:not([hidden])'))){syncUI()}},350);
         new MutationObserver(syncUI).observe(root, {
