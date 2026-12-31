@@ -85,6 +85,7 @@ export async function install(b) {
   const status=element(scene,'output'); status.dir='auto';
   function control(x,y,size,id,action) {
     const btn=element(scene,'button'); btn.type='button';
+    if(id!=='dice')btn.classList.add('cx-legacy-hit');
     btn.setAttribute('aria-label',$(id).getAttribute('aria-label')||id);
     Object.assign(btn.style,{left:pct(x,W),top:pct(y,H),width:pct(size,W),height:pct(size,H)});
     btn.onclick=action||(()=>$(id).click());
@@ -110,6 +111,7 @@ export async function install(b) {
       item.onclick=()=>{menu.close();src.click();};
     }
     const close=element(menu,'button'); close.textContent='×'; close.onclick=()=>menu.close();
+    document.dispatchEvent(new CustomEvent('cx:board-menu',{detail:menu}));
     menu.showModal();
   });
   menu.onclick=e=>{if(e.target===menu) menu.close();};
@@ -241,89 +243,7 @@ export async function install(b) {
       if(serial===islandSerial){islandLoading=false;if(button)button.disabled=false;}
     }
   }
-  const layout=[[69,71,232],[651,71,814],[651,1290,814],[69,1290,232]];
 
-  function metal(y,h){
-    const g=ctx.createLinearGradient(0,y-h/2,0,y+h/2);
-    for(const [t,c] of [[0,'#fff2a7'],[.16,'#f9ba50'],[.42,'#9b541b'],[.66,'#ffe395'],[.84,'#b26929'],[1,'#fee194']])g.addColorStop(t,c);
-    return g;
-  }
-  function panel(x,y,w,h){
-    ctx.save();
-    const fill=ctx.createLinearGradient(0,y-h/2,0,y+h/2);
-    fill.addColorStop(0,'#363342');fill.addColorStop(.52,'#14131c');fill.addColorStop(1,'#050712');
-    ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,h/2);
-    ctx.shadowColor='#070914cf';ctx.shadowBlur=14;ctx.shadowOffsetY=9;
-    ctx.fillStyle=fill;ctx.fill();ctx.shadowColor='transparent';
-    ctx.strokeStyle='#331808';ctx.lineWidth=10;ctx.stroke();
-    ctx.strokeStyle=metal(y,h);ctx.lineWidth=6;ctx.stroke();
-    ctx.beginPath();ctx.roundRect(x-w/2+7,y-h/2+7,w-14,h-14,h/2-7);
-    ctx.lineWidth=1.5;ctx.strokeStyle='#ffd28a62';ctx.stroke();ctx.restore();
-  }
-  function badge(slot,color,x,y,label,sx,sy){
-    const active=slot.classList.contains('active');
-    const counting=slot.classList.contains('counting');
-    const duration=parseFloat(slot.style.getPropertyValue('--dur'));
-    const fraction=counting&&duration>0?Math.min(1,Math.max(0,(+slot.dataset.dl-Date.now())/duration)):1;
-    const pc=window.PlayerCard,person=pc.player(color),photo=pc.image(color);
-    const accent=window.Catalog.FRAME_COLORS[person?.skin?.frame];
-    if(active){
-      ctx.save();ctx.shadowColor='#ffac27';ctx.shadowBlur=23;ctx.fillStyle='#ffb035';
-      ctx.beginPath();ctx.roundRect(x-48,y-46,313,92,46);ctx.fill();ctx.restore();
-    }
-    panel(x+108,y,311,91);
-    ctx.save();
-    ctx.beginPath();ctx.arc(x,y,55,0,Math.PI*2);ctx.clip();
-    if(photo)ctx.drawImage(photo,x-56,y-56,112,112);
-    else if(!hasArt||(person&&!person.bot&&!person.ghost)){
-      const fill=ctx.createRadialGradient(x,y,5,x,y,56);
-      fill.addColorStop(0,colors[color]);fill.addColorStop(1,'#181324');ctx.fillStyle=fill;
-      ctx.fillRect(x-56,y-56,112,112);ctx.font='71px system-ui';ctx.textAlign='center';
-      ctx.fillStyle='#ffe2aa';ctx.fillText(person?pc.emoji(person):"♞",x,y+24);
-    }else ctx.drawImage(art,sx-63,sy-63,126,126,x-56,y-56,112,112);
-    ctx.restore();
-    ctx.save();
-    ctx.beginPath();ctx.arc(x,y,55,0,Math.PI*2);ctx.lineWidth=6;
-    ctx.strokeStyle=accent||metal(y,111);ctx.stroke();
-    if(accent){
-      for(let n=0;n<8;n++){
-        const a=n*Math.PI/4;
-        ctx.save();ctx.translate(x+55*Math.cos(a),y+55*Math.sin(a));ctx.rotate(a+.785);
-        ctx.fillStyle=metal(0,10);ctx.fillRect(-4,-4,8,8);ctx.restore();
-      }
-    }
-    ctx.beginPath();ctx.arc(x,y,50,0,Math.PI*2);ctx.lineWidth=3;
-    ctx.strokeStyle=colors[color];ctx.stroke();
-    if(active){
-      ctx.save();
-      ctx.shadowColor='#ff9c14';ctx.shadowBlur=12;
-      ctx.beginPath();ctx.arc(x,y,61,-Math.PI/2,Math.PI*(2*fraction-.5));
-      ctx.strokeStyle='#fff4a3';ctx.lineWidth=5;ctx.lineCap='round';ctx.stroke();
-      ctx.restore();
-    }
-    const name=slot.querySelector('.chip-name').textContent.replace(/🤖/gu,'').trim();
-    ctx.font='bold 32px system-ui';ctx.fillStyle=active?'#fff2a6':'#fff2d9';ctx.textAlign='center';
-    ctx.fillText(name,label,y-7,166);
-    const level=person?.card?.level;
-    if(level){
-      ctx.beginPath();ctx.roundRect(x-24,y+32,48,29,11);ctx.fillStyle=metal(y+46,30);ctx.fill();
-      ctx.fillStyle='#251327';ctx.font='900 24px system-ui';ctx.fillText(String(level),x,y+55,42);
-      ctx.fillStyle='#f9d394';ctx.font='bold 23px system-ui';ctx.fillText(pc.rank(level),label-45,y+26,82);
-    }else{
-      ctx.fillStyle='#05040a';ctx.strokeStyle='#966c3a';ctx.lineWidth=1.6;
-      ctx.beginPath();ctx.roundRect(label-87,y+9,82,14,7);ctx.fill();ctx.stroke();
-      ctx.fillStyle=active?metal(y+16,11):colors[color];
-      ctx.beginPath();ctx.roundRect(label-85,y+11,78*fraction,10,5);ctx.fill();
-    }
-    slot.querySelectorAll('.chip-pips i').forEach((pip,j)=>{
-      const on=pip.classList.contains('on');
-      const dx=label+12+22*j;
-      ctx.beginPath();ctx.moveTo(dx,y+6);ctx.lineTo(dx+8,y+16);ctx.lineTo(dx,y+26);ctx.lineTo(dx-8,y+16);ctx.closePath();
-      ctx.fillStyle=on?colors[color]:'#302a32';ctx.fill();
-      ctx.strokeStyle=on?'#ffeb94':'#8a734f';ctx.lineWidth=1.7;ctx.stroke();
-    });
-    ctx.restore();
-  }
   /* CX_MAP_SWITCH_11142 */
   let cxMapDeferred=false;
 
@@ -406,22 +326,8 @@ export async function install(b) {
     }
     syncSettingsHit();
     ctx.clearRect(0,0,W,H);
-    if(world){
-      for(const [x,y] of [[470,71],[406,1290],[535,1290]]){
-        if(x===535)continue;
-        panel(x,y,94,94);
-        ctx.fillStyle='#ffd37a';ctx.textAlign='center';ctx.font='bold 65px system-ui';
-        if(!hasArt){
-          ctx.fillText(y===1290?'…':'⚙',x,y+18);
-        }else if(y===1290){
-          ctx.save();ctx.beginPath();ctx.arc(x,y,44,0,Math.PI*2);ctx.clip();
-          ctx.drawImage(art,(x===406?111:831)-46,1518,92,92,x-44,y-44,88,88);ctx.restore();
-         }else{
-          ctx.save();ctx.beginPath();ctx.arc(x,y,43,0,Math.PI*2);ctx.clip();
-          ctx.drawImage(art,427,200,86,86,x-43,y-43,86,86);ctx.restore();
-        }
-      }
-    }else{
+    frame.classList.toggle('cx-world',!!world);
+    if(!world){
       ctx.drawImage(art,0,0,W,H);
       if(!reactions){
         // Cover the baked-in shortcut with adjacent border texture.
@@ -429,17 +335,17 @@ export async function install(b) {
       }
       lanes(ctx,art,b.k);
     }
-    document.querySelectorAll('#pods .pod').forEach((slot,i)=>{
+    if(!world)document.querySelectorAll('#pods .pod').forEach((slot,i)=>{
       const chip=slot.querySelector('.chip');
       const hit=seatsUI[i];
       if(!chip){hit.hidden=true;return}
       const color=chip.dataset.color;
-      const [x,y,label]=(world?layout:seats)[i], [sx,sy]=seats[portraits[color]];
+      const [x,y,label]=seats[i], [sx,sy]=seats[portraits[color]];
       hit.hidden=true;hit.style.pointerEvents='none';hit.style.display='none';
       hit.dataset.color=color;
       hit.setAttribute('aria-label',chip.querySelector('.chip-name').textContent.replace(/🤖/gu,'').trim());
       Object.assign(hit.style,{left:pct(x+108,W),top:pct(y,H),width:pct(322,W),height:pct(112,H)});
-      if(world)return badge(chip,color,x,y,label,sx,sy);
+
       ctx.save();
       ctx.beginPath();ctx.arc(x,y,65,0,Math.PI*2);ctx.clip();
       ctx.drawImage(art,sx-66,sy-66,132,132,x-66,y-66,132,132);
@@ -468,58 +374,40 @@ export async function install(b) {
       if (!hud) {
         hud = document.createElement('div');
         hud.id = 'cx-ls-hud';
-        hud.innerHTML = '<div id="cx-ls-players"></div><button id="cx-ls-settings" type="button" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="cx-ls-chat" type="button" aria-label="الدردشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>';
-        scene.appendChild(hud);
+        hud.innerHTML = '<div id="cx-ls-players"></div><button id="cx-ls-settings" type="button" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="cx-ls-chat" type="button" aria-label="الدردشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H10l-5 4v-4H3zM7 10h1m3 0h1m3 0h1"/></svg></button>';
+        frame.appendChild(hud);
         hud.querySelector('#cx-ls-settings').addEventListener('click', () => settings.click());
-        hud.querySelector('#cx-ls-chat').addEventListener('click', (ev) => { ev.stopPropagation(); const btn = ev.currentTarget; const sheet = document.getElementById('chat-sheet-mobile'); const modal = document.getElementById('modal-chat'); const scrim = document.getElementById('chat-sheet-scrim'); const isOpen = !!((sheet && sheet.classList.contains('open')) || (modal && !modal.hidden)); const real = document.getElementById('btn-g-chat'); if (isOpen) { if (sheet) { sheet.classList.remove('open'); sheet.hidden = true; } if (modal) modal.hidden = true; if (scrim) scrim.hidden = true; btn.classList.remove('is-open'); } else { if (real) real.click(); setTimeout(() => { if (sheet && !sheet.classList.contains('open') && (!modal || modal.hidden)) { sheet.hidden = false; sheet.classList.add('open'); if (scrim) scrim.hidden = false; } btn.classList.add('is-open'); }, 30); } });
+        hud.querySelector('#cx-ls-chat').addEventListener('click',()=>chat.click());
       }
-      const chatBtn = hud.querySelector('#cx-ls-chat');
-      chatBtn.toggleAttribute('data-unread', chat.hasAttribute('data-unread')); { const _s = document.getElementById('chat-sheet-mobile'); const _m = document.getElementById('modal-chat'); chatBtn.classList.toggle('is-open', !!((_s && _s.classList.contains('open')) || (_m && !_m.hidden))); }
-
-      const list = hud.querySelector('#cx-ls-players');
-      const pods = Array.from(document.querySelectorAll('#pods .pod'));
-      list.innerHTML = '';
-      pods.forEach((slot, i) => {
-        const chip = slot.querySelector('.chip');
-        if (!chip) return;
-        const color = chip.dataset.color || 'gold';
-        const hex = colors[color] || '#D4AF37';
-        const active = chip.classList.contains('active');
-        const name = (chip.querySelector('.chip-name')?.textContent || '').replace(/🤖/gu, '').trim();
-        const pips = Array.from(chip.querySelectorAll('.chip-pips i'));
-        const onCount = pips.filter(p => p.classList.contains('on')).length;
-        const person = window.PlayerCard?.player?.(color);
-        const level = person?.card?.level || person?.level || '';
-        const rawMedal = person?.card?.medal || person?.card?.badge || person?.card?.emblem || person?.medal || '';
-        const medal = rawMedal ? String(rawMedal) : (level ? '🏅' : '');
-        const rank = level && window.PlayerCard?.rank ? window.PlayerCard.rank(level) : (active ? 'يلعب الآن' : '');
-        const photoUrl = person?.photo || person?.avatarUrl || '';
-        const emoji = (person && window.PlayerCard?.emoji) ? window.PlayerCard.emoji(person) : '♞';
-        const frac = active && chip.classList.contains('counting')
-          ? Math.min(1, Math.max(0.05, (+chip.dataset.dl - Date.now()) / parseFloat(chip.style.getPropertyValue('--dur') || '15000')))
-          : (onCount > 0 ? onCount / 4 : 0.15);
-
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'cx-ls-card' + (active ? ' active' : '');
-        card.style.setProperty('--team', hex);
-        card.innerHTML =
-          '<div class="cx-ls-avatar-wrap" style="--p:' + Math.round(frac * 100) + '" data-low="' + (active && frac < 0.35 ? '1' : '0') + '">' +
-            '<div class="cx-ls-avatar">' + (photoUrl ? '<img src="' + photoUrl + '" alt="">' : emoji) + '</div>' +
-            (level ? '<span class="cx-ls-lvl">' + level + '</span>' : '') +
-          '</div>' +
-          '<div class="cx-ls-info">' +
-            '<div class="cx-ls-top"><span class="cx-ls-name"></span>' + ((rank || medal) ? '<span class="cx-ls-meta">' + (medal ? '<span class="cx-ls-medal" aria-label="وسام"></span>' : '') + (rank ? '<span class="cx-ls-rank"></span>' : '') + '</span>' : '') + '</div>' +
-            '<div class="cx-ls-bar"><i style="width:' + Math.round(frac * 100) + '%"></i></div>' +
-            '<div class="cx-ls-pips"><span class="cx-ls-diamonds">' +
-              pips.map(p => '<i class="' + (p.classList.contains('on') ? 'on' : '') + '"></i>').join('') +
-            '</span><span class="cx-ls-count">' + onCount + '/4</span></div>' +
-          '</div>';
-        card.querySelector('.cx-ls-name').textContent = name;
-        const rk = card.querySelector('.cx-ls-rank'); if (rk) rk.textContent = rank; const md = card.querySelector('.cx-ls-medal'); if (md) md.textContent = medal;
-        card.addEventListener('click', () => seatsUI[i]?.click());
-        list.appendChild(card);
-      });
+      hud.querySelector('#cx-ls-chat').toggleAttribute('data-unread',chat.hasAttribute('data-unread'));
+      const list=hud.querySelector('#cx-ls-players');
+      const players=[];
+      for(const chip of document.querySelectorAll('#pods .pod .chip')){
+        const name=chip.querySelector('.chip-name')?.textContent.replace(/🤖/gu,'').trim();
+        if(chip.classList.contains('empty')||!name||name==='—')continue;
+        const color=chip.dataset.color,pc=window.PlayerCard,person=pc?.player?.(color);
+        const photo=pc?.image?.(color)?.src||person?.photo||person?.avatarUrl||'';
+        const avatar=person&&pc?.emoji?pc.emoji(person):chip.querySelector('.avatar')?.textContent||'♞';
+        const pips=Array.from(chip.querySelectorAll('.chip-pips i'),p=>p.classList.contains('on'));
+        players.push({name,color,photo,avatar,pips,frame:person?.card?.royalFrame,active:chip.classList.contains('active')});
+      }
+      const signature=JSON.stringify(players);
+      if(signature!==list._signature){
+        list.replaceChildren();
+        for(const p of players){
+          const card=element(list,'div');card.className='cx-ls-card'+(p.active?' active':'');
+          card.style.setProperty('--team',colors[p.color]||'#ffc951');
+          const face=element(card,'span');face.className='cx-face';if(p.frame)face.dataset.royalFrame=p.frame;
+          if(p.photo){
+            const img=element(face,'img');img.alt='';img.onerror=()=>{face.textContent=p.avatar};img.src=p.photo;
+          }else face.textContent=p.avatar;
+          const info=element(card,'div');
+          const name=element(info,'b');name.dir='auto';name.textContent=p.name;
+          const points=element(info,'div');points.className='cx-points';
+          for(const on of p.pips)element(points,'i').classList.toggle('on',on);
+        }
+        list._signature=signature;
+      }
     } catch (_e) {}
   }
   function sync(){
