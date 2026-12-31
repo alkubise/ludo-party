@@ -32,21 +32,8 @@
     setTimeout(() => msg.remove(), failed ? 5000 : 2500);
   }
   window.CrownixStable = { trial, equip, status };
-  let opening = false;
-  document.addEventListener('click', async e => {
-    const button = e.target.closest('[data-open-stable]');
-    if (!button || opening || document.getElementById('cx-stable')) return;
-    opening = true;
-    button.setAttribute('aria-busy', 'true');
-    try {
-      const { openStable } = await import('./stable.js?stable=4');
-      openStable({ trial, equip });
-    } catch (error) {
-      console.warn('Stable', error);
-      alert(document.documentElement.lang === 'en' ? 'Unable to load the stable. Retry.' : 'تعذّر تحميل الإسطبل. حاول مجددًا.');
-    } finally {
-      opening = false;
-      button.removeAttribute('aria-busy');
-    }
+  document.addEventListener('click',e=>{
+    if(e.target.closest('[data-open-stable]')&&document.getElementById('screen-style'))
+      window.dispatchEvent(new Event('crownix:open-stable'));
   });
 })();

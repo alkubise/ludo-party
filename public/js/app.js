@@ -2829,7 +2829,6 @@
       if(frame)node.dataset.royalFrame=frame;
       else delete node.dataset.royalFrame;
     });
-    if($('#armory').open)$('#armory').dispatchEvent(new Event('wallet'));
     drawGoals(res.goals||[],res.royalSeason);
     gift=res.daily;
     if(gift)resetAt=performance.now()+gift.remaining;
@@ -2881,7 +2880,7 @@
     }
     if(op==='royal-buy'){toast(localText('تم الشراء، يمكنك تجهيز المقتنى','Purchased. Ready to equip'),'good');return}
     if(op==='royal-unequip')setStyle(tab==='board'?'theme':tab,id);
-    if(S.screen==='style'&&ST.tab===tab&&ST.choice===id)closeStyle();
+    if(S.screen==='style'&&ST.tab===tab&&ST.choice===id){renderStyle();startPreview()}
   }
   function confirmRoyal(item){
     const dialog=$('#purchase'),balance=shopUI.wallet[item.currency]||0;
@@ -2903,18 +2902,20 @@
   function refreshOffer(){
     const apply=$('#btn-style-apply'),note=$('#store-notice'),id=ST.choice;
     const isHall=ST.tab==='palace',owned=shopUI.wallet?.owned.includes(id),price=shopUI.prices[id];
-    apply.disabled=shopUI.busy;
+    const itemName=$('#style-options .opt.on')?.title||'';
+    $('#product-name').textContent=itemName;
+    apply.disabled=shopUI.busy||id===equipped();
     if(royalSlot()&&royalNames[id]){
       const item=royalItem(id),owned=hasRoyal(id);
       const short=item?item.price-(shopUI.wallet[item.currency]||0):0;
-      apply.disabled=shopUI.busy||!shopUI.ready||!item||(!owned&&short>0);
-      note.textContent=!item?localText('غير متاحة','Unavailable'):owned?localText('ضمن مقتنياتك','Owned'):item.price===0?localText('مجانية خلال التطوير','Free during development'):short>0?localText('ينقصك ','You need ')+priceTag({...item,price:short}):localText('مقتنى تجميلي','Cosmetic only');
+      apply.disabled=shopUI.busy||id===equipped()||!shopUI.ready||!item||(!owned&&short>0);
+      note.textContent=!item?localText('غير متاحة','Unavailable'):!owned&&short>0?localText('ينقصك ','You need ')+priceTag({...item,price:short}):'';
       apply.textContent=!item?'—':id===equipped()?localText('مجهّزة','Equipped'):owned||item.price===0?localText('تجهيز','Equip'):localText('شراء ','Buy ')+priceTag(item);
       return;
     }
     if(!isHall){
-      note.textContent=ST.tab==='dice'?localText('تصميم تجميلي للبطاقات','Cosmetic card back'):ST.tab==='frame'?localText('اضغط على الإطار للتكبير','Tap to zoom'):localText('مظهر اللوحة على جهازك','Board theme on this device');
-      apply.textContent=id===equipped()?localText('تم','Done'):localText('تجهيز','Equip');
+      note.textContent='';
+      apply.textContent=id===equipped()?localText('مجهّز','Equipped'):localText('تجهيز','Equip');
       return;
     }
     note.textContent=localText('الفوز +5 💎 · الخسارة +2 💎 · الحد اليومي 30','Win +5 💎 · Loss +2 💎 · Daily limit 30');
@@ -2953,7 +2954,7 @@
       }
       if(activeRoyal())return royalAction('royal-unequip',id);
     }
-    if(ST.tab!=='palace'){setStyle(selectionKey(),id);closeStyle();return}
+    if(ST.tab!=='palace'){if(ST.tab!=='stable')setStyle(selectionKey(),id);return}
     if(!shopUI.ready)return walletRead();
     if(id===equipped())return closeStyle();
     if(shopUI.wallet.owned.includes(id))return commitHall('equip',id);
@@ -2992,7 +2993,9 @@
     const screen=$('#screen-style');
     screen.dataset.collection=key;
     screen.classList.toggle('shop-halls',key==='palace');
-    $('#armory-open span').textContent=localText('الفرسان','Knights');
+    $('#style-tabs [data-tab=stable] span').textContent=localText('الإسطبل','Stable');
+    $('#style-tabs [data-tab=board] span').textContent=localText('اللوحات','Boards');
+    $('#style-tabs [data-tab=frame] span').textContent=localText('الإطارات','Frames');
     $('#style-tabs [data-tab=dice] span').textContent=localText('البطاقات','Cards');
     $$('#style-tabs button[data-tab]').forEach(b=>{
       const on=b.dataset.tab===ST.tab;
@@ -3000,6 +3003,7 @@
     });
     $('#store-coins').textContent=shopUI.royalCatalog?.length?(shopUI.wallet.gold??0):window.Menu.coinsOf(profile);
     $('#store-gems').textContent=shopUI.wallet?.gems??'—';
+    if(key==='stable')return;
     const box=$('#style-options'),grid=document.createElement('div');
     grid.className='opt-grid';box.replaceChildren(grid);
     const choose=id=>{
@@ -3008,12 +3012,13 @@
         b.classList.toggle('on',b.dataset.item===id);
         b.setAttribute('aria-pressed',String(b.dataset.item===id));
       }
+      grid.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
       startPreview();refreshOffer();
     };
     function card(id,label,sw,caption){
       const b=optCard(label,sw,id===selected,()=>choose(id));
       if(key!=='palace'&&key!=='dice')decorate(b,id);
-      b.dataset.item=id;b.setAttribute('aria-pressed',String(id===selected));
+      b.title=label;b.setAttribute('aria-label',label);b.dataset.item=id;b.setAttribute('aria-pressed',String(id===selected));
       const status=document.createElement('small');
       status.textContent=id===equipped()?localText('✓ مجهّز','✓ Equipped'):caption||localText('مملوك','Owned');
       status.classList.add('market-ownership');
@@ -3045,6 +3050,7 @@ if(royalSlot()&&RoyalMemory.inventory){
       }
     }
     refreshOffer();
+    grid.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'});
   }
   function setStyle(key, val) {
     if (profile.style[key] === val) return;
@@ -3061,41 +3067,40 @@ if(royalSlot()&&RoyalMemory.inventory){
       if (key === 'dice') applyDiceSkin(profile.style.dice);
     }
   }
-  const armory=$('#armory');
-  let armSession;
-  armory.querySelector('button').onclick=()=>armory.close();
-  armory.onclose=()=>{armSession?.abort();armory.querySelectorAll('div').forEach(el=>el.replaceChildren())};
-  $('#armory-open').onclick=async()=>{
-    const session=armSession=new AbortController(),stage=$('#arm-stage');
-    $('#arm-title').textContent=localText('فرسان المملكة','Royal cavalry');
-    armory.querySelector('small').textContent=localText('اسحب للتدوير · معاينة فقط','Drag to rotate · Preview only');
-    stage.textContent=localText('جارٍ تجهيز الفارس…','Loading knight…');
-    armory.showModal();
-    try{
-      const module=await import('./armory.js?v=8.17.61');
-      await module.mount(armory,session.signal,localText,shopUI,async(op,id)=>{
-        const res=await request('shop:action',{op,id},{noLoader:true});
-        if(res.wallet)acceptWallet(res);
-        return res.ok;
-      });
-    }catch{
-      if(!session.signal.aborted){
-        session.abort();
-        stage.textContent=localText('تعذّر عرض الفارس. تحقق من الاتصال ودعم WebGL.','Check your connection and WebGL support.');
-      }
-    }
-  };
   function stopPreview() {
     clearTimeout(ST.timer);
+    ST.mountToken=null;
     if (!ST.preview) return;
     if (ST.preview.dispose) ST.preview.dispose();
     else if (ST.preview.svg) ST.preview.svg.innerHTML = '';
     ST.preview = null;
   }
+  async function showHorses(){
+    const token=ST.mountToken={};
+    const body=$('#screen-style .store-body');
+    const message=document.createElement('button');
+    message.className='mount-progress';message.disabled=true;
+    message.textContent=localText('جارٍ التحميل…','Loading…');
+    body.append(message);
+    ST.preview={dispose:()=>message.remove()};
+    try{
+      const {openStable}=await import('./stable.js?stable=17');
+      if(ST.mountToken!==token)return;
+      message.remove();
+      ST.preview=openStable(window.CrownixStable,body);
+    }catch(error){
+      if(ST.mountToken!==token)return;
+      body.querySelector('#cx-stable')?.remove();
+      body.append(message);message.disabled=false;
+      message.textContent=localText('إعادة المحاولة','Retry');message.onclick=startPreview;
+      console.warn('Stable preview',error);
+    }
+  }
   function startPreview() {
     stopPreview();
     var fb = $('#style-fallback'), host = $('#style-preview');
     if (!host || S.screen !== 'style') { if (fb) fb.hidden = true; return; }
+    if(ST.tab==='stable'){host.replaceChildren();showHorses();return}
     decorate(host,ST.choice);
     if(ST.tab==='board'){host.replaceChildren(mapArt(ST.choice));return}
     if(ST.tab==='dice')delete host.dataset.flag;
@@ -3126,7 +3131,7 @@ if(royalSlot()&&RoyalMemory.inventory){
     ST.from = from;
     // Pawn pieces are switched off: the store offers boards, dice and frames, so a
     // stale 'pawn' request opens the board tab instead of an empty sheet.
-    if (tab && ['board', 'dice', 'frame'].indexOf(tab) >= 0) ST.tab = tab;
+    if (tab && ['stable','board', 'dice', 'frame'].indexOf(tab) >= 0) ST.tab = tab;
     if (ST.tab === 'pawn' || ST.tab === 'palace') ST.tab = 'board';
     ST.choice=equipped();
     show('style');
@@ -3604,12 +3609,13 @@ if(royalSlot()&&RoyalMemory.inventory){
     };
     $('#btn-admin-gifts').addEventListener('click', function () { closeModals(); showGifts(); });
     $$('#btn-gift, #btn-lobby-gift').forEach(function (b) { b.addEventListener('click', showGifts); });
-    $('#btn-style').addEventListener('click', function () { window.Sound.click(); openStyle('menu','board'); });
+    window.addEventListener('crownix:open-stable',()=>openStyle('menu','stable'));
+    $('#btn-style').addEventListener('click', function () { window.Sound.click(); openStyle('menu','stable'); });
     $('#btn-lobby-style').addEventListener('click', function () { window.Sound.click(); openStyle('lobby'); });
     $('#btn-style-back').addEventListener('click', function () { window.Sound.click(); closeStyle(); });
     $$('#style-tabs button[data-tab]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-tab') === ST.tab));
-      b.addEventListener('click', function () { window.Sound.click(); ST.tab = b.getAttribute('data-tab'); ST.choice=equipped(); renderStyle(); startPreview(); });
+      b.addEventListener('click', function () { if(ST.tab===b.dataset.tab)return; window.Sound.click(); ST.tab = b.getAttribute('data-tab'); ST.choice=equipped(); renderStyle(); startPreview(); });
     });
     var styleApply = $('#btn-style-apply');
     if (styleApply) styleApply.addEventListener('click', function () { window.Sound.click(); applyOffer(); });

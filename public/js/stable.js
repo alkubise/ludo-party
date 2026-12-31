@@ -116,12 +116,13 @@ function showroom(canvas) {
   };
 }
 
-export function openStable({ trial, equip }) {
+export function openStable({ trial, equip }, host) {
   const en = document.documentElement.lang.startsWith('en');
   const tr = (ar, english) => en ? english : ar;
   const label = row => row[en ? 2 : 1];
   const dialog = document.createElement('dialog');
   dialog.id = 'cx-stable';
+  dialog.setAttribute('role','region');
   dialog.dir = en ? 'ltr' : 'rtl';
   dialog.setAttribute('aria-labelledby','stable-title');
   dialog.innerHTML = [
@@ -192,11 +193,10 @@ export function openStable({ trial, equip }) {
       b.setAttribute('aria-pressed', i === index);
       b.toggleAttribute('data-used', id === horses[i][0]);
     });
-    remove.hidden = !id;
-    use.textContent = chosen ? tr('تأكيد والعودة','Confirm & return') : tr('تجهيز مع الفارس والعودة','Equip with rider & return');
-    $('.st-note').textContent = !saved ? tr('تعذّر الحفظ على الجهاز. التغيير متاح في هذه الصفحة فقط.','Storage unavailable. Change applies to this page only.')
-      : chosen ? tr('مجهّز مع الفارس للكلاسيك والباتل على هذا الجهاز','Equipped with rider for Classic and Battle on this device')
-      : tr('اختر حصانًا لتجهيزه مجانًا على هذا الجهاز','Select a horse to equip it for free on this device');
+    remove.hidden = !chosen;
+    use.textContent = chosen ? tr('مجهّز','Equipped') : tr('تجهيز','Equip');
+    use.disabled=chosen||!current;
+    $('.st-note').textContent=saved?'':tr('تعذّر الحفظ، التغيير مؤقت','Storage unavailable, change is temporary');
   }
   function showError(err) {
     loading.hidden = retry.hidden = false;
@@ -204,13 +204,9 @@ export function openStable({ trial, equip }) {
       : tr('يتطلب العرض دعم WebGL 2.','WebGL 2 is required.');
     console.warn('Stable preview', err);
   }
-  // Persist the tap before starting a preview. Opening, retrying and late
-  // loader completions must never write an older choice over the user's tap.
   function choose(i) {
-    const next = (i + horses.length) % horses.length;
-    saved = equip(horses[next][0]);
-    if (next === index) refresh();
-    else select(next);
+    const next=(i+horses.length)%horses.length;
+    if(next!==index)select(next);
   }
   // Coalesce rapid taps. Never decode the whole herd into GPU memory.
   let busy = false;
@@ -243,6 +239,9 @@ export function openStable({ trial, equip }) {
       care = horseCare($('.st-stage'), asset.model, view.camera, view.pivot, () => {
         if (action !== 0) { action = 0; elapsed = 0; refresh(); }
       }, tr, view.focusFood);
+      const feed=$('.st-feed');
+      feed.setAttribute('aria-label',feed.textContent);feed.title=feed.textContent;
+      feed.textContent='🥕';
       loading.hidden = true;
       refresh();
     } catch (err) {
@@ -274,16 +273,17 @@ export function openStable({ trial, equip }) {
   $('.st-plus').onclick = () => view?.zoom(.15);
   $('.st-toggle').onclick = () => pause(!paused);
   retry.onclick = () => select(index);
-  $('.st-close').onclick = () => dialog.close();
+
   use.onclick = () => {
-    choose(index);
-    if (saved) dialog.close();
+    if(!current||closed)return;
+    saved=equip(horses[index][0]);refresh();
   };
   remove.onclick = () => {
     saved = equip(null);
     refresh();
   };
-  dialog.onclose = () => {
+  const dispose=()=>{
+    if(closed)return;
     closed = true;
     cancelAnimationFrame(frame);
     care?.dispose();
@@ -293,8 +293,9 @@ export function openStable({ trial, equip }) {
     dialog.remove();
     prepareRide(trial());
   };
-  document.body.append(dialog);
-  dialog.showModal();
+  host.append(dialog);
+  dialog.open=true;
   pause(paused);
   select(index);
+  return {dispose};
 }

@@ -56,35 +56,13 @@
 <link rel="stylesheet" href="/css/memory.css?v=P16">
 <link rel="stylesheet" href="/css/portal.css?v=8.17.61">
 <link rel="stylesheet" href="/css/matchmaking.css?v=8.17.61&amp;online=1">
-<style id="royal-marketplace-aaa">
-#screen-style{--market-gold:#d9b775;--market-edge:#705638;background:radial-gradient(ellipse at 50% 12%,#342a22 0%,#141820 48%,#090d14 100%);color:#f4e7cc}
-#screen-style .store-bar{background:linear-gradient(180deg,#24232a,#11151d);border-bottom:1px solid var(--market-edge);box-shadow:0 6px 22px #0007}
-#screen-style .store-bar h2{color:var(--market-gold);letter-spacing:.04em;text-shadow:0 2px 8px #000}
-#screen-style .store-wallet>div{border:1px solid #80633e;background:linear-gradient(145deg,#302b25,#151820);border-radius:9px;padding:6px 12px}
-#screen-style .store-rail{background:linear-gradient(180deg,#20232b,#11151d);border:1px solid #594831;border-radius:12px;padding:8px;gap:7px}
-#screen-style .store-rail button{border:1px solid #ffffff15;border-radius:8px;background:#ffffff06;color:#e8d9bc;transition:background .18s,border-color .18s}
-#screen-style .store-rail button.on{border-color:#d9b775;background:linear-gradient(135deg,#5b442b,#2b2523);box-shadow:inset 0 0 14px #d9b77519}
-#screen-style .store-preview{border:1px solid #9b784a;border-radius:14px;background:radial-gradient(ellipse at 50% 70%,#68502c55,transparent 65%),#111720;box-shadow:inset 0 0 35px #0008,0 8px 24px #0005}
-#screen-style .store-items{gap:10px;padding:8px;scrollbar-color:#9b784a #141820}
-#screen-style .store-items button{border-radius:10px;transition:filter .18s,box-shadow .18s}
-#screen-style .store-items button:focus-visible,#screen-style .store-rail button:focus-visible{outline:2px solid #ffe2a0;outline-offset:2px}
-#screen-style .store-bottom{border-top:1px solid #705638;background:linear-gradient(180deg,#22232a,#11151d);border-radius:10px;padding:8px}
-#screen-style .store-apply{background:linear-gradient(180deg,#f0d59a,#b78a46);color:#21170d;border:1px solid #ffe4a8;box-shadow:0 4px 14px #0006;font-weight:800}
-#screen-style .store-apply:disabled{opacity:.55}
-@media(hover:hover){#screen-style .store-items button:hover,#screen-style .store-rail button:hover{filter:brightness(1.12)}}
-@media(prefers-reduced-motion:reduce){#screen-style .store-items button,#screen-style .store-rail button{transition:none}}
 
-#screen-style .market-product{position:relative;min-width:0;border:1px solid #806947;background:linear-gradient(155deg,#292b32,#11151d);box-shadow:inset 0 1px #ffffff12,0 4px 10px #0005}
-#screen-style .market-product.on{border-color:#f0cd86;box-shadow:inset 0 0 18px #d9b77522,0 0 12px #d9b77533}
-#screen-style .market-edition{display:block;font-size:10px;line-height:1.3;color:#cbb28b;white-space:normal;text-align:center}
-#screen-style .market-ownership{display:block;color:#a8d7bd;font-size:11px;line-height:1.4}
-</style>
 
 
 <script src="/js/crownix-battle-native-flag.js?v=8.17.61&amp;native=20261226-092013"></script>
 <link rel="stylesheet" href="/css/crownix-battle-native.css?v=8.17.61&amp;native=20261226-092013">
 <link rel="stylesheet" href="/css/crownix-loading.css?v=8.17.61&amp;loading=20261226-094358">
-<link rel="stylesheet" href="/css/stable.css?stable=4">
+<link rel="stylesheet" href="/css/stable.css?stable=17">
 <style id="cx-chat-override">
 @media (min-aspect-ratio: 1/1) {
   /* إلغاء التعتيم الخلفي */
@@ -403,45 +381,7 @@ html body #app :is(#chat-sheet-mobile, #modal-chat) .chat-row .btn.primary.icon 
 }
 </style>
   <link rel="stylesheet" href="/css/orientation-mode.css?cx=P122&amp;v=8.17.61&amp;or=20261230">
-<style id="cx-royal-store-p06">
-/* CROWNIX P06 Royal Store: scoped, presentation only */
-html body #app #screen-style.active {
- position:fixed!important; inset:0!important; transform:none!important; margin:0!important; width:100%!important; max-width:none!important; height:100dvh!important; min-height:0!important; max-height:100dvh!important; box-sizing:border-box!important; display:flex!important; flex-direction:column!important; overflow:hidden!important; gap:8px!important; padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 8px) calc(env(safe-area-inset-bottom,0px) + 8px) calc(env(safe-area-inset-left,0px) + 8px)!important; background:linear-gradient(180deg,#101c32aa,#080f1be8),url('/assets/bg/citadel.webp') center/cover no-repeat!important; color:#f9e9c7!important;
-}
-html body #app #screen-style.active > .store-bar {flex:0 0 auto!important; min-height:48px!important;height:auto!important; max-height:none!important; width:100%!important; margin:0!important; padding:5px 8px!important; display:flex!important; gap:6px!important; border:1px solid #c5a36b!important; border-radius:8px!important; background:linear-gradient(#24354c,#101a2b)!important; box-shadow:inset 0 0 0 2px #0c1525,0 3px 12px #0008!important;}
-html body #app #screen-style.active .store-bar h2 {font-size:clamp(16px,3vw,25px)!important; color:#f4d69b!important; margin:0!important; min-width:0!important; white-space:normal!important;}
-html body #app #screen-style.active .store-wallet {display:flex!important; gap:4px!important; flex:none!important;}
-html body #app #screen-style.active .store-wallet>div {padding:4px 6px!important; min-width:0!important; border:1px solid #ad905d!important; background:#101c30!important; font-size:12px!important;}
-html body #app #screen-style.active #btn-style-back {flex:0 0 44px!important; width:44px!important; height:44px!important; background:linear-gradient(#31445d,#142136)!important; border:1px solid #c5a36b!important; border-radius:6px!important;}
-html body #app #screen-style.active .store-body {display:flex!important; flex-direction:column!important; flex:1 1 0!important; min-height:0!important; width:100%!important; max-width:1440px!important; margin:0 auto!important; padding:0!important; gap:8px!important; overflow:hidden!important;}
-html body #app #screen-style.active #style-tabs {display:flex!important; flex-direction:row!important; flex:0 0 auto!important; height:auto!important; min-height:44px!important; max-height:none!important; width:100%!important; padding:0!important; gap:4px!important; overflow-x:auto!important; overflow-y:hidden!important; background:none!important; border:0!important;}
-html body #app #screen-style.active #style-tabs button:not([hidden]) {flex:1 0 54px!important; width:auto!important; min-width:54px!important; min-height:44px!important; height:auto!important; padding:4px!important; background:linear-gradient(#283b55,#142135)!important; color:#f5e9d0!important; border:1px solid #a98b59!important; border-radius:6px!important; box-shadow:inset 0 0 0 2px #142135!important;}
-html body #app #screen-style.active #style-tabs button span {font-size:clamp(11px,2.8vw,15px)!important; white-space:normal!important; overflow-wrap:anywhere!important;}
-html body #app #screen-style.active #style-tabs button.on,html body #app #screen-style.active #btn-style-apply {background:linear-gradient(#fff0bd,#e4b566 60%,#b77b32)!important; color:#30200e!important; border:1px solid #ffe1a0!important; box-shadow:inset 0 0 0 2px #a97b3e,0 3px 8px #0007!important;}
-html body #app #screen-style.active .store-main {display:grid!important; flex:1 1 0!important; min-height:0!important; width:100%!important; padding:0!important; gap:6px!important; grid-template-columns:minmax(0,1fr)!important; grid-template-rows:minmax(0,40fr) minmax(0,60fr) auto auto!important; grid-template-areas:'preview' 'items' 'notice' 'bottom'!important; overflow:hidden!important;}
-html body #app #screen-style.active .store-main>* {grid-column:auto!important; grid-row:auto!important; min-width:0!important; min-height:0!important; width:100%!important; height:auto!important; max-height:none!important; margin:0!important; box-sizing:border-box!important;}
-html body #app #screen-style.active .store-main #style-preview {grid-area:preview!important; display:grid!important; place-items:center!important; padding:8px!important; overflow:hidden!important; background:radial-gradient(ellipse at 50% 40%,#354a62,#101b2c 78%)!important; border:1px solid #c5a36b!important; border-radius:8px!important; box-shadow:inset 0 0 0 3px #111d30,inset 0 0 0 4px #806b47!important; container-type:size;}
-html body #app #screen-style.active #style-preview::before,html body #app #screen-style.active #style-preview::after {display:none!important;}
-html body #app #screen-style.active #style-preview .realm-art {width:min(96cqw,calc(96cqh * 336 / 418))!important; height:auto!important; max-width:100%!important; aspect-ratio:336/418!important;}
-html body #app #screen-style.active #style-preview>img {max-width:100%!important; max-height:100%!important; object-fit:contain!important;}
-html body #app #screen-style.active .store-main #style-options {grid-area:items!important; display:block!important; overflow:auto!important; overscroll-behavior:contain; padding:6px!important; background:#101b2de8!important; border:1px solid #b79a66!important; border-radius:8px!important; scrollbar-width:thin; scrollbar-color:#b79a66 #101b2d;}
-html body #app #screen-style.active #style-options .opt-grid {display:grid!important; grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr))!important; grid-auto-rows:auto!important; gap:6px!important; width:100%!important;}
-html body #app #screen-style.active #style-options .opt-grid .opt {display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:flex-start!important; gap:4px!important; width:100%!important; min-width:0!important; height:auto!important; min-height:118px!important; max-height:none!important; padding:7px 4px!important; border:1px solid #a78b5c!important; border-radius:7px!important; background:linear-gradient(155deg,#2c4059,#142136 85%)!important; color:#fff2d5!important; box-shadow:inset 0 0 0 2px #18263b,0 2px 5px #0005!important; overflow:visible!important;}
-html body #app #screen-style.active #style-options .opt-grid .opt.on {border-color:#ffe2a0!important; background:linear-gradient(155deg,#41516a,#223047)!important; box-shadow:inset 0 0 0 2px #b99858,0 0 9px #d4aa4c55!important;}
-html body #app #screen-style.active #style-options .opt-grid .opt .realm-art {height:66px!important; width:auto!important; max-width:100%!important; flex:none!important;}
-html body #app #screen-style.active #style-options .opt-grid .opt>span:nth-child(2) {font-size:12px!important; line-height:1.25!important; white-space:normal!important; overflow-wrap:anywhere!important; text-align:center!important; color:#fff0d1!important;}
-html body #app #screen-style.active #style-options .market-edition,html body #app #screen-style.active #style-options .market-ownership {font-size:10px!important; line-height:1.25!important; white-space:normal!important; overflow-wrap:anywhere!important; color:#dfc48f!important;}
-html body #app #screen-style.active .store-main #store-notice {grid-area:notice!important; display:block!important; padding:2px 5px!important; font-size:12px!important; line-height:1.3!important; text-align:center!important; color:#f5deb0!important; background:none!important; border:0!important;}
-html body #app #screen-style.active .store-main .store-bottom {grid-area:bottom!important; grid-column:auto!important; display:flex!important; flex-direction:row!important; min-height:48px!important; padding:3px!important; background:#142136!important; border:1px solid #b79a66!important; border-radius:8px!important;}
-html body #app #screen-style.active #btn-style-apply {width:100%!important; min-height:44px!important; height:auto!important; font-size:15px!important; white-space:normal!important; padding:6px!important; border-radius:5px!important;}
-html body #app #screen-style.active #btn-style-apply:disabled {opacity:.55!important;}
-@media (min-aspect-ratio: 1/1) and (min-width:600px) {
- html body #app #screen-style.active .store-main {grid-template-columns:minmax(0,44fr) minmax(0,56fr)!important; grid-template-rows:minmax(0,1fr) auto auto!important; grid-template-areas:'preview items' 'notice items' 'bottom items'!important;}
- html body #app #screen-style.active #style-options .opt-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))!important;}
-}
-@media(max-height:350px) {html body #app #screen-style.active {gap:4px!important;} html body #app #screen-style.active .store-body {gap:4px!important;} }
 
-</style>
 <link rel="stylesheet" href="/royal-ui/css/room-p125.css?v=P15">
 <link rel="stylesheet" href="/royal-ui/css/royal-p123.css?v=P123">
 <link rel="stylesheet" href="/royal-ui/css/home-p124.css?v=P14">
@@ -500,7 +440,7 @@ html body #app #screen-style.active #btn-style-apply:disabled {opacity:.55!impor
 <div class="cx-art" data-cx-art="btn_online" id="cx-art-btn_online"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/0d2eeae6943248228de08d6eb58ff7b3013007ca1cfb37c23a32bf8535cc6257.webp"></div>
 <button type="button" class="cx-hit" id="cx-hit-btn_online" data-cx-target="cx-art-btn_online" data-cx-action="game.online" data-ar="أونلاين" data-en="Online" aria-label="أونلاين" disabled><span class="cx-mode-label" lang="ar" dir="rtl" aria-hidden="true">أونلاين</span><span class="cx-mode-label" lang="en" dir="ltr" aria-hidden="true">Online</span></button>
 <div class="cx-art" data-cx-art="icon_shop" id="cx-art-icon_shop"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/e2d18c0d0123df397e63f2f1256929a86e0e8894812c107e1b4ea3898c658a70.webp"></div>
-<button id="cx-stable-entry" type="button" data-open-stable aria-haspopup="dialog"><span aria-hidden="true">♞</span><span class="stall-ar">الإسطبل</span><span class="stall-en">Stable</span></button>
+<button id="cx-stable-entry" type="button" data-open-stable><span aria-hidden="true">♞</span><span class="stall-ar">الإسطبل</span><span class="stall-en">Stable</span></button>
 <button type="button" class="cx-hit" id="cx-hit-icon_shop" data-cx-target="cx-art-icon_shop" data-cx-action="game.store" data-ar="المتجر" data-en="Store" aria-label="المتجر" disabled></button>
 <div class="cx-art" data-cx-art="icon_battle_pass" id="cx-art-icon_battle_pass"><img alt="" aria-hidden="true" draggable="false" loading="eager" decoding="async" src="/studio-preview/assets/images/fb5d0c0f7236e0c20ff9e2a9f99dd9e618de868efcc5d00e37b9bafbd28ddac2.webp"></div>
 <button type="button" class="cx-hit" id="cx-hit-icon_battle_pass" data-cx-target="cx-art-icon_battle_pass" data-cx-action="game.royalPass" data-ar="المسار الملكي" data-en="Royal Pass" aria-label="المسار الملكي" disabled></button>
@@ -823,21 +763,20 @@ html body #app #screen-style.active #btn-style-apply:disabled {opacity:.55!impor
       <button class="mode-back" id="btn-style-back" aria-label="رجوع" data-i18n-aria="back" type="button"><img class="ic" src="/assets/icons/with/left_arrow.svg" alt="" draggable="false"></button>
       <h2 data-i18n="storeTitle">المتجر</h2><span class="bar-sp"></span>
       <div class="store-wallet">
-        <div class="coin-pill"><span aria-hidden="true">🪙</span><b id="store-coins">0</b></div>
+        <div class="coin-pill"><img alt="" src="/assets/home14/coin.webp"><b id="store-coins">0</b></div>
         <div class="gem-pill"><span aria-hidden="true">💎</span><b id="store-gems">0</b></div>
       </div>
     </header>
     <div class="store-body">
       <nav class="store-rail" id="style-tabs">
-        <button data-open-stable type="button" aria-haspopup="dialog"><span class="stall-ar">الإسطبل</span><span class="stall-en">Stable</span></button>
-        <button id="armory-open" type="button" aria-haspopup="dialog"><span>الفرسان</span></button>
+        <button data-tab="stable" type="button"><span>الإسطبل</span></button>
         <button data-tab="board" class="on" type="button"><img class="ic" aria-hidden="true" src="/assets/icons/with/artist_palette.svg" alt="" draggable="false"><span data-i18n="tabBoard"></span></button>
-        <button data-tab="pawn" type="button" hidden><img class="ic" aria-hidden="true" src="/assets/icons/with/chess_pawn.svg" alt="" draggable="false"><span data-i18n="tabPawn"></span></button>
         <button data-tab="dice" type="button"><img class="ic" aria-hidden="true" src="/assets/icons/with/high_voltage.svg" alt="" draggable="false"><span data-i18n="tabDice"></span></button>
         <button data-tab="frame" type="button"><img class="ic" aria-hidden="true" src="/assets/icons/with/crown.svg" alt="" draggable="false"><span data-i18n="tabFrame"></span></button>
       </nav>
       <div class="store-main">
         <div class="store-preview" id="style-preview"><div class="style-fallback" id="style-fallback" hidden data-i18n="styleNo3d"></div></div>
+        <strong id="product-name" aria-live="polite"></strong>
         <div class="store-items" id="style-options"></div>
         <div id="store-notice" role="status"></div>
         <div class="store-bottom">
@@ -1063,7 +1002,6 @@ EOF  <!-- GAME -->
   <div id="loader" hidden role="status" aria-live="polite" aria-label="جارٍ التحميل" data-i18n-aria="loadingFiles"><div class="spinner" aria-hidden="true"></div><span class="sr-only" data-i18n="loadingFiles">جارٍ تحميل الملفات…</span></div>
 
   <!-- MODALS -->
-  <dialog id="armory" aria-labelledby="arm-title"><header><b id="arm-title"></b><button aria-label="Close" type="button">×</button></header><div id="arm-stage"></div><div id="arm-tools"></div><div id="arm-clips"></div><div id="arm-gear"></div><div id="arm-pay"></div><small></small></dialog>
   <div class="modal" id="modal-rewards" hidden><div class="sheet rewards-sheet">
     <div class="treasury-head"><h3 data-i18n="rewards">المكافآت</h3><button data-close data-i18n-aria="close" aria-label="إغلاق">×</button></div>
     <div class="treasury-nav"><button data-panel="treasure">الكنز اليومي</button><button data-panel="missions" id="treasury-tasks">المهام</button><button data-panel="honours">الإنجازات</button></div>
@@ -1272,8 +1210,8 @@ EOF  <!-- GAME -->
 <script defer src="/royal-ui/core/royal-theme.js?v=8.17.61"></script>
 <script defer src="/royal-ui/core/royal-layout.js?v=8.17.61"></script>
 <script defer src="/js/matchmaking.js?v=8.17.61&amp;online=1"></script>
-<script defer src="/js/stable-choice.js?stable=4"></script>
-<script defer src="/js/app.js?cx=P13clean&amp;v=8.17.61-market2&amp;clock=2&amp;online=1&amp;audio=1&amp;ambient=2&amp;type=20261226-095743&amp;island=1&amp;stable=2"></script>
+<script defer src="/js/stable-choice.js?stable=17"></script>
+<script defer src="/js/app.js?cx=P17&amp;v=8.17.61-market2&amp;clock=2&amp;online=1&amp;audio=1&amp;ambient=2&amp;type=20261226-095743&amp;island=1&amp;stable=2"></script>
 <script defer src="/js/menu.js?v=8.17.61"></script>
 
 
