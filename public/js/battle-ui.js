@@ -26,7 +26,11 @@
   // The player name comes from the profile saved in the main menu, so the
   // arena never asks for it again.
   const SAVED = (function () { try { return JSON.parse(localStorage.getItem('ludo.profile') || '{}') || {}; } catch (e) { return {}; } })();
-  const arenaTheme=window.Catalog.THEMES.includes(SAVED.style?.theme)?SAVED.style.theme:'classic';
+  function arenaTheme(){
+    let theme=SAVED.style?.theme;
+    try{theme=JSON.parse(localStorage.getItem('ludo.profile')||'{}')?.style?.theme||theme;}catch{}
+    return window.Catalog.THEMES.includes(theme)?theme:'classic';
+  }
   let playerName = (typeof SAVED.name === 'string' && SAVED.name.trim().slice(0, 14)) || 'Player';
   let playerAvatar = (typeof SAVED.avatar === 'number' && SAVED.avatar >= 0 && SAVED.avatar < 40) ? SAVED.avatar : 1;
   const COLORS = ['red', 'green', 'yellow', 'blue'];
@@ -505,7 +509,7 @@
     svg.setAttribute('height', '100%');
     svg.id = 'board';svg.setAttribute('viewBox','0 0 150 150');
     host.appendChild(svg);
-    var b = new window.Board(svg, skins, {theme:arenaTheme});
+    var b = new window.Board(svg, skins, {theme:arenaTheme()});
     b.markCells=g=>{
       svg.querySelectorAll('.battle-marker').forEach(n=>n.remove());
       const marker=(node,icon)=>{
@@ -577,7 +581,7 @@
       }
       if (cls) {
         try {
-          board = wireBoard(new cls(host, skins, { theme: arenaTheme, cameraMap: '2' }));
+          board = wireBoard(new cls(host, skins, { theme: arenaTheme(), cameraMap: '2' }));
           if (board) {board.is3d = true;delete document.documentElement.dataset.cxMapError;}
           return board;
         } catch (e) { board = null; log('gl board err: ' + e); console.error('[CROWNIX] Battle renderer',e); document.documentElement.dataset.cxMapError='battle renderer: '+String(e?.message||e); }
