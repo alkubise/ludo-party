@@ -1200,6 +1200,7 @@
     }).catch(function (err) {
       glLoading=null;
       console.error('Classic 3D',err);
+      document.documentElement.dataset.cxMapError='module: '+String(err?.message||err);
       if(!GLBoard&&webglEnabled()){
         window.CXDisplay.set('2d',false);
         if(S.room&&S.screen==='game'&&S.lastState){
@@ -1287,8 +1288,9 @@
       try {
         S.board = wireBoard(new GLBoard(host, skins, { theme: theme, cameraMap: activeCameraMap() }));
         S.board.is3d = true;
+        delete document.documentElement.dataset.cxMapError;
         mountCameraMapPicker(host);
-      } catch (e) { console.error('[CROWNIX] WebGL:', e); S.board = null; }
+      } catch (e) { console.error('[CROWNIX] WebGL:', e); document.documentElement.dataset.cxMapError='renderer: '+String(e?.message||e); S.board = null; }
     }
     if (!S.board) {
       var stalePicker = host.parentNode && host.parentNode.querySelector('.board-camera-map-picker');
