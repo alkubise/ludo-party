@@ -93,7 +93,7 @@
         if(selected==='four-kingdoms'&&scene.dataset.realm!==selected)return false;
         if(screen.querySelector('[data-island-error]'))return false;
       }else{
-        if(!/(?:\?|&)webgl=0(?:&|$)/.test(location.search))return false;
+        if(window.CXDisplay?.get()!=='2d')return false;
         const svg=screen.querySelector('#board');
         if(!svg||!svg.getClientRects().length)return false;
       }

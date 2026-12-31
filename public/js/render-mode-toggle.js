@@ -7,18 +7,31 @@
     const root = document.documentElement;
     const getMode=window.CXDisplay.get;
     let changing=false;
+    function notice(ar,en){
+        const box=document.getElementById('toasts');
+        if(!box)return;
+        const item=document.createElement('div');
+        item.className='toast';
+        item.textContent=root.lang.startsWith('en')?en:ar;
+        box.appendChild(item);
+        setTimeout(()=>item.remove(),5500);
+    }
     function blocked(){
         return changing||viewState().locked||!!window.cxDisplayBusy?.();
     }
     async function setMode(mode) {
-        if(!['2d','3d'].includes(mode)||blocked()||mode===getMode())return getMode();
+        if(!['2d','3d'].includes(mode)||blocked())return getMode();
+        if(mode===getMode())return window.CXDisplay.set(mode);
         if(window.CXDisplay.forced&&mode==='3d')return getMode();
         const change=window.CrownixBattleSetRenderMode||window.CrownixSetRenderMode;
         if(!change)return getMode();
         changing=true;
         try { await change(mode); }
         catch(err){console.error('CROWNIX display',err)}
-        finally {changing=false;syncUI()}
+        finally {
+            changing=false;syncUI();
+            if(mode==='3d'&&getMode()==='2d')notice('تعذّر تشغيل 3D الآن. يمكنك إعادة المحاولة من الإعدادات.','Could not start 3D. Try again in Settings.');
+        }
         return getMode();
     }
 
@@ -121,6 +134,15 @@
 
     function init() {
         mount();
+        if(!window.CXDisplay.forced&&!window.CXDisplay.internal){
+            const hint=()=>{
+                if(document.hidden)return;
+                document.removeEventListener('visibilitychange',hint);
+                if(getMode()==='2d')notice('بدأت اللعبة بوضع 2D. لتجربة الخرائط ثلاثية الأبعاد، اختر 3D من الإعدادات.','Started in 2D. Select 3D in Settings to try the 3D maps.');
+            };
+            if(document.hidden)document.addEventListener('visibilitychange',hint);
+            else hint();
+        }
         setInterval(()=>{if(!document.hidden&&(document.body.dataset.screen==='game'||document.querySelector('#modal-settings:not([hidden])'))){syncUI()}},350);
         new MutationObserver(syncUI).observe(root, {
             attributes: true,
