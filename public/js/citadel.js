@@ -226,6 +226,7 @@ export async function install(b) {
       frame.dispatchEvent(new CustomEvent('crownix:map-changed',{detail:{map:requested||'default'}}));
       
       delete frame.dataset.islandError;
+      scene.dataset.mapState='ready';
 
       retryIslandAt=0;
 
@@ -238,6 +239,8 @@ export async function install(b) {
     }catch(error){
       console.error('Four Kingdoms Island:',error);
       frame.dataset.islandError=String(error?.message||error);
+      scene.dataset.mapState='error';
+      retryIslandAt=Date.now()+5000;
       if(button)button.textContent=sayIsland('تعذر تحميل الجزيرة — اضغط للمحاولة','Island unavailable — click to retry');
     }finally{
       if(serial===islandSerial){islandLoading=false;if(button)button.disabled=false;}
@@ -260,6 +263,8 @@ export async function install(b) {
 
   function cards(){
     const selected=window.RoyalMemory?.boardSkin?.();
+    scene.dataset.requestedRealm=selected||b.theme;
+    scene.dataset.mapState=supportedIslandID(selected)&&!island ? (islandSupported()?'pending':'unsupported-in-battle') : 'ready';
     
     let realm=island
         ? island.kind
