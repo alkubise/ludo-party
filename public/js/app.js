@@ -392,6 +392,7 @@
     var fade = $('#scene-fade');
     if (fade) { fade.classList.remove('run'); void fade.offsetWidth; fade.classList.add('run'); }
     S.screen = name;
+    if (name === 'mode') syncResume();
     document.body.setAttribute('data-screen', name);
     if (window.syncHeader) window.syncHeader();
     $$('.screen').forEach(function (s) {
@@ -826,38 +827,38 @@
     }, 150);
   }
 
-  /* CX_SMART_CONTINUE_111462 */
-  window.addEventListener('crownix:continue-classic',function(){
-    if(!loadSession())return;
-    if(!socket.connected){
-      toast(T('connecting'));
-      return;
-    }
+  // Resume is an optional action in Classic. Battle restores its own session.
+  let cxManualResume = new URLSearchParams(location.search).get('resume') === 'manual';
+  if (cxManualResume) {
+    const url = new URL(location.href);
+    url.searchParams.delete('resume');
+    history.replaceState(history.state, '', url.href);
+  }
+  const resumeClassic = $('#mode-resume');
+  function syncResume() {
+    if (resumeClassic) resumeClassic.hidden = !loadSession();
+  }
+  function continueClassic() {
+    if (!loadSession()) return syncResume();
+    cxManualResume = false;
+    if (!socket.connected) return toast(T('connecting'));
     tryRejoin();
+  }
+  if (resumeClassic) resumeClassic.addEventListener('click', continueClassic);
+  window.addEventListener('crownix:continue-classic', continueClassic);
+  window.addEventListener('storage', function (event) {
+    if (!event.key || event.key === 'ludo.session') syncResume();
   });
 
-  /* CX_MANUAL_RESUME_11149 */
-let cxManualResume=
-  new URLSearchParams(location.search).get('resume')==='manual';
-
-if(cxManualResume){
-  const url=new URL(location.href);
-  url.searchParams.delete('resume');
-  history.replaceState(history.state,'',url.href);
-}
-
-window.addEventListener('crownix:continue-classic',()=>{
-  cxManualResume=false;
-},true);
-
-function tryRejoin() {
+  function tryRejoin() {
   if(cxManualResume)return;
     var ses = loadSession();
     if (!ses || !ses.code || !ses.pid) return;
     request('room:rejoin', { code: ses.code, pid: ses.pid, clientId: clientPrefs.id }, { noLoader: true }).then(function (r) {
       if (r && r.ok) return afterEnterRoom(r);
       if (!r || !['ROOM_NOT_FOUND','NO_SESSION'].includes(r.error)) return;
-      clearSession(); S.me = null; S.room = null;
+      clearSession(); syncResume(); S.me = null; S.room = null;
+      if (S.screen === 'mode') toast(errText(r.error), 'bad');
       if (S.screen === 'lobby' || S.screen === 'game') { toast(errText(r.error), 'bad'); show('menu'); }
     });
   }

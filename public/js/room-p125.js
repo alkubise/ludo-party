@@ -59,6 +59,11 @@ function mount(){
      panel.append(field,id(n+'-colors'))
    }
  }
+ if(!battle && id('mode-resume')){
+   const resume=id('mode-resume');
+   resume.replaceChildren(label('span','','استكمال المباراة','Continue match'));
+   setup.insertBefore(resume,title);
+ }
  if(!battle)quick.replaceChildren(label('span','','لعب سريع ضد الروبوتات','Quick game against bots'));
  const quickBar=box('rh-row rh-quick',quick,battle?id('ab-ambience'):null);
  setup.append(quickBar);
