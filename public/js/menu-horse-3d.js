@@ -26,8 +26,8 @@ if (stage && menuEl) {
   let walkMaxDist = 0.42;
 
   // تدوير باللمس والماوس
-  let currentRotY = 0.58;
-  let targetRotY = 0.58;
+  let currentRotY = -0.68;
+  let targetRotY = -0.68;
   let velY = 0;
   let dragging = false;
   let activePointerId = null;
@@ -139,15 +139,18 @@ if (stage && menuEl) {
     pivot.rotation.y = currentRotY;
     scene.add(pivot);
 
+    let frameHorse;
     const resize = () => {
       const w = Math.max(stage.clientWidth, 1);
       const h = Math.max(stage.clientHeight, 1);
       camera.aspect = w / h;
+      frameHorse?.();
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
     };
     resize();
-    window.addEventListener('resize', resize);
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+    else window.addEventListener('resize', resize);
 
     bindPointerControls();
 
@@ -155,17 +158,20 @@ if (stage && menuEl) {
       asset = await acquireMount('dragon-realm');
       if (asset && asset.model) {
         pivot.add(asset.model);
-        asset.model.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(asset.model);
+        pivot.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(asset.model, true);
         const size = box.getSize(new THREE.Vector3());
         const center = box.getCenter(new THREE.Vector3());
 
         // تكبير الحصان مع إبقاء هامش أمان لرفع القوائم
-        const maxDim = Math.max(size.x, size.y, size.z, 0.1);
-        const targetY = center.y + size.y * 0.04;
-        const dist = (maxDim / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))) * 1.38;
-        camera.position.set(0, targetY + size.y * 0.18, dist);
-        camera.lookAt(0, targetY, 0);
+        frameHorse = () => {
+          const fit = Math.max(size.y, size.x / camera.aspect, 0.1);
+          const dist = fit * 0.57 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) + size.z * 0.2;
+          const targetY = center.y + size.y * 0.035;
+          camera.position.set(center.x, targetY + size.y * 0.14, center.z + dist);
+          camera.lookAt(center.x, targetY, center.z);
+        };
+        frameHorse();
 
         walkMaxDist = Math.max(size.z, size.x) * 0.34;
         basePivotPos.set(0, 0, 0);
